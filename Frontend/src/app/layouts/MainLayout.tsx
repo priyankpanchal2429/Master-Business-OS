@@ -58,7 +58,7 @@ export const MainLayout: React.FC = () => {
 
             {/* Main Content */}
             <main className="flex-1 overflow-auto bg-gray-50">
-                <div className="w-full h-full p-8">
+                <div className="w-full h-full p-8 max-w-[1500px] mx-auto">
                     <Outlet />
                 </div>
             </main>
