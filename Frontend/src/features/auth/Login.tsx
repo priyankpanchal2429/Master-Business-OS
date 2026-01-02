@@ -32,7 +32,8 @@ export const Login: React.FC = () => {
             const data = await res.json();
 
             if (res.ok) {
-                // In a real app, store token here: localStorage.setItem('token', data.token);
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
                 navigate('/dashboard');
             } else {
                 setError(data.message || 'Invalid credentials.');

@@ -41,7 +41,11 @@ export const MainLayout: React.FC = () => {
 
                 <div className="p-4 border-t border-gray-100">
                     <button
-                        onClick={() => window.location.href = '/login'}
+                        onClick={() => {
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('user');
+                            window.location.href = '/login';
+                        }}
                         className="flex items-center gap-2 w-full p-2 text-red-600 hover:bg-red-50 rounded text-sm"
                     >
                         <span>🚪</span> Sign Out
