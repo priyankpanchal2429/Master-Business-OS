@@ -9,7 +9,7 @@ interface Employee {
 }
 
 export const EmployeeList: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [loading, setLoading] = useState(true);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [search, setSearch] = useState('');

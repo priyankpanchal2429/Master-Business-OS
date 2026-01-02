@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 export const Payroll: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [finalizing, setFinalizing] = useState(false);

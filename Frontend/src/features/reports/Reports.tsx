@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 export const Reports: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [metrics, setMetrics] = useState<any>(null);
 
     useEffect(() => {

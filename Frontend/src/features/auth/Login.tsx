@@ -19,7 +19,7 @@ export const Login: React.FC = () => {
         setLoading(true);
         setError(null);
 
-        const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+        const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
 
         try {
             const res = await fetch(`${API_BASE}/api/auth/login`, {
