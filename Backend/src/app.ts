@@ -32,8 +32,19 @@ app.get('/', (req, res) => {
     res.send('Backend is running!');
 });
 
-app.get('/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+app.get('/health', async (req, res) => {
+    try {
+        const { testConnection } = await import('./db');
+        await testConnection();
+        res.json({ status: 'ok', db: 'ok', timestamp: new Date().toISOString() });
+    } catch (error: any) {
+        res.status(503).json({
+            status: 'degraded',
+            db: 'error',
+            error: error.message,
+            timestamp: new Date().toISOString()
+        });
+    }
 });
 
 // Global Error Handler
