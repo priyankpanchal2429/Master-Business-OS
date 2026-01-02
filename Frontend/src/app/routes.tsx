@@ -1,6 +1,5 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Login } from '../features/auth/Login';
 import { MainLayout } from './layouts/MainLayout';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { EmployeeList } from '../features/employees/EmployeeList';
@@ -11,7 +10,8 @@ import { Reports } from '../features/reports/Reports';
 export const AppRoutes: React.FC = () => {
     return (
         <Routes>
-            <Route path="/login" element={<Login />} />
+            {/* Redirect /login to dashboard since auth is disabled */}
+            <Route path="/login" element={<Navigate to="/dashboard" replace />} />
 
             <Route path="/" element={<MainLayout />}>
                 <Route index element={<Navigate to="/dashboard" replace />} />
@@ -24,3 +24,4 @@ export const AppRoutes: React.FC = () => {
         </Routes>
     );
 };
+
