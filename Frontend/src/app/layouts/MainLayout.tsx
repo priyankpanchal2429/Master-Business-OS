@@ -1,0 +1,60 @@
+import React from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+
+const SidebarItem = ({ to, icon, label }: { to: string; icon: string; label: string }) => (
+    <NavLink
+        to={to}
+        className={({ isActive }) =>
+            `flex items-center gap-2 p-3 rounded transition-colors ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`
+        }
+        style={({ isActive }) => ({
+            backgroundColor: isActive ? '#EFF6FF' : 'transparent',
+            color: isActive ? '#2563EB' : '#4B5563',
+            fontWeight: isActive ? 600 : 400
+        })}
+    >
+        <span>{icon}</span>
+        <span>{label}</span>
+    </NavLink>
+);
+
+export const MainLayout: React.FC = () => {
+    return (
+        <div className="flex h-screen bg-app">
+            {/* Sidebar */}
+            <aside className="w-64 bg-white border-r border-gray-200 flex flex-col" style={{ backgroundColor: 'var(--bg-card)', borderRight: '1px solid var(--border)' }}>
+                <div className="p-6 border-b border-gray-100 flex items-center gap-2">
+                    <div className="w-8 h-8 bg-blue-600 rounded"></div>
+                    <span className="font-bold text-lg">MasterBiz</span>
+                </div>
+
+                <nav className="flex-1 p-4 flex flex-col gap-1">
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-2">Core</div>
+                    <SidebarItem to="/dashboard" icon="📊" label="Dashboard" />
+                    <SidebarItem to="/inventory" icon="📦" label="Inventory" />
+                    <SidebarItem to="/employees" icon="👥" label="Employees" />
+
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>
+                    <SidebarItem to="/payroll" icon="💰" label="Payroll" />
+                    <SidebarItem to="/reports" icon="📈" label="Reports" />
+                </nav>
+
+                <div className="p-4 border-t border-gray-100">
+                    <button
+                        onClick={() => window.location.href = '/login'}
+                        className="flex items-center gap-2 w-full p-2 text-red-600 hover:bg-red-50 rounded text-sm"
+                    >
+                        <span>🚪</span> Sign Out
+                    </button>
+                </div>
+            </aside>
+
+            {/* Main Content */}
+            <main className="flex-1 overflow-auto">
+                <div className="max-w-7xl mx-auto p-8">
+                    <Outlet />
+                </div>
+            </main>
+        </div>
+    );
+};
