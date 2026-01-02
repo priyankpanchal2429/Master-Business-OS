@@ -82,15 +82,15 @@ export const Dashboard: React.FC = () => {
                     <div className="card p-6">
                         <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
                         <div className="space-y-3">
-                            <button onClick={() => window.location.href = '/employees'} className="w-full text-left p-3 rounded hover:bg-gray-50 border border-gray-100 flex items-center gap-3 transition-colors">
+                            <button onClick={() => window.location.href = '/employees'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
                                 <span className="bg-blue-100 p-2 rounded text-blue-600 w-8 h-8 flex items-center justify-center"><Icons.Users /></span>
                                 <span className="font-medium text-sm">Add New Employee</span>
                             </button>
-                            <button onClick={() => window.location.href = '/payroll'} className="w-full text-left p-3 rounded hover:bg-gray-50 border border-gray-100 flex items-center gap-3 transition-colors">
+                            <button onClick={() => window.location.href = '/payroll'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
                                 <span className="bg-green-100 p-2 rounded text-green-600 w-8 h-8 flex items-center justify-center"><Icons.Payroll /></span>
                                 <span className="font-medium text-sm">Run Payroll</span>
                             </button>
-                            <button onClick={() => window.location.href = '/inventory'} className="w-full text-left p-3 rounded hover:bg-gray-50 border border-gray-100 flex items-center gap-3 transition-colors">
+                            <button onClick={() => window.location.href = '/inventory'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
                                 <span className="bg-purple-100 p-2 rounded text-purple-600 w-8 h-8 flex items-center justify-center"><Icons.Inventory /></span>
                                 <span className="font-medium text-sm">Stock Adjustment</span>
                             </button>

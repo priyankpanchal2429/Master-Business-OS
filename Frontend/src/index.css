@@ -107,7 +107,6 @@ h2 {
     font-weight: 500;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: all 0.2s;
 }
 
 .btn-primary {
@@ -115,13 +114,15 @@ h2 {
     color: white;
 }
 
+/* No hover effect for testing */
 .btn-primary:hover {
-    background: var(--primary-hover);
+    background: var(--primary);
 }
 
 .card {
     background: var(--bg-card);
     border-radius: var(--radius);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    /* Softer shadow */
     border: 1px solid var(--border);
 }

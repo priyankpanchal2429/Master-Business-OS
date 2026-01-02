@@ -6,7 +6,7 @@ const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: 
     <NavLink
         to={to}
         className={({ isActive }) =>
-            `flex items-center gap-3 p-3 rounded transition-colors ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`
+            `flex items-center gap-3 p-3 rounded ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600'}`
         }
         style={({ isActive }) => ({
             backgroundColor: isActive ? '#EFF6FF' : 'transparent',
@@ -49,7 +49,7 @@ export const MainLayout: React.FC = () => {
                             localStorage.removeItem('user');
                             window.location.href = '/login';
                         }}
-                        className="flex items-center gap-3 w-full p-2 text-red-600 hover:bg-red-50 rounded text-sm transition-colors"
+                        className="flex items-center gap-3 w-full p-2 text-red-600 rounded text-sm"
                     >
                         <Icons.LogOut /> <span>Sign Out</span>
                     </button>
