@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import './Login.css';
 
 export const Login: React.FC = () => {
     const [email, setEmail] = useState('');
@@ -34,7 +35,7 @@ export const Login: React.FC = () => {
                 // In a real app, store token here: localStorage.setItem('token', data.token);
                 navigate('/dashboard');
             } else {
-                setError(data.message || 'Invalid credentials. Please try again.');
+                setError(data.message || 'Invalid credentials.');
             }
         } catch (err) {
             setError('Connection failed. Please check your network.');
@@ -44,63 +45,61 @@ export const Login: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-            <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-8 border border-gray-100">
-                <div className="text-center mb-8">
-                    <div className="w-12 h-12 bg-blue-600 rounded mx-auto mb-4"></div>
-                    <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
-                    <p className="text-gray-500 mt-2">Sign in to your dashboard</p>
+        <div className="login-page">
+            <div className="login-card">
+                <div className="login-header">
+                    <div className="login-logo">
+                        <span>✨</span>
+                    </div>
+                    <h1 className="login-title">Master Business OS</h1>
+                    <p className="login-subtitle">Sign in to your workspace</p>
                 </div>
 
                 {error && (
-                    <div className="mb-6 p-3 bg-red-50 text-red-700 text-sm rounded border border-red-100 flex items-center gap-2">
+                    <div className="error-banner">
                         <span>⚠️</span> {error}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                <form onSubmit={handleSubmit} className="login-form">
+                    <div className="form-group">
+                        <label>Email Address</label>
                         <input
                             ref={emailRef}
                             type="email"
                             required
-                            className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            className="form-input"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
+                            placeholder="name@company.com"
                         />
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div className="form-group">
+                        <label>Password</label>
                         <input
                             type="password"
                             required
-                            className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            className="form-input"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
                         />
                     </div>
 
-                    <div className="pt-2">
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className={`w-full btn btn-primary py-2.5 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
-                        >
-                            {loading ? (
-                                <span className="flex items-center gap-2">
-                                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                                    Signing in...
-                                </span>
-                            ) : 'Sign In'}
-                        </button>
-                    </div>
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="btn-login"
+                    >
+                        {loading ? (
+                            <>
+                                <div className="spinner"></div>
+                                Signing in...
+                            </>
+                        ) : 'Sign In'}
+                    </button>
                 </form>
-
-                <div className="mt-8 text-center text-xs text-gray-400">
-                    Use <span className="font-mono">admin@master.com</span> / <span className="font-mono">password</span>
-                </div>
             </div>
         </div>
     );
