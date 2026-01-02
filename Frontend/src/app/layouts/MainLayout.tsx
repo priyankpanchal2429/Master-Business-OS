@@ -1,11 +1,12 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { Icons } from '../../components/Icons';
 
-const SidebarItem = ({ to, icon, label }: { to: string; icon: string; label: string }) => (
+const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => (
     <NavLink
         to={to}
         className={({ isActive }) =>
-            `flex items-center gap-2 p-3 rounded transition-colors ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`
+            `flex items-center gap-3 p-3 rounded transition-colors ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`
         }
         style={({ isActive }) => ({
             backgroundColor: isActive ? '#EFF6FF' : 'transparent',
@@ -13,7 +14,7 @@ const SidebarItem = ({ to, icon, label }: { to: string; icon: string; label: str
             fontWeight: isActive ? 600 : 400
         })}
     >
-        <span>{icon}</span>
+        <Icon />
         <span>{label}</span>
     </NavLink>
 );
@@ -23,20 +24,22 @@ export const MainLayout: React.FC = () => {
         <div className="flex h-screen bg-app">
             {/* Sidebar */}
             <aside className="w-64 bg-white border-r border-gray-200 flex flex-col" style={{ backgroundColor: 'var(--bg-card)', borderRight: '1px solid var(--border)' }}>
-                <div className="p-6 border-b border-gray-100 flex items-center gap-2">
-                    <div className="w-8 h-8 bg-blue-600 rounded"></div>
+                <div className="p-6 border-b border-gray-100 flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white">
+                        <Icons.Logo />
+                    </div>
                     <span className="font-bold text-lg">MasterBiz</span>
                 </div>
 
                 <nav className="flex-1 p-4 flex flex-col gap-1">
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-2">Core</div>
-                    <SidebarItem to="/dashboard" icon="📊" label="Dashboard" />
-                    <SidebarItem to="/inventory" icon="📦" label="Inventory" />
-                    <SidebarItem to="/employees" icon="👥" label="Employees" />
+                    <SidebarItem to="/dashboard" icon={Icons.Dashboard} label="Dashboard" />
+                    <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" />
+                    <SidebarItem to="/employees" icon={Icons.Users} label="Employees" />
 
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>
-                    <SidebarItem to="/payroll" icon="💰" label="Payroll" />
-                    <SidebarItem to="/reports" icon="📈" label="Reports" />
+                    <SidebarItem to="/payroll" icon={Icons.Payroll} label="Payroll" />
+                    <SidebarItem to="/reports" icon={Icons.Reports} label="Reports" />
                 </nav>
 
                 <div className="p-4 border-t border-gray-100">
@@ -46,9 +49,9 @@ export const MainLayout: React.FC = () => {
                             localStorage.removeItem('user');
                             window.location.href = '/login';
                         }}
-                        className="flex items-center gap-2 w-full p-2 text-red-600 hover:bg-red-50 rounded text-sm"
+                        className="flex items-center gap-3 w-full p-2 text-red-600 hover:bg-red-50 rounded text-sm transition-colors"
                     >
-                        <span>🚪</span> Sign Out
+                        <Icons.LogOut /> <span>Sign Out</span>
                     </button>
                 </div>
             </aside>

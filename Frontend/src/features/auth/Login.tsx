@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Login.css';
 
+import { Icons } from '../../components/Icons';
+
 export const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -50,7 +52,7 @@ export const Login: React.FC = () => {
             <div className="login-card">
                 <div className="login-header">
                     <div className="login-logo">
-                        <span>✨</span>
+                        <Icons.Logo />
                     </div>
                     <h1 className="login-title">Master Business OS</h1>
                     <p className="login-subtitle">Sign in to your workspace</p>
@@ -58,7 +60,7 @@ export const Login: React.FC = () => {
 
                 {error && (
                     <div className="error-banner">
-                        <span>⚠️</span> {error}
+                        <Icons.Alert /> {error}
                     </div>
                 )}
 
