@@ -6,6 +6,7 @@ import { EmployeeList } from '../features/employees/EmployeeList';
 import { Inventory } from '../features/inventory/Inventory';
 import { Payroll } from '../features/payroll/Payroll';
 import { Reports } from '../features/reports/Reports';
+import { Settings } from '../features/settings/Settings';
 import { Login } from '../features/auth/Login';
 
 const ProtectedRoute = () => {
@@ -26,6 +27,7 @@ export const AppRoutes: React.FC = () => {
                     <Route path="inventory" element={<Inventory />} />
                     <Route path="payroll" element={<Payroll />} />
                     <Route path="reports" element={<Reports />} />
+                    <Route path="settings" element={<Settings />} />
                 </Route>
             </Route>
         </Routes>

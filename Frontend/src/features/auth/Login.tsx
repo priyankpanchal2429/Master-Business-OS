@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './Login.css';
+// import './Login.css'; // Removed in favor of strict Tailwind
 
 import { Icons } from '../../components/Icons';
 
@@ -48,25 +48,25 @@ export const Login: React.FC = () => {
     };
 
     return (
-        <div className="login-page">
-            <div className="login-card">
-                <div className="login-header">
-                    <div className="login-logo">
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 w-full max-w-md p-8">
+                <div className="text-center mb-8">
+                    <div className="inline-flex p-3 bg-blue-50 rounded-full text-blue-600 mb-4">
                         <Icons.Logo />
                     </div>
-                    <h1 className="login-title">Master Business OS</h1>
-                    <p className="login-subtitle">Sign in to your workspace</p>
+                    <h1 className="text-2xl font-bold text-gray-900">Master Business OS</h1>
+                    <p className="text-gray-500 mt-2">Sign in to your workspace</p>
                 </div>
 
                 {error && (
-                    <div className="error-banner">
+                    <div className="bg-red-50 text-red-700 p-3 rounded text-sm mb-6 flex items-center gap-2">
                         <Icons.Alert /> {error}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="login-form">
+                <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="form-group">
-                        <label>Email Address</label>
+                        <label className="form-label">Email Address</label>
                         <input
                             ref={emailRef}
                             type="email"
@@ -79,7 +79,7 @@ export const Login: React.FC = () => {
                     </div>
 
                     <div className="form-group">
-                        <label>Password</label>
+                        <label className="form-label">Password</label>
                         <input
                             type="password"
                             required
@@ -93,14 +93,9 @@ export const Login: React.FC = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="btn-login"
+                        className="w-full btn btn-primary py-2.5 justify-center"
                     >
-                        {loading ? (
-                            <>
-                                <div className="spinner"></div>
-                                Signing in...
-                            </>
-                        ) : 'Sign In'}
+                        {loading ? 'Signing in...' : 'Sign In'}
                     </button>
                 </form>
             </div>
