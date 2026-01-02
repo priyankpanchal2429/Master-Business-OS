@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 
 export const Reports: React.FC = () => {
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
     const [metrics, setMetrics] = useState<any>(null);
 
     useEffect(() => {
-        fetch('/api/reports/dashboard')
+        fetch(`${API_BASE}/api/reports/dashboard`)
             .then(res => res.json())
             .then(setMetrics)
             .catch(console.error);

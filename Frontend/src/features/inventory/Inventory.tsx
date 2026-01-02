@@ -8,11 +8,12 @@ interface InventoryItem {
 }
 
 export const Inventory: React.FC = () => {
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
     const [items, setItems] = useState<InventoryItem[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch('/api/inventory')
+        fetch(`${API_BASE}/api/inventory`)
             .then(res => res.json())
             .then(data => {
                 setItems(data);
@@ -30,7 +31,7 @@ export const Inventory: React.FC = () => {
     const handleAddItem = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await fetch('/api/inventory', {
+            const res = await fetch(`${API_BASE}/api/inventory`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newItem)

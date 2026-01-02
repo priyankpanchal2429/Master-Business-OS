@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 
 export const Payroll: React.FC = () => {
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [finalizing, setFinalizing] = useState(false);
 
     useEffect(() => {
-        fetch('/api/payroll/draft')
+        fetch(`${API_BASE}/api/payroll/draft`)
             .then(res => res.json())
             .then(data => {
                 setData(data);
@@ -23,7 +24,7 @@ export const Payroll: React.FC = () => {
 
         setFinalizing(true);
         try {
-            const res = await fetch('/api/payroll/finalize', {
+            const res = await fetch(`${API_BASE}/api/payroll/finalize`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ month: data.month })

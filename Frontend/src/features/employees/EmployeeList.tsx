@@ -9,6 +9,7 @@ interface Employee {
 }
 
 export const EmployeeList: React.FC = () => {
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
     const [loading, setLoading] = useState(true);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [search, setSearch] = useState('');
@@ -20,7 +21,7 @@ export const EmployeeList: React.FC = () => {
     const [newEmpRole, setNewEmpRole] = useState('Staff');
 
     useEffect(() => {
-        fetch('/api/employees')
+        fetch(`${API_BASE}/api/employees`)
             .then(res => res.json())
             .then(data => {
                 const list = Array.isArray(data) ? data : [];
@@ -40,7 +41,7 @@ export const EmployeeList: React.FC = () => {
         e.preventDefault();
         const payload = { name: newEmpName, role: newEmpRole, department: 'New Hire' };
         try {
-            const res = await fetch('/api/employees', {
+            const res = await fetch(`${API_BASE}/api/employees`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -64,7 +65,7 @@ export const EmployeeList: React.FC = () => {
         e.preventDefault();
         if (!editingEmployee) return;
         try {
-            const res = await fetch(`/api/employees/${editingEmployee.id}`, {
+            const res = await fetch(`${API_BASE}/api/employees/${editingEmployee.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: editingEmployee.name, role: editingEmployee.role })
