@@ -21,7 +21,6 @@ export const Reports: React.FC = () => {
     );
 
     return (
-    return (
         <div className="h-full flex flex-col gap-6">
             <div className="page-header">
                 <div>
