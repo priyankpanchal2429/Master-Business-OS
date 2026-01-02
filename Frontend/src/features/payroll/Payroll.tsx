@@ -44,8 +44,13 @@ export const Payroll: React.FC = () => {
     if (loading) return <div className="p-8">Loading Payroll Data...</div>;
 
     return (
-        <div className="space-y-6">
-            <h1 className="text-2xl font-bold">Payroll Management</h1>
+        <div className="h-full flex flex-col gap-6">
+            <div className="page-header">
+                <div>
+                    <h1 className="page-title">Payroll Management</h1>
+                    <p className="page-subtitle">Process payments and manage salaries.</p>
+                </div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="card p-6 border-l-4 border-blue-500">

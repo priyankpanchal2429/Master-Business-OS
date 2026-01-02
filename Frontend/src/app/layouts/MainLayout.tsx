@@ -57,8 +57,8 @@ export const MainLayout: React.FC = () => {
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 overflow-auto">
-                <div className="max-w-7xl mx-auto p-8">
+            <main className="flex-1 overflow-auto bg-gray-50">
+                <div className="w-full h-full p-8">
                     <Outlet />
                 </div>
             </main>

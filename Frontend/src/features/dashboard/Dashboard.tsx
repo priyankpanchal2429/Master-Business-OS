@@ -32,17 +32,22 @@ export const Dashboard: React.FC = () => {
             });
     }, []);
 
-    if (loading) return <div className="p-8">Loading Dashboard...</div>;
+    if (loading) return <div className="p-8 text-gray-500">Loading Dashboard...</div>;
 
     return (
-        <div className="space-y-8">
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold">Dashboard</h1>
-                <span className="text-sm text-gray-500">Real-time Overview</span>
+        <div className="h-full flex flex-col gap-6">
+            <div className="page-header">
+                <div>
+                    <h1 className="page-title">Dashboard</h1>
+                    <p className="page-subtitle">Real-time business overview.</p>
+                </div>
+                <div className="text-sm text-gray-500 bg-white px-3 py-1 rounded border">
+                    {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </div>
             </div>
 
             {/* Metrics Row */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                     title="Total Employees"
                     value={stats?.employees?.toString() || '0'}
@@ -56,7 +61,7 @@ export const Dashboard: React.FC = () => {
                     color="bg-purple-600"
                 />
                 <StatCard
-                    title="Pending tasks"
+                    title="Pending Tasks"
                     value={stats?.pending_tasks?.toString() || '0'}
                     icon={Icons.Tasks}
                     color="bg-orange-500"
@@ -69,29 +74,30 @@ export const Dashboard: React.FC = () => {
                 />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Main Content */}
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="card p-6 min-h-[300px] flex items-center justify-center bg-gray-50 border-dashed border-2">
-                        <span className="text-gray-400 font-medium">Revenue Trend Chart (Coming Soon)</span>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+                {/* Main Visuals Area */}
+                <div className="lg:col-span-2 flex flex-col gap-6">
+                    <div className="card p-6 flex-1 flex flex-col items-center justify-center bg-gray-50 border-dashed border-2">
+                        <div className="text-gray-400 font-medium mb-2">Revenue Trend Chart</div>
+                        <div className="text-xs text-gray-400">(Visualization Module Loading...)</div>
                     </div>
                 </div>
 
-                {/* Sidebar Content */}
-                <div className="space-y-6">
-                    <div className="card p-6">
+                {/* Quick Actions Sidebar */}
+                <div className="flex flex-col gap-6">
+                    <div className="card p-6 h-full">
                         <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
                         <div className="space-y-3">
-                            <button onClick={() => window.location.href = '/employees'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
-                                <span className="bg-blue-100 p-2 rounded text-blue-600 w-8 h-8 flex items-center justify-center"><Icons.Users /></span>
+                            <button onClick={() => window.location.href = '/employees'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                                <span className="bg-blue-50 p-2 rounded text-blue-600 w-8 h-8 flex items-center justify-center"><Icons.Users /></span>
                                 <span className="font-medium text-sm">Add New Employee</span>
                             </button>
-                            <button onClick={() => window.location.href = '/payroll'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
-                                <span className="bg-green-100 p-2 rounded text-green-600 w-8 h-8 flex items-center justify-center"><Icons.Payroll /></span>
+                            <button onClick={() => window.location.href = '/payroll'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                                <span className="bg-green-50 p-2 rounded text-green-600 w-8 h-8 flex items-center justify-center"><Icons.Payroll /></span>
                                 <span className="font-medium text-sm">Run Payroll</span>
                             </button>
-                            <button onClick={() => window.location.href = '/inventory'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3">
-                                <span className="bg-purple-100 p-2 rounded text-purple-600 w-8 h-8 flex items-center justify-center"><Icons.Inventory /></span>
+                            <button onClick={() => window.location.href = '/inventory'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                                <span className="bg-purple-50 p-2 rounded text-purple-600 w-8 h-8 flex items-center justify-center"><Icons.Inventory /></span>
                                 <span className="font-medium text-sm">Stock Adjustment</span>
                             </button>
                         </div>

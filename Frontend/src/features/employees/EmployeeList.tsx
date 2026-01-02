@@ -109,29 +109,31 @@ export const EmployeeList: React.FC = () => {
     );
 
     return (
-        <div className="space-y-6 relative">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="h-full flex flex-col">
+            <div className="page-header">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Employees</h1>
-                    <p className="text-muted text-sm mt-1">Manage your team members and roles.</p>
+                    <h1 className="page-title">Employees</h1>
+                    <p className="page-subtitle">Manage your team members and roles.</p>
                 </div>
                 <button onClick={() => setShowAddModal(true)} className="btn btn-primary">
                     <span>+ Add Employee</span>
                 </button>
             </div>
 
-            <div className="flex gap-4 items-center bg-white p-2 rounded-lg border shadow-sm max-w-lg">
-                <span className="pl-2">🔍</span>
-                <input
-                    type="text"
-                    placeholder="Search by name or role..."
-                    className="flex-1 outline-none text-sm p-1"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+            <div className="mb-6 max-w-md">
+                <div className="relative">
+                    <input
+                        type="text"
+                        placeholder="Search by name or role..."
+                        className="form-input pl-10"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                </div>
             </div>
 
-            <div className="card overflow-hidden">
+            <div className="table-container flex-1 bg-white">
                 {loading ? (
                     <div className="p-6 space-y-4">
                         <SkeletonRow />
@@ -139,78 +141,76 @@ export const EmployeeList: React.FC = () => {
                         <SkeletonRow />
                     </div>
                 ) : filteredEmployees.length === 0 ? (
-                    <div className="p-6"><EmptyState /></div>
+                    <div className="p-12 flex justify-center"><EmptyState /></div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-gray-50 border-b">
-                                <tr>
-                                    <th className="p-4 font-medium text-gray-500">Name</th>
-                                    <th className="p-4 font-medium text-gray-500">Role</th>
-                                    <th className="p-4 font-medium text-gray-500">Status</th>
-                                    <th className="p-4 font-medium text-gray-500 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {filteredEmployees.map((emp) => (
-                                    <tr key={emp.id} className="hover:bg-gray-50 transition-colors group">
-                                        <td className="p-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                                                    {emp.name.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <div className="font-medium text-gray-900">{emp.name}</div>
-                                                    <div className="text-gray-500 text-xs">{emp.department}</div>
-                                                </div>
+                    <table className="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th className="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredEmployees.map((emp) => (
+                                <tr key={emp.id}>
+                                    <td>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">
+                                                {emp.name.charAt(0)}
                                             </div>
-                                        </td>
-                                        <td className="p-4">
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                                {emp.role}
-                                            </span>
-                                        </td>
-                                        <td className="p-4">
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
-                                                <span className="text-green-700 font-medium">Active</span>
-                                            </span>
-                                        </td>
-                                        <td className="p-4 text-right">
-                                            <button
-                                                onClick={() => handleEditClick(emp)}
-                                                className="text-blue-600 hover:text-blue-800 text-xs font-medium px-2"
-                                            >
-                                                Edit
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                            <div>
+                                                <div className="font-medium text-gray-900">{emp.name}</div>
+                                                <div className="text-gray-500 text-xs">{emp.department}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                                            {emp.role}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span className="inline-flex items-center gap-1.5 text-xs">
+                                            <span className={`w-2 h-2 rounded-full ${emp.status === 'Active' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                                            <span className="font-medium text-gray-700">{emp.status}</span>
+                                        </span>
+                                    </td>
+                                    <td className="text-right">
+                                        <button
+                                            onClick={() => handleEditClick(emp)}
+                                            className="text-blue-600 hover:text-blue-800 text-xs font-medium px-2"
+                                        >
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 )}
             </div>
 
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">Add New Employee</h2>
-                        <form onSubmit={handleAddEmployee} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Full Name</label>
-                                <input className="w-full p-2 border rounded" value={newEmpName} onChange={e => setNewEmpName(e.target.value)} required />
+                    <div className="bg-white rounded p-6 w-full max-w-md shadow-xl border border-gray-200">
+                        <h2 className="text-lg font-bold mb-4">Add New Employee</h2>
+                        <form onSubmit={handleAddEmployee}>
+                            <div className="form-group">
+                                <label className="form-label">Full Name</label>
+                                <input className="form-input" value={newEmpName} onChange={e => setNewEmpName(e.target.value)} required />
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Role</label>
-                                <select className="w-full p-2 border rounded" value={newEmpRole} onChange={e => setNewEmpRole(e.target.value)}>
+                            <div className="form-group">
+                                <label className="form-label">Role</label>
+                                <select className="form-select" value={newEmpRole} onChange={e => setNewEmpRole(e.target.value)}>
                                     <option>Staff</option>
                                     <option>Manager</option>
                                     <option>Developer</option>
                                 </select>
                             </div>
-                            <div className="flex justify-end gap-2 pt-4">
-                                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                            <div className="flex justify-end gap-3 pt-2">
+                                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary">Cancel</button>
                                 <button type="submit" className="btn btn-primary">Create Profile</button>
                             </div>
                         </form>
@@ -220,32 +220,32 @@ export const EmployeeList: React.FC = () => {
 
             {showEditModal && editingEmployee && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">Edit Employee</h2>
-                        <form onSubmit={handleEditEmployee} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Full Name</label>
+                    <div className="bg-white rounded p-6 w-full max-w-md shadow-xl border border-gray-200">
+                        <h2 className="text-lg font-bold mb-4">Edit Employee</h2>
+                        <form onSubmit={handleEditEmployee}>
+                            <div className="form-group">
+                                <label className="form-label">Full Name</label>
                                 <input
-                                    className="w-full p-2 border rounded"
+                                    className="form-input"
                                     value={editingEmployee.name}
-                                    onChange={e => setEditingEmployee({ ...editingEmployee, name: e.target.value })}
+                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, name: e.target.value } : null)}
                                     required
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Role</label>
+                            <div className="form-group">
+                                <label className="form-label">Role</label>
                                 <select
-                                    className="w-full p-2 border rounded"
+                                    className="form-select"
                                     value={editingEmployee.role}
-                                    onChange={e => setEditingEmployee({ ...editingEmployee, role: e.target.value })}
+                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, role: e.target.value } : null)}
                                 >
                                     <option>Staff</option>
                                     <option>Manager</option>
                                     <option>Developer</option>
                                 </select>
                             </div>
-                            <div className="flex justify-end gap-2 pt-4">
-                                <button type="button" onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                            <div className="flex justify-end gap-3 pt-2">
+                                <button type="button" onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="btn btn-secondary">Cancel</button>
                                 <button type="submit" className="btn btn-primary">Save Changes</button>
                             </div>
                         </form>

@@ -53,38 +53,41 @@ export const Inventory: React.FC = () => {
     if (loading) return <div className="p-8">Loading Inventory...</div>;
 
     return (
-        <div className="space-y-6 relative">
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold">Inventory Management</h1>
+        <div className="h-full flex flex-col">
+            <div className="page-header">
+                <div>
+                    <h1 className="page-title">Inventory Management</h1>
+                    <p className="page-subtitle">Track stock levels and valuations.</p>
+                </div>
                 <button onClick={() => setShowModal(true)} className="btn btn-primary">
                     + Add Item
                 </button>
             </div>
 
-            <div className="card overflow-hidden bg-white rounded-lg shadow-sm border border-gray-100">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 border-b">
+            <div className="table-container flex-1 bg-white">
+                <table className="table">
+                    <thead>
                         <tr>
-                            <th className="p-4 font-medium text-gray-500">Item Name</th>
-                            <th className="p-4 font-medium text-gray-500">Stock Level</th>
-                            <th className="p-4 font-medium text-gray-500">Unit Value</th>
-                            <th className="p-4 font-medium text-gray-500 text-right">Actions</th>
+                            <th>Item Name</th>
+                            <th>Stock Level</th>
+                            <th>Unit Value</th>
+                            <th className="text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody>
                         {items.length === 0 ? (
                             <tr><td colSpan={4} className="p-8 text-center text-gray-500">No items found</td></tr>
                         ) : (
                             items.map((item) => (
-                                <tr key={item.id} className="hover:bg-gray-50">
-                                    <td className="p-4 font-medium text-gray-900">{item.name}</td>
-                                    <td className="p-4">
-                                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${item.stock < 20 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                                <tr key={item.id}>
+                                    <td className="font-medium text-gray-900">{item.name}</td>
+                                    <td>
+                                        <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${item.stock < 20 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                                             {item.stock} units
                                         </span>
                                     </td>
-                                    <td className="p-4 text-gray-500">${item.value}</td>
-                                    <td className="p-4 text-right">
+                                    <td className="text-gray-500">${item.value}</td>
+                                    <td className="text-right">
                                         <button
                                             onClick={() => handleAdjust(item.id)}
                                             className="text-blue-600 hover:text-blue-800 text-xs font-medium"
@@ -102,41 +105,41 @@ export const Inventory: React.FC = () => {
             {/* Add Item Modal */}
             {showModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded p-6 w-full max-w-sm shadow-xl">
+                    <div className="bg-white rounded p-6 w-full max-w-sm shadow-xl border border-gray-200">
                         <h3 className="text-lg font-bold mb-4">Add Inventory Item</h3>
-                        <form onSubmit={handleAddItem} className="space-y-3">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Item Name</label>
+                        <form onSubmit={handleAddItem}>
+                            <div className="form-group">
+                                <label className="form-label">Item Name</label>
                                 <input
-                                    className="w-full p-2 border rounded"
+                                    className="form-input"
                                     required
                                     value={newItem.name}
                                     onChange={e => setNewItem({ ...newItem, name: e.target.value })}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Initial Stock</label>
+                            <div className="form-group">
+                                <label className="form-label">Initial Stock</label>
                                 <input
                                     type="number"
-                                    className="w-full p-2 border rounded"
+                                    className="form-input"
                                     required
                                     value={newItem.stock}
                                     onChange={e => setNewItem({ ...newItem, stock: parseInt(e.target.value) })}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Value ($)</label>
+                            <div className="form-group">
+                                <label className="form-label">Value ($)</label>
                                 <input
                                     type="number"
-                                    className="w-full p-2 border rounded"
+                                    className="form-input"
                                     required
                                     value={newItem.value}
                                     onChange={e => setNewItem({ ...newItem, value: parseInt(e.target.value) })}
                                 />
                             </div>
-                            <div className="flex justify-end gap-2 pt-2">
-                                <button type="button" onClick={() => setShowModal(false)} className="px-3 py-1 text-gray-500 hover:bg-gray-100 rounded">Cancel</button>
-                                <button type="submit" className="btn btn-primary py-1 px-3">Save</button>
+                            <div className="flex justify-end gap-3 pt-2">
+                                <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">Cancel</button>
+                                <button type="submit" className="btn btn-primary">Save</button>
                             </div>
                         </form>
                     </div>
