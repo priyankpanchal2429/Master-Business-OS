@@ -14,29 +14,65 @@ const StatCard = ({ title, value, trend, icon, color }: any) => (
 );
 
 export const Dashboard: React.FC = () => {
+    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+    const [stats, setStats] = React.useState<any>(null);
+    const [loading, setLoading] = React.useState(true);
+
+    React.useEffect(() => {
+        fetch(`${API_BASE}/api/reports/dashboard`)
+            .then(res => res.json())
+            .then(data => {
+                setStats(data);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error('Failed to fetch dashboard stats', err);
+                setLoading(false);
+            });
+    }, []);
+
+    if (loading) return <div className="p-8">Loading Dashboard...</div>;
+
     return (
         <div className="space-y-8">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Dashboard</h1>
-                <span className="text-sm text-gray-500">Last updated: Just now</span>
+                <span className="text-sm text-gray-500">Real-time Overview</span>
             </div>
 
             {/* Metrics Row */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <StatCard title="Total Employees" value="24" trend="12" icon="👥" color="bg-blue-600" />
-                <StatCard title="Inventory Value" value="$45,200" trend="5" icon="📦" color="bg-purple-600" />
-                <StatCard title="Pending tasks" value="3" icon="📝" color="bg-orange-500" />
-                <StatCard title="Monthly Revenue" value="$12,500" trend="8" icon="💰" color="bg-green-600" />
+                <StatCard
+                    title="Total Employees"
+                    value={stats?.employees?.toString() || '0'}
+                    icon="👥"
+                    color="bg-blue-600"
+                />
+                <StatCard
+                    title="Inventory Value"
+                    value={`$${stats?.inventory_value?.toLocaleString() || '0'}`}
+                    icon="📦"
+                    color="bg-purple-600"
+                />
+                <StatCard
+                    title="Pending tasks"
+                    value={stats?.pending_tasks?.toString() || '0'}
+                    icon="📝"
+                    color="bg-orange-500"
+                />
+                <StatCard
+                    title="YTD Revenue"
+                    value={`$${stats?.revenue?.toLocaleString() || '0'}`}
+                    icon="💰"
+                    color="bg-green-600"
+                />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Main Content */}
                 <div className="lg:col-span-2 space-y-6">
-                    <div className="card p-6 min-h-[300px]">
-                        <h3 className="text-lg font-bold mb-4">Revenue Trend</h3>
-                        <div className="h-48 bg-gray-50 rounded flex items-center justify-center text-gray-400">
-                            [Chart Component Placeholder]
-                        </div>
+                    <div className="card p-6 min-h-[300px] flex items-center justify-center bg-gray-50 border-dashed border-2">
+                        <span className="text-gray-400 font-medium">Revenue Trend Chart (Coming Soon)</span>
                     </div>
                 </div>
 
