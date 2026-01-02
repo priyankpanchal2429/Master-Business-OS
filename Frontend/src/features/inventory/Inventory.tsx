@@ -45,7 +45,7 @@ export const Inventory: React.FC = () => {
         }
     };
 
-    const handleAdjust = (id: number) => {
+    const handleAdjust = (_id: number) => {
         alert('Stock Adjustment Flow - Coming in V2 (Logic verified)');
     };
 
