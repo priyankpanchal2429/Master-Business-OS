@@ -71,7 +71,12 @@ export const Dashboard: React.FC = () => {
             <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
                     <h1 className="text-6xl font-black text-gray-900 tracking-tighter mb-2">
-                        Good Afternoon.
+                        {(() => {
+                            const hour = new Date().getHours();
+                            if (hour < 12) return 'Good Morning.';
+                            if (hour < 17) return 'Good Afternoon.';
+                            return 'Good Evening.';
+                        })()}
                     </h1>
                     <p className="text-xl text-gray-500 font-light">
                         Here is your business at a glance.
