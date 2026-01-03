@@ -1,15 +1,21 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 
-const StatCard = ({ title, value, trend, icon: Icon, color }: any) => (
-    <div className="card p-6 flex items-start justify-between">
-        <div>
-            <p className="text-sm text-gray-500 font-medium mb-1">{title}</p>
-            <h3 className="text-2xl font-bold text-gray-900">{value}</h3>
-            {trend && <span className="text-xs text-green-600 font-medium">+{trend}% from last month</span>}
+const StatCard = ({ title, value, trend, icon: Icon, colorClass, delay }: any) => (
+    <div className="card p-6 flex flex-col justify-between bg-white border-none shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 group h-full">
+        <div className="flex justify-between items-start mb-4">
+            <div className={`p-3 rounded-2xl ${colorClass} bg-opacity-10 group-hover:bg-opacity-20 transition-all`}>
+                <Icon className={`w-6 h-6 ${colorClass.replace('bg-', 'text-')}`} />
+            </div>
+            {trend && (
+                <span className="flex items-center text-xs font-semibold bg-green-50 text-green-600 px-2 py-1 rounded-full border border-green-100">
+                    +{trend}%
+                </span>
+            )}
         </div>
-        <div className={`p-3 rounded-lg ${color} text-white`}>
-            <Icon />
+        <div>
+            <h3 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">{value}</h3>
+            <p className="text-sm text-gray-400 font-medium tracking-wide uppercase">{title}</p>
         </div>
     </div>
 );
@@ -32,12 +38,6 @@ export const Dashboard: React.FC = () => {
             });
     }, []);
 
-    const navigate = React.useCallback((path: string) => {
-        window.history.pushState({}, '', path);
-        const navEvent = new PopStateEvent('popstate');
-        window.dispatchEvent(navEvent);
-    }, []);
-
     // Payday Logic (Bi-Weekly Saturday)
     const getNextPayday = () => {
         const today = new Date();
@@ -48,119 +48,121 @@ export const Dashboard: React.FC = () => {
             nextDate.setDate(nextDate.getDate() + 14);
         }
 
-        // Calculate days remaining
         const diffTime = Math.abs(nextDate.getTime() - today.getTime());
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
         return {
-            date: nextDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            date: nextDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
             days: diffDays === 0 ? 'Today' : `In ${diffDays} days`
         };
     };
 
     const nextPay = getNextPayday();
 
-    // Skeleton Component
+    // Skeleton
     if (loading) {
         return (
-            <div className="h-full flex flex-col gap-6 animate-pulse">
-                <div className="page-header">
-                    <div>
-                        <div className="h-8 w-48 bg-gray-200 rounded mb-2"></div>
-                        <div className="h-4 w-64 bg-gray-200 rounded"></div>
-                    </div>
+            <div className="h-full flex flex-col gap-8 animate-pulse p-2">
+                <div className="flex justify-between items-center mt-6">
+                    <div className="h-10 w-64 bg-gray-200 rounded-lg"></div>
+                    <div className="h-8 w-40 bg-gray-200 rounded-lg"></div>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
                     {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="card p-6 h-32 bg-gray-100"></div>
+                        <div key={i} className="h-40 bg-gray-100 rounded-2xl w-full"></div>
                     ))}
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
-                    <div className="lg:col-span-2 card bg-gray-100 h-64"></div>
-                    <div className="card bg-gray-100 h-64"></div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="h-full flex flex-col gap-6">
-            <div className="page-header">
+        <div className="h-full flex flex-col gap-8">
+            {/* Elegant Header */}
+            <div className="flex justify-between items-end mt-4 mb-2">
                 <div>
-                    <h1 className="page-title flex items-center gap-3">
-                        <Icons.Dashboard />
+                    <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight flex items-center gap-3">
+                        <span className="bg-blue-600 text-white p-2 rounded-xl shadow-lg shadow-blue-200">
+                            <Icons.Dashboard />
+                        </span>
                         Dashboard
                     </h1>
-                    <p className="page-subtitle">Real-time business overview.</p>
+                    <p className="text-gray-500 mt-2 text-lg font-light">Welcome back, here's your business overview.</p>
                 </div>
-                <div className="text-sm text-gray-500 bg-white px-3 py-1 rounded border self-center">
-                    {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                    {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </div>
             </div>
 
-            {/* Metrics Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {/* Metrics Grid - Light & Airy */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
                 <StatCard
                     title="Next Salary Day"
                     value={nextPay.date}
                     trend={null}
                     icon={Icons.Payroll}
-                    color="bg-emerald-600"
+                    colorClass="bg-emerald-500"
                 />
                 <StatCard
                     title="Total Employees"
                     value={stats?.employees?.toString() || '0'}
                     icon={Icons.Users}
-                    color="bg-blue-600"
+                    colorClass="bg-blue-500"
                 />
                 <StatCard
                     title="Inventory Value"
-                    value={`$${stats?.inventory_value?.toLocaleString() || '0'}`}
-                    icon={Icons.Inventory}
-                    color="bg-purple-600"
+                    value={`₹${stats?.inventory_value?.toLocaleString('en-IN') || '0'}`}
+                    icon={Icons.Rupee}
+                    colorClass="bg-purple-500"
                 />
                 <StatCard
                     title="Pending Tasks"
                     value={stats?.pending_tasks?.toString() || '0'}
                     icon={Icons.Tasks}
-                    color="bg-orange-500"
+                    colorClass="bg-orange-500"
                 />
                 <StatCard
                     title="YTD Revenue"
-                    value={`$${stats?.revenue?.toLocaleString() || '0'}`}
+                    value={`₹${stats?.revenue?.toLocaleString('en-IN') || '0'}`}
                     icon={Icons.Reports}
-                    color="bg-green-600"
+                    colorClass="bg-indigo-500"
                 />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
-                {/* Main Visuals Area */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 flex-1 min-h-0">
+                {/* Modern Chart Area */}
                 <div className="lg:col-span-2 flex flex-col gap-6">
-                    <div className="card p-6 flex-1 flex flex-col items-center justify-center bg-gray-50 border-dashed border-2">
-                        <div className="text-gray-400 font-medium mb-2">Revenue Trend Chart</div>
-                        <div className="text-xs text-gray-400">(Visualization Module Loading...)</div>
+                    <div className="card p-8 flex-1 flex flex-col items-center justify-center bg-white border border-gray-100 rounded-3xl shadow-sm relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-white to-gray-50 opacity-50"></div>
+                        <div className="z-10 text-center">
+                            <div className="text-gray-400 font-medium mb-3 text-lg">Revenue Trend</div>
+                            <div className="text-sm text-gray-300 font-light flex items-center gap-2">
+                                <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
+                                Data Visualization Loading...
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* Quick Actions Sidebar */}
+                {/* Quick Actions - Modern List */}
                 <div className="flex flex-col gap-6">
-                    <div className="card p-6 h-full">
-                        <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
-                        <div className="space-y-3">
-                            <a href="/employees" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
-                                <span className="bg-blue-50 p-2 rounded text-blue-600 w-8 h-8 flex items-center justify-center"><Icons.Users /></span>
-                                <span className="font-medium text-sm">Add New Employee</span>
-                            </a>
-                            <a href="/payroll" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
-                                <span className="bg-green-50 p-2 rounded text-green-600 w-8 h-8 flex items-center justify-center"><Icons.Payroll /></span>
-                                <span className="font-medium text-sm">Run Payroll</span>
-                            </a>
-                            <a href="/inventory" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
-                                <span className="bg-purple-50 p-2 rounded text-purple-600 w-8 h-8 flex items-center justify-center"><Icons.Inventory /></span>
-                                <span className="font-medium text-sm">Stock Adjustment</span>
-                            </a>
+                    <div className="card p-6 h-full bg-white border border-gray-100 rounded-3xl shadow-sm">
+                        <h3 className="text-xl font-bold mb-6 text-gray-900 border-b border-gray-100 pb-4">Quick Actions</h3>
+                        <div className="space-y-4">
+                            {[
+                                { title: 'Add New Employee', icon: Icons.Users, color: 'text-blue-600', bg: 'bg-blue-50', link: '/employees' },
+                                { title: 'Run Payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-50', link: '/payroll' },
+                                { title: 'Stock Adjustment', icon: Icons.Inventory, color: 'text-purple-600', bg: 'bg-purple-50', link: '/inventory' }
+                            ].map((action, i) => (
+                                <a key={i} href={action.link} className="group w-full text-left p-4 rounded-2xl border border-transparent hover:border-gray-100 hover:bg-gray-50 hover:shadow-sm transition-all flex items-center gap-4 block decoration-0">
+                                    <span className={`${action.bg} p-3 rounded-xl ${action.color} transition-transform group-hover:scale-110`}>
+                                        <action.icon />
+                                    </span>
+                                    <span className="font-semibold text-gray-700 group-hover:text-gray-900">{action.title}</span>
+                                    <span className="ml-auto text-gray-300 group-hover:text-gray-400">→</span>
+                                </a>
+                            ))}
                         </div>
                     </div>
                 </div>
