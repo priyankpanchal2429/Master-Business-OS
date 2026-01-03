@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
-import { PageHeader } from '../../components/UI/PageHeader';
-import { StatWidget } from '../../components/UI/StatWidget';
-import { GlassCard } from '../../components/UI/GlassCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatWidget } from '../../components/ui/StatWidget';
+import { GlassCard } from '../../components/ui/GlassCard';
 
 interface InventoryItem {
     id: number;

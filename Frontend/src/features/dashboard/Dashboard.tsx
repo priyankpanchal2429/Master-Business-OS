@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-import { GlassCard } from '../../components/UI/GlassCard';
-import { StatWidget } from '../../components/UI/StatWidget';
+import { GlassCard } from '../../components/ui/GlassCard';
+import { StatWidget } from '../../components/ui/StatWidget';
 
 // Gradient Hero Card (New Hover)
 const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (

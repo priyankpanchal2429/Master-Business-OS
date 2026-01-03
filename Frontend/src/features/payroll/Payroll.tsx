@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
-import { PageHeader } from '../../components/UI/PageHeader';
-import { StatWidget } from '../../components/UI/StatWidget';
-import { GlassCard } from '../../components/UI/GlassCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatWidget } from '../../components/ui/StatWidget';
+import { GlassCard } from '../../components/ui/GlassCard';
 
 export const Payroll: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
@@ -102,8 +102,8 @@ export const Payroll: React.FC = () => {
                         onClick={handleRunPayroll}
                         disabled={finalizing}
                         className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg shadow-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-3 ${finalizing
-                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
-                                : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-blue-200'
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
+                            : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-blue-200'
                             }`}
                     >
                         {finalizing ? (

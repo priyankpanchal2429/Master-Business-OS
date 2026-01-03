@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
-import { PageHeader } from '../../components/UI/PageHeader';
-import { GlassCard } from '../../components/UI/GlassCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { GlassCard } from '../../components/ui/GlassCard';
 
 export const Reports: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';

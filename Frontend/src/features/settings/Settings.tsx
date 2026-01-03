@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-import { PageHeader } from '../../components/UI/PageHeader';
-import { GlassCard } from '../../components/UI/GlassCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { GlassCard } from '../../components/ui/GlassCard';
 
 export const Settings: React.FC = () => {
     return (
