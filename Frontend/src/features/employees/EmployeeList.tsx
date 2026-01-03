@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
+import { PageHeader } from '../../components/UI/PageHeader';
+import { StatWidget } from '../../components/UI/StatWidget';
+import { GlassCard } from '../../components/UI/GlassCard';
 
 interface Employee {
     id: string;
@@ -51,7 +54,6 @@ export const EmployeeList: React.FC = () => {
             setEmployees(prev => [...prev, { ...created, id: created.id.toString(), status: 'Active', department: 'New Hire' }]);
             setShowAddModal(false);
             setNewEmpName('');
-            alert('Employee Added Successfully!');
         } catch (err) {
             alert('Failed to add employee');
         }
@@ -76,7 +78,6 @@ export const EmployeeList: React.FC = () => {
                 setEmployees(prev => prev.map(emp => emp.id === editingEmployee.id ? { ...emp, ...updated } : emp));
                 setShowEditModal(false);
                 setEditingEmployee(null);
-                alert('Employee Updated Successfully!');
             } else {
                 alert('Failed to update employee');
             }
@@ -90,168 +91,197 @@ export const EmployeeList: React.FC = () => {
         emp.role.toLowerCase().includes(search.toLowerCase())
     );
 
-    const EmptyState = () => (
-        <div className="text-center py-12 bg-white rounded-lg border border-dashed border-gray-300">
-            <div className="text-4xl mb-4 text-gray-300 flex justify-center">
-                <div className="w-12 h-12"><Icons.Users /></div>
-            </div>
-            <h3 className="text-lg font-medium text-gray-900">No employees found</h3>
-            <p className="text-gray-500 mb-6">Get started by adding your first team member.</p>
-            <button onClick={() => setShowAddModal(true)} className="btn btn-primary">Add Employee</button>
-        </div>
-    );
+    // Stats
+    const totalEmployees = employees.length;
+    const activeEmployees = employees.filter(e => e.status === 'Active').length;
+    const departments = new Set(employees.map(e => e.department)).size;
 
-    const SkeletonRow = () => (
-        <div className="flex items-center gap-4 py-4 border-b animate-pulse">
-            <div className="w-10 h-10 bg-gray-200 rounded-full"></div>
-            <div className="flex-1 space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                <div className="h-3 bg-gray-200 rounded w-1/3"></div>
-            </div>
-        </div>
-    );
+    if (loading) {
+        return <div className="p-10 text-center text-gray-400 animate-pulse">Loading workforce data...</div>;
+    }
 
     return (
-        <div className="h-full flex flex-col">
-            <div className="page-header">
-                <div>
-                    <h1 className="page-title">Employees</h1>
-                    <p className="page-subtitle">Manage your team members and roles.</p>
-                </div>
-                <button onClick={() => setShowAddModal(true)} className="btn btn-primary">
-                    <span>+ Add Employee</span>
-                </button>
+        <div className="h-full flex flex-col gap-8">
+            <PageHeader
+                title="Workforce"
+                subtitle="Manage your team members and roles."
+                actions={
+                    <button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg transition-all transform hover:scale-105 flex items-center gap-2">
+                        <span className="text-xl leading-none">+</span> New Hire
+                    </button>
+                }
+            />
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <StatWidget
+                    label="Total Workforce"
+                    value={totalEmployees}
+                    icon={Icons.Users}
+                    color="bg-violet-600"
+                />
+                <StatWidget
+                    label="Active Status"
+                    value={activeEmployees}
+                    icon={Icons.Tasks}
+                    color="bg-emerald-600"
+                />
+                <StatWidget
+                    label="Departments"
+                    value={departments}
+                    icon={Icons.Grid}
+                    color="bg-amber-500"
+                />
             </div>
 
-            <div className="mb-6 max-w-md">
-                <div className="relative">
-                    <input
-                        type="text"
-                        placeholder="Search by name or role..."
-                        className="form-input pl-10"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                        <Icons.Search />
-                    </span>
-                </div>
-            </div>
-
-            <div className="table-container flex-1 bg-white">
-                {loading ? (
-                    <div className="p-6 space-y-4">
-                        <SkeletonRow />
-                        <SkeletonRow />
-                        <SkeletonRow />
+            {/* Main Content */}
+            <GlassCard className="flex-1 flex flex-col min-h-0">
+                <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
+                        <Icons.Users className="text-gray-400" />
+                        Team Directory
+                    </h3>
+                    <div className="relative w-full md:w-64">
+                        <input
+                            type="text"
+                            placeholder="Find team member..."
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                            <Icons.Search />
+                        </span>
                     </div>
-                ) : filteredEmployees.length === 0 ? (
-                    <div className="p-12 flex justify-center"><EmptyState /></div>
-                ) : (
-                    <table className="table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                                <th className="text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredEmployees.map((emp) => (
-                                <tr key={emp.id}>
-                                    <td>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">
-                                                {emp.name.charAt(0)}
-                                            </div>
-                                            <div>
-                                                <div className="font-medium text-gray-900">{emp.name}</div>
-                                                <div className="text-gray-500 text-xs">{emp.department}</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                            {emp.role}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span className="inline-flex items-center gap-1.5 text-xs">
-                                            <span className={`w-2 h-2 rounded-full ${emp.status === 'Active' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
-                                            <span className="font-medium text-gray-700">{emp.status}</span>
-                                        </span>
-                                    </td>
-                                    <td className="text-right">
-                                        <button
-                                            onClick={() => handleEditClick(emp)}
-                                            className="text-blue-600 hover:text-blue-800 text-xs font-medium px-2"
-                                        >
-                                            Edit
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-            </div>
+                </div>
 
+                <div className="flex-1 overflow-y-auto p-0">
+                    {filteredEmployees.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-20 text-center">
+                            <div className="text-gray-300 mb-4 scale-150"><Icons.Users /></div>
+                            <h3 className="text-lg font-medium text-gray-900">No team members found</h3>
+                            <button onClick={() => setShowAddModal(true)} className="mt-4 text-blue-600 font-bold hover:underline">Add your first employee</button>
+                        </div>
+                    ) : (
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-gray-50/50 text-gray-400 text-xs font-bold uppercase tracking-wider border-b border-gray-100">
+                                    <th className="py-4 pl-6">Name</th>
+                                    <th className="py-4">Role</th>
+                                    <th className="py-4">Status</th>
+                                    <th className="py-4 pr-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                                {filteredEmployees.map((emp) => (
+                                    <tr key={emp.id} className="group hover:bg-blue-50/30 transition-colors">
+                                        <td className="py-4 pl-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 text-blue-600 flex items-center justify-center font-black text-sm shadow-sm ring-2 ring-white">
+                                                    {emp.name.charAt(0)}
+                                                </div>
+                                                <div>
+                                                    <div className="font-bold text-gray-900">{emp.name}</div>
+                                                    <div className="text-xs text-gray-500 font-medium">{emp.department}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="py-4">
+                                            <span className="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                                {emp.role}
+                                            </span>
+                                        </td>
+                                        <td className="py-4">
+                                            <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold ${emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'}`}>
+                                                <span className={`w-2 h-2 rounded-full ${emp.status === 'Active' ? 'bg-emerald-500' : 'bg-gray-400'}`}></span>
+                                                {emp.status}
+                                            </span>
+                                        </td>
+                                        <td className="py-4 pr-6 text-right">
+                                            <button
+                                                onClick={() => handleEditClick(emp)}
+                                                className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors font-medium text-sm flex items-center gap-1 ml-auto"
+                                            >
+                                                <Icons.Edit className="w-4 h-4" /> Edit
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </GlassCard>
+
+            {/* Add Modal */}
             {showAddModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded p-6 w-full max-w-md shadow-xl border border-gray-200">
-                        <h2 className="text-lg font-bold mb-4">Add New Employee</h2>
-                        <form onSubmit={handleAddEmployee}>
-                            <div className="form-group">
-                                <label className="form-label">Full Name</label>
-                                <input className="form-input" value={newEmpName} onChange={e => setNewEmpName(e.target.value)} required />
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-gray-100 flex flex-col animate-in fade-in zoom-in duration-200">
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-3xl">
+                            <h2 className="text-xl font-black text-gray-900">New Hire</h2>
+                            <button onClick={() => setShowAddModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
+                        </div>
+                        <form onSubmit={handleAddEmployee} className="p-8">
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Full Name</label>
+                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={newEmpName} onChange={e => setNewEmpName(e.target.value)} required placeholder="e.g. John Doe" />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Role</label>
+                                    <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={newEmpRole} onChange={e => setNewEmpRole(e.target.value)}>
+                                        <option>Staff</option>
+                                        <option>Manager</option>
+                                        <option>Developer</option>
+                                        <option>HR</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div className="form-group">
-                                <label className="form-label">Role</label>
-                                <select className="form-select" value={newEmpRole} onChange={e => setNewEmpRole(e.target.value)}>
-                                    <option>Staff</option>
-                                    <option>Manager</option>
-                                    <option>Developer</option>
-                                </select>
-                            </div>
-                            <div className="flex justify-end gap-3 pt-2">
-                                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary">Cancel</button>
-                                <button type="submit" className="btn btn-primary">Create Profile</button>
+                            <div className="flex justify-end gap-3 pt-8">
+                                <button type="button" onClick={() => setShowAddModal(false)} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
+                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">Onboard Employee</button>
                             </div>
                         </form>
                     </div>
                 </div>
             )}
 
+            {/* Edit Modal */}
             {showEditModal && editingEmployee && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded p-6 w-full max-w-md shadow-xl border border-gray-200">
-                        <h2 className="text-lg font-bold mb-4">Edit Employee</h2>
-                        <form onSubmit={handleEditEmployee}>
-                            <div className="form-group">
-                                <label className="form-label">Full Name</label>
-                                <input
-                                    className="form-input"
-                                    value={editingEmployee.name}
-                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, name: e.target.value } : null)}
-                                    required
-                                />
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-gray-100 flex flex-col animate-in fade-in zoom-in duration-200">
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-3xl">
+                            <h2 className="text-xl font-black text-gray-900">Edit Profile</h2>
+                            <button onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
+                        </div>
+                        <form onSubmit={handleEditEmployee} className="p-8">
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Full Name</label>
+                                    <input
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                        value={editingEmployee.name}
+                                        onChange={e => setEditingEmployee(prev => prev ? { ...prev, name: e.target.value } : null)}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Role</label>
+                                    <select
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                        value={editingEmployee.role}
+                                        onChange={e => setEditingEmployee(prev => prev ? { ...prev, role: e.target.value } : null)}
+                                    >
+                                        <option>Staff</option>
+                                        <option>Manager</option>
+                                        <option>Developer</option>
+                                        <option>HR</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div className="form-group">
-                                <label className="form-label">Role</label>
-                                <select
-                                    className="form-select"
-                                    value={editingEmployee.role}
-                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, role: e.target.value } : null)}
-                                >
-                                    <option>Staff</option>
-                                    <option>Manager</option>
-                                    <option>Developer</option>
-                                </select>
-                            </div>
-                            <div className="flex justify-end gap-3 pt-2">
-                                <button type="button" onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="btn btn-secondary">Cancel</button>
-                                <button type="submit" className="btn btn-primary">Save Changes</button>
+                            <div className="flex justify-end gap-3 pt-8">
+                                <button type="button" onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
+                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">Save Changes</button>
                             </div>
                         </form>
                     </div>

@@ -8,7 +8,7 @@ interface PageHeaderProps {
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions }) => (
-    <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <header className="mb-10 mt-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
             <h1 className="text-5xl font-black text-gray-900 tracking-tighter mb-2">
                 {title}
