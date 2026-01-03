@@ -1,19 +1,19 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 
-// Reusable "Glass" Card
+// Reusable "Glass" Card (No Shadow)
 const GlassCard = ({ children, className = "", onClick }: any) => (
     <div
         onClick={onClick}
-        className={`relative overflow-hidden bg-white/80 backdrop-blur-xl border border-white/20 shadow-xl rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl ${className}`}
+        className={`relative overflow-hidden bg-white border border-gray-100 rounded-3xl transition-all duration-300 hover:bg-gray-50 ${className}`}
     >
         {children}
     </div>
 );
 
-// Gradient Hero Card
+// Gradient Hero Card (No Shadow)
 const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
-    <div className={`relative overflow-hidden rounded-3xl p-8 shadow-2xl text-white ${gradient} transition-all duration-300 hover:scale-[1.01]`}>
+    <div className={`relative overflow-hidden rounded-3xl p-8 text-white ${gradient} transition-all duration-300 hover:scale-[1.01]`}>
         <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-2 -translate-y-2">
             <Icon width={120} height={120} strokeWidth={1} />
         </div>
