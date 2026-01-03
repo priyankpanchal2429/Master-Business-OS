@@ -17,19 +17,37 @@ const db_1 = __importDefault(require("../../db"));
 const router = (0, express_1.Router)();
 // Initialize inventory table if it doesn't exist
 const initTable = () => __awaiter(void 0, void 0, void 0, function* () {
-    yield db_1.default.query(`
-        CREATE TABLE IF NOT EXISTS inventory (
-            id SERIAL PRIMARY KEY,
-            name VARCHAR(255) NOT NULL,
-            stock INTEGER DEFAULT 0,
-            value NUMERIC(10, 2) DEFAULT 0,
-            created_at TIMESTAMP DEFAULT NOW(),
-            updated_at TIMESTAMP DEFAULT NOW()
-        )
-    `);
+    try {
+        yield db_1.default.query(`
+            CREATE TABLE IF NOT EXISTS inventory (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                stock INTEGER DEFAULT 0,
+                value NUMERIC(10, 2) DEFAULT 0,
+                created_at TIMESTAMP DEFAULT NOW(),
+                updated_at TIMESTAMP DEFAULT NOW()
+            )
+        `);
+        // Phase 1: Schema Extension (Safe Migration)
+        const alterQueries = [
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS category VARCHAR(100)`,
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS in_use BOOLEAN DEFAULT false`,
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS hsn_code VARCHAR(50)`,
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS vendor_name VARCHAR(150)`,
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS description TEXT`,
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS image_url TEXT`
+        ];
+        for (const query of alterQueries) {
+            yield db_1.default.query(query);
+        }
+        console.log('Inventory table schema verified/updated.');
+    }
+    catch (err) {
+        console.error('Failed to initialize inventory table:', err);
+    }
 });
 // Initialize table on module load
-initTable().catch(err => console.error('Failed to initialize inventory table:', err));
+initTable();
 // GET all inventory items
 router.get('/', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -44,16 +62,54 @@ router.get('/', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
 // POST create new inventory item
 router.post('/', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { name, stock, value } = req.body;
+        const { name, stock, value, category, in_use, hsn_code, vendor_name, description, image_url } = req.body;
         if (!name) {
             return res.status(400).json({ error: 'Name is required' });
         }
-        const result = yield db_1.default.query('INSERT INTO inventory (name, stock, value) VALUES ($1, $2, $3) RETURNING *', [name, stock || 0, value || 0]);
+        const result = yield db_1.default.query(`INSERT INTO inventory 
+            (name, stock, value, category, in_use, hsn_code, vendor_name, description, image_url) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) 
+            RETURNING *`, [
+            name,
+            stock || 0,
+            value || 0,
+            category || null,
+            in_use || false,
+            hsn_code || null,
+            vendor_name || null,
+            description || null,
+            image_url || null
+        ]);
         res.status(201).json(result.rows[0]);
     }
     catch (error) {
         console.error('Error adding inventory item:', error);
         res.status(500).json({ error: 'Failed to add item', details: error.message });
+    }
+}));
+// PUT update inventory item
+router.put('/:id', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const { name, category, in_use, hsn_code, vendor_name, description, image_url } = req.body;
+        const result = yield db_1.default.query(`UPDATE inventory SET 
+                name = COALESCE($1, name),
+                category = COALESCE($2, category),
+                in_use = COALESCE($3, in_use),
+                hsn_code = COALESCE($4, hsn_code),
+                vendor_name = COALESCE($5, vendor_name),
+                description = COALESCE($6, description),
+                image_url = COALESCE($7, image_url),
+                updated_at = NOW()
+            WHERE id = $8 RETURNING *`, [name, category, in_use, hsn_code, vendor_name, description, image_url, id]);
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+        res.json(result.rows[0]);
+    }
+    catch (error) {
+        console.error('Error updating inventory item:', error);
+        res.status(500).json({ error: 'Failed to update item', details: error.message });
     }
 }));
 // POST adjust stock
