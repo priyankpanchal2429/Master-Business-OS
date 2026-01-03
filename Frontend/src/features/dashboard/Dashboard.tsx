@@ -150,12 +150,7 @@ export const Dashboard: React.FC = () => {
                     color="bg-blue-600"
                 />
 
-                {/* 3. Bank Status Card (Col-Span-1) */}
-                <div className="col-span-1">
-                    <BankStatusCard />
-                </div>
-
-                {/* 4. Hero: Salary Countdown (Col-Span-1) - Reduced from 2 */}
+                {/* 3. Hero: Salary Countdown (Col-Span-1) */}
                 <div className="col-span-1">
                     <HeroCard
                         title="Next Salary"
@@ -165,6 +160,11 @@ export const Dashboard: React.FC = () => {
                         gradient="bg-gradient-to-r from-indigo-600 to-blue-500"
                         trend="On Time"
                     />
+                </div>
+
+                {/* 4. Bank Status Card (Col-Span-1) */}
+                <div className="col-span-1">
+                    <BankStatusCard />
                 </div>
 
                 {/* 5. Quick Actions (Vertical List) */}
