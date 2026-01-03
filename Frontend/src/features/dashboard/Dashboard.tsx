@@ -27,6 +27,47 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) 
     </div>
 );
 
+// Bank Status Card
+const BankStatusCard = () => {
+    const now = new Date();
+    const day = now.getDay(); // 0 = Sun, 6 = Sat
+    const hour = now.getHours();
+
+    // Simple Logic: Open Mon-Fri, 10am - 4pm
+    const isOpen = day > 0 && day < 6 && hour >= 10 && hour < 16;
+
+    // Calculate Next Open/Close
+    const getStatusText = () => {
+        if (isOpen) return `Closes at 4:00 PM`;
+        if (day === 6 || day === 0) return `Opens Monday 10:00 AM`;
+        if (hour < 10) return `Opens Today 10:00 AM`;
+        return `Opens Tomorrow 10:00 AM`;
+    };
+
+    return (
+        <div className={`relative overflow-hidden rounded-3xl p-6 h-full flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${isOpen ? 'bg-gradient-to-br from-emerald-500 to-teal-600' : 'bg-gradient-to-br from-gray-800 to-gray-900'} text-white`}>
+            <div className="flex justify-between items-start">
+                <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
+                    <Icons.Rupee className="w-6 h-6 text-white" />
+                </div>
+                <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${isOpen ? 'bg-white/20 text-white' : 'bg-red-500/20 text-red-100 border border-red-500/30'}`}>
+                    {isOpen ? 'Live' : 'Closed'}
+                </div>
+            </div>
+
+            <div className="mt-4">
+                <h3 className="text-3xl font-black tracking-tight mb-1">
+                    {isOpen ? 'Bank Open' : 'Bank Closed'}
+                </h3>
+                <p className="text-sm font-medium opacity-80 flex items-center gap-2">
+                    <Icons.Alert className="w-4 h-4" />
+                    {getStatusText()}
+                </p>
+            </div>
+        </div>
+    );
+};
+
 export const Dashboard: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [stats, setStats] = React.useState<any>(null);
@@ -109,19 +150,24 @@ export const Dashboard: React.FC = () => {
                     color="bg-blue-600"
                 />
 
-                {/* 3. Hero: Salary Countdown (Col-Span-2) */}
-                <div className="col-span-1 md:col-span-2">
+                {/* 3. Bank Status Card (Col-Span-1) */}
+                <div className="col-span-1">
+                    <BankStatusCard />
+                </div>
+
+                {/* 4. Hero: Salary Countdown (Col-Span-1) - Reduced from 2 */}
+                <div className="col-span-1">
                     <HeroCard
-                        title="Next Salary Disbursement"
+                        title="Next Salary"
                         value={nextPay.days}
-                        subtitle={`Scheduled for ${nextPay.date}`}
+                        subtitle={`${nextPay.date}`}
                         icon={Icons.Payroll}
-                        gradient="bg-gradient-to-r from-emerald-600 to-teal-500"
-                        trend="On Schedule"
+                        gradient="bg-gradient-to-r from-indigo-600 to-blue-500"
+                        trend="On Time"
                     />
                 </div>
 
-                {/* 4. Quick Actions (Vertical List) */}
+                {/* 5. Quick Actions (Vertical List) */}
                 <div className="col-span-1 md:col-span-1 row-span-2">
                     <GlassCard className="h-full p-6 flex flex-col">
                         <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
@@ -147,7 +193,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
                 </div>
 
-                {/* 5. Stat: Total Employees */}
+                {/* 6. Stat: Total Employees */}
                 <StatWidget
                     label="Total Workforce"
                     value={stats?.employees?.toString() || '0'}
@@ -155,7 +201,7 @@ export const Dashboard: React.FC = () => {
                     color="bg-pink-500"
                 />
 
-                {/* 6. Stat: Pending Tasks */}
+                {/* 7. Stat: Pending Tasks */}
                 <StatWidget
                     label="Pending Tasks"
                     value={stats?.pending_tasks?.toString() || '0'}
@@ -163,7 +209,7 @@ export const Dashboard: React.FC = () => {
                     color="bg-amber-500"
                 />
 
-                {/* 7. Large Chart Placeholder (Col-Span-2) */}
+                {/* 8. Large Chart Placeholder (Col-Span-2) */}
                 <div className="col-span-1 md:col-span-2">
                     <GlassCard className="h-full p-8 min-h-[250px] flex items-center justify-center relative bg-gradient-to-br from-white to-gray-50">
                         <div className="text-center z-10">
