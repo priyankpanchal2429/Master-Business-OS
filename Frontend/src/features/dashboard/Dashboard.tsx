@@ -1,16 +1,7 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-
-// Reusable "Glass" Card (No Shadow)
-// Reusable "Glass" Card (New Hover & Interaction)
-const GlassCard = ({ children, className = "", onClick }: any) => (
-    <div
-        onClick={onClick}
-        className={`relative overflow-hidden bg-white border border-gray-100 rounded-3xl transition-all duration-300 hover:border-blue-200 hover:shadow-soft hover:scale-[1.01] ${className}`}
-    >
-        {children}
-    </div>
-);
+import { GlassCard } from '../../components/UI/GlassCard';
+import { StatWidget } from '../../components/UI/StatWidget';
 
 // Gradient Hero Card (New Hover)
 const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
@@ -34,19 +25,6 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) 
             )}
         </div>
     </div>
-);
-
-// Minimal Stat Widget (Horizontal Layout)
-const StatWidget = ({ label, value, icon: Icon, color }: any) => (
-    <GlassCard className="p-6 flex items-center gap-6">
-        <div className={`p-4 rounded-2xl ${color} bg-opacity-10 shrink-0`}>
-            <Icon className={`w-8 h-8 ${color.replace('bg-', 'text-')}`} />
-        </div>
-        <div>
-            <span className="text-gray-400 text-xs font-bold uppercase tracking-wider block mb-1">{label}</span>
-            <div className="text-3xl font-black text-gray-900 tracking-tight">{value}</div>
-        </div>
-    </GlassCard>
 );
 
 export const Dashboard: React.FC = () => {
