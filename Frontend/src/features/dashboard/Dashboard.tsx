@@ -1,23 +1,55 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 
-const StatCard = ({ title, value, trend, icon: Icon, colorClass, delay }: any) => (
-    <div className="card p-6 flex flex-col justify-between bg-white border-none shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 group h-full">
-        <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-2xl ${colorClass} bg-opacity-10 group-hover:bg-opacity-20 transition-all`}>
-                <Icon className={`w-6 h-6 ${colorClass.replace('bg-', 'text-')}`} />
+// Reusable "Glass" Card
+const GlassCard = ({ children, className = "", onClick }: any) => (
+    <div
+        onClick={onClick}
+        className={`relative overflow-hidden bg-white/80 backdrop-blur-xl border border-white/20 shadow-xl rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl ${className}`}
+    >
+        {children}
+    </div>
+);
+
+// Gradient Hero Card
+const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
+    <div className={`relative overflow-hidden rounded-3xl p-8 shadow-2xl text-white ${gradient} transition-all duration-300 hover:scale-[1.01]`}>
+        <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-2 -translate-y-2">
+            <Icon width={120} height={120} strokeWidth={1} />
+        </div>
+        <div className="relative z-10 flex flex-col h-full justify-between">
+            <div>
+                <div className="flex items-center gap-2 mb-2 opacity-90">
+                    <Icon className="w-5 h-5" />
+                    <span className="text-sm font-bold tracking-wider uppercase">{title}</span>
+                </div>
+                <h3 className="text-5xl font-black tracking-tight mb-1">{value}</h3>
+                <p className="text-lg font-medium opacity-80">{subtitle}</p>
             </div>
             {trend && (
-                <span className="flex items-center text-xs font-semibold bg-green-50 text-green-600 px-2 py-1 rounded-full border border-green-100">
-                    +{trend}%
-                </span>
+                <div className="mt-4 inline-block bg-white/20 backdrop-blur-md rounded-full px-3 py-1 text-sm font-semibold">
+                    {trend}
+                </div>
             )}
         </div>
-        <div>
-            <h3 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">{value}</h3>
-            <p className="text-sm text-gray-400 font-medium tracking-wide uppercase">{title}</p>
-        </div>
     </div>
+);
+
+// Minimal Stat Widget
+const StatWidget = ({ label, value, icon: Icon, color }: any) => (
+    <GlassCard className="p-6 flex flex-col justify-center">
+        <div className="flex items-center justify-between mb-4">
+            <div className={`p-3 rounded-2xl ${color} bg-opacity-10`}>
+                <Icon className={`w-8 h-8 ${color.replace('bg-', 'text-')}`} />
+            </div>
+            {/* Decorative Dot */}
+            <div className={`w-2 h-2 rounded-full ${color.replace('bg-', 'bg-')}`}></div>
+        </div>
+        <div>
+            <span className="text-gray-400 text-xs font-bold uppercase tracking-wider">{label}</span>
+            <div className="text-2xl font-extrabold text-gray-800 mt-1">{value}</div>
+        </div>
+    </GlassCard>
 );
 
 export const Dashboard: React.FC = () => {
@@ -38,134 +70,132 @@ export const Dashboard: React.FC = () => {
             });
     }, []);
 
-    // Payday Logic (Bi-Weekly Saturday)
+    // Bi-Weekly Saturday Pay Logic
     const getNextPayday = () => {
         const today = new Date();
-        const referenceDate = new Date('2026-01-03T00:00:00'); // Starting Pay Cycle Ref
-
+        const referenceDate = new Date('2026-01-03T00:00:00');
         let nextDate = new Date(referenceDate);
         while (nextDate < today) {
             nextDate.setDate(nextDate.getDate() + 14);
         }
-
         const diffTime = Math.abs(nextDate.getTime() - today.getTime());
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
         return {
             date: nextDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
-            days: diffDays === 0 ? 'Today' : `In ${diffDays} days`
+            days: diffDays === 0 ? 'Today!' : `${diffDays} Days Left`
         };
     };
 
     const nextPay = getNextPayday();
 
-    // Skeleton
-    if (loading) {
-        return (
-            <div className="h-full flex flex-col gap-8 animate-pulse p-2">
-                <div className="flex justify-between items-center mt-6">
-                    <div className="h-10 w-64 bg-gray-200 rounded-lg"></div>
-                    <div className="h-8 w-40 bg-gray-200 rounded-lg"></div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="h-40 bg-gray-100 rounded-2xl w-full"></div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
+    if (loading) return <div className="p-10 text-center text-gray-400 animate-pulse">Loading amazing things...</div>;
 
     return (
-        <div className="h-full flex flex-col gap-8">
-            {/* Elegant Header */}
-            <div className="flex justify-between items-end mt-4 mb-2">
+        <div className="min-h-full">
+            {/* Header Section */}
+            <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight flex items-center gap-3">
-                        <span className="bg-blue-600 text-white p-2 rounded-xl shadow-lg shadow-blue-200">
-                            <Icons.Dashboard />
-                        </span>
-                        Dashboard
+                    <h1 className="text-6xl font-black text-gray-900 tracking-tighter mb-2">
+                        Good Afternoon.
                     </h1>
-                    <p className="text-gray-500 mt-2 text-lg font-light">Welcome back, here's your business overview.</p>
+                    <p className="text-xl text-gray-500 font-light">
+                        Here is your business at a glance.
+                    </p>
                 </div>
-                <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                    {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-gray-100">
+                    <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <span className="text-gray-600 font-medium text-sm">
+                        {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+                    </span>
                 </div>
-            </div>
+            </header>
 
-            {/* Metrics Grid - Light & Airy */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-                <StatCard
-                    title="Next Salary Day"
-                    value={nextPay.date}
-                    trend={null}
-                    icon={Icons.Payroll}
-                    colorClass="bg-emerald-500"
-                />
-                <StatCard
-                    title="Total Employees"
-                    value={stats?.employees?.toString() || '0'}
-                    icon={Icons.Users}
-                    colorClass="bg-blue-500"
-                />
-                <StatCard
-                    title="Inventory Value"
+            {/* Bento Grid Layout */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                {/* 1. Hero: Salary Countdown (Col-Span-2) */}
+                <div className="col-span-1 md:col-span-2">
+                    <HeroCard
+                        title="Next Salary Disbursement"
+                        value={nextPay.days}
+                        subtitle={`Scheduled for ${nextPay.date}`}
+                        icon={Icons.Payroll}
+                        gradient="bg-gradient-to-r from-emerald-600 to-teal-500"
+                        trend="On Schedule"
+                    />
+                </div>
+
+                {/* 2. Stat: Inventory Value */}
+                <StatWidget
+                    label="Inventory Worth"
                     value={`₹${stats?.inventory_value?.toLocaleString('en-IN') || '0'}`}
                     icon={Icons.Rupee}
-                    colorClass="bg-purple-500"
+                    color="bg-violet-600"
                 />
-                <StatCard
-                    title="Pending Tasks"
-                    value={stats?.pending_tasks?.toString() || '0'}
-                    icon={Icons.Tasks}
-                    colorClass="bg-orange-500"
-                />
-                <StatCard
-                    title="YTD Revenue"
+
+                {/* 3. Stat: YTD Revenue */}
+                <StatWidget
+                    label="Revenue (YTD)"
                     value={`₹${stats?.revenue?.toLocaleString('en-IN') || '0'}`}
                     icon={Icons.Reports}
-                    colorClass="bg-indigo-500"
+                    color="bg-blue-600"
                 />
-            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 flex-1 min-h-0">
-                {/* Modern Chart Area */}
-                <div className="lg:col-span-2 flex flex-col gap-6">
-                    <div className="card p-8 flex-1 flex flex-col items-center justify-center bg-white border border-gray-100 rounded-3xl shadow-sm relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-white to-gray-50 opacity-50"></div>
-                        <div className="z-10 text-center">
-                            <div className="text-gray-400 font-medium mb-3 text-lg">Revenue Trend</div>
-                            <div className="text-sm text-gray-300 font-light flex items-center gap-2">
-                                <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
-                                Data Visualization Loading...
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Quick Actions - Modern List */}
-                <div className="flex flex-col gap-6">
-                    <div className="card p-6 h-full bg-white border border-gray-100 rounded-3xl shadow-sm">
-                        <h3 className="text-xl font-bold mb-6 text-gray-900 border-b border-gray-100 pb-4">Quick Actions</h3>
-                        <div className="space-y-4">
+                {/* 4. Quick Actions (Vertical List) */}
+                <div className="col-span-1 md:col-span-1 row-span-2">
+                    <GlassCard className="h-full p-6 flex flex-col">
+                        <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <Icons.Tasks className="w-5 h-5 text-gray-400" />
+                            Quick Actions
+                        </h3>
+                        <div className="flex flex-col gap-4 flex-1">
                             {[
-                                { title: 'Add New Employee', icon: Icons.Users, color: 'text-blue-600', bg: 'bg-blue-50', link: '/employees' },
-                                { title: 'Run Payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-50', link: '/payroll' },
-                                { title: 'Stock Adjustment', icon: Icons.Inventory, color: 'text-purple-600', bg: 'bg-purple-50', link: '/inventory' }
+                                { label: 'New Employee', href: '/employees', icon: Icons.Users, color: 'text-pink-600', bg: 'bg-pink-50' },
+                                { label: 'Process Payroll', href: '/payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                                { label: 'Add Stock', href: '/inventory', icon: Icons.Inventory, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+                                { label: 'View Reports', href: '/reports', icon: Icons.Reports, color: 'text-orange-600', bg: 'bg-orange-50' }
                             ].map((action, i) => (
-                                <a key={i} href={action.link} className="group w-full text-left p-4 rounded-2xl border border-transparent hover:border-gray-100 hover:bg-gray-50 hover:shadow-sm transition-all flex items-center gap-4 block decoration-0">
-                                    <span className={`${action.bg} p-3 rounded-xl ${action.color} transition-transform group-hover:scale-110`}>
-                                        <action.icon />
-                                    </span>
-                                    <span className="font-semibold text-gray-700 group-hover:text-gray-900">{action.title}</span>
-                                    <span className="ml-auto text-gray-300 group-hover:text-gray-400">→</span>
+                                <a key={i} href={action.href} className="group flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer decoration-0 block">
+                                    <div className={`p-3 rounded-xl ${action.bg} ${action.color} group-hover:scale-110 transition-transform`}>
+                                        <action.icon className="w-5 h-5" />
+                                    </div>
+                                    <span className="font-semibold text-gray-700">{action.label}</span>
+                                    <span className="ml-auto text-gray-300">→</span>
                                 </a>
                             ))}
                         </div>
-                    </div>
+                    </GlassCard>
                 </div>
+
+                {/* 5. Stat: Total Employees */}
+                <StatWidget
+                    label="Total Workforce"
+                    value={stats?.employees?.toString() || '0'}
+                    icon={Icons.Users}
+                    color="bg-pink-500"
+                />
+
+                {/* 6. Stat: Pending Tasks */}
+                <StatWidget
+                    label="Pending Tasks"
+                    value={stats?.pending_tasks?.toString() || '0'}
+                    icon={Icons.Tasks}
+                    color="bg-amber-500"
+                />
+
+                {/* 7. Large Chart Placeholder (Col-Span-2) */}
+                <div className="col-span-1 md:col-span-2">
+                    <GlassCard className="h-full p-8 min-h-[250px] flex items-center justify-center relative bg-gradient-to-br from-white to-gray-50">
+                        <div className="text-center z-10">
+                            <h4 className="text-gray-400 font-bold text-xl mb-2">Performance Analytics</h4>
+                            <p className="text-gray-300">Detailed visualizations coming soon.</p>
+                        </div>
+                        {/* Abstract blobs */}
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100 rounded-full blur-3xl opacity-50"></div>
+                        <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-100 rounded-full blur-3xl opacity-50"></div>
+                    </GlassCard>
+                </div>
+
             </div>
         </div>
     );
