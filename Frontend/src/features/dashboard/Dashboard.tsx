@@ -38,6 +38,28 @@ export const Dashboard: React.FC = () => {
         window.dispatchEvent(navEvent);
     }, []);
 
+    // Payday Logic (Bi-Weekly Saturday)
+    const getNextPayday = () => {
+        const today = new Date();
+        const referenceDate = new Date('2026-01-03T00:00:00'); // Starting Pay Cycle Ref
+
+        let nextDate = new Date(referenceDate);
+        while (nextDate < today) {
+            nextDate.setDate(nextDate.getDate() + 14);
+        }
+
+        // Calculate days remaining
+        const diffTime = Math.abs(nextDate.getTime() - today.getTime());
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        return {
+            date: nextDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            days: diffDays === 0 ? 'Today' : `In ${diffDays} days`
+        };
+    };
+
+    const nextPay = getNextPayday();
+
     // Skeleton Component
     if (loading) {
         return (
@@ -49,8 +71,8 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[1, 2, 3, 4].map((i) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    {[1, 2, 3, 4, 5].map((i) => (
                         <div key={i} className="card p-6 h-32 bg-gray-100"></div>
                     ))}
                 </div>
@@ -67,16 +89,26 @@ export const Dashboard: React.FC = () => {
         <div className="h-full flex flex-col gap-6">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Dashboard</h1>
+                    <h1 className="page-title flex items-center gap-3">
+                        <Icons.Dashboard />
+                        Dashboard
+                    </h1>
                     <p className="page-subtitle">Real-time business overview.</p>
                 </div>
-                <div className="text-sm text-gray-500 bg-white px-3 py-1 rounded border">
+                <div className="text-sm text-gray-500 bg-white px-3 py-1 rounded border self-center">
                     {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </div>
             </div>
 
             {/* Metrics Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <StatCard
+                    title="Next Salary Day"
+                    value={nextPay.date}
+                    trend={null}
+                    icon={Icons.Payroll}
+                    color="bg-emerald-600"
+                />
                 <StatCard
                     title="Total Employees"
                     value={stats?.employees?.toString() || '0'}
