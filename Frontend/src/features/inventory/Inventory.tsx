@@ -50,7 +50,29 @@ export const Inventory: React.FC = () => {
         alert('Stock Adjustment Flow - Coming in V2 (Logic verified)');
     };
 
-    if (loading) return <div className="p-8">Loading Inventory...</div>;
+    if (loading) {
+        return (
+            <div className="h-full flex flex-col gap-6 animate-pulse">
+                <div className="page-header">
+                    <div>
+                        <div className="h-8 w-48 bg-gray-200 rounded mb-2"></div>
+                        <div className="h-4 w-64 bg-gray-200 rounded"></div>
+                    </div>
+                    <div className="h-10 w-32 bg-gray-200 rounded"></div>
+                </div>
+                <div className="table-container flex-1 bg-white p-4">
+                    {[1, 2, 3, 4, 5].map(i => (
+                        <div key={i} className="flex gap-4 mb-4 border-b pb-4 last:border-0">
+                            <div className="h-4 w-1/4 bg-gray-200 rounded"></div>
+                            <div className="h-4 w-1/4 bg-gray-200 rounded"></div>
+                            <div className="h-4 w-1/4 bg-gray-200 rounded"></div>
+                            <div className="h-4 w-1/4 bg-gray-200 rounded"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="h-full flex flex-col">

@@ -32,7 +32,36 @@ export const Dashboard: React.FC = () => {
             });
     }, []);
 
-    if (loading) return <div className="p-8 text-gray-500">Loading Dashboard...</div>;
+    const navigate = React.useCallback((path: string) => {
+        window.history.pushState({}, '', path);
+        const navEvent = new PopStateEvent('popstate');
+        window.dispatchEvent(navEvent);
+    }, []);
+
+    // Skeleton Component
+    if (loading) {
+        return (
+            <div className="h-full flex flex-col gap-6 animate-pulse">
+                <div className="page-header">
+                    <div>
+                        <div className="h-8 w-48 bg-gray-200 rounded mb-2"></div>
+                        <div className="h-4 w-64 bg-gray-200 rounded"></div>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="card p-6 h-32 bg-gray-100"></div>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+                    <div className="lg:col-span-2 card bg-gray-100 h-64"></div>
+                    <div className="card bg-gray-100 h-64"></div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="h-full flex flex-col gap-6">
@@ -88,18 +117,18 @@ export const Dashboard: React.FC = () => {
                     <div className="card p-6 h-full">
                         <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
                         <div className="space-y-3">
-                            <button onClick={() => window.location.href = '/employees'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                            <a href="/employees" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
                                 <span className="bg-blue-50 p-2 rounded text-blue-600 w-8 h-8 flex items-center justify-center"><Icons.Users /></span>
                                 <span className="font-medium text-sm">Add New Employee</span>
-                            </button>
-                            <button onClick={() => window.location.href = '/payroll'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                            </a>
+                            <a href="/payroll" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
                                 <span className="bg-green-50 p-2 rounded text-green-600 w-8 h-8 flex items-center justify-center"><Icons.Payroll /></span>
                                 <span className="font-medium text-sm">Run Payroll</span>
-                            </button>
-                            <button onClick={() => window.location.href = '/inventory'} className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none">
+                            </a>
+                            <a href="/inventory" className="w-full text-left p-3 rounded border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-none block decoration-0 text-inherit">
                                 <span className="bg-purple-50 p-2 rounded text-purple-600 w-8 h-8 flex items-center justify-center"><Icons.Inventory /></span>
                                 <span className="font-medium text-sm">Stock Adjustment</span>
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>
