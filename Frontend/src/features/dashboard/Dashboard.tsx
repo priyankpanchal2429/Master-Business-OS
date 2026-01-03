@@ -2,18 +2,19 @@ import React from 'react';
 import { Icons } from '../../components/Icons';
 
 // Reusable "Glass" Card (No Shadow)
+// Reusable "Glass" Card (New Hover & Interaction)
 const GlassCard = ({ children, className = "", onClick }: any) => (
     <div
         onClick={onClick}
-        className={`relative overflow-hidden bg-white border border-gray-100 rounded-3xl transition-all duration-300 hover:bg-gray-50 ${className}`}
+        className={`relative overflow-hidden bg-white border border-gray-100 rounded-3xl transition-all duration-300 hover:border-blue-200 hover:shadow-soft hover:scale-[1.01] ${className}`}
     >
         {children}
     </div>
 );
 
-// Gradient Hero Card (No Shadow)
+// Gradient Hero Card (New Hover)
 const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
-    <div className={`relative overflow-hidden rounded-3xl p-8 text-white ${gradient} transition-all duration-300 hover:scale-[1.01]`}>
+    <div className={`relative overflow-hidden rounded-3xl p-8 text-white ${gradient} transition-all duration-300 hover:scale-[1.02] hover:shadow-lg`}>
         <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-2 -translate-y-2">
             <Icon width={120} height={120} strokeWidth={1} />
         </div>
@@ -35,19 +36,15 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) 
     </div>
 );
 
-// Minimal Stat Widget
+// Minimal Stat Widget (Horizontal Layout)
 const StatWidget = ({ label, value, icon: Icon, color }: any) => (
-    <GlassCard className="p-6 flex flex-col justify-center">
-        <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-2xl ${color} bg-opacity-10`}>
-                <Icon className={`w-8 h-8 ${color.replace('bg-', 'text-')}`} />
-            </div>
-            {/* Decorative Dot */}
-            <div className={`w-2 h-2 rounded-full ${color.replace('bg-', 'bg-')}`}></div>
+    <GlassCard className="p-6 flex items-center gap-6">
+        <div className={`p-4 rounded-2xl ${color} bg-opacity-10 shrink-0`}>
+            <Icon className={`w-8 h-8 ${color.replace('bg-', 'text-')}`} />
         </div>
         <div>
-            <span className="text-gray-400 text-xs font-bold uppercase tracking-wider">{label}</span>
-            <div className="text-2xl font-extrabold text-gray-800 mt-1">{value}</div>
+            <span className="text-gray-400 text-xs font-bold uppercase tracking-wider block mb-1">{label}</span>
+            <div className="text-3xl font-black text-gray-900 tracking-tight">{value}</div>
         </div>
     </GlassCard>
 );
