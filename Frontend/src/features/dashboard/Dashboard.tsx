@@ -93,7 +93,23 @@ export const Dashboard: React.FC = () => {
             {/* Bento Grid Layout */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
-                {/* 1. Hero: Salary Countdown (Col-Span-2) */}
+                {/* 1. Stat: Inventory Value */}
+                <StatWidget
+                    label="Inventory Worth"
+                    value={`₹${stats?.inventory_value?.toLocaleString('en-IN') || '0'}`}
+                    icon={Icons.Rupee}
+                    color="bg-violet-600"
+                />
+
+                {/* 2. Stat: YTD Revenue */}
+                <StatWidget
+                    label="Revenue (YTD)"
+                    value={`₹${stats?.revenue?.toLocaleString('en-IN') || '0'}`}
+                    icon={Icons.Reports}
+                    color="bg-blue-600"
+                />
+
+                {/* 3. Hero: Salary Countdown (Col-Span-2) */}
                 <div className="col-span-1 md:col-span-2">
                     <HeroCard
                         title="Next Salary Disbursement"
@@ -104,22 +120,6 @@ export const Dashboard: React.FC = () => {
                         trend="On Schedule"
                     />
                 </div>
-
-                {/* 2. Stat: Inventory Value */}
-                <StatWidget
-                    label="Inventory Worth"
-                    value={`₹${stats?.inventory_value?.toLocaleString('en-IN') || '0'}`}
-                    icon={Icons.Rupee}
-                    color="bg-violet-600"
-                />
-
-                {/* 3. Stat: YTD Revenue */}
-                <StatWidget
-                    label="Revenue (YTD)"
-                    value={`₹${stats?.revenue?.toLocaleString('en-IN') || '0'}`}
-                    icon={Icons.Reports}
-                    color="bg-blue-600"
-                />
 
                 {/* 4. Quick Actions (Vertical List) */}
                 <div className="col-span-1 md:col-span-1 row-span-2">
