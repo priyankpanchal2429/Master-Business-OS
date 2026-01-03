@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Icons } from '../../components/Icons';
 
 interface Employee {
     id: string;
@@ -91,7 +92,9 @@ export const EmployeeList: React.FC = () => {
 
     const EmptyState = () => (
         <div className="text-center py-12 bg-white rounded-lg border border-dashed border-gray-300">
-            <div className="text-4xl mb-4">👥</div>
+            <div className="text-4xl mb-4 text-gray-300 flex justify-center">
+                <div className="w-12 h-12"><Icons.Users /></div>
+            </div>
             <h3 className="text-lg font-medium text-gray-900">No employees found</h3>
             <p className="text-gray-500 mb-6">Get started by adding your first team member.</p>
             <button onClick={() => setShowAddModal(true)} className="btn btn-primary">Add Employee</button>
@@ -129,7 +132,9 @@ export const EmployeeList: React.FC = () => {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                        <Icons.Search />
+                    </span>
                 </div>
             </div>
 
