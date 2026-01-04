@@ -13,9 +13,8 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
         <div
             onClick={onClick}
             className={`
-                group relative px-6 py-5 bg-white rounded-3xl border border-gray-100 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]
-                cursor-pointer transition-all duration-300 ease-out
-                hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.1)] hover:-translate-y-1 hover:border-transparent
+                group relative px-6 py-5 bg-white rounded-3xl border border-gray-200 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]
+                transition-all duration-300 ease-out
                 overflow-hidden
             `}
         >

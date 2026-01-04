@@ -20,8 +20,11 @@ interface InventoryItem {
 export const Inventory: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [items, setItems] = useState<InventoryItem[]>([]);
+    const [vendors, setVendors] = useState<any[]>([]); // Using simple any[] for brevity or I could define interface
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+
+    const [searchQuery, setSearchQuery] = useState('');
 
     const [showModal, setShowModal] = useState(false);
     const [newItem, setNewItem] = useState<Partial<InventoryItem>>({
@@ -33,7 +36,15 @@ export const Inventory: React.FC = () => {
 
     useEffect(() => {
         fetchInventory();
+        fetchVendors();
     }, []);
+
+    const fetchVendors = () => {
+        fetch(`${API_BASE}/api/vendors`)
+            .then(res => res.json())
+            .then(data => setVendors(Array.isArray(data) ? data : []))
+            .catch(err => console.error("Failed to fetch vendors", err));
+    };
 
     const fetchInventory = () => {
         setLoading(true);
@@ -48,6 +59,13 @@ export const Inventory: React.FC = () => {
                 setLoading(false);
             });
     };
+
+    // Filter items based on search query
+    const filteredItems = items.filter(item =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.vendor_name && item.vendor_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
 
     // Stats Calculation
     const totalProducts = items.length;
@@ -146,11 +164,27 @@ export const Inventory: React.FC = () => {
 
             {/* Main Content Area */}
             <GlassCard className="flex-1 flex flex-col min-h-0">
-                <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-                    <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-                        <Icons.Inventory className="text-gray-400" />
-                        Product List
-                    </h3>
+                <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="flex items-center gap-4 w-full sm:w-auto">
+                        <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
+                            <Icons.Inventory className="text-gray-400" />
+                            Product List
+                        </h3>
+                        {/* Search Bar */}
+                        <div className="relative flex-1 sm:w-96">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <Icons.Search className="text-gray-400 w-4 h-4" />
+                            </div>
+                            <input
+                                type="text"
+                                placeholder="Search products..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full sm:w-96 bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
+                            />
+                        </div>
+                    </div>
+
                     <div className="flex bg-gray-50 p-1 rounded-xl">
                         <button
                             onClick={() => setViewMode('list')}
@@ -168,11 +202,15 @@ export const Inventory: React.FC = () => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 bg-gray-50/30">
-                    {items.length === 0 ? (
+                    {filteredItems.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-64 text-center">
                             <div className="text-gray-300 mb-4"><Icons.Inventory /></div>
-                            <h3 className="text-lg font-medium text-gray-900">No products added yet</h3>
-                            <button onClick={openAdd} className="mt-4 text-blue-600 font-bold hover:underline">Create your first product</button>
+                            <h3 className="text-lg font-medium text-gray-900">
+                                {searchQuery ? 'No matching products found' : 'No products added yet'}
+                            </h3>
+                            {!searchQuery && (
+                                <button onClick={openAdd} className="mt-4 text-blue-600 font-bold hover:underline">Create your first product</button>
+                            )}
                         </div>
                     ) : viewMode === 'list' ? (
                         <table className="w-full text-left border-collapse">
@@ -185,7 +223,7 @@ export const Inventory: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
-                                {items.map((item) => (
+                                {filteredItems.map((item) => (
                                     <tr key={item.id} className="group hover:bg-white transition-colors">
                                         <td className="py-4 pl-2">
                                             <div className="font-bold text-gray-800">{item.name}</div>
@@ -213,11 +251,11 @@ export const Inventory: React.FC = () => {
                         </table>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-6">
-                            {items.map(item => (
-                                <div key={item.id} className="group bg-white rounded-2xl p-4 border border-gray-100 hover:border-blue-200 hover:shadow-lg transition-all duration-300 flex flex-col relative">
+                            {filteredItems.map(item => (
+                                <div key={item.id} className="group bg-white rounded-2xl p-4 border border-gray-200 flex flex-col relative">
                                     <div className="h-32 bg-gray-50 rounded-xl mb-4 overflow-hidden relative flex items-center justify-center">
                                         {item.image_url ? (
-                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
                                         ) : (
                                             <Icons.Inventory className="text-gray-300 w-8 h-8" />
                                         )}
@@ -255,31 +293,81 @@ export const Inventory: React.FC = () => {
                             <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
                         </div>
                         <form onSubmit={handleSaveItem} className="p-8 overflow-y-auto custom-scrollbar">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Name</label>
-                                        <input required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.name : newItem.name} onChange={e => editingItem ? setEditingItem({ ...editingItem, name: e.target.value }) : setNewItem({ ...newItem, name: e.target.value })} />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Category</label>
-                                        <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.category : newItem.category} onChange={e => editingItem ? setEditingItem({ ...editingItem, category: e.target.value }) : setNewItem({ ...newItem, category: e.target.value })}>
-                                            {['General', 'Electronics', 'Furniture', 'Office Supplies', 'Machinery'].map(c => <option key={c}>{c}</option>)}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">HSN Code</label>
-                                        <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.hsn_code : newItem.hsn_code} onChange={e => editingItem ? setEditingItem({ ...editingItem, hsn_code: e.target.value }) : setNewItem({ ...newItem, hsn_code: e.target.value })} />
+                            {/* Refactored Form Layout */}
+                            <div className="space-y-6">
+                                {/* Image Section */}
+                                <div className="space-y-2">
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide">Product Image</label>
+                                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group">
+                                        <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                            <Icons.Inventory className="w-6 h-6" /> {/* Using Inventory icon as generic image icon */}
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-700">Drop your image here, or <span className="text-blue-600">browse</span></p>
+                                        <p className="text-xs text-gray-400 mt-1">Supports JPG, PNG</p>
+                                        <input
+                                            type="url"
+                                            placeholder="Or enter Image URL..."
+                                            className="mt-4 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                            value={editingItem ? editingItem.image_url : newItem.image_url}
+                                            onChange={e => editingItem ? setEditingItem({ ...editingItem, image_url: e.target.value }) : setNewItem({ ...newItem, image_url: e.target.value })}
+                                        />
                                     </div>
                                 </div>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Vendor</label>
-                                        <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.vendor_name : newItem.vendor_name} onChange={e => editingItem ? setEditingItem({ ...editingItem, vendor_name: e.target.value }) : setNewItem({ ...newItem, vendor_name: e.target.value })} />
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {/* Column 1 */}
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Product Name</label>
+                                            <input required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.name : newItem.name} onChange={e => editingItem ? setEditingItem({ ...editingItem, name: e.target.value }) : setNewItem({ ...newItem, name: e.target.value })} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Description</label>
+                                            <textarea rows={3} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none" value={editingItem ? editingItem.description : newItem.description} onChange={e => editingItem ? setEditingItem({ ...editingItem, description: e.target.value }) : setNewItem({ ...newItem, description: e.target.value })} />
+                                        </div>
+                                        <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                            <input
+                                                id="in_use"
+                                                type="checkbox"
+                                                className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300"
+                                                checked={editingItem ? editingItem.in_use : newItem.in_use}
+                                                onChange={e => editingItem ? setEditingItem({ ...editingItem, in_use: e.target.checked }) : setNewItem({ ...newItem, in_use: e.target.checked })}
+                                            />
+                                            <label htmlFor="in_use" className="text-sm font-medium text-gray-700 cursor-pointer">Currently In Use?</label>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Description</label>
-                                        <textarea rows={3} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none" value={editingItem ? editingItem.description : newItem.description} onChange={e => editingItem ? setEditingItem({ ...editingItem, description: e.target.value }) : setNewItem({ ...newItem, description: e.target.value })} />
+
+                                    {/* Column 2 */}
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Category</label>
+                                            <input
+                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                                placeholder="e.g. Electronics"
+                                                value={editingItem ? editingItem.category : newItem.category}
+                                                onChange={e => editingItem ? setEditingItem({ ...editingItem, category: e.target.value }) : setNewItem({ ...newItem, category: e.target.value })}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">HSN Code</label>
+                                            <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={editingItem ? editingItem.hsn_code : newItem.hsn_code} onChange={e => editingItem ? setEditingItem({ ...editingItem, hsn_code: e.target.value }) : setNewItem({ ...newItem, hsn_code: e.target.value })} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Vendor</label>
+                                            <select
+                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                                value={editingItem ? editingItem.vendor_name : newItem.vendor_name}
+                                                onChange={e => editingItem ? setEditingItem({ ...editingItem, vendor_name: e.target.value }) : setNewItem({ ...newItem, vendor_name: e.target.value })}
+                                            >
+                                                <option value="">Select Vendor</option>
+                                                {vendors.map((v: any) => (
+                                                    <option key={v.id} value={v.name}>{v.name}</option>
+                                                ))}
+                                            </select>
+                                            <div className="text-right mt-1">
+                                                <a href="/vendors" className="text-[10px] text-blue-600 font-bold hover:underline">+ Manage Vendors</a>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

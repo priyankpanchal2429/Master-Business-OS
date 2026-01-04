@@ -35,6 +35,7 @@ export const MainLayout: React.FC = () => {
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-2">Core</div>
                     <SidebarItem to="/dashboard" icon={Icons.Dashboard} label="Dashboard" />
                     <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" />
+                    <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" /> {/* Reusing List icon or specific Vendor icon */}
                     <SidebarItem to="/employees" icon={Icons.Users} label="Employees" />
 
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>

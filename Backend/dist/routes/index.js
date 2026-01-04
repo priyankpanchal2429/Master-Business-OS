@@ -9,10 +9,12 @@ const employees_routes_1 = __importDefault(require("../modules/employees/employe
 const payroll_routes_1 = __importDefault(require("../modules/payroll/payroll.routes"));
 const inventory_routes_1 = __importDefault(require("../modules/inventory/inventory.routes"));
 const reports_routes_1 = __importDefault(require("../modules/reports/reports.routes"));
+const vendor_routes_1 = __importDefault(require("../modules/vendor/vendor.routes"));
 const router = (0, express_1.Router)();
 router.use('/auth', auth_routes_1.default);
 router.use('/employees', employees_routes_1.default);
 router.use('/payroll', payroll_routes_1.default);
 router.use('/inventory', inventory_routes_1.default);
 router.use('/reports', reports_routes_1.default);
+router.use('/vendors', vendor_routes_1.default);
 exports.default = router;

@@ -4,6 +4,7 @@ import employeeRoutes from '../modules/employees/employees.routes';
 import payrollRoutes from '../modules/payroll/payroll.routes';
 import inventoryRoutes from '../modules/inventory/inventory.routes';
 import reportsRoutes from '../modules/reports/reports.routes';
+import vendorRoutes from '../modules/vendor/vendor.routes';
 
 const router = Router();
 
@@ -12,5 +13,6 @@ router.use('/employees', employeeRoutes);
 router.use('/payroll', payrollRoutes);
 router.use('/inventory', inventoryRoutes);
 router.use('/reports', reportsRoutes);
+router.use('/vendors', vendorRoutes);
 
 export default router;
