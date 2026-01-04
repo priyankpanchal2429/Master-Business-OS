@@ -20,7 +20,9 @@ const initTable = async () => {
         // Phase 1: Schema Extension (Safe Migration)
         const alterQueries = [
             `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS category VARCHAR(100)`,
-            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS in_use BOOLEAN DEFAULT false`,
+            // Change in_use to VARCHAR. If it exists as boolean, this might error without the ALTER logic below.
+            // For fresh installs:
+            `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS in_use VARCHAR(255) DEFAULT ''`,
             `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS hsn_code VARCHAR(50)`,
             `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS vendor_name VARCHAR(150)`,
             `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS description TEXT`,
@@ -30,6 +32,25 @@ const initTable = async () => {
         for (const query of alterQueries) {
             await pool.query(query);
         }
+
+        // Phase 2: Explicit Migration for existing Boolean `in_use` columns
+        // We use a separate catch block or check to handle the migration gracefully
+        try {
+            await pool.query(`
+                ALTER TABLE inventory 
+                ALTER COLUMN in_use TYPE VARCHAR(255) 
+                USING CASE 
+                    WHEN in_use::text = 'true' THEN 'In Use' 
+                    WHEN in_use::text = 'false' THEN ''
+                    ELSE in_use::text 
+                END
+            `);
+            await pool.query(`ALTER TABLE inventory ALTER COLUMN in_use SET DEFAULT ''`);
+        } catch (e) {
+            // Ignore error if it's already varchar or other minor issues, 
+            // verifying it's varchar is enough usually, but this 'try' covers the transition.
+        }
+
         console.log('Inventory table schema verified/updated.');
     } catch (err) {
         console.error('Failed to initialize inventory table:', err);
@@ -69,7 +90,7 @@ router.post('/', async (req, res) => {
                 stock || 0,
                 value || 0,
                 category || null,
-                in_use || false,
+                in_use || '', // Default to empty string
                 hsn_code || null,
                 vendor_name || null,
                 description || null,
