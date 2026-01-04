@@ -147,18 +147,21 @@ export const Inventory: React.FC = () => {
                     value={totalProducts}
                     icon={Icons.Inventory}
                     color="bg-violet-600"
+                    valueClassName="text-7xl"
                 />
                 <StatWidget
                     label="Active Categories"
                     value={totalCategories}
                     icon={Icons.List}
                     color="bg-pink-600"
+                    valueClassName="text-7xl"
                 />
                 <StatWidget
                     label="Items In Use"
                     value={inUseItems}
                     icon={Icons.Tasks}
                     color="bg-emerald-600"
+                    valueClassName="text-7xl"
                 />
             </div>
 

@@ -6,9 +6,10 @@ interface StatWidgetProps {
     icon: any;
     color: string;
     onClick?: () => void;
+    valueClassName?: string;
 }
 
-export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon, color, onClick }) => {
+export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon, color, onClick, valueClassName }) => {
     return (
         <div
             onClick={onClick}
@@ -39,7 +40,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
 
                 {/* Main Value */}
                 <div>
-                    <h3 className="text-4xl font-black text-gray-900 tracking-tighter leading-none">
+                    <h3 className={`font-black text-gray-900 tracking-tighter leading-none ${valueClassName || 'text-4xl'}`}>
                         {value}
                     </h3>
                 </div>
