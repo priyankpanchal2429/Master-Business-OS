@@ -107,7 +107,7 @@ export const Inventory: React.FC = () => {
         setShowModal(true);
     };
 
-    const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
+    const [activeMenuId, setActiveMenuId] = useState<string | number | null>(null);
 
     // Close menu when clicking outside
     useEffect(() => {
@@ -116,7 +116,7 @@ export const Inventory: React.FC = () => {
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
 
-    const toggleMenu = (e: React.MouseEvent, id: number) => {
+    const toggleMenu = (e: React.MouseEvent, id: string | number) => {
         e.stopPropagation();
         setActiveMenuId(activeMenuId === id ? null : id);
     };
