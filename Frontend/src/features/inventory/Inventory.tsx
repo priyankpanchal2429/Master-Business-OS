@@ -132,6 +132,20 @@ export const Inventory: React.FC = () => {
         setShowModal(true);
     };
 
+    const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
+
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = () => setActiveMenuId(null);
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
+    }, []);
+
+    const toggleMenu = (e: React.MouseEvent, id: number) => {
+        e.stopPropagation();
+        setActiveMenuId(activeMenuId === id ? null : id);
+    };
+
     if (loading) {
         return <div className="p-10 text-center text-gray-400 animate-pulse">Loading inventory...</div>;
     }
@@ -252,8 +266,8 @@ export const Inventory: React.FC = () => {
                                         </td>
                                         <td className="py-4 text-right">
                                             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button onClick={() => openEdit(item)} className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors"><Icons.Reports /></button> {/* Using generic icon for edit if needed, or text */}
-                                                <button onClick={() => handleDelete(item)} className="text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"><Icons.Alert /></button>
+                                                <button onClick={() => openEdit(item)} className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors"><Icons.Edit width={16} height={16} /></button>
+                                                <button onClick={() => handleDelete(item)} className="text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"><Icons.Trash width={16} height={16} /></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -263,60 +277,70 @@ export const Inventory: React.FC = () => {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                             {filteredItems.map(item => (
-                                <div key={item.id} className="group bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-xl hover:border-blue-100 transition-all duration-300 flex flex-col relative overflow-hidden">
+                                <div key={item.id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-blue-100 transition-all duration-300 flex flex-col relative overflow-hidden">
                                     {/* Image / Icon Area */}
-                                    <div className="h-40 bg-gray-50/80 rounded-2xl mb-5 overflow-hidden relative flex items-center justify-center group-hover:bg-blue-50/30 transition-colors">
+                                    <div className="h-44 bg-white border-b border-gray-50 overflow-hidden relative flex items-center justify-center p-4">
                                         {item.image_url ? (
-                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500" />
+                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-contain bg-white transform group-hover:scale-105 transition-transform duration-500" />
                                         ) : (
                                             <div className="flex flex-col items-center justify-center text-gray-300 gap-2">
-                                                <Icons.Inventory className="w-8 h-8 opacity-50" />
+                                                <Icons.Inventory className="w-10 h-10 opacity-30" />
                                             </div>
                                         )}
 
-                                        {/* Status Badge - Floating */}
+                                        {/* Status Badge */}
                                         {item.in_use && (
-                                            <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm border border-blue-100 text-blue-600 text-[10px] font-bold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></div>
+                                            <div className="absolute top-3 right-3 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-md z-10">
                                                 {item.in_use}
                                             </div>
                                         )}
                                     </div>
 
                                     {/* Content */}
-                                    <div className="flex-1 flex flex-col">
-                                        <div className="flex justify-between items-start gap-2 mb-2">
-                                            <h4 className="font-bold text-gray-900 text-lg leading-tight line-clamp-1" title={item.name}>{item.name}</h4>
+                                    <div className="p-4 flex-1 flex flex-col">
+                                        <div className="flex justify-between items-start gap-2 mb-2 relative">
+                                            <h4 className="font-bold text-gray-900 text-base leading-tight line-clamp-2 pr-6" title={item.name}>{item.name}</h4>
+
+                                            {/* 3-Dot Menu */}
+                                            <div className="absolute -top-1 -right-2">
+                                                <button
+                                                    onClick={(e) => toggleMenu(e, item.id)}
+                                                    className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
+                                                >
+                                                    <Icons.MoreVertical width={16} height={16} />
+                                                </button>
+
+                                                {/* Dropdown */}
+                                                {activeMenuId === item.id && (
+                                                    <div className="absolute right-0 top-8 w-32 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-in fade-in zoom-in duration-200">
+                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                                                            <Icons.Edit width={14} height={14} /> Edit
+                                                        </button>
+                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
+                                                            <Icons.Trash width={14} height={14} /> Delete
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
 
-                                        <p className="text-sm text-gray-500 mb-4 line-clamp-2 min-h-[2.5em] leading-relaxed" title={item.description}>{item.description || 'No description available for this product.'}</p>
+                                        <p className="text-xs text-gray-500 mb-4 line-clamp-2 min-h-[2.5em] leading-relaxed" title={item.description}>{item.description || 'No description available for this product.'}</p>
 
                                         {/* Tags Row */}
-                                        <div className="flex flex-wrap items-center gap-2 mb-5">
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg border border-gray-100">{item.category}</span>
+                                        <div className="flex flex-wrap items-center gap-2 mb-4">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-100">{item.category}</span>
                                             {item.hsn_code && (
-                                                <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100 flex items-center gap-1">
-                                                    <span className="opacity-50">#</span>{item.hsn_code}
+                                                <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded border border-gray-100">
+                                                    #{item.hsn_code}
                                                 </span>
                                             )}
                                         </div>
 
-                                        {/* Footer */}
-                                        <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-50">
-                                            <div className="flex items-center gap-2 max-w-[60%]">
-                                                <div className="w-6 h-6 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0">
-                                                    <Icons.Users className="w-3 h-3" />
-                                                </div>
-                                                <p className="text-xs text-gray-600 font-medium truncate">{item.vendor_name || 'No Vendor'}</p>
-                                            </div>
-
-                                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity translate-x-2 group-hover:translate-x-0 duration-200">
-                                                <button onClick={() => openEdit(item)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-colors" title="Edit">
-                                                    <Icons.Edit className="w-4 h-4" />
-                                                </button>
-                                                <button onClick={() => handleDelete(item)} className="p-2 text-red-600 hover:bg-red-50 rounded-xl transition-colors" title="Delete">
-                                                    <Icons.Trash className="w-4 h-4" />
-                                                </button>
+                                        {/* Footer: Vendor */}
+                                        <div className="mt-auto pt-3 border-t border-gray-100">
+                                            <div className="flex items-center gap-2 text-gray-500">
+                                                <Icons.Users className="w-3 h-3 text-gray-400" />
+                                                <p className="text-xs font-medium truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
                                             </div>
                                         </div>
                                     </div>
