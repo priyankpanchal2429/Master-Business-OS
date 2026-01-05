@@ -92,6 +92,12 @@ export const Vendors: React.FC = () => {
                                         <div className="flex items-center gap-2"><Icons.Alert className="w-4 h-4 text-gray-400" /> {vendor.phone || 'N/A'}</div>
                                         {/* Ideally need specific icons for phone/email if available in Icons library, falling back to generics */}
                                         <div className="truncate">{vendor.email}</div>
+                                        {vendor.tax_id && (
+                                            <div className="flex items-center gap-2 pt-2 border-t border-gray-100 mt-2">
+                                                <span className="text-xs font-bold bg-blue-50 text-blue-600 px-2 py-1 rounded">GST: {vendor.tax_id}</span>
+                                            </div>
+                                        )}
+                                        {vendor.address && <div className="text-xs text-gray-400 mt-1 line-clamp-2">{vendor.address}</div>}
                                     </div>
                                 </div>
                             ))}
@@ -116,16 +122,24 @@ export const Vendors: React.FC = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Phone</label>
-                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3" value={newVendor.phone || ''} onChange={e => setNewVendor({ ...newVendor, phone: e.target.value })} />
+                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.phone || ''} onChange={e => setNewVendor({ ...newVendor, phone: e.target.value })} />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email</label>
-                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3" value={newVendor.email || ''} onChange={e => setNewVendor({ ...newVendor, email: e.target.value })} />
+                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.email || ''} onChange={e => setNewVendor({ ...newVendor, email: e.target.value })} />
                                 </div>
                             </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
+                                <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="e.g. 29ABCDE1234F1Z5" value={newVendor.tax_id || ''} onChange={e => setNewVendor({ ...newVendor, tax_id: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Address</label>
+                                <textarea rows={2} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none" value={newVendor.address || ''} onChange={e => setNewVendor({ ...newVendor, address: e.target.value })} />
+                            </div>
                             <div className="flex justify-end gap-3 mt-6">
-                                <button type="button" onClick={() => setShowModal(false)} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100">Cancel</button>
-                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700">Save Vendor</button>
+                                <button type="button" onClick={() => setShowModal(false)} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
+                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">Save Vendor</button>
                             </div>
                         </form>
                     </div>
