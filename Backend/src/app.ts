@@ -39,6 +39,11 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
+// Root Route
+app.get('/', (req: Request, res: Response) => {
+    res.json({ message: 'Backend is running 🚀', status: 'OK' });
+});
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
