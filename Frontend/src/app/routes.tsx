@@ -1,4 +1,5 @@
 import React from 'react';
+<<<<<<< Updated upstream
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { Dashboard } from '../features/dashboard/Dashboard';
@@ -14,12 +15,26 @@ const ProtectedRoute = () => {
     const token = localStorage.getItem('token');
     return token ? <Outlet /> : <Navigate to="/login" replace />;
 };
+=======
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { MainLayout } from './layouts/MainLayout';
+import { ProtectedRoute } from '../components/ProtectedRoute';
+import Login from '../features/auth/Login';
+
+// Features
+import { EmployeeList } from '../features/employees/EmployeeList';
+import { PayrollRuns } from '../features/payroll/PayrollRuns';
+import { InventoryItems } from '../features/inventory/InventoryItems';
+import { ReportsDashboard } from '../features/reports/ReportsDashboard';
+import { Payslip } from '../features/payroll/Payslip';
+>>>>>>> Stashed changes
 
 export const AppRoutes: React.FC = () => {
     return (
         <Routes>
             <Route path="/login" element={<Login />} />
 
+<<<<<<< Updated upstream
             <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<MainLayout />}>
                     <Route index element={<Navigate to="/dashboard" replace />} />
@@ -36,3 +51,26 @@ export const AppRoutes: React.FC = () => {
     );
 };
 
+=======
+            {/* Protected Area */}
+            <Route element={<ProtectedRoute />}>
+                <Route element={<MainLayout />}>
+                    <Route path="/" element={<div className="text-2xl font-bold">Welcome to MasterOS</div>} />
+
+                    {/* Admin Routes */}
+                    <Route path="/employees" element={<EmployeeList />} />
+                    <Route path="/payroll" element={<PayrollRuns />} />
+                    <Route path="/inventory" element={<InventoryItems />} />
+                    <Route path="/reports" element={<ReportsDashboard />} />
+
+                    {/* Staff Routes */}
+                    <Route path="/my-payslip" element={<Payslip />} />
+                </Route>
+            </Route>
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    );
+};
+>>>>>>> Stashed changes

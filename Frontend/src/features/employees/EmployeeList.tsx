@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -287,6 +288,84 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 </div>
             )}
+=======
+import React, { useEffect, useState } from 'react';
+import { getEmployees } from './employee.service';
+import type { Employee } from './employee.service';
+import { Table } from '../../components/Table';
+import { EmptyState } from '../../components/EmptyState';
+import { useAuth } from '../auth/AuthContext';
+
+export const EmployeeList: React.FC = () => {
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { user } = useAuth();
+    const canManage = user?.role === 'OWNER' || user?.role === 'ADMIN';
+
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    const loadData = async () => {
+        try {
+            setLoading(true);
+            const res = await getEmployees();
+            // Adjust depending on API response structure. 
+            // Backend controller returns { success: true, data: [...] } for List?
+            // Actually Employee Controller `getAll` returns `res.status(200).json(result.rows)`.
+            // So it is an array directly.
+            if (Array.isArray(res)) {
+                setEmployees(res);
+            } else if (res.data && Array.isArray(res.data)) {
+                setEmployees(res.data);
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) return <div>Loading employees...</div>;
+
+    if (employees.length === 0) {
+        return (
+            <EmptyState
+                title="No Employees Found"
+                description="Get started by adding your first employee."
+                action={canManage ? <button className="bg-blue-600 text-white px-4 py-2 rounded">Add Employee</button> : null}
+            />
+        );
+    }
+
+    return (
+        <div className="space-y-4">
+            <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold">Employees</h1>
+                {canManage && (
+                    <button className="bg-black text-white px-4 py-2 rounded text-sm font-medium hover:bg-gray-800">
+                        + New Employee
+                    </button>
+                )}
+            </div>
+
+            <Table
+                data={employees}
+                columns={[
+                    { header: 'Name', accessor: (e) => `${e.first_name} ${e.last_name}` },
+                    { header: 'Email', accessor: 'email' },
+                    { header: 'Role', accessor: 'role' },
+                    { header: 'Dept', accessor: (e) => e.department || '-' },
+                    {
+                        header: 'Status', accessor: (e) => (
+                            <span className={`px-2 py-1 rounded text-xs font-bold ${e.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                {e.status}
+                            </span>
+                        )
+                    },
+                ]}
+            />
+>>>>>>> Stashed changes
         </div>
     );
 };

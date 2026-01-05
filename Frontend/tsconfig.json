@@ -1,4 +1,5 @@
 {
+<<<<<<< Updated upstream
     "files": [],
     "references": [
         {
@@ -9,3 +10,11 @@
         }
     ]
 }
+=======
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+>>>>>>> Stashed changes

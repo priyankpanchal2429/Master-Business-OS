@@ -1,4 +1,5 @@
 import { Router } from 'express';
+<<<<<<< Updated upstream
 import pool from '../../db';
 
 const router = Router();
@@ -177,5 +178,32 @@ router.delete('/:id', async (req, res) => {
         res.status(500).json({ error: 'Failed to delete item', details: error.message });
     }
 });
+=======
+import {
+    createItem,
+    createMovement,
+    getItems,
+    updateItem,
+    deleteItem,
+    getItemStock,
+    getMovements
+} from './inventory.controller';
+import { protect, authorize } from '../../middlewares/auth.middleware';
+
+const router = Router();
+
+router.use(protect);
+
+// Items
+router.post('/items', authorize('OWNER', 'ADMIN'), createItem);
+router.get('/items', getItems); // All read
+router.put('/items/:id', authorize('OWNER', 'ADMIN'), updateItem);
+router.delete('/items/:id', authorize('OWNER', 'ADMIN'), deleteItem);
+
+// Stock & Movements
+router.post('/movements', authorize('OWNER', 'ADMIN'), createMovement);
+router.get('/movements', getMovements); // All read
+router.get('/stock/:id', getItemStock);
+>>>>>>> Stashed changes
 
 export default router;

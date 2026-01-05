@@ -1,4 +1,5 @@
 "use strict";
+<<<<<<< Updated upstream
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -81,4 +82,21 @@ router.post('/finalize', (req, res) => __awaiter(void 0, void 0, void 0, functio
         res.status(500).json({ message: 'Error finalizing payroll' });
     }
 }));
+=======
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const payroll_controller_1 = require("./payroll.controller");
+const auth_middleware_1 = require("../../middlewares/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.protect);
+// Admin / Owner Only Routes
+router.post('/periods', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.createPeriod);
+router.get('/periods', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.getPeriods);
+router.post('/runs/calculate', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.calculateRun);
+router.post('/runs/:id/finalize', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.finalizeRun);
+router.get('/runs/:periodId', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.getPayslips);
+router.put('/payslip/:id', (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), payroll_controller_1.updatePayslip);
+// TODO: Staff route to view *own* payslips (not in current scope list but good to have)
+// router.get('/my-payslips', ...)
+>>>>>>> Stashed changes
 exports.default = router;

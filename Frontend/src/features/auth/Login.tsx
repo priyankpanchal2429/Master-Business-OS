@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 // import './Login.css'; // Removed in favor of strict Tailwind
@@ -44,10 +45,37 @@ export const Login: React.FC = () => {
             setError('Connection failed. Please check your network.');
         } finally {
             setLoading(false);
+=======
+import React, { useState } from 'react';
+import useAuth from './useAuth';
+import { useNavigate } from 'react-router-dom';
+
+const Login: React.FC = () => {
+    const { login } = useAuth();
+    const navigate = useNavigate();
+
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setIsSubmitting(true);
+        try {
+            await login(email, password);
+            navigate('/');
+        } catch (err: any) {
+            setError(err.response?.data?.error || 'Login failed');
+        } finally {
+            setIsSubmitting(false);
+>>>>>>> Stashed changes
         }
     };
 
     return (
+<<<<<<< Updated upstream
         <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 w-full max-w-md p-8">
                 <div className="text-center mb-8">
@@ -102,3 +130,41 @@ export const Login: React.FC = () => {
         </div>
     );
 };
+=======
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '50px' }}>
+            <form onSubmit={handleSubmit} style={{ padding: '20px', border: '1px solid #ccc', borderRadius: '5px' }}>
+                <h2>Master Business OS</h2>
+                {error && <div style={{ color: 'red', marginBottom: '10px' }}>{error}</div>}
+
+                <div style={{ marginBottom: '10px' }}>
+                    <label>Email:</label><br />
+                    <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        style={{ width: '100%', padding: '8px' }}
+                    />
+                </div>
+
+                <div style={{ marginBottom: '20px' }}>
+                    <label>Password:</label><br />
+                    <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        style={{ width: '100%', padding: '8px' }}
+                    />
+                </div>
+
+                <button type="submit" disabled={isSubmitting} style={{ width: '100%', padding: '10px', cursor: 'pointer' }}>
+                    {isSubmitting ? 'Logging in...' : 'Login'}
+                </button>
+            </form>
+        </div>
+    );
+};
+
+export default Login;
+>>>>>>> Stashed changes

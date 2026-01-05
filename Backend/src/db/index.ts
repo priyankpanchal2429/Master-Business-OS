@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+<<<<<<< Updated upstream
 
 /**
  * PostgreSQL connection pool using Neon Pooled connection.
@@ -38,4 +39,23 @@ export async function testConnection(): Promise<boolean> {
     }
 }
 
+=======
+import { config } from '../config/env';
+
+const pool = new Pool({
+    connectionString: config.db.url,
+});
+
+// Test connection on startup
+pool.on('connect', () => {
+    console.log('Database connected successfully.');
+});
+
+pool.on('error', (err) => {
+    console.error('Unexpected error on idle client', err);
+    process.exit(-1);
+});
+
+export const query = (text: string, params?: any[]) => pool.query(text, params);
+>>>>>>> Stashed changes
 export default pool;

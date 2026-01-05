@@ -1,0 +1,86 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
+const payroll_service_1 = require("./payroll.service");
+const createPeriod = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const period = yield payroll_service_1.PayrollService.createPeriod(req.user.id, req.body);
+        res.status(201).json({ success: true, data: period });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.createPeriod = createPeriod;
+const calculateRun = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { periodId } = req.body;
+        if (!periodId)
+            return res.status(400).json({ error: 'periodId required' });
+        const result = yield payroll_service_1.PayrollService.calculatePayrollRun(req.user.id, periodId);
+        res.status(200).json(result);
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.calculateRun = calculateRun;
+const updatePayslip = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const updated = yield payroll_service_1.PayrollService.updatePayslip(req.user.id, id, req.body);
+        res.status(200).json({ success: true, data: updated });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.updatePayslip = updatePayslip;
+const finalizeRun = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params; // Period ID
+        const result = yield payroll_service_1.PayrollService.finalizeRun(req.user.id, id);
+        res.status(200).json(result);
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.finalizeRun = finalizeRun;
+const getPeriods = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const periods = yield payroll_service_1.PayrollService.getPeriods();
+        res.status(200).json({ success: true, data: periods });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getPeriods = getPeriods;
+const getPayslips = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { periodId } = req.params;
+        // Basic RBAC: ADMIN sees all, STAFF sees ? 
+        // This endpoint lists ALL for a period. STAFF should probably not call this or get filtered.
+        // Prompt says: "STAFF: read-only own payslips only".
+        // This endpoint seems to be "Get Run Details (Admin View)".
+        if (req.user.role === 'STAFF') {
+            return res.status(403).json({ error: 'Access Denied: Staff cannot view full payroll run' });
+        }
+        const slips = yield payroll_service_1.PayrollService.getPayslips(periodId);
+        res.status(200).json({ success: true, data: slips });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getPayslips = getPayslips;

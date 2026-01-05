@@ -1,4 +1,5 @@
 import { Router } from 'express';
+<<<<<<< Updated upstream
 import pool from '../../db';
 
 const router = Router();
@@ -75,5 +76,33 @@ router.post('/finalize', async (req, res) => {
         res.status(500).json({ message: 'Error finalizing payroll' });
     }
 });
+=======
+import {
+    createPeriod,
+    calculateRun,
+    finalizeRun,
+    getPeriods,
+    getPayslips,
+    updatePayslip
+} from './payroll.controller';
+import { protect, authorize } from '../../middlewares/auth.middleware';
+
+const router = Router();
+
+router.use(protect);
+
+// Admin / Owner Only Routes
+router.post('/periods', authorize('OWNER', 'ADMIN'), createPeriod);
+router.get('/periods', authorize('OWNER', 'ADMIN'), getPeriods);
+
+router.post('/runs/calculate', authorize('OWNER', 'ADMIN'), calculateRun);
+router.post('/runs/:id/finalize', authorize('OWNER', 'ADMIN'), finalizeRun);
+router.get('/runs/:periodId', authorize('OWNER', 'ADMIN'), getPayslips);
+
+router.put('/payslip/:id', authorize('OWNER', 'ADMIN'), updatePayslip);
+
+// TODO: Staff route to view *own* payslips (not in current scope list but good to have)
+// router.get('/my-payslips', ...)
+>>>>>>> Stashed changes
 
 export default router;

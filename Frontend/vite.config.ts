@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
+<<<<<<< Updated upstream
     plugins: [react()],
     server: {
         proxy: {
@@ -13,4 +14,7 @@ export default defineConfig({
             },
         },
     },
+=======
+  plugins: [react()],
+>>>>>>> Stashed changes
 })

@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -56,4 +57,54 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
     });
 });
 
+=======
+import express, { Application, Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import { config } from './config/env';
+import authRoutes from './modules/auth/auth.routes';
+import employeeRoutes from './modules/employees/employee.routes';
+import payrollRoutes from './modules/payroll/payroll.routes';
+import inventoryRoutes from './modules/inventory/inventory.routes';
+import reportRoutes from './modules/reports/reports.routes';
+
+const app: Application = express();
+
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
+app.use(helmet());
+app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
+
+// Health Check
+app.get('/health', (req: Request, res: Response) => {
+    res.status(200).json({
+        status: 'UP',
+        timestamp: new Date().toISOString(),
+        environment: config.env,
+        db: config.db.validate ? 'connected' : 'skipped'
+    });
+});
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/employees', employeeRoutes);
+app.use('/api/payroll', payrollRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/reports', reportRoutes);
+
+// 404 Handler
+app.use((req: Request, res: Response) => {
+    res.status(404).json({ error: 'Not Found' });
+});
+
+// Global Error Handler
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+    console.error(err.stack);
+    res.status(500).json({ error: 'Internal Server Error' });
+});
+
+>>>>>>> Stashed changes
 export default app;
