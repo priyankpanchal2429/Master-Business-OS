@@ -59,7 +59,11 @@ app.use((req: Request, res: Response) => {
 // Global Error Handler
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     console.error(err.stack);
-    res.status(500).json({ error: 'Internal Server Error' });
+    // DEBUG MODE: Show actual error in production to debug 500
+    res.status(500).json({
+        error: err.message,
+        stack: config.env === 'development' ? err.stack : undefined
+    });
 });
 
 export default app;
