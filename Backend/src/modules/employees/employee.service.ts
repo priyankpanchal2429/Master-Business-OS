@@ -54,13 +54,29 @@ export class EmployeeService {
      * Get All Employees (Paginated ideally, but simple list for now)
      */
     static async getAllEmployees() {
-        const result = await query(
-            `SELECT e.*, u.email, u.role, u.status 
-       FROM employees e
-       JOIN users u ON e.user_id = u.id
-       WHERE e.deleted_at IS NULL AND u.deleted_at IS NULL`
-        );
-        return result.rows;
+        try {
+            const result = await query(
+                `SELECT e.*, u.email, u.role, u.status 
+           FROM employees e
+           JOIN users u ON e.user_id = u.id
+           WHERE e.deleted_at IS NULL AND u.deleted_at IS NULL`
+            );
+            return result.rows;
+        } catch (err: any) {
+            // Auto-migration for missing deleted_at
+            if (err.message.includes('column e.deleted_at does not exist') || err.message.includes('column "deleted_at" does not exist')) {
+                await query(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+                await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+                // Retry
+                const result = await query(
+                    `SELECT e.*, u.email, u.role, u.status 
+                    FROM employees e
+                    JOIN users u ON e.user_id = u.id`
+                );
+                return result.rows;
+            }
+            throw err;
+        }
     }
 
     /**
