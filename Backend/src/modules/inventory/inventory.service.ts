@@ -106,7 +106,10 @@ export class InventoryService {
     }
 
     static async getItems() {
-        return (await query(`SELECT * FROM inventory_items WHERE deleted_at IS NULL ORDER BY name ASC`)).rows;
+        console.log('[TRACE] Executing Inventory Query: SELECT * FROM inventory_items WHERE deleted_at IS NULL');
+        const res = await query(`SELECT * FROM inventory_items WHERE deleted_at IS NULL ORDER BY name ASC`);
+        console.log(`[TRACE] Found ${res.rowCount} Inventory Items`);
+        return res.rows;
     }
 
     static async updateItem(actorId: string, id: string, data: UpdateItemDTO) {

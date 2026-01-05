@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Icons } from '../../components/Icons';
+import api from '../../services/api';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -32,8 +33,9 @@ export const Inventory: React.FC = () => {
     const fetchVendors = async () => {
         // TODO: Move to VendorService
         try {
-            const res = await fetch('https://master-business-os.onrender.com/api/vendors');
-            const data = await res.json();
+            const res = await api.get('/vendors');
+            // Assuming backend returns { success: true, data: [...] }
+            const data = res.data.data || res.data;
             setVendors(Array.isArray(data) ? data : []);
         } catch (err) { console.error("Failed to fetch vendors", err); }
     };
