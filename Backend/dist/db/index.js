@@ -3,12 +3,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.query = void 0;
 const pg_1 = require("pg");
 const env_1 = require("../config/env");
+// Create pool from environment
 const pool = new pg_1.Pool({
-    connectionString: env_1.config.db.url,
+    connectionString: env_1.config.db.url || process.env.DATABASE_URL,
 });
 // Test connection on startup
 pool.on('connect', () => {
-    console.log('Database connected successfully.');
+    // console.log('Database connected successfully.'); // Quiet login
 });
 pool.on('error', (err) => {
     console.error('Unexpected error on idle client', err);
