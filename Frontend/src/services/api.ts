@@ -27,13 +27,20 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response && error.response.status === 401) {
-            // Logic: If 401, token is invalid. Clear and redirect.
-            // NOTE: We do NOT have refresh tokens in this phase per STRICT scope.
-            localStorage.removeItem('token');
-            if (window.location.pathname !== '/login') {
-                window.location.href = '/login';
+        if (error.response) {
+            if (error.response.status === 401) {
+                // Logic: If 401, token is invalid. Clear and redirect.
+                localStorage.removeItem('token');
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login';
+                }
+            } else {
+                // HARD FAILURE HANDLING: Alert user on other errors
+                const message = error.response.data?.error || error.message || 'Unknown API Error';
+                alert(`API Error (${error.response.status}): ${message}`);
             }
+        } else {
+            alert(`Network Error: ${error.message}`);
         }
         return Promise.reject(error);
     }
