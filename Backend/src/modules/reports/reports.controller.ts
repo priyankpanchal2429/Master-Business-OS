@@ -92,6 +92,34 @@ export const getInventoryReport = async (req: Request, res: Response, next: Next
     }
 };
 
+// ... (existing exports)
+
+export const getDashboardStats = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        if (req.user!.role === 'STAFF') {
+            // Staff might see different dashboard? For now, blocks.
+            // Actually, dashboard shows generic stats. Let's allow but maybe filter? 
+            // Admin request: "Dashboard not showing ANY data". 
+            // Let's assume Admin usage for now.
+        }
+
+        // Parallel Fetch
+        const [inventory, employees] = await Promise.all([
+            ReportService.getInventoryStatus(),
+            ReportService.getEmployees({ limit: 1 }) // Just need total count
+        ]);
+
+        res.status(200).json({
+            revenue: 0, // Mocked until Sales Module
+            employees: employees.total,
+            inventory_value: inventory.summary.totalValue,
+            pending_tasks: 0 // Mocked
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getAuditLogs = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (req.user!.role === 'STAFF') {
