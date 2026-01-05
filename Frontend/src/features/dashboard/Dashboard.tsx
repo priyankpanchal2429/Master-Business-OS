@@ -3,6 +3,8 @@ import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { StatWidget } from '../../components/ui/StatWidget';
 
+import { getDashboardStats } from '../reports/reports.service';
+
 // Gradient Hero Card (New Hover)
 const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
     <div className={`relative overflow-hidden rounded-3xl p-8 text-white ${gradient} transition-all duration-300 hover:scale-[1.02] hover:shadow-lg`}>
@@ -69,22 +71,24 @@ const BankStatusCard = () => {
 };
 
 export const Dashboard: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+    // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [stats, setStats] = React.useState<any>(null);
     const [loading, setLoading] = React.useState(true);
 
     React.useEffect(() => {
-        fetch(`${API_BASE}/api/reports/dashboard`)
-            .then(res => res.json())
-            .then(data => {
-                setStats(data);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error('Failed to fetch dashboard stats', err);
-                setLoading(false);
-            });
+        loadStats();
     }, []);
+
+    const loadStats = async () => {
+        try {
+            const data = await getDashboardStats();
+            setStats(data);
+        } catch (err) {
+            console.error('Failed to fetch dashboard stats', err);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     // Bi-Weekly Saturday Pay Logic
     const getNextPayday = () => {

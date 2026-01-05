@@ -3,39 +3,28 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
 
-interface Vendor {
-    id: number;
-    name: string;
-    contact_person?: string;
-    phone?: string;
-    email?: string;
-    address?: string;
-    tax_id?: string;
-}
+import { getVendors, createVendor, lookupGST, Vendor } from './vendor.service';
 
 export const Vendors: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [vendors, setVendors] = useState<Vendor[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [newVendor, setNewVendor] = useState<Partial<Vendor>>({});
 
     useEffect(() => {
-        fetchVendors();
+        loadVendors();
     }, []);
 
-    const fetchVendors = () => {
+    const loadVendors = async () => {
         setLoading(true);
-        fetch(`${API_BASE}/api/vendors`)
-            .then(res => res.json())
-            .then(data => {
-                setVendors(Array.isArray(data) ? data : []);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error("Failed to fetch vendors", err);
-                setLoading(false);
-            });
+        try {
+            const data = await getVendors();
+            setVendors(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Failed to fetch vendors", err);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const [fetchingGST, setFetchingGST] = useState(false);
@@ -48,24 +37,18 @@ export const Vendors: React.FC = () => {
 
         setFetchingGST(true);
         try {
-            const res = await fetch(`${API_BASE}/api/vendors/lookup/${newVendor.tax_id}`);
-            const data = await res.json();
-
-            if (res.ok) {
-                setNewVendor(prev => ({
-                    ...prev,
-                    name: data.name || prev.name,
-                    address: data.address || prev.address,
-                    contact_person: data.contact_person || prev.contact_person,
-                    email: data.email || prev.email,
-                    phone: data.phone || prev.phone
-                }));
-            } else {
-                alert(data.error || 'Failed to fetch GST details');
-            }
+            const data = await lookupGST(newVendor.tax_id);
+            setNewVendor(prev => ({
+                ...prev,
+                name: data.name || prev.name,
+                address: data.address || prev.address,
+                contact_person: data.contact_person || prev.contact_person,
+                email: data.email || prev.email,
+                phone: data.phone || prev.phone
+            }));
         } catch (err) {
             console.error("GST Fetch error:", err);
-            alert('Error connecting to server');
+            // Alert handled by global interceptor now, but nice to keep generic
         } finally {
             setFetchingGST(false);
         }
@@ -74,20 +57,13 @@ export const Vendors: React.FC = () => {
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await fetch(`${API_BASE}/api/vendors`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newVendor)
-            });
-            if (res.ok) {
-                fetchVendors();
-                setShowModal(false);
-                setNewVendor({});
-            } else {
-                alert('Failed to save vendor');
-            }
+            await createVendor(newVendor);
+            await loadVendors();
+            setShowModal(false);
+            setNewVendor({});
         } catch (err) {
-            alert('Error saving vendor');
+            // Error handled by interceptor
+            console.error(err);
         }
     };
 
