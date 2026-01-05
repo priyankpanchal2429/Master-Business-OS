@@ -130,7 +130,7 @@ export class ReportService {
      * Inventory Report
      * Snapshot of current value + Reorder alerts
      */
-    static async getInventoryStatus() {
+    static async getInventoryStatus(): Promise<any> {
         try {
             const res = await query(
                 `SELECT 
