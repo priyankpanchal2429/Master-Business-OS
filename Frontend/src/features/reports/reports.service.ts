@@ -19,3 +19,8 @@ export const getAuditLogs = async (params?: any) => {
     const response = await api.get('/reports/audit', { params });
     return response.data;
 };
+
+export const getDashboardStats = async () => {
+    const response = await api.get('/reports/dashboard');
+    return response.data;
+};
