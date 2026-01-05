@@ -365,17 +365,37 @@ export const Inventory: React.FC = () => {
                                 {/* Image Section */}
                                 <div className="space-y-2">
                                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide">Product Image</label>
-                                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group">
-                                        <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                                            <Icons.Inventory className="w-6 h-6" /> {/* Using Inventory icon as generic image icon */}
-                                        </div>
-                                        <p className="text-sm font-medium text-gray-700">Drop your image here, or <span className="text-blue-600">browse</span></p>
-                                        <p className="text-xs text-gray-400 mt-1">Supports JPG, PNG</p>
+                                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group relative overflow-hidden bg-gray-50/50">
+
+                                        {(editingItem ? editingItem.image_url : newItem.image_url) ? (
+                                            <div className="w-full flex flex-col items-center">
+                                                <div className="w-full h-40 mb-4 bg-white rounded-lg border border-gray-100 flex items-center justify-center overflow-hidden relative">
+                                                    <img
+                                                        src={editingItem ? editingItem.image_url : newItem.image_url}
+                                                        alt="Preview"
+                                                        className="w-full h-full object-contain"
+                                                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                                                    />
+                                                </div>
+                                                <p className="text-xs text-green-600 font-bold mb-2 flex items-center gap-1">
+                                                    <span className="w-2 h-2 rounded-full bg-green-500"></span> Image Loaded
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                                    <Icons.Inventory className="w-6 h-6" />
+                                                </div>
+                                                <p className="text-sm font-medium text-gray-700">Drop your image here, or <span className="text-blue-600">browse</span></p>
+                                                <p className="text-xs text-gray-400 mt-1">Supports JPG, PNG</p>
+                                            </>
+                                        )}
+
                                         <input
                                             type="url"
-                                            placeholder="Or enter Image URL..."
-                                            className="mt-4 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                            value={editingItem ? editingItem.image_url : newItem.image_url}
+                                            placeholder="Paste Image URL here..."
+                                            className="mt-2 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-center"
+                                            value={editingItem ? (editingItem.image_url || '') : (newItem.image_url || '')}
                                             onChange={e => editingItem ? setEditingItem({ ...editingItem, image_url: e.target.value }) : setNewItem({ ...newItem, image_url: e.target.value })}
                                         />
                                     </div>
