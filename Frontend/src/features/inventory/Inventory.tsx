@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
@@ -146,9 +146,30 @@ export const Inventory: React.FC = () => {
         setActiveMenuId(activeMenuId === id ? null : id);
     };
 
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64String = reader.result as string;
+                if (editingItem) {
+                    setEditingItem({ ...editingItem, image_url: base64String });
+                } else {
+                    setNewItem({ ...newItem, image_url: base64String });
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     if (loading) {
         return <div className="p-10 text-center text-gray-400 animate-pulse">Loading inventory...</div>;
     }
+
+    // Helper to get current image URL safely
+    const currentImageUrl = editingItem ? editingItem.image_url : newItem.image_url;
 
     return (
         <div className="h-full flex flex-col gap-8">
@@ -365,13 +386,23 @@ export const Inventory: React.FC = () => {
                                 {/* Image Section */}
                                 <div className="space-y-2">
                                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide">Product Image</label>
-                                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group relative overflow-hidden bg-gray-50/50">
+                                    <div
+                                        className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group relative overflow-hidden bg-gray-50/50"
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            className="hidden"
+                                            accept="image/*"
+                                            onChange={handleFileChange}
+                                        />
 
-                                        {(editingItem ? editingItem.image_url : newItem.image_url) ? (
+                                        {currentImageUrl ? (
                                             <div className="w-full flex flex-col items-center">
                                                 <div className="w-full h-40 mb-4 bg-white rounded-lg border border-gray-100 flex items-center justify-center overflow-hidden relative">
                                                     <img
-                                                        src={editingItem ? editingItem.image_url : newItem.image_url}
+                                                        src={currentImageUrl}
                                                         alt="Preview"
                                                         className="w-full h-full object-contain"
                                                         onError={(e) => (e.currentTarget.style.display = 'none')}
@@ -395,7 +426,8 @@ export const Inventory: React.FC = () => {
                                             type="url"
                                             placeholder="Paste Image URL here..."
                                             className="mt-2 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-center"
-                                            value={editingItem ? (editingItem.image_url || '') : (newItem.image_url || '')}
+                                            value={currentImageUrl || ''}
+                                            onClick={(e) => e.stopPropagation()} // Prevent triggering file upload when clicking text input
                                             onChange={e => editingItem ? setEditingItem({ ...editingItem, image_url: e.target.value }) : setNewItem({ ...newItem, image_url: e.target.value })}
                                         />
                                     </div>
