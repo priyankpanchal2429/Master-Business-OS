@@ -14,7 +14,36 @@ import vendorRoutes from './modules/vendor/vendor.routes';
 
 const app: Application = express();
 
-// ... (middleware)
+// Security: Rate Limiting (DDoS Protection)
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 100, // limit each IP to 100 requests per windowMs
+    message: 'Too many requests from this IP, please try again after 15 minutes',
+});
+
+// Middleware
+app.use(limiter);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
+app.use(helmet());
+app.use(cookieParser());
+app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
+
+// Health Check
+app.get('/health', (req: Request, res: Response) => {
+    res.status(200).json({
+        status: 'UP',
+        timestamp: new Date().toISOString(),
+        environment: config.env,
+        db: config.db.validate ? 'connected' : 'skipped'
+    });
+});
+
+// Root Route
+app.get('/', (req: Request, res: Response) => {
+    res.json({ message: 'Backend is running 🚀', status: 'OK' });
+});
 
 // Routes
 app.use('/api/auth', authRoutes);
