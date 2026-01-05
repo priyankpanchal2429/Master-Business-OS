@@ -38,6 +38,39 @@ export const Vendors: React.FC = () => {
             });
     };
 
+    const [fetchingGST, setFetchingGST] = useState(false);
+
+    const handleFetchGST = async () => {
+        if (!newVendor.tax_id || newVendor.tax_id.length !== 15) {
+            alert('Please enter a valid 15-character GST Number first');
+            return;
+        }
+
+        setFetchingGST(true);
+        try {
+            const res = await fetch(`${API_BASE}/api/vendors/lookup/${newVendor.tax_id}`);
+            const data = await res.json();
+
+            if (res.ok) {
+                setNewVendor(prev => ({
+                    ...prev,
+                    name: data.name || prev.name,
+                    address: data.address || prev.address,
+                    contact_person: data.contact_person || prev.contact_person,
+                    email: data.email || prev.email,
+                    phone: data.phone || prev.phone
+                }));
+            } else {
+                alert(data.error || 'Failed to fetch GST details');
+            }
+        } catch (err) {
+            console.error("GST Fetch error:", err);
+            alert('Error connecting to server');
+        } finally {
+            setFetchingGST(false);
+        }
+    };
+
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
@@ -73,7 +106,7 @@ export const Vendors: React.FC = () => {
             <GlassCard className="flex-1 flex flex-col min-h-0">
                 <div className="p-6 border-b border-gray-200">
                     <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-                        <Icons.Reports className="text-gray-400" /> {/* Using generic icon */}
+                        <Icons.Reports className="text-gray-400" />
                         Vendor List
                     </h3>
                 </div>
@@ -90,7 +123,6 @@ export const Vendors: React.FC = () => {
                                     <div className="space-y-2 text-sm text-gray-600">
                                         <div className="flex items-center gap-2"><Icons.Users className="w-4 h-4 text-gray-400" /> {vendor.contact_person || 'N/A'}</div>
                                         <div className="flex items-center gap-2"><Icons.Alert className="w-4 h-4 text-gray-400" /> {vendor.phone || 'N/A'}</div>
-                                        {/* Ideally need specific icons for phone/email if available in Icons library, falling back to generics */}
                                         <div className="truncate">{vendor.email}</div>
                                         {vendor.tax_id && (
                                             <div className="flex items-center gap-2 pt-2 border-t border-gray-100 mt-2">
@@ -112,13 +144,36 @@ export const Vendors: React.FC = () => {
                         <h3 className="text-xl font-black text-gray-900 mb-6">Add New Vendor</h3>
                         <form onSubmit={handleSave} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor Name</label>
-                                <input required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3" value={newVendor.name || ''} onChange={e => setNewVendor({ ...newVendor, name: e.target.value })} />
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
+                                <div className="flex gap-2">
+                                    <input
+                                        className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
+                                        placeholder="e.g. 29ABCDE1234F1Z5"
+                                        maxLength={15}
+                                        value={newVendor.tax_id || ''}
+                                        onChange={e => setNewVendor({ ...newVendor, tax_id: e.target.value.toUpperCase() })}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={handleFetchGST}
+                                        disabled={fetchingGST || !newVendor.tax_id || newVendor.tax_id.length !== 15}
+                                        className="bg-blue-600 text-white px-4 rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+                                    >
+                                        {fetchingGST ? '...' : 'Fetch'}
+                                    </button>
+                                </div>
                             </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor Name</label>
+                                <input required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.name || ''} onChange={e => setNewVendor({ ...newVendor, name: e.target.value })} />
+                            </div>
+
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Person</label>
-                                <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3" value={newVendor.contact_person || ''} onChange={e => setNewVendor({ ...newVendor, contact_person: e.target.value })} />
+                                <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.contact_person || ''} onChange={e => setNewVendor({ ...newVendor, contact_person: e.target.value })} />
                             </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Phone</label>
@@ -129,14 +184,12 @@ export const Vendors: React.FC = () => {
                                     <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.email || ''} onChange={e => setNewVendor({ ...newVendor, email: e.target.value })} />
                                 </div>
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
-                                <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="e.g. 29ABCDE1234F1Z5" value={newVendor.tax_id || ''} onChange={e => setNewVendor({ ...newVendor, tax_id: e.target.value })} />
-                            </div>
+
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Address</label>
                                 <textarea rows={2} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none" value={newVendor.address || ''} onChange={e => setNewVendor({ ...newVendor, address: e.target.value })} />
                             </div>
+
                             <div className="flex justify-end gap-3 mt-6">
                                 <button type="button" onClick={() => setShowModal(false)} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
                                 <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">Save Vendor</button>
