@@ -104,17 +104,24 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
         }
 
         // Parallel Fetch
-        const [inventory, employees] = await Promise.all([
+        // Parallel Fetch with Fault Tolerance
+        const results = await Promise.allSettled([
             ReportService.getInventoryStatus(),
-            ReportService.getEmployees({ limit: 1 }) // Just need total count
+            ReportService.getEmployees({ limit: 1 })
         ]);
+
+        const inventory = results[0].status === 'fulfilled' ? results[0].value : { summary: { totalValue: 0 } };
+        const employees = results[1].status === 'fulfilled' ? results[1].value : { total: 0 };
+
+        if (results[0].status === 'rejected') console.error('Dashboard: Inventory fetch failed', results[0].reason);
+        if (results[1].status === 'rejected') console.error('Dashboard: Employee fetch failed', results[1].reason);
 
         res.status(200).json({
             success: true,
             data: {
                 revenue: 0, // Mocked until Sales Module
-                employees: employees.total,
-                inventory_value: inventory.summary.totalValue,
+                employees: employees.total || 0,
+                inventory_value: inventory.summary?.totalValue || 0,
                 pending_tasks: 0 // Mocked
             }
         });
