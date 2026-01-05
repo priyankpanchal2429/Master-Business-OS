@@ -1,7 +1,7 @@
 import React from 'react';
-<<<<<<< Updated upstream
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
+import { useAuth } from '../../features/auth/AuthContext';
 
 const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => (
     <NavLink
@@ -21,6 +21,14 @@ const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: 
 );
 
 export const MainLayout: React.FC = () => {
+    const { logout, user } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        logout();
+        navigate('/login');
+    };
+
     return (
         <div className="flex h-screen bg-app">
             {/* Sidebar */}
@@ -36,7 +44,7 @@ export const MainLayout: React.FC = () => {
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-2">Core</div>
                     <SidebarItem to="/dashboard" icon={Icons.Dashboard} label="Dashboard" />
                     <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" />
-                    <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" /> {/* Reusing List icon or specific Vendor icon */}
+                    <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" />
                     <SidebarItem to="/employees" icon={Icons.Users} label="Employees" />
 
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>
@@ -45,82 +53,31 @@ export const MainLayout: React.FC = () => {
                 </nav>
 
                 <div className="p-4 border-t border-gray-100">
+                    {/* User Info - Added from Stashed */}
+                    {user && (
+                        <div className="flex items-center gap-3 mb-4 px-2">
+                            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 text-xs">
+                                {user.email ? user.email[0].toUpperCase() : 'U'}
+                            </div>
+                            <div className="overflow-hidden">
+                                <p className="text-xs font-medium truncate text-gray-700">{user.email}</p>
+                                <p className="text-[10px] text-gray-400 capitalize">{user.role?.toLowerCase()}</p>
+                            </div>
+                        </div>
+                    )}
+
                     <button
-                        onClick={() => {
-                            localStorage.removeItem('token');
-                            localStorage.removeItem('user');
-                            window.location.href = '/login';
-                        }}
-                        className="flex items-center gap-3 w-full p-2 text-red-600 rounded text-sm"
+                        onClick={handleLogout}
+                        className="flex items-center gap-3 w-full p-2 text-red-600 rounded text-sm hover:bg-red-50 transition-colors"
                     >
                         <Icons.LogOut /> <span>Sign Out</span>
-=======
-import { Link, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../features/auth/AuthContext';
-
-export const MainLayout: React.FC = () => {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
-
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
-    };
-
-    return (
-        <div className="min-h-screen bg-white text-gray-900 flex">
-            {/* Sidebar */}
-            <aside className="w-64 bg-gray-50 border-r flex flex-col">
-                <div className="p-6 border-b">
-                    <h1 className="text-xl font-bold tracking-tight">MasterOS</h1>
-                </div>
-
-                <nav className="flex-1 p-4 space-y-1">
-                    <Link to="/" className="block px-4 py-2 rounded hover:bg-gray-200 font-medium">Dashboard</Link>
-
-                    {['OWNER', 'ADMIN'].includes(user?.role || '') && (
-                        <>
-                            <div className="pt-4 pb-2 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Management</div>
-                            <Link to="/employees" className="block px-4 py-2 rounded hover:bg-gray-200">Employees</Link>
-                            <Link to="/payroll" className="block px-4 py-2 rounded hover:bg-gray-200">Payroll</Link>
-                            <Link to="/inventory" className="block px-4 py-2 rounded hover:bg-gray-200">Inventory</Link>
-                            <Link to="/reports" className="block px-4 py-2 rounded hover:bg-gray-200">Reports</Link>
-                        </>
-                    )}
-
-                    {user?.role === 'STAFF' && (
-                        <>
-                            <div className="pt-4 pb-2 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">My Workspace</div>
-                            <Link to="/my-payslip" className="block px-4 py-2 rounded hover:bg-gray-200">My Payslip</Link>
-                        </>
-                    )}
-                </nav>
-
-                <div className="p-4 border-t">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center font-bold">
-                            {user?.email[0].toUpperCase()}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm font-medium truncate">{user?.email}</p>
-                            <p className="text-xs text-gray-500 capitalize">{user?.role?.toLowerCase()}</p>
-                        </div>
-                    </div>
-                    <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded">
-                        Sign Out
->>>>>>> Stashed changes
                     </button>
                 </div>
             </aside>
 
             {/* Main Content */}
-<<<<<<< Updated upstream
             <main className="flex-1 overflow-auto bg-gray-50">
                 <div className="w-full h-full p-8 max-w-[1500px] mx-auto">
-=======
-            <main className="flex-1 overflow-auto">
-                <div className="max-w-7xl mx-auto p-8">
->>>>>>> Stashed changes
                     <Outlet />
                 </div>
             </main>

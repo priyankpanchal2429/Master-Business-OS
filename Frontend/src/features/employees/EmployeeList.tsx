@@ -1,66 +1,89 @@
-<<<<<<< Updated upstream
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { getEmployees, createEmployee, updateEmployee } from './employee.service';
 
-interface Employee {
+// UI Interface (Mapped from Backend)
+interface UIEmployee {
     id: string;
     name: string;
     role: string;
-    status: 'Active' | 'Inactive';
+    status: 'Active' | 'Inactive'; // UI uses Title Case
     department: string;
+    email: string;
 }
 
 export const EmployeeList: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [loading, setLoading] = useState(true);
-    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [employees, setEmployees] = useState<UIEmployee[]>([]);
     const [search, setSearch] = useState('');
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
-    const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+    const [editingEmployee, setEditingEmployee] = useState<UIEmployee | null>(null);
 
+    // Form State
     const [newEmpName, setNewEmpName] = useState('');
+    const [newEmpEmail, setNewEmpEmail] = useState('');
     const [newEmpRole, setNewEmpRole] = useState('Staff');
 
+    const loadData = async () => {
+        setLoading(true);
+        try {
+            const data = await getEmployees();
+            const list = Array.isArray(data) ? data : (data.data || []);
+
+            // Map Backend Data to UI Data
+            const mapped: UIEmployee[] = list.map((e: any) => ({
+                id: e.id,
+                name: e.first_name + ' ' + e.last_name,
+                role: e.role, // Backend is OWNER, ADMIN, STAFF
+                status: e.status === 'ACTIVE' ? 'Active' : 'Inactive',
+                department: e.department || 'General',
+                email: e.email
+            }));
+            setEmployees(mapped);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        fetch(`${API_BASE}/api/employees`)
-            .then(res => res.json())
-            .then(data => {
-                const list = Array.isArray(data) ? data : [];
-                setEmployees(list.map((e: any) => ({
-                    id: e.id.toString(),
-                    name: e.name,
-                    role: e.role,
-                    status: e.status || 'Active',
-                    department: e.department || 'General'
-                })));
-                setLoading(false);
-            })
-            .catch(() => setLoading(false));
+        loadData();
     }, []);
 
     const handleAddEmployee = async (e: React.FormEvent) => {
         e.preventDefault();
-        const payload = { name: newEmpName, role: newEmpRole, department: 'New Hire' };
+
+        // Simple name split
+        const [firstName, ...lastNameParts] = newEmpName.split(' ');
+        const lastName = lastNameParts.join(' ') || '';
+
+        const payload = {
+            first_name: firstName,
+            last_name: lastName,
+            email: newEmpEmail,
+            role: newEmpRole.toUpperCase() as any, // Map to backend enum
+            status: 'ACTIVE' as any,
+            date_of_joining: new Date().toISOString(),
+            base_salary: 0 // Default
+        };
+
         try {
-            const res = await fetch(`${API_BASE}/api/employees`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const created = await res.json();
-            setEmployees(prev => [...prev, { ...created, id: created.id.toString(), status: 'Active', department: 'New Hire' }]);
+            await createEmployee(payload);
+            await loadData();
             setShowAddModal(false);
             setNewEmpName('');
+            setNewEmpEmail('');
         } catch (err) {
-            alert('Failed to add employee');
+            alert('Failed to add employee. Email might use duplicate.');
         }
     };
 
-    const handleEditClick = (emp: Employee) => {
+    const handleEditClick = (emp: UIEmployee) => {
         setEditingEmployee(emp);
         setShowEditModal(true);
     };
@@ -68,20 +91,19 @@ export const EmployeeList: React.FC = () => {
     const handleEditEmployee = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!editingEmployee) return;
+
+        const [firstName, ...lastNameParts] = editingEmployee.name.split(' ');
+        const lastName = lastNameParts.join(' ') || '';
+
         try {
-            const res = await fetch(`${API_BASE}/api/employees/${editingEmployee.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: editingEmployee.name, role: editingEmployee.role })
+            await updateEmployee(editingEmployee.id, {
+                first_name: firstName,
+                last_name: lastName,
+                role: editingEmployee.role.toUpperCase() as any
             });
-            if (res.ok) {
-                const updated = await res.json();
-                setEmployees(prev => prev.map(emp => emp.id === editingEmployee.id ? { ...emp, ...updated } : emp));
-                setShowEditModal(false);
-                setEditingEmployee(null);
-            } else {
-                alert('Failed to update employee');
-            }
+            await loadData();
+            setShowEditModal(false);
+            setEditingEmployee(null);
         } catch (err) {
             alert('Failed to update employee');
         }
@@ -89,7 +111,8 @@ export const EmployeeList: React.FC = () => {
 
     const filteredEmployees = employees.filter(emp =>
         emp.name.toLowerCase().includes(search.toLowerCase()) ||
-        emp.role.toLowerCase().includes(search.toLowerCase())
+        emp.role.toLowerCase().includes(search.toLowerCase()) ||
+        emp.email.toLowerCase().includes(search.toLowerCase())
     );
 
     // Stats
@@ -183,7 +206,7 @@ export const EmployeeList: React.FC = () => {
                                                 </div>
                                                 <div>
                                                     <div className="font-bold text-gray-900">{emp.name}</div>
-                                                    <div className="text-xs text-gray-500 font-medium">{emp.department}</div>
+                                                    <div className="text-xs text-gray-500 font-medium">{emp.email}</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -229,12 +252,15 @@ export const EmployeeList: React.FC = () => {
                                     <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={newEmpName} onChange={e => setNewEmpName(e.target.value)} required placeholder="e.g. John Doe" />
                                 </div>
                                 <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Email</label>
+                                    <input type="email" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={newEmpEmail} onChange={e => setNewEmpEmail(e.target.value)} required placeholder="john@company.com" />
+                                </div>
+                                <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Role</label>
                                     <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" value={newEmpRole} onChange={e => setNewEmpRole(e.target.value)}>
-                                        <option>Staff</option>
-                                        <option>Manager</option>
-                                        <option>Developer</option>
-                                        <option>HR</option>
+                                        <option value="STAFF">Staff</option>
+                                        <option value="ADMIN">Admin</option>
+                                        <option value="OWNER">Owner</option>
                                     </select>
                                 </div>
                             </div>
@@ -247,7 +273,7 @@ export const EmployeeList: React.FC = () => {
                 </div>
             )}
 
-            {/* Edit Modal */}
+            {/* Edit Modal (Simplified logic just for name/role to match backend constraints for now) */}
             {showEditModal && editingEmployee && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-gray-100 flex flex-col animate-in fade-in zoom-in duration-200">
@@ -273,10 +299,9 @@ export const EmployeeList: React.FC = () => {
                                         value={editingEmployee.role}
                                         onChange={e => setEditingEmployee(prev => prev ? { ...prev, role: e.target.value } : null)}
                                     >
-                                        <option>Staff</option>
-                                        <option>Manager</option>
-                                        <option>Developer</option>
-                                        <option>HR</option>
+                                        <option value="STAFF">Staff</option>
+                                        <option value="ADMIN">Admin</option>
+                                        <option value="OWNER">Owner</option>
                                     </select>
                                 </div>
                             </div>
@@ -288,84 +313,6 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 </div>
             )}
-=======
-import React, { useEffect, useState } from 'react';
-import { getEmployees } from './employee.service';
-import type { Employee } from './employee.service';
-import { Table } from '../../components/Table';
-import { EmptyState } from '../../components/EmptyState';
-import { useAuth } from '../auth/AuthContext';
-
-export const EmployeeList: React.FC = () => {
-    const [employees, setEmployees] = useState<Employee[]>([]);
-    const [loading, setLoading] = useState(true);
-    const { user } = useAuth();
-    const canManage = user?.role === 'OWNER' || user?.role === 'ADMIN';
-
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    const loadData = async () => {
-        try {
-            setLoading(true);
-            const res = await getEmployees();
-            // Adjust depending on API response structure. 
-            // Backend controller returns { success: true, data: [...] } for List?
-            // Actually Employee Controller `getAll` returns `res.status(200).json(result.rows)`.
-            // So it is an array directly.
-            if (Array.isArray(res)) {
-                setEmployees(res);
-            } else if (res.data && Array.isArray(res.data)) {
-                setEmployees(res.data);
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    if (loading) return <div>Loading employees...</div>;
-
-    if (employees.length === 0) {
-        return (
-            <EmptyState
-                title="No Employees Found"
-                description="Get started by adding your first employee."
-                action={canManage ? <button className="bg-blue-600 text-white px-4 py-2 rounded">Add Employee</button> : null}
-            />
-        );
-    }
-
-    return (
-        <div className="space-y-4">
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold">Employees</h1>
-                {canManage && (
-                    <button className="bg-black text-white px-4 py-2 rounded text-sm font-medium hover:bg-gray-800">
-                        + New Employee
-                    </button>
-                )}
-            </div>
-
-            <Table
-                data={employees}
-                columns={[
-                    { header: 'Name', accessor: (e) => `${e.first_name} ${e.last_name}` },
-                    { header: 'Email', accessor: 'email' },
-                    { header: 'Role', accessor: 'role' },
-                    { header: 'Dept', accessor: (e) => e.department || '-' },
-                    {
-                        header: 'Status', accessor: (e) => (
-                            <span className={`px-2 py-1 rounded text-xs font-bold ${e.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {e.status}
-                            </span>
-                        )
-                    },
-                ]}
-            />
->>>>>>> Stashed changes
         </div>
     );
 };
