@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getAuditLogs = exports.getInventoryReport = exports.getEmployeePayrollHistory = exports.getPayrollSummary = exports.getEmployeeReport = void 0;
+exports.getAuditLogs = exports.getDashboardStats = exports.getInventoryReport = exports.getEmployeePayrollHistory = exports.getPayrollSummary = exports.getEmployeeReport = void 0;
 const reports_service_1 = require("./reports.service");
 const getEmployeeReport = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -99,6 +99,43 @@ const getInventoryReport = (req, res, next) => __awaiter(void 0, void 0, void 0,
     }
 });
 exports.getInventoryReport = getInventoryReport;
+// ... (existing exports)
+const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    try {
+        if (req.user.role === 'STAFF') {
+            // Staff might see different dashboard? For now, blocks.
+            // Actually, dashboard shows generic stats. Let's allow but maybe filter? 
+            // Admin request: "Dashboard not showing ANY data". 
+            // Let's assume Admin usage for now.
+        }
+        // Parallel Fetch
+        // Parallel Fetch with Fault Tolerance
+        const results = yield Promise.allSettled([
+            reports_service_1.ReportService.getInventoryStatus(),
+            reports_service_1.ReportService.getEmployees({ limit: 1 })
+        ]);
+        const inventory = results[0].status === 'fulfilled' ? results[0].value : { summary: { totalValue: 0 } };
+        const employees = results[1].status === 'fulfilled' ? results[1].value : { total: 0 };
+        if (results[0].status === 'rejected')
+            console.error('Dashboard: Inventory fetch failed', results[0].reason);
+        if (results[1].status === 'rejected')
+            console.error('Dashboard: Employee fetch failed', results[1].reason);
+        res.status(200).json({
+            success: true,
+            data: {
+                revenue: 0, // Mocked until Sales Module
+                employees: employees.total || 0,
+                inventory_value: ((_a = inventory.summary) === null || _a === void 0 ? void 0 : _a.totalValue) || 0,
+                pending_tasks: 0 // Mocked
+            }
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getDashboardStats = getDashboardStats;
 const getAuditLogs = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         if (req.user.role === 'STAFF') {

@@ -6,8 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.config = void 0;
 const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
-// Load .env from root
-dotenv_1.default.config({ path: path_1.default.join(__dirname, '../../.env') });
+// Load .env from root (3 levels up from src/config)
+dotenv_1.default.config({ path: path_1.default.join(__dirname, '../../../.env') });
 const requiredEnvVars = [
     'DATABASE_URL',
     'PORT',

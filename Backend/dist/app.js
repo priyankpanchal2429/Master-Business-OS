@@ -15,6 +15,7 @@ const employee_routes_1 = __importDefault(require("./modules/employees/employee.
 const payroll_routes_1 = __importDefault(require("./modules/payroll/payroll.routes"));
 const inventory_routes_1 = __importDefault(require("./modules/inventory/inventory.routes"));
 const reports_routes_1 = __importDefault(require("./modules/reports/reports.routes"));
+const vendor_routes_1 = __importDefault(require("./modules/vendor/vendor.routes"));
 const app = (0, express_1.default)();
 // Security: Rate Limiting (DDoS Protection)
 const limiter = (0, express_rate_limit_1.default)({
@@ -39,12 +40,17 @@ app.get('/health', (req, res) => {
         db: env_1.config.db.validate ? 'connected' : 'skipped'
     });
 });
+// Root Route
+app.get('/', (req, res) => {
+    res.json({ message: 'Backend is running 🚀', status: 'OK' });
+});
 // Routes
 app.use('/api/auth', auth_routes_1.default);
 app.use('/api/employees', employee_routes_1.default);
 app.use('/api/payroll', payroll_routes_1.default);
 app.use('/api/inventory', inventory_routes_1.default);
 app.use('/api/reports', reports_routes_1.default);
+app.use('/api/vendors', vendor_routes_1.default);
 // 404 Handler
 app.use((req, res) => {
     res.status(404).json({ error: 'Not Found' });
@@ -52,6 +58,10 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err, req, res, next) => {
     console.error(err.stack);
-    res.status(500).json({ error: 'Internal Server Error' });
+    // DEBUG MODE: Show actual error in production to debug 500
+    res.status(500).json({
+        error: err.message,
+        stack: env_1.config.env === 'development' ? err.stack : undefined
+    });
 });
 exports.default = app;

@@ -29,7 +29,7 @@ export const InventoryItems: React.FC = () => {
                     { header: 'Name', accessor: 'name', className: 'font-medium' },
                     {
                         header: 'Stock', accessor: (i) => (
-                            <span className={i.current_stock <= i.reorder_level ? 'text-red-600 font-bold' : ''}>
+                            <span className={(i.current_stock || 0) <= (i.reorder_level || 0) ? 'text-red-600 font-bold' : ''}>
                                 {i.current_stock}
                             </span>
                         )

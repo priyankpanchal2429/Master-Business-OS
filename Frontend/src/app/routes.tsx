@@ -4,6 +4,8 @@ import { ProtectedRoute } from '../components/ProtectedRoute';
 import Login from '../features/auth/Login';
 
 // Features
+import { Dashboard } from '../features/dashboard/Dashboard';
+import { Vendors } from '../features/vendors/Vendors';
 import { EmployeeList } from '../features/employees/EmployeeList';
 import { PayrollRuns } from '../features/payroll/PayrollRuns';
 import { Inventory } from '../features/inventory/Inventory'; // Using my version
@@ -19,12 +21,13 @@ export const AppRoutes: React.FC = () => {
             <Route element={<ProtectedRoute />}>
                 <Route element={<MainLayout />}>
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/dashboard" element={<div className="text-2xl font-bold p-8">Welcome to MasterOS</div>} />
+                    <Route path="/dashboard" element={<Dashboard />} />
 
                     {/* Admin Routes */}
                     <Route path="/employees" element={<EmployeeList />} />
                     <Route path="/payroll" element={<PayrollRuns />} />
                     <Route path="/inventory" element={<Inventory />} />
+                    <Route path="/vendors" element={<Vendors />} />
                     <Route path="/reports" element={<ReportsDashboard />} />
 
                     {/* Staff Routes */}

@@ -90,11 +90,26 @@ class EmployeeService {
      */
     static getAllEmployees() {
         return __awaiter(this, void 0, void 0, function* () {
-            const result = yield (0, db_1.query)(`SELECT e.*, u.email, u.role, u.status 
-       FROM employees e
-       JOIN users u ON e.user_id = u.id
-       WHERE e.deleted_at IS NULL AND u.deleted_at IS NULL`);
-            return result.rows;
+            try {
+                const result = yield (0, db_1.query)(`SELECT e.*, u.email, u.role, u.status 
+           FROM employees e
+           JOIN users u ON e.user_id = u.id
+           WHERE e.deleted_at IS NULL AND u.deleted_at IS NULL`);
+                return result.rows;
+            }
+            catch (err) {
+                // Auto-migration for missing deleted_at
+                if (err.message.includes('column e.deleted_at does not exist') || err.message.includes('column "deleted_at" does not exist')) {
+                    yield (0, db_1.query)(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+                    yield (0, db_1.query)(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+                    // Retry
+                    const result = yield (0, db_1.query)(`SELECT e.*, u.email, u.role, u.status 
+                    FROM employees e
+                    JOIN users u ON e.user_id = u.id`);
+                    return result.rows;
+                }
+                throw err;
+            }
         });
     }
     /**
