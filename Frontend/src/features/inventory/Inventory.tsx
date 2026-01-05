@@ -4,20 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
 
-interface InventoryItem {
-    id: number;
-    name: string;
-    stock: number;
-    value: number;
-    category?: string;
-    in_use?: string;
-    hsn_code?: string;
-    vendor_name?: string;
-    description?: string;
-    image_url?: string;
-}
-
-import { getInventoryItems, createItem, updateItem, deleteItem } from './inventory.service';
+import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
 
 export const Inventory: React.FC = () => {
     // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com'; // Handled by service now

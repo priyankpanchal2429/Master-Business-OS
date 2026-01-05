@@ -1,12 +1,18 @@
 import api from '../../services/api';
 
 export interface InventoryItem {
-    id: string;
-    sku: string;
+    id: string | number;
+    sku?: string;
     name: string;
-    current_stock: number;
-    reorder_level: number;
-    unit_price: number;
+    current_stock?: number;
+    reorder_level?: number;
+    unit_price?: number;
+    description?: string;
+    category?: string;
+    image_url?: string;
+    vendor_name?: string;
+    hsn_code?: string;
+    in_use?: string;
 }
 
 export interface StockMovement {
