@@ -110,10 +110,13 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
         ]);
 
         res.status(200).json({
-            revenue: 0, // Mocked until Sales Module
-            employees: employees.total,
-            inventory_value: inventory.summary.totalValue,
-            pending_tasks: 0 // Mocked
+            success: true,
+            data: {
+                revenue: 0, // Mocked until Sales Module
+                employees: employees.total,
+                inventory_value: inventory.summary.totalValue,
+                pending_tasks: 0 // Mocked
+            }
         });
     } catch (error) {
         next(error);
