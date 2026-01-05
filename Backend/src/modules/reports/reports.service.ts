@@ -131,29 +131,38 @@ export class ReportService {
      * Snapshot of current value + Reorder alerts
      */
     static async getInventoryStatus() {
-        const res = await query(
-            `SELECT 
-         id, sku, name, current_stock, unit_price, reorder_level,
-         (current_stock * unit_price) as approximate_value
-       FROM inventory_items
-       WHERE deleted_at IS NULL
-       ORDER BY name ASC`
-        );
+        try {
+            const res = await query(
+                `SELECT 
+             id, sku, name, current_stock, unit_price, reorder_level,
+             (current_stock * unit_price) as approximate_value
+           FROM inventory_items
+           WHERE deleted_at IS NULL
+           ORDER BY name ASC`
+            );
 
-        // Derived logic: Flag reorder
-        const items = res.rows.map(item => ({
-            ...item,
-            stock_status: item.current_stock <= item.reorder_level ? 'LOW_STOCK' : 'OK'
-        }));
+            // Derived logic: Flag reorder
+            const items = res.rows.map(item => ({
+                ...item,
+                stock_status: item.current_stock <= item.reorder_level ? 'LOW_STOCK' : 'OK'
+            }));
 
-        // Aggregate Stats
-        const totalItems = items.length;
-        const totalValue = items.reduce((sum, item) => sum + parseFloat(item.approximate_value), 0);
+            // Aggregate Stats
+            const totalItems = items.length;
+            const totalValue = items.reduce((sum, item) => sum + parseFloat(item.approximate_value), 0);
 
-        return {
-            summary: { totalItems, totalValue },
-            details: items
-        };
+            return {
+                summary: { totalItems, totalValue },
+                details: items
+            };
+        } catch (err: any) {
+            if (err.message.includes('column "deleted_at" does not exist')) {
+                await query(`ALTER TABLE inventory_items ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+                // Retry
+                return this.getInventoryStatus(); // Recursive retry once
+            }
+            throw err;
+        }
     }
 
     /**
