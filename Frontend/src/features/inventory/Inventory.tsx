@@ -17,10 +17,12 @@ interface InventoryItem {
     image_url?: string;
 }
 
+import { getInventoryItems, createItem, updateItem, deleteItem } from './inventory.service';
+
 export const Inventory: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+    // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com'; // Handled by service now
     const [items, setItems] = useState<InventoryItem[]>([]);
-    const [vendors, setVendors] = useState<any[]>([]); // Using simple any[] for brevity or I could define interface
+    const [vendors, setVendors] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
@@ -36,29 +38,29 @@ export const Inventory: React.FC = () => {
     const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
 
     useEffect(() => {
-        fetchInventory();
+        loadInventory();
         fetchVendors();
     }, []);
 
-    const fetchVendors = () => {
-        fetch(`${API_BASE}/api/vendors`)
-            .then(res => res.json())
-            .then(data => setVendors(Array.isArray(data) ? data : []))
-            .catch(err => console.error("Failed to fetch vendors", err));
+    const fetchVendors = async () => {
+        // TODO: Move to VendorService
+        try {
+            const res = await fetch('https://master-business-os.onrender.com/api/vendors');
+            const data = await res.json();
+            setVendors(Array.isArray(data) ? data : []);
+        } catch (err) { console.error("Failed to fetch vendors", err); }
     };
 
-    const fetchInventory = () => {
+    const loadInventory = async () => {
         setLoading(true);
-        fetch(`${API_BASE}/api/inventory`)
-            .then(res => res.json())
-            .then(data => {
-                setItems(Array.isArray(data) ? data : []);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error("Failed to fetch inventory", err);
-                setLoading(false);
-            });
+        try {
+            const data = await getInventoryItems();
+            setItems(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Failed to fetch inventory", err);
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Filter items based on search query
@@ -75,27 +77,17 @@ export const Inventory: React.FC = () => {
 
     const handleSaveItem = async (e: React.FormEvent) => {
         e.preventDefault();
-        const isEdit = !!editingItem;
-        const endpoint = isEdit ? `${API_BASE}/api/inventory/${editingItem.id}` : `${API_BASE}/api/inventory`;
-        const method = isEdit ? 'PUT' : 'POST';
-        const body = isEdit ? { ...editingItem } : { ...newItem };
 
         try {
-            const res = await fetch(endpoint, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-
-            if (res.ok) {
-                await fetchInventory();
-                setShowModal(false);
-                setEditingItem(null);
-                setNewItem({ name: '', category: 'General', in_use: '', hsn_code: '', vendor_name: '', description: '', image_url: '' });
+            if (editingItem) {
+                await updateItem(editingItem.id, editingItem);
             } else {
-                console.error("Save failed", res.status, res.statusText);
-                alert('Failed to save item');
+                await createItem(newItem);
             }
+            await loadInventory();
+            setShowModal(false);
+            setEditingItem(null);
+            setNewItem({ name: '', category: 'General', in_use: '', hsn_code: '', vendor_name: '', description: '', image_url: '' });
         } catch (err) {
             console.error("Error saving item:", err);
             alert('Error saving item');
@@ -109,13 +101,9 @@ export const Inventory: React.FC = () => {
     const confirmDelete = async () => {
         if (!itemToDelete) return;
         try {
-            const res = await fetch(`${API_BASE}/api/inventory/${itemToDelete.id}`, { method: 'DELETE' });
-            if (res.ok) {
-                setItems(items.filter(i => i.id !== itemToDelete.id));
-                setItemToDelete(null);
-            } else {
-                alert('Failed to delete item');
-            }
+            await deleteItem(itemToDelete.id);
+            setItems(items.filter(i => i.id !== itemToDelete.id));
+            setItemToDelete(null);
         } catch (err) {
             alert('Error deleting item');
         }
