@@ -22,7 +22,7 @@ export interface InventoryMovement {
 }
 
 export interface CreateItemDTO {
-    sku: string;
+    sku?: string;
     name: string;
     description?: string;
     unit_price: number;

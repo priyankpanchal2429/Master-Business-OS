@@ -53,9 +53,13 @@ class InventoryService {
             const client = yield db_1.default.connect();
             try {
                 yield client.query('BEGIN');
+                let sku = data.sku;
+                if (!sku) {
+                    sku = yield this.generateSku(client);
+                }
                 const res = yield client.query(`INSERT INTO inventory_items (sku, name, description, unit_price, reorder_level, current_stock)
          VALUES ($1, $2, $3, $4, $5, 0)
-         RETURNING *`, [data.sku, data.name, data.description, data.unit_price, data.reorder_level || 5]);
+         RETURNING *`, [sku, data.name, data.description, data.unit_price, data.reorder_level || 5]);
                 const item = res.rows[0];
                 // Audit
                 yield client.query(`INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, new_values)
@@ -206,6 +210,34 @@ class InventoryService {
     static getMovements() {
         return __awaiter(this, void 0, void 0, function* () {
             return (yield (0, db_1.query)(`SELECT * FROM inventory_transactions ORDER BY created_at DESC LIMIT 100`)).rows;
+        });
+    }
+    /**
+     * Generate SKU Helper
+     * Format: SKU-INV-YYYY-XXXXXX
+     * Strategy: Incremental (Max + 1)
+     */
+    static generateSku(client) {
+        return __awaiter(this, void 0, void 0, function* () {
+            // Lock to prevent race conditions
+            yield client.query('SELECT pg_advisory_xact_lock(999999)');
+            const year = new Date().getFullYear();
+            const prefix = `SKU-INV-${year}-`;
+            // Find max SKU for current year to increment
+            const res = yield client.query(`SELECT sku FROM inventory_items WHERE sku LIKE $1 ORDER BY sku DESC LIMIT 1`, [`${prefix}%`]);
+            let nextSeq = 1;
+            if (res.rows.length > 0) {
+                const lastSku = res.rows[0].sku; // e.g. SKU-INV-2025-000005
+                const parts = lastSku.split('-');
+                if (parts.length === 4) {
+                    const currentSeq = parseInt(parts[3], 10);
+                    if (!isNaN(currentSeq)) {
+                        nextSeq = currentSeq + 1;
+                    }
+                }
+            }
+            const suffix = nextSeq.toString().padStart(6, '0');
+            return `${prefix}${suffix}`;
         });
     }
 }

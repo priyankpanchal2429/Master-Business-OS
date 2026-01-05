@@ -10,11 +10,16 @@ export class InventoryService {
         try {
             await client.query('BEGIN');
 
+            let sku = data.sku;
+            if (!sku) {
+                sku = await this.generateSku(client);
+            }
+
             const res = await client.query(
                 `INSERT INTO inventory_items (sku, name, description, unit_price, reorder_level, current_stock)
          VALUES ($1, $2, $3, $4, $5, 0)
          RETURNING *`,
-                [data.sku, data.name, data.description, data.unit_price, data.reorder_level || 5]
+                [sku, data.name, data.description, data.unit_price, data.reorder_level || 5]
             );
             const item = res.rows[0];
 
@@ -179,5 +184,39 @@ export class InventoryService {
 
     static async getMovements() {
         return (await query(`SELECT * FROM inventory_transactions ORDER BY created_at DESC LIMIT 100`)).rows;
+    }
+
+    /**
+     * Generate SKU Helper
+     * Format: SKU-INV-YYYY-XXXXXX
+     * Strategy: Incremental (Max + 1)
+     */
+    private static async generateSku(client: any): Promise<string> {
+        // Lock to prevent race conditions
+        await client.query('SELECT pg_advisory_xact_lock(999999)');
+
+        const year = new Date().getFullYear();
+        const prefix = `SKU-INV-${year}-`;
+
+        // Find max SKU for current year to increment
+        const res = await client.query(
+            `SELECT sku FROM inventory_items WHERE sku LIKE $1 ORDER BY sku DESC LIMIT 1`,
+            [`${prefix}%`]
+        );
+
+        let nextSeq = 1;
+        if (res.rows.length > 0) {
+            const lastSku = res.rows[0].sku; // e.g. SKU-INV-2025-000005
+            const parts = lastSku.split('-');
+            if (parts.length === 4) {
+                const currentSeq = parseInt(parts[3], 10);
+                if (!isNaN(currentSeq)) {
+                    nextSeq = currentSeq + 1;
+                }
+            }
+        }
+
+        const suffix = nextSeq.toString().padStart(6, '0');
+        return `${prefix}${suffix}`;
     }
 }
