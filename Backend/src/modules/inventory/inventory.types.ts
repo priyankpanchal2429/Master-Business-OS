@@ -27,6 +27,8 @@ export interface CreateItemDTO {
     description?: string;
     unit_price: number;
     reorder_level?: number;
+    category?: string;
+    image_url?: string;
 }
 
 export interface CreateMovementDTO {
@@ -42,4 +44,6 @@ export interface UpdateItemDTO {
     description?: string;
     unit_price?: number;
     reorder_level?: number;
+    category?: string;
+    image_url?: string;
 }
