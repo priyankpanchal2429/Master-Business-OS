@@ -17,7 +17,7 @@ const app: Application = express();
 // Security: Rate Limiting (DDoS Protection)
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 100, // limit each IP to 100 requests per windowMs
+    limit: config.env === 'development' ? 10000 : 100, // Disable/Relax in dev
     message: 'Too many requests from this IP, please try again after 15 minutes',
 });
 
