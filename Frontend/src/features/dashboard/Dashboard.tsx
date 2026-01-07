@@ -29,51 +29,14 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) 
     </div>
 );
 
-// Bank Status Card
-const BankStatusCard = () => {
-    const now = new Date();
-    const day = now.getDay(); // 0 = Sun, 6 = Sat
-    const hour = now.getHours();
-
-    // Simple Logic: Open Mon-Fri, 10am - 4pm
-    const isOpen = day > 0 && day < 6 && hour >= 10 && hour < 16;
-
-    // Calculate Next Open/Close
-    const getStatusText = () => {
-        if (isOpen) return `Closes at 4:00 PM`;
-        if (day === 6 || day === 0) return `Opens Monday 10:00 AM`;
-        if (hour < 10) return `Opens Today 10:00 AM`;
-        return `Opens Tomorrow 10:00 AM`;
-    };
-
-    return (
-        <div className={`relative overflow-hidden rounded-3xl p-6 h-full flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${isOpen ? 'bg-gradient-to-br from-emerald-500 to-teal-600' : 'bg-gradient-to-br from-gray-800 to-gray-900'} text-white`}>
-            <div className="flex justify-between items-start">
-                <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
-                    <Icons.Rupee className="w-6 h-6 text-white" />
-                </div>
-                <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${isOpen ? 'bg-white/20 text-white' : 'bg-red-500/20 text-red-100 border border-red-500/30'}`}>
-                    {isOpen ? 'Live' : 'Closed'}
-                </div>
-            </div>
-
-            <div className="mt-4">
-                <h3 className="text-3xl font-black tracking-tight mb-1">
-                    {isOpen ? 'Bank Open' : 'Bank Closed'}
-                </h3>
-                <p className="text-sm font-medium opacity-80 flex items-center gap-2">
-                    <Icons.Alert className="w-4 h-4" />
-                    {getStatusText()}
-                </p>
-            </div>
-        </div>
-    );
-};
+import { BankStatusCard } from './BankStatusCard';
+import { useBankStatus } from '../../hooks/useBankStatus';
 
 export const Dashboard: React.FC = () => {
     // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [stats, setStats] = React.useState<any>(null);
     const [loading, setLoading] = React.useState(true);
+    const { payday } = useBankStatus(); // Use shared hook for Hero Card logic
 
     React.useEffect(() => {
         loadStats();
@@ -90,23 +53,6 @@ export const Dashboard: React.FC = () => {
         }
     };
 
-    // Bi-Weekly Saturday Pay Logic
-    const getNextPayday = () => {
-        const today = new Date();
-        const referenceDate = new Date('2026-01-03T00:00:00');
-        let nextDate = new Date(referenceDate);
-        while (nextDate < today) {
-            nextDate.setDate(nextDate.getDate() + 14);
-        }
-        const diffTime = Math.abs(nextDate.getTime() - today.getTime());
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return {
-            date: nextDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
-            days: diffDays === 0 ? 'Today!' : `${diffDays} Days Left`
-        };
-    };
-
-    const nextPay = getNextPayday();
 
     if (loading) return <div className="p-10 text-center text-gray-400 animate-pulse">Loading amazing things...</div>;
 
@@ -158,8 +104,8 @@ export const Dashboard: React.FC = () => {
                 <div className="col-span-1">
                     <HeroCard
                         title="Next Salary"
-                        value={nextPay.days}
-                        subtitle={`${nextPay.date}`}
+                        value={payday.daysLeft}
+                        subtitle={`${payday.date}`}
                         icon={Icons.Payroll}
                         gradient="bg-gradient-to-r from-indigo-600 to-blue-500"
                         trend="On Time"
