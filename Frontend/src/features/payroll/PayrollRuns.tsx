@@ -8,18 +8,18 @@ export const PayrollRuns: React.FC = () => {
     const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
     const { user } = useAuth();
 
-    // RBAC: Staff shouldn't see this Page actually. 
-    // But if they land here, show empty or unauthorized.
-    if (user?.role === 'STAFF') {
-        return <div className="p-8 text-center">You do not have access to Payroll Runs.</div>;
-    }
-
     useEffect(() => {
         getPayrollPeriods().then((data) => {
             // Handle array response
             setPeriods(Array.isArray(data) ? data : data.data || []);
         }).catch(console.error);
     }, []);
+
+    // RBAC: Staff shouldn't see this Page actually. 
+    // But if they land here, show empty or unauthorized.
+    if (user?.role === 'STAFF') {
+        return <div className="p-8 text-center">You do not have access to Payroll Runs.</div>;
+    }
 
     return (
         <div className="space-y-4">

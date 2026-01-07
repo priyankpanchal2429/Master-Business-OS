@@ -7,16 +7,16 @@ const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: 
     <NavLink
         to={to}
         className={({ isActive }) =>
-            `flex items-center gap-3 p-3 rounded ${isActive ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600'}`
+            `flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-200 group ${isActive
+                ? 'bg-blue-50 text-blue-700 font-semibold shadow-sm'
+                : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+            }`
         }
-        style={({ isActive }) => ({
-            backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-            color: isActive ? '#2563EB' : '#4B5563',
-            fontWeight: isActive ? 600 : 400
-        })}
     >
-        <Icon />
-        <span>{label}</span>
+        <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+        <span className="text-sm tracking-wide">{label}</span>
+        {/* Hover Arrow indicator */}
+        <span className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 transform translate-x-1">→</span>
     </NavLink>
 );
 
@@ -30,57 +30,61 @@ export const MainLayout: React.FC = () => {
     };
 
     return (
-        <div className="flex h-screen bg-app">
+        <div className="flex h-screen bg-[#F8FAFC]"> {/* Lighter background */}
             {/* Sidebar */}
-            <aside className="w-64 bg-white border-r border-gray-200 flex flex-col" style={{ backgroundColor: 'var(--bg-card)', borderRight: '1px solid var(--border)' }}>
-                <div className="p-6 border-b border-gray-100 flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white">
-                        <Icons.Logo />
+            <aside className="w-72 bg-white flex flex-col fixed h-full z-30 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+                {/* Logo Area */}
+                <div className="px-8 py-8 flex items-center gap-3 mb-2">
+                    <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200">
+                        <Icons.Logo className="w-6 h-6" />
                     </div>
-                    <span className="font-bold text-lg">MasterBiz</span>
+                    <div>
+                        <span className="font-extrabold text-xl tracking-tight text-gray-900 block leading-tight">BusinessOS</span>
+                        <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Workspace</span>
+                    </div>
                 </div>
 
-                <nav className="flex-1 p-4 flex flex-col gap-1">
-                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-2">Core</div>
+                <nav className="flex-1 px-4 py-2 flex flex-col gap-1 overflow-y-auto hide-scrollbar">
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-2">Core</div>
                     <SidebarItem to="/dashboard" icon={Icons.Dashboard} label="Dashboard" />
                     <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" />
                     <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" />
                     <SidebarItem to="/employees" icon={Icons.Users} label="Employees" />
 
-                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-8">Finance</div>
                     <SidebarItem to="/payroll" icon={Icons.Payroll} label="Payroll" />
                     <SidebarItem to="/reports" icon={Icons.Reports} label="Reports" />
 
-                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Tools</div>
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-8">Tools</div>
                     <SidebarItem to="/utility-hub" icon={Icons.Tools} label="Utility Hub" />
                 </nav>
 
-                <div className="p-4 border-t border-gray-100">
-                    {/* User Info - Added from Stashed */}
+                <div className="p-4 m-4 bg-gray-50 rounded-2xl border border-gray-100">
+                    {/* User Info */}
                     {user && (
-                        <div className="flex items-center gap-3 mb-4 px-2">
-                            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 text-xs">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center font-bold text-blue-600 text-sm shadow-sm">
                                 {user.email ? user.email[0].toUpperCase() : 'U'}
                             </div>
                             <div className="overflow-hidden">
-                                <p className="text-xs font-medium truncate text-gray-700">{user.email}</p>
-                                <p className="text-[10px] text-gray-400 capitalize">{user.role?.toLowerCase()}</p>
+                                <p className="text-sm font-bold truncate text-gray-800">{user.email}</p>
+                                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">{user.role?.toLowerCase()}</p>
                             </div>
                         </div>
                     )}
 
                     <button
                         onClick={handleLogout}
-                        className="flex items-center gap-3 w-full p-2 text-red-600 rounded text-sm hover:bg-red-50 transition-colors"
+                        className="flex items-center justify-center gap-2 w-full py-2.5 text-white bg-gray-900 rounded-xl text-xs font-bold hover:bg-gray-800 transition-all shadow-md hover:shadow-lg"
                     >
-                        <Icons.LogOut /> <span>Sign Out</span>
+                        <Icons.LogOut className="w-4 h-4" /> <span>Sign Out</span>
                     </button>
                 </div>
             </aside>
 
-            {/* Main Content */}
-            <main className="flex-1 overflow-auto bg-gray-50">
-                <div className="w-full h-full p-8 max-w-[1500px] mx-auto">
+            {/* Main Content Wrapper - Adjusted margin for wider sidebar */}
+            <main className="flex-1 ml-72 overflow-auto bg-[#F8FAFC]">
+                <div className="w-full h-full p-8 md:p-12 max-w-[1600px] mx-auto">
                     <Outlet />
                 </div>
             </main>

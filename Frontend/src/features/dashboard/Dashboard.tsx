@@ -82,73 +82,25 @@ export const Dashboard: React.FC = () => {
             </header>
 
             {/* Bento Grid Layout */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
 
                 {/* 1. Stat: Total Inventory Items */}
                 <StatWidget
-                    label="Total Inventory Items"
-                    value={`${stats?.inventory_count?.toString() || '0'} Items`}
+                    label="Total Inventory"
+                    value={stats?.inventory_count?.toString() || '0'}
                     icon={Icons.Inventory}
                     color="bg-emerald-500"
                 />
 
                 {/* 2. Stat: Low Stock Items */}
                 <StatWidget
-                    label="Low Stock Items"
-                    value={`${stats?.low_stock_count?.toString() || '0'} Items`}
+                    label="Low Stock"
+                    value={stats?.low_stock_count?.toString() || '0'}
                     icon={Icons.Alert}
                     color="bg-red-500"
                 />
 
-                {/* 3. Stat: Active Vendors */}
-                <StatWidget
-                    label="Active Vendors"
-                    value={stats?.active_vendors?.toString() || '0'}
-                    icon={Icons.Users}
-                    color="bg-blue-500"
-                />
-
-                {/* 4. Stat: Next Payday */}
-                <StatWidget
-                    label="Next Payday"
-                    value={payday.daysLeft}
-                    icon={Icons.Payroll}
-                    color="bg-amber-500"
-                    valueClassName="text-3xl"
-                />
-
-                {/* 4. Bank Status Card (Col-Span-1) */}
-                <div className="col-span-1">
-                    <BankStatusCard />
-                </div>
-
-                {/* 5. Quick Actions (Vertical List) */}
-                <div className="col-span-1 md:col-span-1 row-span-2">
-                    <GlassCard className="h-full p-6 flex flex-col">
-                        <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                            <Icons.Tasks className="w-5 h-5 text-gray-400" />
-                            Quick Actions
-                        </h3>
-                        <div className="flex flex-col gap-4 flex-1">
-                            {[
-                                { label: 'New Employee', href: '/employees', icon: Icons.Users, color: 'text-pink-600', bg: 'bg-pink-50' },
-                                { label: 'Process Payroll', href: '/payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                                { label: 'Add Stock', href: '/inventory', icon: Icons.Inventory, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                                { label: 'View Reports', href: '/reports', icon: Icons.Reports, color: 'text-orange-600', bg: 'bg-orange-50' }
-                            ].map((action, i) => (
-                                <a key={i} href={action.href} className="group flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer decoration-0 block">
-                                    <div className={`p-3 rounded-xl ${action.bg} ${action.color} group-hover:scale-110 transition-transform`}>
-                                        <action.icon className="w-5 h-5" />
-                                    </div>
-                                    <span className="font-semibold text-gray-700">{action.label}</span>
-                                    <span className="ml-auto text-gray-300">→</span>
-                                </a>
-                            ))}
-                        </div>
-                    </GlassCard>
-                </div>
-
-                {/* 6. Stat: Total Employees */}
+                {/* 3. Stat: Total Workforce */}
                 <StatWidget
                     label="Total Workforce"
                     value={stats?.employees?.toString() || '0'}
@@ -156,16 +108,61 @@ export const Dashboard: React.FC = () => {
                     color="bg-pink-500"
                 />
 
-                {/* 7. Stat: Pending Tasks */}
-                <StatWidget
-                    label="Pending Tasks"
-                    value={stats?.pending_tasks?.toString() || '0'}
-                    icon={Icons.Tasks}
-                    color="bg-amber-500"
-                />
+                {/* 4. Stat: Next Salary (Conditional: Blue on Payday, White otherwise) */}
+                <div className="col-span-1">
+                    {payday.daysLeft === 'Today!' || payday.daysLeft === '0 Days' ? (
+                        <HeroCard
+                            title="Next Salary"
+                            value={payday.daysLeft}
+                            subtitle={`${payday.date}`}
+                            icon={Icons.Payroll}
+                            gradient="bg-gradient-to-r from-indigo-600 to-blue-500"
+                            trend="On Time"
+                        />
+                    ) : (
+                        <StatWidget
+                            label="Next Salary"
+                            value={payday.daysLeft}
+                            icon={Icons.Payroll}
+                            color="bg-indigo-500"
+                            valueClassName="text-3xl"
+                        />
+                    )}
+                </div>
 
-                {/* 8. Large Chart Placeholder (Col-Span-2) */}
-                <div className="col-span-1 md:col-span-2">
+                {/* 5. Bank Status Card (Green) */}
+                <div className="col-span-1 row-span-2">
+                    <BankStatusCard />
+                </div>
+
+                {/* 6. Quick Actions (Horizontal List) */}
+                <div className="col-span-1 md:col-span-4">
+                    <GlassCard className="p-6">
+                        <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <Icons.Tasks className="w-5 h-5 text-gray-400" />
+                            Quick Actions
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {[
+                                { label: 'New Employee', href: '/employees', icon: Icons.Users, color: 'text-pink-600', bg: 'bg-pink-100' },
+                                { label: 'Process Payroll', href: '/payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-100' },
+                                { label: 'Add Stock', href: '/inventory', icon: Icons.Inventory, color: 'text-blue-600', bg: 'bg-blue-100' },
+                                { label: 'View Reports', href: '/reports', icon: Icons.Reports, color: 'text-orange-600', bg: 'bg-orange-100' }
+                            ].map((action, i) => (
+                                <a key={i} href={action.href} className="group flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer decoration-0 border border-gray-200">
+                                    <div className={`p-3 rounded-xl ${action.bg} ${action.color} group-hover:scale-110 transition-transform`}>
+                                        <action.icon className="w-5 h-5" />
+                                    </div>
+                                    <span className="font-semibold text-gray-700">{action.label}</span>
+                                </a>
+                            ))}
+                        </div>
+                    </GlassCard>
+                </div>
+
+
+                {/* 7. Large Chart Placeholder */}
+                <div className="col-span-1 md:col-span-4 lg:col-span-4">
                     <GlassCard className="h-full p-8 min-h-[250px] flex items-center justify-center relative bg-gradient-to-br from-white to-gray-50">
                         <div className="text-center z-10">
                             <h4 className="text-gray-400 font-bold text-xl mb-2">Performance Analytics</h4>

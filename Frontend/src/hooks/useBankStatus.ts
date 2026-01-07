@@ -81,7 +81,7 @@ export const useBankStatus = (): BankStatus => {
                     nextOpen = 'Today 10:00 AM';
                 } else {
                     // Find next valid day
-                    let checkDate = new Date(now);
+                    const checkDate = new Date(now);
                     checkDate.setDate(checkDate.getDate() + 1); // Start checking tomorrow
                     // Loop until valid day found
                     while (true) {
@@ -110,7 +110,7 @@ export const useBankStatus = (): BankStatus => {
             // 3. Payday Logic (Every 2nd Saturday Cycle - Ref Jan 3, 2026)
             // Existing logic from dashboard used Jan 3 2026 as reference
             const referenceDate = new Date('2026-01-03T00:00:00');
-            let nextPayDate = new Date(referenceDate);
+            const nextPayDate = new Date(referenceDate);
             const todayReset = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
             // Fast forward to next future date

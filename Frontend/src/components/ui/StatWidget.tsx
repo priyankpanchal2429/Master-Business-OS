@@ -25,7 +25,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
             <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 {/* Header: Label + Icon */}
                 <div className="flex justify-between items-start">
-                    <span className="text-gray-400 font-bold text-[10px] uppercase tracking-[0.2em] pt-2">
+                    <span className="text-gray-400 font-bold text-[11px] uppercase tracking-wider pt-2">
                         {label}
                     </span>
                     <div className={`

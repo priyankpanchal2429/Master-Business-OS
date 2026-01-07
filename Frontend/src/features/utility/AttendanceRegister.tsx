@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
-import { format, addDays, startOfWeek, isSameDay } from 'date-fns';
+import React, { useState } from 'react';
+import { format, addDays } from 'date-fns';
 import { Icons } from '../../components/Icons';
 
 export const AttendanceRegister: React.FC = () => {

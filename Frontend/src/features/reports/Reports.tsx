@@ -3,6 +3,18 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 
+const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: string, icon: any }) => (
+    <div className="flex items-center justify-between p-4 bg-gray-50/50 rounded-2xl border border-gray-100/50 hover:bg-white hover:shadow-sm transition-all">
+        <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-gray-400 shadow-sm border border-gray-100">
+                <Icon className="w-5 h-5" />
+            </div>
+            <span className="text-gray-600 font-bold text-sm">{label}</span>
+        </div>
+        <span className="text-gray-900 font-black text-lg tracking-tight">{value}</span>
+    </div>
+);
+
 export const Reports: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
     const [metrics, setMetrics] = useState<any>(null);
@@ -15,18 +27,6 @@ export const Reports: React.FC = () => {
     }, []);
 
     if (!metrics) return <div className="p-10 text-center text-gray-400 animate-pulse">Loading Analytics...</div>;
-
-    const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: string, icon: any }) => (
-        <div className="flex items-center justify-between p-4 bg-gray-50/50 rounded-2xl border border-gray-100/50 hover:bg-white hover:shadow-sm transition-all">
-            <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-gray-400 shadow-sm border border-gray-100">
-                    <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-gray-600 font-bold text-sm">{label}</span>
-            </div>
-            <span className="text-gray-900 font-black text-lg tracking-tight">{value}</span>
-        </div>
-    );
 
     return (
         <div className="h-full flex flex-col gap-8">

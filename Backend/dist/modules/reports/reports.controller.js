@@ -101,7 +101,7 @@ const getInventoryReport = (req, res, next) => __awaiter(void 0, void 0, void 0,
 exports.getInventoryReport = getInventoryReport;
 // ... (existing exports)
 const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b, _c;
     try {
         if (req.user.role === 'STAFF') {
             // Staff might see different dashboard? For now, blocks.
@@ -127,6 +127,9 @@ const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, 
                 revenue: 0, // Mocked until Sales Module
                 employees: employees.total || 0,
                 inventory_value: ((_a = inventory.summary) === null || _a === void 0 ? void 0 : _a.totalValue) || 0,
+                inventory_count: ((_b = inventory.summary) === null || _b === void 0 ? void 0 : _b.totalItems) || 0,
+                low_stock_count: ((_c = inventory.details) === null || _c === void 0 ? void 0 : _c.filter((i) => i.stock_status === 'LOW_STOCK').length) || 0,
+                active_vendors: 0, // Mocked
                 pending_tasks: 0 // Mocked
             }
         });
