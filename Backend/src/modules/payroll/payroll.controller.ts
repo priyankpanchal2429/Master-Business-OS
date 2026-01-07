@@ -69,3 +69,12 @@ export const getPayslips = async (req: Request, res: Response, next: NextFunctio
         next(error);
     }
 };
+
+export const getDraft = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const draft = await PayrollService.getPayrollDraft();
+        res.status(200).json(draft);
+    } catch (error) {
+        next(error);
+    }
+};

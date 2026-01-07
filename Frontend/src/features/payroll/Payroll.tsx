@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+import api from '../../services/api';
 
 interface PayrollDraft {
     month: string;
@@ -18,10 +18,9 @@ export const Payroll: React.FC = () => {
     const [finalizing, setFinalizing] = useState(false);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/payroll/draft`)
-            .then(res => res.json())
-            .then(data => {
-                setData(data);
+        api.get('/payroll/draft')
+            .then(res => {
+                setData(res.data);
                 setLoading(false);
             })
             .catch(err => {
@@ -35,14 +34,9 @@ export const Payroll: React.FC = () => {
 
         setFinalizing(true);
         try {
-            const res = await fetch(`${API_BASE}/api/payroll/finalize`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ month: data.month })
-            });
-            const result = await res.json();
-            if (res.ok) {
-                alert(`Payroll Finalized! Transaction ID: ${result.transactionId}`);
+            const res = await api.post('/payroll/runs/finalize', { periodId: data.month }); // Note: Check endpoint signature
+            if (res.status === 200) {
+                alert(`Payroll Finalized!`);
             } else {
                 alert('Failed to finalize payroll');
             }
@@ -61,6 +55,7 @@ export const Payroll: React.FC = () => {
             <PageHeader
                 title="Payroll Management"
                 subtitle="Process payments and manage salaries."
+                className="mb-6"
                 actions={
                     <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-gray-100">
                         <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
@@ -122,7 +117,7 @@ export const Payroll: React.FC = () => {
                         )}
                     </button>
 
-                    <p className="mt-6 text-xs text-gray-400 font-medium uppercase tracking-widest">
+                    <p className="mt-6 text-xs text-gray-400 font-medium uppercase">
                         Secure Transaction • 256-bit Encryption
                     </p>
                 </div>

@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 // Strict Mode: Load from env or default to 5001
-const API_URL = 'https://master-business-os.onrender.com/api'; // Correct Render URL provided by user
-// const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
+// const API_URL = 'https://master-business-os.onrender.com/api'; // Correct Render URL provided by user
 
 const api = axios.create({
     baseURL: API_URL,

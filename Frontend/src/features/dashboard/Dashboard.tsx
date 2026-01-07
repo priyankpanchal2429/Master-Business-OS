@@ -24,7 +24,7 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: HeroC
             <div>
                 <div className="flex items-center gap-2 mb-2 opacity-90">
                     <Icon className="w-5 h-5" />
-                    <span className="text-sm font-bold tracking-wider uppercase">{title}</span>
+                    <span className="text-sm font-bold uppercase">{title}</span>
                 </div>
                 <h3 className="text-5xl font-black tracking-tight mb-1">{value}</h3>
                 <p className="text-lg font-medium opacity-80">{subtitle}</p>

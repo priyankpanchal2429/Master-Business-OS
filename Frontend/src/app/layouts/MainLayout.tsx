@@ -14,7 +14,7 @@ const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: React.Elemen
         }
     >
         <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
-        <span className="text-sm tracking-wide">{label}</span>
+        <span className="text-sm">{label}</span>
         {/* Hover Arrow indicator */}
         <span className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 transform translate-x-1">→</span>
     </NavLink>
@@ -40,22 +40,22 @@ export const MainLayout: React.FC = () => {
                     </div>
                     <div>
                         <span className="font-extrabold text-xl tracking-tight text-gray-900 block leading-tight">BusinessOS</span>
-                        <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Workspace</span>
+                        <span className="text-[10px] uppercase text-gray-400 font-bold">Workspace</span>
                     </div>
                 </div>
 
                 <nav className="flex-1 px-4 py-2 flex flex-col gap-1 overflow-y-auto hide-scrollbar">
-                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-2">Core</div>
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase mb-2 mt-2">Core</div>
                     <SidebarItem to="/dashboard" icon={Icons.Dashboard} label="Dashboard" />
                     <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" />
                     <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" />
                     <SidebarItem to="/employees" icon={Icons.Users} label="Employees" />
 
-                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-8">Finance</div>
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase mb-2 mt-8">Finance</div>
                     <SidebarItem to="/payroll" icon={Icons.Payroll} label="Payroll" />
                     <SidebarItem to="/reports" icon={Icons.Reports} label="Reports" />
 
-                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-8">Tools</div>
+                    <div className="px-4 text-[10px] font-bold text-gray-400 uppercase mb-2 mt-8">Tools</div>
                     <SidebarItem to="/utility-hub" icon={Icons.Tools} label="Utility Hub" />
                 </nav>
 
@@ -68,7 +68,7 @@ export const MainLayout: React.FC = () => {
                             </div>
                             <div className="overflow-hidden">
                                 <p className="text-sm font-bold truncate text-gray-800">{user.email}</p>
-                                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">{user.role?.toLowerCase()}</p>
+                                <p className="text-[10px] text-gray-500 font-medium uppercase">{user.role?.toLowerCase()}</p>
                             </div>
                         </div>
                     )}

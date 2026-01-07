@@ -216,4 +216,26 @@ export class PayrollService {
             [periodId]
         )).rows;
     }
+
+    /**
+     * Get Draft Payroll Stats (Estimated)
+     */
+    static async getPayrollDraft() {
+        const res = await query(
+            `SELECT COUNT(*) as count, SUM(base_salary) as total 
+             FROM employees 
+             WHERE deleted_at IS NULL`
+        );
+        const { count, total } = res.rows[0];
+
+        // Format Month: "January 2026"
+        const date = new Date();
+        const month = date.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+        return {
+            month,
+            employees: parseInt(count || '0'),
+            total: parseFloat(total || '0')
+        };
+    }
 }

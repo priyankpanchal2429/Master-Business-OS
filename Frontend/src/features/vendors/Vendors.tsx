@@ -186,7 +186,7 @@ export const Vendors: React.FC = () => {
                     ) : viewMode === 'list' ? (
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="text-gray-400 text-xs font-bold uppercase tracking-wider border-b border-gray-100">
+                                <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
                                     <th className="pb-3 pl-2">Name & Address</th>
                                     <th className="pb-3 px-2">Contact</th>
                                     <th className="pb-3 px-2">Number</th>

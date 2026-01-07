@@ -90,7 +90,7 @@ export const AttendanceRegister: React.FC = () => {
 
                 {/* Header */}
                 <div className="text-center mb-6 border-b-2 border-black pb-4">
-                    <h1 className="text-2xl font-black uppercase tracking-wide mb-1">4-Week Attendance Register</h1>
+                    <h1 className="text-2xl font-black uppercase mb-1">4-Week Attendance Register</h1>
                     <p className="text-sm font-medium text-gray-600 italic">For Daily Manual Entry (Bi-Weekly Payroll Use)</p>
                 </div>
 
@@ -152,8 +152,8 @@ export const AttendanceRegister: React.FC = () => {
                                                 <td className="border border-black"></td>
                                                 <td className="border border-black"></td>
                                                 <td className="border border-black">
-                                                    {isRed && date.getDay() === 0 && <span className="text-[10px] text-red-400 pl-2 uppercase tracking-widest font-bold">Sunday</span>}
-                                                    {isRed && date.getDay() !== 0 && <span className="text-[10px] text-red-400 pl-2 uppercase tracking-widest font-bold">Public Holiday</span>}
+                                                    {isRed && date.getDay() === 0 && <span className="text-[10px] text-red-400 pl-2 uppercase font-bold">Sunday</span>}
+                                                    {isRed && date.getDay() !== 0 && <span className="text-[10px] text-red-400 pl-2 uppercase font-bold">Public Holiday</span>}
                                                 </td>
                                             </tr>
                                         );

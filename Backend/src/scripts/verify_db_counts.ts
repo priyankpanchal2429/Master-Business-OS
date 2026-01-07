@@ -9,7 +9,7 @@ import pool from '../db';
 import { query } from '../db';
 
 async function verifyCounts() {
-    const tables = ['inventory_items', 'employees', 'payroll_runs', 'vendors'];
+    const tables = ['inventory_items', 'employees', 'payroll_periods', 'vendors'];
 
     console.log('--- DATABASE VERIFICATION PHASE ---');
     console.log('DB URL (First 30 chars):', (process.env.DATABASE_URL || 'UNDEFINED').substring(0, 30));

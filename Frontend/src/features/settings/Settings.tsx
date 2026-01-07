@@ -51,7 +51,7 @@ export const Settings: React.FC = () => {
                     <form className="p-8 space-y-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Company Name</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Company Name</label>
                                 <input
                                     type="text"
                                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
@@ -59,7 +59,7 @@ export const Settings: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Tax ID / GSTIN</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Tax ID / GSTIN</label>
                                 <input
                                     type="text"
                                     className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 text-gray-500 font-medium cursor-not-allowed"
@@ -70,7 +70,7 @@ export const Settings: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Admin Email</label>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Admin Email</label>
                             <div className="relative">
                                 <input
                                     type="email"
@@ -84,7 +84,7 @@ export const Settings: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Regional Settings</label>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Regional Settings</label>
                             <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
                                 <option>UTC (Coordinated Universal Time)</option>
                                 <option selected>IST (Indian Standard Time)</option>
