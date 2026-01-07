@@ -7,7 +7,7 @@ import Login from '../features/auth/Login';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { Vendors } from '../features/vendors/Vendors';
 import { EmployeeList } from '../features/employees/EmployeeList';
-import { PayrollRuns } from '../features/payroll/PayrollRuns';
+import { Payroll } from '../features/payroll/Payroll';
 import { Inventory } from '../features/inventory/Inventory'; // Using my version
 import { ReportsDashboard } from '../features/reports/ReportsDashboard';
 import { Payslip } from '../features/payroll/Payslip';
@@ -26,7 +26,7 @@ export const AppRoutes: React.FC = () => {
 
                     {/* Admin Routes */}
                     <Route path="/employees" element={<EmployeeList />} />
-                    <Route path="/payroll" element={<PayrollRuns />} />
+                    <Route path="/payroll" element={<Payroll />} />
                     <Route path="/inventory" element={<Inventory />} />
                     <Route path="/vendors" element={<Vendors />} />
                     <Route path="/reports" element={<ReportsDashboard />} />

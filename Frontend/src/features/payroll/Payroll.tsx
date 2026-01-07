@@ -2,126 +2,251 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
-import { GlassCard } from '../../components/ui/GlassCard';
-
-import api from '../../services/api';
-
-interface PayrollDraft {
-    month: string;
-    total: number;
-    employees: number;
-}
+import { Table } from '../../components/Table';
+import {
+    getPayrollPeriods,
+    getPayrollPeriodById,
+    createPayrollPeriod,
+    calculateRun,
+    finalizePayroll,
+    PayrollPeriod,
+    PayrollRecord
+} from './payroll.service';
 
 export const Payroll: React.FC = () => {
-    const [data, setData] = useState<PayrollDraft | null>(null);
     const [loading, setLoading] = useState(true);
-    const [finalizing, setFinalizing] = useState(false);
+    const [activePeriod, setActivePeriod] = useState<PayrollPeriod | null>(null);
+    const [records, setRecords] = useState<PayrollRecord[]>([]);
+    const [processing, setProcessing] = useState(false);
 
+    // Initial Load
     useEffect(() => {
-        api.get('/payroll/draft')
-            .then(res => {
-                setData(res.data);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setLoading(false);
-            });
+        loadDashboard();
     }, []);
 
-    const handleRunPayroll = async () => {
-        if (!data || !confirm('Are you sure you want to finalize payroll for this month? This action cannot be undone.')) return;
-
-        setFinalizing(true);
+    const loadDashboard = async () => {
+        setLoading(true);
         try {
-            const res = await api.post('/payroll/runs/finalize', { periodId: data.month }); // Note: Check endpoint signature
-            if (res.status === 200) {
-                alert(`Payroll Finalized!`);
-            } else {
-                alert('Failed to finalize payroll');
+            // 1. Get Periods
+            const periods = await getPayrollPeriods();
+            const latest = periods && periods.length > 0 ? periods[0] : null;
+
+            if (latest) {
+                setActivePeriod(latest);
+                // 2. Get Records for Latest Period
+                const runData = await getPayrollPeriodById(latest.id);
+                // API returns { success: true, data: [...] }
+                setRecords(runData.data || []);
             }
-        } catch {
-            alert('Error running payroll');
+        } catch (error) {
+            console.error('Failed to load payroll dashboard', error);
+        } finally {
+            setLoading(false);
         }
-        setFinalizing(false);
     };
 
+    const handleStartPayroll = async () => {
+        if (!confirm('Start payroll for the current month?')) return;
+        setProcessing(true);
+        try {
+            // Logic: Create period for current month
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+            const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString();
+
+            const newPeriod = await createPeriod(start, end);
+
+            // Auto-Calculate Wrapper
+            if (newPeriod && newPeriod.data) {
+                await calculateRun(newPeriod.data.id); // Trigger calculation
+                await loadDashboard(); // Reload to see data
+            }
+        } catch (error) {
+            alert('Failed to start payroll');
+            console.error(error);
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    // Wrapper for createPayrollPeriod to handle API response structure
+    const createPeriod = async (start: string, end: string) => {
+        return await createPayrollPeriod(start, end);
+    };
+
+    // calculateRun is now imported from service
+
+    const handleFinalize = async () => {
+        if (!activePeriod || !confirm('Finalize this payroll run? This will lock all records and mark them as PAID.')) return;
+        setProcessing(true);
+        try {
+            await finalizePayroll(activePeriod.id);
+            await loadDashboard();
+            alert('Payroll Finalized Successfully!');
+        } catch (error) {
+            alert('Failed to finalize');
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    const handleRecalculate = async () => {
+        if (!activePeriod) return;
+        setProcessing(true);
+        try {
+            await calculateRun(activePeriod.id);
+            await loadDashboard();
+        } catch (error) {
+            alert('Recalculation failed');
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    // Stats
+    const totalCost = records.reduce((sum, r) => sum + Number(r.net_pay || 0), 0);
+    const employeeCount = records.length;
+
     if (loading) {
-        return <div className="p-10 text-center text-gray-400 animate-pulse">Loading Payroll Data...</div>;
+        return (
+            <div className="space-y-6 animate-pulse">
+                <div className="h-20 bg-gray-100 rounded-xl"></div>
+                <div className="grid grid-cols-3 gap-6">
+                    <div className="h-32 bg-gray-100 rounded-xl"></div>
+                    <div className="h-32 bg-gray-100 rounded-xl"></div>
+                    <div className="h-32 bg-gray-100 rounded-xl"></div>
+                </div>
+                <div className="h-96 bg-gray-100 rounded-xl"></div>
+            </div>
+        );
+    }
+
+    if (!activePeriod) {
+        return (
+            <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-6">
+                <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center text-blue-600">
+                    <Icons.Payroll />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-900">No Active Payroll</h2>
+                <p className="text-gray-500 max-w-md">There is no payroll run for the current period. Start a new run to calculate salaries for all active employees.</p>
+                <button
+                    onClick={handleStartPayroll}
+                    disabled={processing}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+                >
+                    {processing ? 'Starting...' : 'Start New Payroll'}
+                </button>
+            </div>
+        );
     }
 
     return (
-        <div className="h-full flex flex-col gap-8">
+        <div className="space-y-8">
+            {/* Header */}
             <PageHeader
                 title="Payroll Management"
-                subtitle="Process payments and manage salaries."
-                className="mb-6"
+                subtitle={`Period: ${new Date(activePeriod.start_date).toLocaleDateString()} - ${new Date(activePeriod.end_date).toLocaleDateString()}`}
                 actions={
-                    <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-gray-100">
-                        <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
-                        <span className="text-gray-600 font-medium text-sm">
-                            System Ready
-                        </span>
+                    <div className="flex gap-3">
+                        {activePeriod.status !== 'PAID' && (
+                            <>
+                                <button
+                                    onClick={handleRecalculate}
+                                    disabled={processing}
+                                    className="px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50"
+                                >
+                                    {processing ? 'Processing...' : 'Recalculate'}
+                                </button>
+                                <button
+                                    onClick={handleFinalize}
+                                    disabled={processing}
+                                    className="px-4 py-2 text-sm font-bold text-white bg-green-600 rounded-lg hover:bg-green-700 shadow-sm"
+                                >
+                                    Finalize Run
+                                </button>
+                            </>
+                        )}
+                        {activePeriod.status === 'PAID' && (
+                            <span className="px-4 py-2 bg-green-50 text-green-700 font-bold rounded-lg border border-green-100 flex items-center gap-2">
+                                <Icons.Check /> Paid
+                            </span>
+                        )}
                     </div>
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatWidget
-                    label="Current Period"
-                    value={data?.month || 'N/A'}
-                    icon={Icons.Reports}
+                    label="Total Cost"
+                    value={`₹${totalCost.toLocaleString()}`}
+                    icon={Icons.Rupee}
                     color="bg-blue-600"
                 />
                 <StatWidget
-                    label="Total Estimated Cost"
-                    value={`₹${data?.total?.toLocaleString() || '0'}`}
-                    icon={Icons.Rupee}
-                    color="bg-emerald-600"
+                    label="Employees"
+                    value={employeeCount.toString()}
+                    icon={Icons.Users}
+                    color="bg-purple-600"
+                />
+                <StatWidget
+                    label="Status"
+                    value={activePeriod.status}
+                    icon={activePeriod.status === 'PAID' ? Icons.Check : Icons.Refresh}
+                    color={activePeriod.status === 'PAID' ? 'bg-green-600' : 'bg-orange-500'}
                 />
             </div>
 
-            <GlassCard className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-                <div className="max-w-xl mx-auto">
-                    <div className="w-24 h-24 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
-                        <Icons.Payroll />
-                    </div>
-                    <h2 className="text-3xl font-black text-gray-900 mb-4 tracking-tight">Ready to Process Payments?</h2>
-                    <p className="text-xl text-gray-500 mb-10 font-light">
-                        You are about to finalize payroll for <span className="font-bold text-gray-800">{data?.month}</span>.
-                        This includes salaries for <span className="font-bold text-gray-800">{data?.employees} employees</span>.
-                    </p>
-
-                    <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6 mb-10 text-left flex gap-4">
-                        <div className="text-orange-500 shrink-0"><Icons.Alert /></div>
-                        <div>
-                            <h4 className="font-bold text-orange-800 mb-1">Important Note</h4>
-                            <p className="text-sm text-orange-700/80">Once finalized, payslips will be automatically generated and funds will be marked as allocated. This action cannot be undone.</p>
-                        </div>
-                    </div>
-
-                    <button
-                        onClick={handleRunPayroll}
-                        disabled={finalizing}
-                        className={`w-full md:w-auto px-10 py-4 rounded-xl font-bold text-lg shadow-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-3 ${finalizing
-                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
-                            : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-blue-200'
-                            }`}
-                    >
-                        {finalizing ? (
-                            <>Processing...</>
-                        ) : (
-                            <>
-                                <Icons.Rupee /> Run Payroll Now
-                            </>
-                        )}
-                    </button>
-
-                    <p className="mt-6 text-xs text-gray-400 font-medium uppercase">
-                        Secure Transaction • 256-bit Encryption
-                    </p>
+            {/* Main Table */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="p-6 border-b border-gray-100">
+                    <h3 className="text-lg font-bold text-gray-900">Employee Payroll List</h3>
                 </div>
-            </GlassCard>
+                <Table
+                    data={records}
+                    columns={[
+                        {
+                            header: 'Employee',
+                            accessor: (r) => (
+                                <div>
+                                    <div className="font-bold text-gray-900">{r.first_name} {r.last_name}</div>
+                                    <div className="text-xs text-gray-500">{r.job_title} • {r.department}</div>
+                                </div>
+                            )
+                        },
+                        {
+                            header: 'Status',
+                            accessor: (r) => (
+                                <span className={`px-2 py-0.5 text-xs font-bold rounded ${r.employee_status === 'ACTIVE' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'
+                                    }`}>
+                                    {r.employee_status}
+                                </span>
+                            )
+                        },
+                        { header: 'Base Salary', accessor: (r) => `₹${Number(r.base_salary).toLocaleString()}` },
+                        { header: 'Allowances', accessor: (r) => `+ ₹${Number(r.total_additions).toLocaleString()}` },
+                        { header: 'Deductions', accessor: (r) => `- ₹${Number(r.total_deductions).toLocaleString()}` },
+                        {
+                            header: 'Net Pay',
+                            accessor: (r) => <span className="font-bold text-blue-600">₹{Number(r.net_pay).toLocaleString()}</span>
+                        },
+                        {
+                            header: 'Payslip',
+                            accessor: (r) => (
+                                <span className={`text-xs font-bold px-2 py-1 rounded ${r.status === 'PAID' ? 'bg-green-100 text-green-800' : 'bg-yellow-50 text-yellow-700'
+                                    }`}>
+                                    {r.status}
+                                </span>
+                            )
+                        }
+                    ]}
+                />
+                {records.length === 0 && (
+                    <div className="p-12 text-center text-gray-500">
+                        No employees found in this payroll run. Try Recalculating.
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

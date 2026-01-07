@@ -219,10 +219,12 @@ class PayrollService {
     }
     static getPayslips(periodId) {
         return __awaiter(this, void 0, void 0, function* () {
-            return (yield (0, db_1.query)(`SELECT r.*, e.first_name, e.last_name 
+            return (yield (0, db_1.query)(`SELECT r.*, e.first_name, e.last_name, e.job_title, e.department, e.status as employee_status, u.email
        FROM payroll_records r
        JOIN employees e ON r.employee_id = e.id
-       WHERE r.payroll_period_id = $1`, [periodId])).rows;
+       JOIN users u ON e.user_id = u.id
+       WHERE r.payroll_period_id = $1
+       ORDER BY e.first_name ASC`, [periodId])).rows;
         });
     }
     /**

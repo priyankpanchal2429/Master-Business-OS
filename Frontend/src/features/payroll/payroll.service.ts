@@ -10,6 +10,12 @@ export interface PayrollPeriod {
 export interface PayrollRecord {
     id: string;
     employee_id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    job_title: string;
+    department: string;
+    employee_status: string;
     base_salary: number;
     total_additions: number;
     total_deductions: number;
@@ -18,21 +24,27 @@ export interface PayrollRecord {
 }
 
 export const getPayrollPeriods = async () => {
-    const response = await api.get('/payroll');
+    const response = await api.get('/payroll/periods');
     return response.data;
 };
 
 export const getPayrollPeriodById = async (id: string) => {
-    const response = await api.get(`/payroll/${id}`);
+    // Maps to backend: getPayslips for a period (run details)
+    const response = await api.get(`/payroll/runs/${id}`);
     return response.data;
 };
 
 export const createPayrollPeriod = async (startDate: string, endDate: string) => {
-    const response = await api.post('/payroll', { start_date: startDate, end_date: endDate });
+    const response = await api.post('/payroll/periods', { start_date: startDate, end_date: endDate });
     return response.data;
 };
 
 export const finalizePayroll = async (periodId: string) => {
-    const response = await api.post(`/payroll/${periodId}/finalize`);
+    const response = await api.post(`/payroll/runs/${periodId}/finalize`);
+    return response.data;
+};
+
+export const calculateRun = async (periodId: string) => {
+    const response = await api.post('/payroll/runs/calculate', { periodId });
     return response.data;
 };

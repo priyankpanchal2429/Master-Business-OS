@@ -20,7 +20,7 @@ const app = (0, express_1.default)();
 // Security: Rate Limiting (DDoS Protection)
 const limiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 100, // limit each IP to 100 requests per windowMs
+    limit: env_1.config.env === 'development' ? 10000 : 100, // Disable/Relax in dev
     message: 'Too many requests from this IP, please try again after 15 minutes',
 });
 // Middleware
@@ -28,7 +28,7 @@ app.use(limiter);
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cors_1.default)({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'https://master-business-os.vercel.app', 'https://master-business-os.onrender.com'],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']

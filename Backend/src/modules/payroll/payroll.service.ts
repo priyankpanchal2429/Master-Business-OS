@@ -209,10 +209,12 @@ export class PayrollService {
 
     static async getPayslips(periodId: string) {
         return (await query(
-            `SELECT r.*, e.first_name, e.last_name 
+            `SELECT r.*, e.first_name, e.last_name, e.job_title, e.department, e.status as employee_status, u.email
        FROM payroll_records r
        JOIN employees e ON r.employee_id = e.id
-       WHERE r.payroll_period_id = $1`,
+       JOIN users u ON e.user_id = u.id
+       WHERE r.payroll_period_id = $1
+       ORDER BY e.first_name ASC`,
             [periodId]
         )).rows;
     }
