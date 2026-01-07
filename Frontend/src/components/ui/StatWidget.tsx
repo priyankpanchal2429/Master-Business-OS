@@ -3,7 +3,7 @@ import React from 'react';
 interface StatWidgetProps {
     label: string;
     value: string | number;
-    icon: any;
+    icon: React.ElementType;
     color: string;
     onClick?: () => void;
     valueClassName?: string;
@@ -29,8 +29,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
                         {label}
                     </span>
                     <div className={`
-                        p-3 rounded-2xl ${color} bg-opacity-10 text-${// @ts-ignore
-                        color.split('-')[1]}-600 
+                        p-3 rounded-2xl ${color} bg-opacity-10 text-${color.split('-')[1]}-600 
                         group-hover:scale-110 group-hover:bg-opacity-20 transition-all duration-300
                         shadow-sm
                     `}>

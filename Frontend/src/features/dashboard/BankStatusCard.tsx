@@ -3,14 +3,12 @@ import { Icons } from '../../components/Icons';
 import { useBankStatus } from '../../hooks/useBankStatus';
 
 export const BankStatusCard: React.FC = () => {
-    const { isOpen, statusText, isHoliday, nextOpen, payday, ui } = useBankStatus();
+    const { isOpen, statusText, payday, ui } = useBankStatus();
 
     // Visual Config based on Open/Closed Status
     const bgGradient = isOpen
         ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
         : 'bg-gradient-to-br from-gray-800 to-gray-900';
-
-    const statusColor = isOpen ? 'text-emerald-300' : 'text-red-300';
 
     return (
         <div className={`relative overflow-hidden rounded-3xl p-6 h-auto min-h-full flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${bgGradient} text-white group`}>

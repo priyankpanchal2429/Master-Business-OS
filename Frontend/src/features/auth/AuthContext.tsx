@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { type User, login as apiLogin, logout as apiLogout, getMe } from './auth.service';
+import api from '../../services/api';
 
 interface AuthContextType {
     user: User | null;
@@ -32,17 +33,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsLoading(false);
         };
         initAuth();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Run once on mount
+
+    // Sync token with localStorage and API headers
+    useEffect(() => {
+        if (token) {
+            localStorage.setItem('token', token);
+            api.defaults.headers.common['Authorization'] = `Bearer ${token}`; // Set global header
+        } else {
+            localStorage.removeItem('token');
+            delete api.defaults.headers.common['Authorization'];
+        }
+    }, [token]);
 
     const login = async (email: string, pass: string) => {
         setIsLoading(true);
         try {
             const { data } = await apiLogin(email, pass);
-            localStorage.setItem('token', data.token);
+            // localStorage.setItem('token', data.token); // This is now handled by the new useEffect
             setToken(data.token);
             setUser(data.user);
-        } catch (error) {
-            throw error;
         } finally {
             setIsLoading(false);
         }
@@ -50,7 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const logout = () => {
         apiLogout(); // Fire and forget
-        localStorage.removeItem('token');
+        // localStorage.removeItem('token'); // This is now handled by the new useEffect
         setToken(null);
         setUser(null);
         window.location.href = '/login';
@@ -72,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
     const context = useContext(AuthContext);
     if (!context) {

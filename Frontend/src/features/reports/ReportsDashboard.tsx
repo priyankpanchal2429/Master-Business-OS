@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { getInventoryReport } from './reports.service';
 
+interface InventoryStats {
+    totalValue: number;
+    totalItems: number;
+}
+
 export const ReportsDashboard: React.FC = () => {
-    const [invStats, setInvStats] = useState<any>(null);
+    const [invStats, setInvStats] = useState<InventoryStats | null>(null);
 
     useEffect(() => {
         getInventoryReport().then(res => {

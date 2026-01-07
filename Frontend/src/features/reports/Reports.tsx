@@ -3,7 +3,16 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 
-const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: string, icon: any }) => (
+interface ReportsMetrics {
+    revenue: number;
+    inventory_value: number;
+    employees: number;
+    pending_tasks: number;
+}
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+
+const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: string, icon: React.ElementType }) => (
     <div className="flex items-center justify-between p-4 bg-gray-50/50 rounded-2xl border border-gray-100/50 hover:bg-white hover:shadow-sm transition-all">
         <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-gray-400 shadow-sm border border-gray-100">
@@ -16,8 +25,7 @@ const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: stri
 );
 
 export const Reports: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
-    const [metrics, setMetrics] = useState<any>(null);
+    const [metrics, setMetrics] = useState<ReportsMetrics | null>(null);
 
     useEffect(() => {
         fetch(`${API_BASE}/api/reports/dashboard`)

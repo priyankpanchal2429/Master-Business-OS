@@ -15,6 +15,16 @@ interface UIEmployee {
     email: string;
 }
 
+interface BackendEmployee {
+    id: string;
+    first_name: string;
+    last_name: string;
+    role: string;
+    status: string;
+    department?: string;
+    email: string;
+}
+
 export const EmployeeList: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [employees, setEmployees] = useState<UIEmployee[]>([]);
@@ -35,7 +45,7 @@ export const EmployeeList: React.FC = () => {
             const list = Array.isArray(data) ? data : (data.data || []);
 
             // Map Backend Data to UI Data
-            const mapped: UIEmployee[] = list.map((e: any) => ({
+            const mapped: UIEmployee[] = list.map((e: BackendEmployee) => ({
                 id: e.id,
                 name: e.first_name + ' ' + e.last_name,
                 role: e.role, // Backend is OWNER, ADMIN, STAFF
@@ -66,8 +76,8 @@ export const EmployeeList: React.FC = () => {
             first_name: firstName,
             last_name: lastName,
             email: newEmpEmail,
-            role: newEmpRole.toUpperCase() as any, // Map to backend enum
-            status: 'ACTIVE' as any,
+            role: newEmpRole.toUpperCase() as "OWNER" | "ADMIN" | "STAFF", // Map to backend enum
+            status: 'ACTIVE' as "ACTIVE" | "INACTIVE",
             date_of_joining: new Date().toISOString(),
             base_salary: 0 // Default
         };
@@ -78,7 +88,7 @@ export const EmployeeList: React.FC = () => {
             setShowAddModal(false);
             setNewEmpName('');
             setNewEmpEmail('');
-        } catch (err) {
+        } catch {
             alert('Failed to add employee. Email might use duplicate.');
         }
     };
@@ -99,12 +109,12 @@ export const EmployeeList: React.FC = () => {
             await updateEmployee(editingEmployee.id, {
                 first_name: firstName,
                 last_name: lastName,
-                role: editingEmployee.role.toUpperCase() as any
+                role: editingEmployee.role.toUpperCase() as "OWNER" | "ADMIN" | "STAFF"
             });
             await loadData();
             setShowEditModal(false);
             setEditingEmployee(null);
-        } catch (err) {
+        } catch {
             alert('Failed to update employee');
         }
     };

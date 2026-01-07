@@ -4,8 +4,10 @@ exports.query = void 0;
 const pg_1 = require("pg");
 const env_1 = require("../config/env");
 // Create pool from environment
+console.log('DEBUG: DB URL:', env_1.config.db.url ? 'Present' : 'Missing', 'Env:', process.env.DATABASE_URL ? 'Present' : 'Missing');
 const pool = new pg_1.Pool({
     connectionString: env_1.config.db.url || process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
 });
 // Test connection on startup
 pool.on('connect', () => {

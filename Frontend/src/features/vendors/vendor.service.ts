@@ -24,3 +24,13 @@ export const lookupGST = async (gstIn: string) => {
     const response = await api.get(`/vendors/lookup/${gstIn}`);
     return response.data.data;
 };
+
+export const updateVendor = async (id: number, data: Partial<Vendor>) => {
+    const response = await api.put(`/vendors/${id}`, data);
+    return response.data.data;
+};
+
+export const deleteVendor = async (id: number) => {
+    const response = await api.delete(`/vendors/${id}`);
+    return response.data;
+};

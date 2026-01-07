@@ -1,11 +1,11 @@
 import api from '../../services/api';
 
-export const getEmployeeReport = async (params?: any) => {
+export const getEmployeeReport = async (params?: Record<string, unknown>) => {
     const response = await api.get('/reports/employees', { params });
     return response.data;
 };
 
-export const getPayrollReport = async (params?: any) => {
+export const getPayrollReport = async (params?: Record<string, unknown>) => {
     const response = await api.get('/reports/payroll', { params });
     return response.data;
 };
@@ -15,7 +15,7 @@ export const getInventoryReport = async () => {
     return response.data;
 };
 
-export const getAuditLogs = async (params?: any) => {
+export const getAuditLogs = async (params?: Record<string, unknown>) => {
     const response = await api.get('/reports/audit', { params });
     return response.data;
 };

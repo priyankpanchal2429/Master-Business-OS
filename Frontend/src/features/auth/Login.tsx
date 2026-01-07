@@ -26,8 +26,9 @@ export const Login: React.FC = () => {
         try {
             await login(email, password); // Stashed Logic
             navigate('/dashboard');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
-            setError(err.response?.data?.error || 'Invalid credentials.');
+            setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
         } finally {
             setLoading(false);
         }

@@ -4,9 +4,16 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
+
+interface PayrollDraft {
+    month: string;
+    total: number;
+    employees: number;
+}
+
 export const Payroll: React.FC = () => {
-    const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
-    const [data, setData] = useState<any>(null);
+    const [data, setData] = useState<PayrollDraft | null>(null);
     const [loading, setLoading] = useState(true);
     const [finalizing, setFinalizing] = useState(false);
 
@@ -24,7 +31,7 @@ export const Payroll: React.FC = () => {
     }, []);
 
     const handleRunPayroll = async () => {
-        if (!confirm('Are you sure you want to finalize payroll for this month? This action cannot be undone.')) return;
+        if (!data || !confirm('Are you sure you want to finalize payroll for this month? This action cannot be undone.')) return;
 
         setFinalizing(true);
         try {
@@ -39,7 +46,7 @@ export const Payroll: React.FC = () => {
             } else {
                 alert('Failed to finalize payroll');
             }
-        } catch (e) {
+        } catch {
             alert('Error running payroll');
         }
         setFinalizing(false);

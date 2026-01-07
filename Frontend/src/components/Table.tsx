@@ -43,7 +43,7 @@ export function Table<T extends { id: string | number }>({ data, columns, onRowC
                         >
                             {columns.map((col, idx) => (
                                 <td key={idx} className="px-4 py-3 text-gray-800">
-                                    {typeof col.accessor === 'function' ? col.accessor(item) : (item[col.accessor] as any)}
+                                    {typeof col.accessor === 'function' ? col.accessor(item) : (item[col.accessor] as React.ReactNode)}
                                 </td>
                             ))}
                         </tr>

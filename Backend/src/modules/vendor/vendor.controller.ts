@@ -46,3 +46,41 @@ export const createVendor = async (req: Request, res: Response) => {
         res.status(400).json({ success: false, error: 'Failed to create vendor' });
     }
 };
+
+export const updateVendor = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { name, contact_person, phone, email, address, tax_id } = req.body;
+        const result = await pool.query(
+            `UPDATE vendors 
+             SET name = $1, contact_person = $2, phone = $3, email = $4, address = $5, tax_id = $6 
+             WHERE id = $7 RETURNING *`,
+            [name, contact_person, phone, email, address, tax_id, id]
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, error: 'Vendor not found' });
+        }
+
+        res.status(200).json({ success: true, data: result.rows[0] });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to update vendor' });
+    }
+};
+
+export const deleteVendor = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query('DELETE FROM vendors WHERE id = $1 RETURNING *', [id]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, error: 'Vendor not found' });
+        }
+
+        res.status(200).json({ success: true, message: 'Vendor deleted successfully', data: result.rows[0] });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to delete vendor' });
+    }
+};

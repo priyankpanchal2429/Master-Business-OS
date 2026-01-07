@@ -6,7 +6,16 @@ import { StatWidget } from '../../components/ui/StatWidget';
 import { getDashboardStats } from '../reports/reports.service';
 
 // Gradient Hero Card (New Hover)
-const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) => (
+interface HeroCardProps {
+    title: string;
+    subtitle: string;
+    value: string;
+    icon: React.ElementType;
+    gradient: string;
+    trend?: string;
+}
+
+const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: HeroCardProps) => (
     <div className={`relative overflow-hidden rounded-3xl p-8 text-white ${gradient} transition-all duration-300 hover:scale-[1.02] hover:shadow-lg`}>
         <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-2 -translate-y-2">
             <Icon width={120} height={120} strokeWidth={1} />
@@ -32,9 +41,15 @@ const HeroCard = ({ title, subtitle, value, icon: Icon, gradient, trend }: any) 
 import { BankStatusCard } from './BankStatusCard';
 import { useBankStatus } from '../../hooks/useBankStatus';
 
+interface DashboardStats {
+    inventory_count: number;
+    low_stock_count: number;
+    employees: number;
+}
+
 export const Dashboard: React.FC = () => {
     // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
-    const [stats, setStats] = React.useState<any>(null);
+    const [stats, setStats] = React.useState<DashboardStats | null>(null);
     const [loading, setLoading] = React.useState(true);
     const { payday } = useBankStatus(); // Use shared hook for Hero Card logic
 
@@ -144,10 +159,12 @@ export const Dashboard: React.FC = () => {
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
-                                { label: 'New Employee', href: '/employees', icon: Icons.Users, color: 'text-pink-600', bg: 'bg-pink-100' },
-                                { label: 'Process Payroll', href: '/payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-100' },
-                                { label: 'Add Stock', href: '/inventory', icon: Icons.Inventory, color: 'text-blue-600', bg: 'bg-blue-100' },
-                                { label: 'View Reports', href: '/reports', icon: Icons.Reports, color: 'text-orange-600', bg: 'bg-orange-100' }
+                                { label: 'Inventory', href: '/inventory', icon: Icons.Inventory, color: 'text-blue-600', bg: 'bg-blue-100' },
+                                { label: 'Vendors', href: '/vendors', icon: Icons.List, color: 'text-cyan-600', bg: 'bg-cyan-100' },
+                                { label: 'Employees', href: '/employees', icon: Icons.Users, color: 'text-pink-600', bg: 'bg-pink-100' },
+                                { label: 'Payroll', href: '/payroll', icon: Icons.Payroll, color: 'text-emerald-600', bg: 'bg-emerald-100' },
+                                { label: 'Reports', href: '/reports', icon: Icons.Reports, color: 'text-orange-600', bg: 'bg-orange-100' },
+                                { label: 'Utility Hub', href: '/utility-hub', icon: Icons.Tools, color: 'text-purple-600', bg: 'bg-purple-100' }
                             ].map((action, i) => (
                                 <a key={i} href={action.href} className="group flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer decoration-0 border border-gray-200">
                                     <div className={`p-3 rounded-xl ${action.bg} ${action.color} group-hover:scale-110 transition-transform`}>

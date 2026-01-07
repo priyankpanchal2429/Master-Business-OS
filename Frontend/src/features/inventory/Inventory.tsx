@@ -7,10 +7,15 @@ import { GlassCard } from '../../components/ui/GlassCard';
 
 import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
 
+interface Vendor {
+    id: string;
+    name: string;
+}
+
 export const Inventory: React.FC = () => {
     // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com'; // Handled by service now
     const [items, setItems] = useState<InventoryItem[]>([]);
-    const [vendors, setVendors] = useState<any[]>([]);
+    const [vendors, setVendors] = useState<Vendor[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
@@ -37,7 +42,7 @@ export const Inventory: React.FC = () => {
             // Assuming backend returns { success: true, data: [...] }
             const data = res.data.data || res.data;
             setVendors(Array.isArray(data) ? data : []);
-        } catch (err) { console.error("Failed to fetch vendors", err); }
+        } catch { console.error("Failed to fetch vendors"); }
     };
 
     const loadInventory = async () => {
@@ -45,8 +50,8 @@ export const Inventory: React.FC = () => {
         try {
             const data = await getInventoryItems();
             setItems(Array.isArray(data) ? data : []);
-        } catch (err) {
-            console.error("Failed to fetch inventory", err);
+        } catch {
+            console.error("Failed to fetch inventory");
         } finally {
             setLoading(false);
         }
@@ -93,7 +98,7 @@ export const Inventory: React.FC = () => {
             await deleteItem(itemToDelete.id);
             setItems(items.filter(i => i.id !== itemToDelete.id));
             setItemToDelete(null);
-        } catch (err) {
+        } catch {
             alert('Error deleting item');
         }
     };
@@ -273,7 +278,7 @@ export const Inventory: React.FC = () => {
                             </tbody>
                         </table>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                             {filteredItems.map(item => (
                                 <div key={item.id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-blue-100 transition-all duration-300 flex flex-col relative overflow-hidden">
                                     {/* Image / Icon Area */}
@@ -288,7 +293,7 @@ export const Inventory: React.FC = () => {
 
                                         {/* Status Badge */}
                                         {item.in_use && (
-                                            <div className="absolute top-3 right-3 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-md z-10">
+                                            <div className="absolute top-3 right-3 bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-bold px-2 py-1 rounded-full shadow-sm z-10">
                                                 {item.in_use}
                                             </div>
                                         )}
@@ -322,14 +327,14 @@ export const Inventory: React.FC = () => {
                                             </div>
                                         </div>
 
-                                        <p className="text-xs text-gray-500 mb-4 line-clamp-2 min-h-[2.5em] leading-relaxed" title={item.description}>{item.description || 'No description available for this product.'}</p>
+                                        <p className="text-xs text-gray-500 mb-2 line-clamp-2 min-h-[2.5em] leading-relaxed" title={item.description}>{item.description || 'No description available for this product.'}</p>
 
                                         {/* Tags Row */}
                                         <div className="flex flex-wrap items-center gap-2 mb-4">
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-100">{item.category}</span>
+                                            <span className="text-[10px] font-bold capitalize text-gray-500 bg-gray-100 px-2 py-1 rounded-md border border-gray-100">{item.category?.toLowerCase()}</span>
                                             {item.hsn_code && (
-                                                <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded border border-gray-100">
-                                                    #{item.hsn_code}
+                                                <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-md border border-gray-100">
+                                                    HSN: {item.hsn_code}
                                                 </span>
                                             )}
                                         </div>
@@ -429,16 +434,21 @@ export const Inventory: React.FC = () => {
                                     </div>
                                     <div>
                                         <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Vendor</label>
-                                        <select
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                            value={editingItem ? editingItem.vendor_name : newItem.vendor_name}
-                                            onChange={e => editingItem ? setEditingItem({ ...editingItem, vendor_name: e.target.value }) : setNewItem({ ...newItem, vendor_name: e.target.value })}
-                                        >
-                                            <option value="">Select Vendor</option>
-                                            {vendors.map((v: any) => (
-                                                <option key={v.id} value={v.name}>{v.name}</option>
-                                            ))}
-                                        </select>
+                                        <div className="relative">
+                                            <select
+                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none"
+                                                value={editingItem ? editingItem.vendor_name : newItem.vendor_name}
+                                                onChange={e => editingItem ? setEditingItem({ ...editingItem, vendor_name: e.target.value }) : setNewItem({ ...newItem, vendor_name: e.target.value })}
+                                            >
+                                                <option value="">Select Vendor</option>
+                                                {vendors.map((v: Vendor) => (
+                                                    <option key={v.id} value={v.name}>{v.name}</option>
+                                                ))}
+                                            </select>
+                                            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-500">
+                                                <Icons.ChevronDown className="w-4 h-4" />
+                                            </div>
+                                        </div>
                                     </div>
 
                                     {/* Row 2: HSN Code & Used In */}
