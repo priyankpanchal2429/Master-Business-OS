@@ -11,12 +11,12 @@ export const BankStatusCard: React.FC = () => {
         : 'bg-gradient-to-br from-gray-800 to-gray-900';
 
     return (
-        <div className={`relative overflow-hidden rounded-3xl p-6 h-auto min-h-full flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${bgGradient} text-white group`}>
+        <div className={`relative overflow-hidden rounded-3xl p-6 h-auto flex flex-col transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${bgGradient} text-white group`}>
 
             {/* Header: Branch Info */}
             <div className="flex justify-between items-start mb-6">
                 <div>
-                    <h3 className="text-sm font-semibold opacity-80 uppercase tracking-widest mb-1">Bank Status</h3>
+                    <h3 className="text-sm font-semibold opacity-80 uppercase mb-1">Bank Status</h3>
                     <h2 className="text-xl font-bold tracking-tight">BOB Madhi</h2>
                     <p className="text-xs opacity-60 font-mono mt-0.5">IFSC: BARB0MADHIX</p>
                 </div>
@@ -70,7 +70,7 @@ export const BankStatusCard: React.FC = () => {
             )}
 
             {/* Footer Link / Location */}
-            <div className="mt-auto pt-2 border-t border-white/10">
+            <div className="pt-2 border-t border-white/10 mt-4">
                 <p className="text-xs opacity-50 mt-2">Madhi, Dist Surat</p>
             </div>
 
