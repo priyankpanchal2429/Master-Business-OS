@@ -84,33 +84,38 @@ export const Dashboard: React.FC = () => {
             {/* Bento Grid Layout */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
-                {/* 1. Stat: Inventory Value */}
+                {/* 1. Stat: Total Inventory Items */}
                 <StatWidget
-                    label="Inventory Worth"
-                    value={`₹${stats?.inventory_value?.toLocaleString('en-IN') || '0'}`}
-                    icon={Icons.Rupee}
-                    color="bg-violet-600"
+                    label="Total Inventory Items"
+                    value={`${stats?.inventory_count?.toString() || '0'} Items`}
+                    icon={Icons.Inventory}
+                    color="bg-emerald-500"
                 />
 
-                {/* 2. Stat: YTD Revenue */}
+                {/* 2. Stat: Low Stock Items */}
                 <StatWidget
-                    label="Revenue (YTD)"
-                    value={`₹${stats?.revenue?.toLocaleString('en-IN') || '0'}`}
-                    icon={Icons.Reports}
-                    color="bg-blue-600"
+                    label="Low Stock Items"
+                    value={`${stats?.low_stock_count?.toString() || '0'} Items`}
+                    icon={Icons.Alert}
+                    color="bg-red-500"
                 />
 
-                {/* 3. Hero: Salary Countdown (Col-Span-1) */}
-                <div className="col-span-1">
-                    <HeroCard
-                        title="Next Salary"
-                        value={payday.daysLeft}
-                        subtitle={`${payday.date}`}
-                        icon={Icons.Payroll}
-                        gradient="bg-gradient-to-r from-indigo-600 to-blue-500"
-                        trend="On Time"
-                    />
-                </div>
+                {/* 3. Stat: Active Vendors */}
+                <StatWidget
+                    label="Active Vendors"
+                    value={stats?.active_vendors?.toString() || '0'}
+                    icon={Icons.Users}
+                    color="bg-blue-500"
+                />
+
+                {/* 4. Stat: Next Payday */}
+                <StatWidget
+                    label="Next Payday"
+                    value={payday.daysLeft}
+                    icon={Icons.Payroll}
+                    color="bg-amber-500"
+                    valueClassName="text-3xl"
+                />
 
                 {/* 4. Bank Status Card (Col-Span-1) */}
                 <div className="col-span-1">

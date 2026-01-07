@@ -122,6 +122,9 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
                 revenue: 0, // Mocked until Sales Module
                 employees: employees.total || 0,
                 inventory_value: inventory.summary?.totalValue || 0,
+                inventory_count: inventory.summary?.totalItems || 0,
+                low_stock_count: inventory.details?.filter((i: any) => i.stock_status === 'LOW_STOCK').length || 0,
+                active_vendors: 0, // Mocked
                 pending_tasks: 0 // Mocked
             }
         });
