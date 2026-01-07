@@ -47,7 +47,7 @@ export const BankStatusCard: React.FC = () => {
             <div className="h-px bg-white/10 w-full mb-4"></div>
 
             {/* Tomorrow Status */}
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-3">
                 <div>
                     <p className="text-xs opacity-60">{ui?.tomorrowStr}</p>
                 </div>
@@ -63,15 +63,15 @@ export const BankStatusCard: React.FC = () => {
 
             {/* Payday Warning (If critical) */}
             {payday.isClose && (
-                <div className="mb-4 bg-white/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 flex items-center gap-2">
+                <div className="mb-3 bg-white/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 flex items-center gap-2">
                     <Icons.Payroll className="w-4 h-4 text-yellow-300" />
                     <span className="text-xs font-bold text-yellow-300 uppercase">Payday: {payday.daysLeft}</span>
                 </div>
             )}
 
             {/* Footer Link / Location */}
-            <div className="pt-2 border-t border-white/10 mt-4">
-                <p className="text-xs opacity-50 mt-2">Madhi, Dist Surat</p>
+            <div className="pt-2 border-t border-white/10 mt-2">
+                <p className="text-xs opacity-50 mt-1">Madhi, Dist Surat</p>
             </div>
 
             {/* Background Decor */}
