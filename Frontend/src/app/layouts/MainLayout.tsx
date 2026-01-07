@@ -50,6 +50,9 @@ export const MainLayout: React.FC = () => {
                     <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Finance</div>
                     <SidebarItem to="/payroll" icon={Icons.Payroll} label="Payroll" />
                     <SidebarItem to="/reports" icon={Icons.Reports} label="Reports" />
+
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Tools</div>
+                    <SidebarItem to="/utility-hub" icon={Icons.Tools} label="Utility Hub" />
                 </nav>
 
                 <div className="p-4 border-t border-gray-100">

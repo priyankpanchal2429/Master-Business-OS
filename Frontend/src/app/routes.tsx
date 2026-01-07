@@ -11,6 +11,7 @@ import { PayrollRuns } from '../features/payroll/PayrollRuns';
 import { Inventory } from '../features/inventory/Inventory'; // Using my version
 import { ReportsDashboard } from '../features/reports/ReportsDashboard';
 import { Payslip } from '../features/payroll/Payslip';
+import { UtilityHub } from '../features/utility/UtilityHub';
 
 export const AppRoutes: React.FC = () => {
     return (
@@ -29,6 +30,7 @@ export const AppRoutes: React.FC = () => {
                     <Route path="/inventory" element={<Inventory />} />
                     <Route path="/vendors" element={<Vendors />} />
                     <Route path="/reports" element={<ReportsDashboard />} />
+                    <Route path="/utility-hub" element={<UtilityHub />} />
 
                     {/* Staff Routes */}
                     <Route path="/my-payslip" element={<Payslip />} />

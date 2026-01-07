@@ -55,14 +55,12 @@ export class EmployeeService {
      */
     static async getAllEmployees() {
         try {
-            console.log('[TRACE] Executing Employee Query: SELECT e.*, u.email... WHERE deleted_at IS NULL');
             const result = await query(
                 `SELECT e.*, u.email, u.role, u.status 
            FROM employees e
            JOIN users u ON e.user_id = u.id
            WHERE e.deleted_at IS NULL AND u.deleted_at IS NULL`
             );
-            console.log(`[TRACE] Found ${result.rowCount} Employees`);
             return result.rows;
         } catch (err: any) {
             // Auto-migration for missing deleted_at
