@@ -10,6 +10,15 @@ interface BankStatus {
         daysLeft: string;
         isClose: boolean; // True if <= 2 days
     };
+    ui?: {
+        todayStr: string;
+        tomorrowStr: string;
+        tomorrowStatus: {
+            isOpen: boolean;
+            text: string;
+            timings: string;
+        };
+    };
 }
 
 export const useBankStatus = (): BankStatus => {
@@ -118,12 +127,42 @@ export const useBankStatus = (): BankStatus => {
                 isClose: diffDays <= 2
             };
 
+            // 4. Detailed Date Info for UI
+            const optionsDate: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+            const todayStr = `TODAY, ${now.toLocaleDateString('en-IN', optionsDate).toUpperCase()}`;
+
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = `Tomorrow, ${tomorrow.toLocaleDateString('en-IN', optionsDate)}`;
+
+            // Check Tomorrow Status
+            const tmDay = tomorrow.getDay();
+            const tmDate = tomorrow.getDate();
+            const tmIsSun = tmDay === 0;
+            let tmIsSatHol = false;
+            if (tmDay === 6) {
+                if ((tmDate >= 8 && tmDate <= 14) || (tmDate >= 22 && tmDate <= 28)) {
+                    tmIsSatHol = true;
+                }
+            }
+            const tmIsHol = tmIsSun || tmIsSatHol;
+            const tomorrowStatus = {
+                isOpen: !tmIsHol,
+                text: tmIsHol ? 'Closed' : 'Open',
+                timings: tmIsHol ? 'Holiday' : '10:00 AM - 04:00 PM'
+            };
+
             setStatus({
                 isOpen,
                 statusText,
                 isHoliday,
                 nextOpen,
-                payday
+                payday,
+                ui: {
+                    todayStr,
+                    tomorrowStr,
+                    tomorrowStatus
+                }
             });
         };
 
