@@ -2,8 +2,10 @@ import { Pool } from 'pg';
 import { config } from '../config/env';
 
 // Create pool from environment
+console.log('DEBUG: DB URL:', config.db.url ? 'Present' : 'Missing', 'Env:', process.env.DATABASE_URL ? 'Present' : 'Missing');
 const pool = new Pool({
     connectionString: config.db.url || process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
 });
 
 // Test connection on startup

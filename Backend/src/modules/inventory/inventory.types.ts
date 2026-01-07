@@ -6,6 +6,11 @@ export interface InventoryItem {
     current_stock: number;
     unit_price: string; // Decimal from DB
     reorder_level: number;
+    image_url?: string;
+    category?: string;
+    vendor_name?: string;
+    hsn_code?: string;
+    in_use?: string;
     created_at: Date;
     updated_at: Date;
     deleted_at?: Date | null;
@@ -27,6 +32,11 @@ export interface CreateItemDTO {
     description?: string;
     unit_price: number;
     reorder_level?: number;
+    image_url?: string;
+    category?: string;
+    vendor_name?: string;
+    hsn_code?: string;
+    in_use?: string;
 }
 
 export interface CreateMovementDTO {
@@ -42,4 +52,9 @@ export interface UpdateItemDTO {
     description?: string;
     unit_price?: number;
     reorder_level?: number;
+    image_url?: string;
+    category?: string;
+    vendor_name?: string;
+    hsn_code?: string;
+    in_use?: string;
 }

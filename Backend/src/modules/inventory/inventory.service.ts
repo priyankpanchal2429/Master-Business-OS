@@ -16,10 +16,21 @@ export class InventoryService {
             }
 
             const res = await client.query(
-                `INSERT INTO inventory_items (sku, name, description, unit_price, reorder_level, current_stock)
-         VALUES ($1, $2, $3, $4, $5, 0)
+                `INSERT INTO inventory_items (sku, name, description, unit_price, reorder_level, image_url, category, vendor_name, hsn_code, in_use, current_stock)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0)
          RETURNING *`,
-                [sku, data.name, data.description, data.unit_price, data.reorder_level || 5]
+                [
+                    sku,
+                    data.name,
+                    data.description,
+                    data.unit_price,
+                    data.reorder_level || 5,
+                    data.image_url,
+                    data.category,
+                    data.vendor_name,
+                    data.hsn_code,
+                    data.in_use
+                ]
             );
             const item = res.rows[0];
 
@@ -127,6 +138,11 @@ export class InventoryService {
             if (data.description) { fields.push(`description = $${idx++}`); values.push(data.description); }
             if (data.unit_price) { fields.push(`unit_price = $${idx++}`); values.push(data.unit_price); }
             if (data.reorder_level) { fields.push(`reorder_level = $${idx++}`); values.push(data.reorder_level); }
+            if (data.image_url !== undefined) { fields.push(`image_url = $${idx++}`); values.push(data.image_url); }
+            if (data.category !== undefined) { fields.push(`category = $${idx++}`); values.push(data.category); }
+            if (data.vendor_name !== undefined) { fields.push(`vendor_name = $${idx++}`); values.push(data.vendor_name); }
+            if (data.hsn_code !== undefined) { fields.push(`hsn_code = $${idx++}`); values.push(data.hsn_code); }
+            if (data.in_use !== undefined) { fields.push(`in_use = $${idx++}`); values.push(data.in_use); }
 
             values.push(id);
 
