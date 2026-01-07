@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
+exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
 const payroll_service_1 = require("./payroll.service");
 const createPeriod = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -84,3 +84,13 @@ const getPayslips = (req, res, next) => __awaiter(void 0, void 0, void 0, functi
     }
 });
 exports.getPayslips = getPayslips;
+const getDraft = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const draft = yield payroll_service_1.PayrollService.getPayrollDraft();
+        res.status(200).json(draft);
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getDraft = getDraft;

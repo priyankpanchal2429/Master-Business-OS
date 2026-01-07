@@ -225,5 +225,24 @@ class PayrollService {
        WHERE r.payroll_period_id = $1`, [periodId])).rows;
         });
     }
+    /**
+     * Get Draft Payroll Stats (Estimated)
+     */
+    static getPayrollDraft() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const res = yield (0, db_1.query)(`SELECT COUNT(*) as count, SUM(base_salary) as total 
+             FROM employees 
+             WHERE deleted_at IS NULL`);
+            const { count, total } = res.rows[0];
+            // Format Month: "January 2026"
+            const date = new Date();
+            const month = date.toLocaleString('default', { month: 'long', year: 'numeric' });
+            return {
+                month,
+                employees: parseInt(count || '0'),
+                total: parseFloat(total || '0')
+            };
+        });
+    }
 }
 exports.PayrollService = PayrollService;
