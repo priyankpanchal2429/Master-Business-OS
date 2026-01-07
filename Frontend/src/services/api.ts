@@ -2,7 +2,15 @@ import axios from 'axios';
 
 // Strict Mode: Load from env or default to 5001
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
-// const API_URL = 'https://master-business-os.onrender.com/api'; // Correct Render URL provided by user
+
+// CRITICAL CONFIG CHECK: Alert if running on Vercel/Production but trying to hit Localhost
+if (typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1' &&
+    API_URL.includes('localhost')) {
+    alert(`CONFIGURATION ERROR: Your frontend is on Production (${window.location.hostname}) but is trying to connect to LOCALHOST (${API_URL}). \n\nPlease go to Vercel > Settings > Environment Variables and set VITE_API_BASE_URL to your actual backend URL.`);
+}
+
 
 const api = axios.create({
     baseURL: API_URL,
