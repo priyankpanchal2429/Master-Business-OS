@@ -37,18 +37,31 @@ api.interceptors.response.use(
     (error) => {
         if (error.response) {
             if (error.response.status === 401) {
-                // Logic: If 401, token is invalid. Clear and redirect.
-                localStorage.removeItem('token');
-                if (window.location.pathname !== '/login') {
-                    window.location.href = '/login';
-                }
+                // STRICT MODE: Manual Sign-Out ONLY.
+                // Do NOT auto-logout on 401. Just alert the user.
+                console.warn('Session potentially expired (401), but keeping user on page.');
+                // We rely on the user to click "Sign Out" if they are truly stuck.
+                // const message = error.response.data?.error || 'Session Expired';
+                // alert(`Authentication Error: ${message}. If issues persist, please Sign Out manually.`);
             } else {
                 // HARD FAILURE HANDLING: Alert user on other errors
-                const message = error.response.data?.error || error.message || 'Unknown API Error';
-                alert(`API Error (${error.response.status}): ${message}`);
+                // Debounce alert to prevent spam loops
+                const now = Date.now();
+                const lastAlert = parseInt(localStorage.getItem('last_api_alert') || '0');
+                if (now - lastAlert > 2000) {
+                    const message = error.response.data?.error || error.message || 'Unknown API Error';
+                    alert(`API Error (${error.response.status}): ${message}`);
+                    localStorage.setItem('last_api_alert', now.toString());
+                }
             }
         } else {
-            alert(`Network Error: ${error.message}`);
+            // Network Errors
+            const now = Date.now();
+            const lastAlert = parseInt(localStorage.getItem('last_network_alert') || '0');
+            if (now - lastAlert > 5000) { // 5 second cooldown for network errors
+                alert(`Network Error: Server Unreachable or Connection Failed.`);
+                localStorage.setItem('last_network_alert', now.toString());
+            }
         }
         return Promise.reject(error);
     }

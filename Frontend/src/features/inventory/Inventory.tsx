@@ -187,7 +187,6 @@ export const Inventory: React.FC = () => {
             <PageHeader
                 title="Inventory Management"
                 subtitle="Track stock, classifications, and vendors."
-                className="mb-6"
                 actions={
                     <button onClick={openAdd} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg transition-all transform hover:scale-105 flex items-center gap-2">
                         <span className="text-xl leading-none">+</span> Add Product

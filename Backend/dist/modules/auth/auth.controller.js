@@ -9,20 +9,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getMe = exports.logout = exports.login = void 0;
+exports.googleLogin = exports.resetPassword = exports.forgotPassword = exports.getMe = exports.logout = exports.signup = exports.login = void 0;
 const auth_service_1 = require("./auth.service");
 const login = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { email, password } = req.body;
-        // Call Service
         const data = yield auth_service_1.AuthService.login(email, password);
-        res.status(200).json({
-            success: true,
-            data
-        });
+        res.status(200).json({ success: true, data });
     }
     catch (error) {
-        // 401 for bad credentials, 500 for system
         if (error.message === 'Invalid email or password' || error.message === 'User account is inactive') {
             res.status(401).json({ success: false, error: error.message });
         }
@@ -32,13 +27,64 @@ const login = (req, res, next) => __awaiter(void 0, void 0, void 0, function* ()
     }
 });
 exports.login = login;
+const signup = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const data = yield auth_service_1.AuthService.signup(req.body);
+        res.status(201).json({ success: true, data });
+    }
+    catch (error) {
+        if (error.message === 'Email already exists') {
+            res.status(409).json({ success: false, error: error.message });
+        }
+        else {
+            next(error);
+        }
+    }
+});
+exports.signup = signup;
 const logout = (req, res) => {
-    // Stateless JWT: Client discards token.
     res.status(200).json({ success: true, message: 'Logged out' });
 };
 exports.logout = logout;
 const getMe = (req, res) => {
-    // Test protected route
     res.status(200).json({ success: true, user: req.user });
 };
 exports.getMe = getMe;
+const forgotPassword = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { email } = req.body;
+        yield auth_service_1.AuthService.forgotPassword(email);
+        res.status(200).json({ success: true, message: 'If user exists, a reset link has been sent.' });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.forgotPassword = forgotPassword;
+const resetPassword = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { token, newPassword } = req.body;
+        yield auth_service_1.AuthService.resetPassword(token, newPassword);
+        res.status(200).json({ success: true, message: 'Password reset successful' });
+    }
+    catch (error) {
+        if (error.message === 'Invalid or expired token') {
+            res.status(400).json({ success: false, error: error.message });
+        }
+        else {
+            next(error);
+        }
+    }
+});
+exports.resetPassword = resetPassword;
+const googleLogin = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { token } = req.body; // Identity Token from Frontend
+        const data = yield auth_service_1.AuthService.googleLogin(token);
+        res.status(200).json({ success: true, data });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.googleLogin = googleLogin;

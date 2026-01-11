@@ -13,10 +13,17 @@ import { ReportsDashboard } from '../features/reports/ReportsDashboard';
 import { Payslip } from '../features/payroll/Payslip';
 import { UtilityHub } from '../features/utility/UtilityHub';
 
+import { Signup } from '../features/auth/Signup';
+import { ForgotPassword } from '../features/auth/ForgotPassword';
+import { ResetPassword } from '../features/auth/ResetPassword';
+
 export const AppRoutes: React.FC = () => {
     return (
         <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Protected Area */}
             <Route element={<ProtectedRoute />}>

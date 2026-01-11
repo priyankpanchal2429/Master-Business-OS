@@ -4,16 +4,9 @@ import { AuthService } from './auth.service';
 export const login = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
-
-        // Call Service
         const data = await AuthService.login(email, password);
-
-        res.status(200).json({
-            success: true,
-            data
-        });
+        res.status(200).json({ success: true, data });
     } catch (error: any) {
-        // 401 for bad credentials, 500 for system
         if (error.message === 'Invalid email or password' || error.message === 'User account is inactive') {
             res.status(401).json({ success: false, error: error.message });
         } else {
@@ -22,12 +15,57 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     }
 };
 
+export const signup = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const data = await AuthService.signup(req.body);
+        res.status(201).json({ success: true, data });
+    } catch (error: any) {
+        if (error.message === 'Email already exists') {
+            res.status(409).json({ success: false, error: error.message });
+        } else {
+            next(error);
+        }
+    }
+};
+
 export const logout = (req: Request, res: Response) => {
-    // Stateless JWT: Client discards token.
     res.status(200).json({ success: true, message: 'Logged out' });
 };
 
 export const getMe = (req: Request, res: Response) => {
-    // Test protected route
     res.status(200).json({ success: true, user: req.user });
+};
+
+export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { email } = req.body;
+        await AuthService.forgotPassword(email);
+        res.status(200).json({ success: true, message: 'If user exists, a reset link has been sent.' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { token, newPassword } = req.body;
+        await AuthService.resetPassword(token, newPassword);
+        res.status(200).json({ success: true, message: 'Password reset successful' });
+    } catch (error: any) {
+        if (error.message === 'Invalid or expired token') {
+            res.status(400).json({ success: false, error: error.message });
+        } else {
+            next(error);
+        }
+    }
+};
+
+export const googleLogin = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { token } = req.body; // Identity Token from Frontend
+        const data = await AuthService.googleLogin(token);
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
 };

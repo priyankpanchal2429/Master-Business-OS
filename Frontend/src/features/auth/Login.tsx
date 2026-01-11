@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import useAuth from './useAuth'; // Hybrid import
 
@@ -85,6 +85,20 @@ export const Login: React.FC = () => {
                         {loading ? 'Signing in...' : 'Sign In'}
                     </button>
                 </form>
+
+                <div className="mt-6 space-y-4">
+                    <div className="text-center">
+                        <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-500">Forgot password?</Link>
+                    </div>
+                    <div className="relative">
+                        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200"></div></div>
+                        <div className="relative flex justify-center text-sm"><span className="px-2 bg-white text-gray-500">Or</span></div>
+                    </div>
+                    <div className="text-center text-sm">
+                        <span className="text-gray-500">Don't have an account? </span>
+                        <Link to="/signup" className="font-bold text-blue-600 hover:text-blue-500">Sign up</Link>
+                    </div>
+                </div>
             </div>
         </div>
     );

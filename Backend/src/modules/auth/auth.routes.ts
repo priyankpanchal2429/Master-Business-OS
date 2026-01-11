@@ -1,11 +1,15 @@
 import { Router } from 'express';
-import { login, logout, getMe } from './auth.controller';
+import { login, logout, getMe, signup, forgotPassword, resetPassword, googleLogin } from './auth.controller';
 import { protect, authorize } from '../../middlewares/auth.middleware';
 
 const router = Router();
 
-// Public
+// PublicRoutes
 router.post('/login', login);
+router.post('/signup', signup);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
+router.post('/google', googleLogin);
 
 // Protected
 router.post('/logout', protect, logout);

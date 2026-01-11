@@ -26,8 +26,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const { user } = await getMe();
                     setUser(user);
                 } catch (error) {
-                    console.error('Auth Init Failed', error);
-                    logout();
+                    console.error('Auth Init Warning: Failed to fetch user profile, but keeping session active.', error);
+                    // STRICT MODE: Do NOT clear token on network/server error.
+                    // Keep the user "logged in" (isAuthenticated = true via token) so they can retry.
                 }
             }
             setIsLoading(false);
@@ -72,7 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             value={{
                 user,
                 token,
-                isAuthenticated: !!user,
+                isAuthenticated: !!token,
                 isLoading,
                 login,
                 logout,

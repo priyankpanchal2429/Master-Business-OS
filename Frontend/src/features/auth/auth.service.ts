@@ -20,6 +20,21 @@ export const login = async (email: string, password: string): Promise<AuthRespon
     return response.data;
 };
 
+export const signup = async (data: { name: string; email: string; password: string }): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/signup', data);
+    return response.data;
+};
+
+export const forgotPassword = async (email: string): Promise<{ success: boolean; message: string }> => {
+    const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+};
+
+export const resetPassword = async (token: string, newPassword: string): Promise<{ success: boolean }> => {
+    const response = await api.post('/auth/reset-password', { token, newPassword });
+    return response.data;
+};
+
 export const logout = async (): Promise<void> => {
     await api.post('/auth/logout');
 };

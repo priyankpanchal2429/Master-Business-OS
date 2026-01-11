@@ -138,7 +138,6 @@ export const EmployeeList: React.FC = () => {
             <PageHeader
                 title="Workforce"
                 subtitle="Manage your team members and roles."
-                className="mb-6"
                 actions={
                     <button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg transition-all transform hover:scale-105 flex items-center gap-2">
                         <span className="text-xl leading-none">+</span> New Hire

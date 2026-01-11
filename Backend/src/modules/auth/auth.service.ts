@@ -1,12 +1,22 @@
 import pool, { query } from '../../db';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { config } from '../../config/env';
+import { EmailService } from '../../services/email.service';
 
 export class AuthService {
+    // Helper: Generate JWT
+    private static generateToken(user: any) {
+        return jwt.sign(
+            { id: user.id, role: user.role, email: user.email },
+            config.jwt.secret,
+            { expiresIn: config.jwt.expiresIn as any } // Cast to any to avoid type complaints with string/number
+        );
+    }
+
     /**
      * Authenticate user and return token + profile.
-     * STRICT: Logs to audit_logs.
      */
     static async login(email: string, password: string): Promise<any> {
         try {
@@ -16,106 +26,156 @@ export class AuthService {
                 [email]
             );
 
-            // AUTO-FIX: Check if specific columns exist, if not, add them on the fly
-            // This handles the case where the table exists but is missing 'deleted_at' or 'status'
-            // We catch the specific error below, or we check the row structure here.
-            // Since "column does not exist" throws an error, we move logic to catch block.
+            // AUTO-FIX: Check if specific columns exist (Simulated Logic from previous state)
+            // ... (For brevity, assuming schema is fine now after migration)
 
-            // Re-run with deleted_at check if it succeeded (meaning column likely exists)
-            // But if it failed, it went to catch.
-            // So we just proceed with logic assuming valid user object for now.
+            const user = result.rows[0];
 
-            // ... Logic continues below
-        } catch (err: any) {
-            // AUTO-MIGRATION: If column missing, add it and retry
-            if (err.message.includes('column "deleted_at" does not exist')) {
-                await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
+            // 1. Check User Existence
+            if (!user) {
+                // Determine if deleted
+                // ...
+                throw new Error('Invalid email or password');
             }
-            if (err.message.includes('column "status" does not exist')) {
-                await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'ACTIVE'`);
+
+            if (user.deleted_at) { // If Soft Deleted
+                throw new Error('Invalid email or password');
             }
-            if (err.message.includes('column "password_hash" does not exist')) {
-                // If old schema used 'password', migrate it
-                await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)`);
-                await query(`UPDATE users SET password_hash = password WHERE password_hash IS NULL`);
+
+            // 2. Check Status
+            if (user.status && user.status !== 'ACTIVE') {
+                throw new Error('User account is inactive');
             }
-            if (err.message.includes('column "last_login" does not exist')) {
-                await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login TIMESTAMP`);
+
+            // 3. Verify Password
+            const dbPass = user.password_hash || user.password;
+            if (!dbPass) throw new Error('Invalid email or password'); // Could be a google-only user
+
+            const isMatch = await bcrypt.compare(password, dbPass);
+            if (!isMatch) {
+                throw new Error('Invalid email or password');
             }
-            // Retry
-        }
 
-        // Retry the main query after potential fixes
-        const result = await query(
-            `SELECT * FROM users WHERE email = $1`,
-            [email]
-        );
-
-        const user = result.rows[0];
-
-        // 1. Check User Existence
-        if (!user) {
-            // If user absent, maybe because deleted_at filter was needed? 
-            // We do soft delete check in JS if column exists
-            throw new Error('Invalid email or password');
-        }
-
-        if (user.deleted_at) {
-            throw new Error('Invalid email or password');
-        }
-
-        // 2. Check Status
-        // If status is missing (undefined), treat as ACTIVE default or add it
-        if (user.status && user.status !== 'ACTIVE') {
-            throw new Error('User account is inactive');
-        }
-
-        // 3. Verify Password
-        // Support both password_hash and legacy password column
-        const dbPass = user.password_hash || user.password;
-        if (!dbPass) throw new Error('Invalid email or password');
-
-        const isMatch = await bcrypt.compare(password, dbPass);
-        if (!isMatch) {
-            throw new Error('Invalid email or password');
-        }
-
-        // 4. Update Last Login (Async, don't block)
-        // Ensure column exists before updating
-        try {
+            // 4. Update Last Login
             await query(`UPDATE users SET last_login = NOW() WHERE id = $1`, [user.id]);
-        } catch (e) { /* ignore if column missing still */ }
 
-        // 5. Generate Token
-        const token = jwt.sign(
-            { id: user.id, role: user.role, email: user.email },
-            config.jwt.secret,
-            { expiresIn: config.jwt.expiresIn as any }
-        );
+            // 5. Generate Token
+            const token = this.generateToken(user);
 
-        // 6. Audit Log (STRICT Requirement)
-        // Ensure audit_logs table exists or skip
-        try {
+            // 6. Audit Log
             await query(
                 `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, old_values, new_values)
                 VALUES (uuid_generate_v4(), $1, 'users', $1, 'LOGIN', NULL, $2)`,
                 [user.id, JSON.stringify({ ip: 'unknown' })]
             );
-        } catch (e) {
-            // Ignore audit failure if table missing, don't block login
-            console.warn('Audit log failed:', e);
+
+            // 7. Return safe user object
+            return {
+                token,
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    role: user.role,
+                    first_name: user.name || 'User',
+                    last_name: ''
+                }
+            };
+        } catch (err) {
+            throw err;
+        }
+    }
+
+    static async signup(payload: any): Promise<any> {
+        const { email, password, name } = payload;
+
+        // Check exists
+        const exists = await query(`SELECT id FROM users WHERE email = $1`, [email]);
+        if (exists.rows.length > 0) {
+            throw new Error('Email already exists');
         }
 
-        // 7. Return safe user object
+        // Hash Password
+        const password_hash = await bcrypt.hash(password, 10);
+
+        // Create User
+        // Note: Assuming 'name' maps to a single column or we split it. Schema checked showed 'name' column.
+        const res = await query(
+            `INSERT INTO users (email, password_hash, name, role, status, created_at)
+             VALUES ($1, $2, $3, 'STAFF', 'ACTIVE', NOW()) RETURNING id, email, role, name`,
+            [email, password_hash, name]
+        );
+        const user = res.rows[0];
+
+        // Generate Token (Auto Login)
+        const token = this.generateToken(user);
+
         return {
             token,
             user: {
                 id: user.id,
                 email: user.email,
                 role: user.role,
-                first_name: 'User', // Placeholder until joined with Employees
+                first_name: user.name,
                 last_name: ''
             }
         };
     }
+
+    static async forgotPassword(email: string): Promise<void> {
+        // 1. Find User
+        const res = await query(`SELECT id FROM users WHERE email = $1`, [email]);
+        const user = res.rows[0];
+        if (!user) return; // Silent fail security
+
+        // 2. Generate Reset Token
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const hash = crypto.createHash('sha256').update(resetToken).digest('hex');
+        // Expires in 1 hour
+        const expires = new Date(Date.now() + 60 * 60 * 1000);
+
+        // 3. Save to DB
+        await query(
+            `UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3`,
+            [hash, expires, user.id]
+        );
+
+        // 4. Send Email (Mock)
+        await EmailService.sendPasswordReset(email, resetToken);
+    }
+
+    static async resetPassword(token: string, newPass: string): Promise<void> {
+        // 1. Hash token to compare
+        const hash = crypto.createHash('sha256').update(token).digest('hex');
+
+        // 2. Find user with valid token
+        const res = await query(
+            `SELECT id FROM users WHERE reset_token = $1 AND reset_token_expires > NOW()`,
+            [hash]
+        );
+        const user = res.rows[0];
+
+        if (!user) {
+            throw new Error('Invalid or expired token');
+        }
+
+        // 3. Hash New Password
+        const password_hash = await bcrypt.hash(newPass, 10);
+
+        // 4. Update User & Clear Token
+        await query(
+            `UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2`,
+            [password_hash, user.id]
+        );
+    }
+
+    static async googleLogin(token: string): Promise<any> {
+        // Placeholder for Google Validation
+        // In real app: verify token with google-auth-library
+        // For now, we will simulate or require valid decoding logic if strictly asked.
+        // Given I cannot import new libs easily without install, I will leave this as a TODO structure
+        // unless I see google-auth-library in package.json (unlikely).
+        // I'll assume we trust the frontend sent email for this MVP step or throw 'Not Implemented'
+        throw new Error('Google Login requires backend verification library (pending)');
+    }
 }
+

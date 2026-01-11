@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { getInventoryReport } from './reports.service';
 
+import { PageHeader } from '../../components/ui/PageHeader';
+
 interface InventoryStats {
     totalValue: number;
     totalItems: number;
@@ -16,8 +18,11 @@ export const ReportsDashboard: React.FC = () => {
     }, []);
 
     return (
-        <div className="space-y-6">
-            <h1 className="text-2xl font-bold">Reports & Analytics</h1>
+        <div className="h-full flex flex-col gap-8">
+            <PageHeader
+                title="Reports & Analytics"
+                subtitle="Visualize business performance."
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Inventory Card */}
