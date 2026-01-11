@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Icons } from '../../components/Icons';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { resetPassword } from './auth.service';
+
+interface ApiError {
+    response?: {
+        data?: {
+            error?: string;
+        };
+    };
+}
 
 export const ResetPassword: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -29,8 +36,9 @@ export const ResetPassword: React.FC = () => {
             await resetPassword(token, pass);
             alert('Password reset successful! Please login.');
             navigate('/login');
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Failed to reset password');
+        } catch (err: unknown) {
+            const errorMsg = (err as ApiError).response?.data?.error || 'Failed to reset password';
+            setError(errorMsg);
         } finally {
             setLoading(false);
         }

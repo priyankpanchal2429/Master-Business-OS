@@ -16,7 +16,7 @@ export const ForgotPassword: React.FC = () => {
         try {
             await forgotPassword(email);
             setSent(true);
-        } catch (err) {
+        } catch {
             setError('Failed to process request. Please try again.');
         } finally {
             setLoading(false);

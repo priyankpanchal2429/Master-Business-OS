@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { getEmployees, createEmployee, updateEmployee } from './employee.service';
 
@@ -127,8 +126,8 @@ export const EmployeeList: React.FC = () => {
 
     // Stats
     const totalEmployees = employees.length;
-    const activeEmployees = employees.filter(e => e.status === 'Active').length;
-    const departments = new Set(employees.map(e => e.department)).size;
+    // const activeEmployees = employees.filter(e => e.status === 'Active').length;
+    // const departments = new Set(employees.map(e => e.department)).size;
 
     // Loading state is now handled inside the main return with a skeleton
 

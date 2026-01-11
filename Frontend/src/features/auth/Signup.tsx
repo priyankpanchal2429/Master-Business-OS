@@ -2,11 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { signup } from './auth.service';
-import useAuth from './useAuth';
+
+interface ApiError {
+    response?: {
+        data?: {
+            error?: string;
+        };
+    };
+}
 
 export const Signup: React.FC = () => {
     const navigate = useNavigate();
-    const { login: contextLogin } = useAuth(); // We might manually set state from response instead of re-login? 
+    // const { login: contextLogin } = useAuth(); // We might manually set state from response instead of re-login? 
     // Actually, contextLogin calls API. If signup auto-logs in via API, we just need to setContext.
     // Simplifying: Just let user login or use the token from signup if we refactor Context to accept pre-loaded token.
     // For MVP strict mode: Signup -> Redirect to Dashboard (if we use the token) or Login.
@@ -37,8 +44,9 @@ export const Signup: React.FC = () => {
                 alert('Account created! Please sign in.');
                 navigate('/login');
             }
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Signup failed');
+        } catch (err: unknown) {
+            const errorMsg = (err as ApiError).response?.data?.error || 'Signup failed';
+            setError(errorMsg);
         } finally {
             setLoading(false);
         }

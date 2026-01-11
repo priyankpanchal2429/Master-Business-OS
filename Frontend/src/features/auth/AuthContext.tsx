@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { type User, login as apiLogin, logout as apiLogout, getMe } from './auth.service';
+import { type User, login as apiLogin, getMe } from './auth.service';
 import api from '../../services/api';
 
 interface AuthContextType {
@@ -61,8 +61,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const logout = () => {
-        apiLogout(); // Fire and forget
-        // localStorage.removeItem('token'); // This is now handled by the new useEffect
+        // apiLogout(); // Server is stateless (JWT), no need to call backend. 
+        // Calling it causes a race condition with window.location.href (Network Error).
+
         setToken(null);
         setUser(null);
         window.location.href = '/login';

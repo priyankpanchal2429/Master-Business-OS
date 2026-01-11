@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Icons } from '../../components/Icons';
 import api from '../../services/api';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { StatWidget } from '../../components/ui/StatWidget';
 import { GlassCard } from '../../components/ui/GlassCard';
 
 import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
@@ -74,8 +73,8 @@ export const Inventory: React.FC = () => {
 
     // Stats Calculation
     const totalProducts = items.length;
-    const totalCategories = new Set(items.map(i => i.category)).size;
-    const inUseItems = items.filter(i => i.in_use).length;
+    // const totalCategories = new Set(items.map(i => i.category)).size;
+    // const inUseItems = items.filter(i => i.in_use).length;
 
     const handleSaveItem = async (e: React.FormEvent) => {
         e.preventDefault();
