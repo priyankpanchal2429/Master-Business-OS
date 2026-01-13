@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
+import { EmployeeForm } from './EmployeeForm';
 
 // UI Interface (Mapped from Backend)
 interface UIEmployee {
@@ -73,94 +74,6 @@ export const EmployeeList: React.FC = () => {
     const [resignationDate, setResignationDate] = useState(new Date().toISOString().split('T')[0]);
     const [lastWorkingDay, setLastWorkingDay] = useState(new Date().toISOString().split('T')[0]);
 
-    // Form State
-    const [newEmpName, setNewEmpName] = useState('');
-    // const [newEmpEmail, setNewEmpEmail] = useState(''); // Removed (Auto-generated)
-    // Role is hardcoded to STAFF in handleAddEmployee for now, or editable in Edit. State removed as unused in Add form.
-    const [newEmpMobile, setNewEmpMobile] = useState('');
-    const [newEmpAddress, setNewEmpAddress] = useState('');
-    const [newEmpImage, setNewEmpImage] = useState<string>(''); // Base64
-    const [newEmpEmergencyName, setNewEmpEmergencyName] = useState('');
-    const [newEmpEmergencyMobile, setNewEmpEmergencyMobile] = useState('');
-    const [newEmpShiftStart, setNewEmpShiftStart] = useState('08:15');
-    const [newEmpShiftEnd, setNewEmpShiftEnd] = useState('18:00');
-
-    const [newEmpPerDaySalary, setNewEmpPerDaySalary] = useState('');
-    const [newEmpDob, setNewEmpDob] = useState('');
-    const [newEmpBreakTime, setNewEmpBreakTime] = useState('60'); // Default 60 mins
-
-    // Wizard State
-    const [currentStep, setCurrentStep] = useState(1);
-    const totalSteps = 3;
-
-    const handleNextStep = () => {
-        if (currentStep === 1) {
-            if (!newEmpName.trim()) { showToast('Full Legal Name is required.', 'error'); return; }
-            if (!newEmpMobile.trim()) { showToast('Contact Number is required.', 'error'); return; }
-        }
-        if (currentStep === 2) {
-            if (!newEmpShiftStart || !newEmpShiftEnd) { showToast('Shift timings are required.', 'error'); return; }
-            if (!newEmpPerDaySalary) { showToast('Per Day Salary is required.', 'error'); return; }
-        }
-
-        if (currentStep < totalSteps) setCurrentStep(prev => prev + 1);
-    };
-
-    const handlePrevStep = () => {
-        if (currentStep > 1) setCurrentStep(prev => prev - 1);
-    };
-
-    // Derived Calculations
-    const [calculatedHourlyRate, setCalculatedHourlyRate] = useState('0');
-    const [calculatedAge, setCalculatedAge] = useState('');
-    const [calculatedDuration, setCalculatedDuration] = useState('0h');
-    const [calculatedBillable, setCalculatedBillable] = useState('0h');
-    const [newEmpStatus, setNewEmpStatus] = useState<'Active' | 'Inactive'>('Active'); // Default Status
-
-    // Effect: Calculate Age
-    useEffect(() => {
-        if (newEmpDob) {
-            const birthDate = new Date(newEmpDob);
-            const today = new Date();
-            let age = today.getFullYear() - birthDate.getFullYear();
-            const m = today.getMonth() - birthDate.getMonth();
-            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-                age--;
-            }
-            setCalculatedAge(age.toString());
-        } else {
-            setCalculatedAge('');
-        }
-    }, [newEmpDob]);
-
-    // Effect: Calculate Shift Details
-    useEffect(() => {
-        if (newEmpShiftStart && newEmpShiftEnd) {
-            const start = new Date(`1970-01-01T${newEmpShiftStart}`);
-            const end = new Date(`1970-01-01T${newEmpShiftEnd}`);
-            let diffMs = end.getTime() - start.getTime();
-            if (diffMs < 0) diffMs += 24 * 60 * 60 * 1000; // Handle overnight shifts
-
-            const totalMinutes = diffMs / (1000 * 60);
-            const durationHrs = Math.floor(totalMinutes / 60);
-            const durationMins = Math.round(totalMinutes % 60);
-            setCalculatedDuration(`${durationHrs}:${durationMins.toString().padStart(2, '0')}`);
-
-            const breakMins = Number(newEmpBreakTime || 0);
-            const billableMinutes = Math.max(0, totalMinutes - breakMins);
-            const billableHrs = Math.floor(billableMinutes / 60);
-            const billableMins = Math.round(billableMinutes % 60);
-            setCalculatedBillable(`${billableHrs}:${billableMins.toString().padStart(2, '0')}`);
-
-            const billableHoursDecimal = billableMinutes / 60;
-            if (billableHoursDecimal > 0 && newEmpPerDaySalary) {
-                setCalculatedHourlyRate((Number(newEmpPerDaySalary) / billableHoursDecimal).toFixed(2));
-            } else {
-                setCalculatedHourlyRate('0');
-            }
-        }
-    }, [newEmpShiftStart, newEmpShiftEnd, newEmpPerDaySalary, newEmpBreakTime]);
-
     // Old Effect Removed (Replaced by specific effects above)
 
     const loadData = async () => {
@@ -201,102 +114,28 @@ export const EmployeeList: React.FC = () => {
         loadData();
     }, []);
 
-    const handleAddEmployee = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        // Simple name split
-        const [firstName, ...lastNameParts] = newEmpName.split(' ');
-        const lastName = lastNameParts.join(' ') || '';
-
-        // Auto-generate email placeholder since it's backend-required
-        // Format: mobile@staff.local
-        const generatedEmail = `${newEmpMobile.replace(/\D/g, '')}@staff.local`;
-
-        // Auto-generate default password: Staff@<last4digits>
-        const mobileDigits = newEmpMobile.replace(/\D/g, '');
-        const generatedPassword = `Staff@${mobileDigits.slice(-4) || '1234'}`;
-
-        const payload = {
-            first_name: firstName,
-            last_name: lastName,
-            email: generatedEmail, // Auto-generated
-            password: generatedPassword, // Auto-generated password
-            role: "STAFF" as "OWNER" | "ADMIN" | "STAFF", // Forced Default
-            status: 'ACTIVE' as "ACTIVE" | "INACTIVE",
-            date_of_joining: new Date().toISOString(),
-            base_salary: Number(newEmpPerDaySalary) * 26,
-            // Extended Fields
-            profile_picture: newEmpImage,
-            mobile_number: newEmpMobile,
-            address: newEmpAddress,
-            emergency_contact: {
-                name: newEmpEmergencyName,
-                phone: newEmpEmergencyMobile
-            },
-            shift_start_time: newEmpShiftStart,
-            shift_end_time: newEmpShiftEnd,
-
-            per_day_salary: Number(newEmpPerDaySalary),
-            date_of_birth: newEmpDob,
-            break_time: Number(newEmpBreakTime)
-        };
-
+    const handleFormSubmit = async (data: any) => {
         try {
-            await createEmployee(payload);
+            if (editingEmployee) {
+                await updateEmployee(editingEmployee.id, data);
+                showToast('Employee updated successfully.', 'success');
+            } else {
+                await createEmployee(data);
+                showToast('Employee created successfully.', 'success');
+            }
             await loadData();
             setShowAddModal(false);
-            setCurrentStep(1); // Reset wizard
-            // Reset Form (Ideally separate function)
-            setNewEmpName('');
-            setNewEmpMobile('');
-            setNewEmpAddress('');
-            setNewEmpImage('');
-            setNewEmpPerDaySalary('');
-            setNewEmpEmergencyName('');
-            setNewEmpEmergencyMobile('');
-            showToast('Employee profile created successfully.', 'success');
-        } catch {
-            showToast('Failed to add employee. Mobile number might duplicate an existing account.', 'error');
+            setShowEditModal(false);
+            setEditingEmployee(null);
+        } catch (err) {
+            console.error(err);
+            showToast('Operation failed. Please check the details.', 'error');
         }
     };
 
     const handleEditClick = (emp: UIEmployee) => {
         setEditingEmployee(emp);
         setShowEditModal(true);
-    };
-
-    const handleEditEmployee = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editingEmployee) return;
-
-        const [firstName, ...lastNameParts] = editingEmployee.name.split(' ');
-        const lastName = lastNameParts.join(' ') || '';
-
-        try {
-            await updateEmployee(editingEmployee.id, {
-                first_name: firstName,
-                last_name: lastName,
-                mobile_number: editingEmployee.mobile_number,
-                address: editingEmployee.address,
-                profile_picture: editingEmployee.profile_picture,
-                shift_start_time: editingEmployee.shift_start_time,
-                shift_end_time: editingEmployee.shift_end_time,
-                per_day_salary: editingEmployee.per_day_salary ? Number(editingEmployee.per_day_salary) : undefined,
-                base_salary: editingEmployee.per_day_salary ? Number(editingEmployee.per_day_salary) * 26 : undefined,
-                break_time: editingEmployee.break_time ? Number(editingEmployee.break_time) : undefined,
-                date_of_birth: editingEmployee.date_of_birth,
-                emergency_contact: {
-                    name: editingEmployee.emergency_contact_name || '',
-                    phone: editingEmployee.emergency_contact_phone || ''
-                }
-            });
-            await loadData();
-            setShowEditModal(false);
-            setEditingEmployee(null);
-            showToast('Employee profile updated successfully.', 'success');
-        } catch {
-            showToast('Failed to update employee.', 'error');
-        }
     };
 
     // Delete Logic
@@ -581,521 +420,97 @@ export const EmployeeList: React.FC = () => {
                 </div>
             </GlassCard>
 
-            {/* Add Modal - Step-based Wizard with Vendor-style Design */}
+            {/* Add Modal - Shared Component */}
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
-                        {/* Header with Step Indicator */}
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-xl font-black text-gray-900">
-                                {currentStep === 1 ? 'Personal Info' : currentStep === 2 ? 'Work & Salary' : 'Emergency Contact'}
-                            </h3>
-                            <div className="flex items-center gap-2">
-                                {[1, 2, 3].map((step) => (
-                                    <div
-                                        key={step}
-                                        className={`w-2.5 h-2.5 rounded-full transition-all ${currentStep === step
-                                            ? 'bg-blue-600 w-6'
-                                            : currentStep > step
-                                                ? 'bg-blue-600'
-                                                : 'bg-gray-200'
-                                            }`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-
-
-                        <form
-                            onSubmit={handleAddEmployee}
-                            className="space-y-4"
-                            onKeyDown={(e) => {
-                                // Prevent form submission on Enter key except on last step
-                                if (e.key === 'Enter' && currentStep < 3) {
-                                    e.preventDefault();
-                                    handleNextStep();
-                                }
-                            }}
-                        >
-                            {/* Step 1: Personal Info */}
-                            {currentStep === 1 && (
-                                <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-200">
-                                    {/* Photo + Name Row */}
-                                    <div className="flex gap-4 items-stretch">
-                                        {/* Photo Upload with Initials */}
-                                        <div className="flex-shrink-0 flex flex-col">
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Photo</label>
-                                            <div className="relative group cursor-pointer w-32 flex-1 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden hover:border-blue-500 hover:from-blue-200 hover:to-indigo-200 transition-all">
-                                                {newEmpImage ? (
-                                                    <img src={newEmpImage} alt="Profile" className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <span className="text-2xl font-black text-blue-600">
-                                                        {newEmpName.trim()
-                                                            ? newEmpName.trim().split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')
-                                                            : <Icons.Users className="w-8 h-8 text-gray-400" />
-                                                        }
-                                                    </span>
-                                                )}
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    className="absolute inset-0 opacity-0 cursor-pointer"
-                                                    onChange={(e) => {
-                                                        const file = e.target.files?.[0];
-                                                        if (file) {
-                                                            const reader = new FileReader();
-                                                            reader.onloadend = () => setNewEmpImage(reader.result as string);
-                                                            reader.readAsDataURL(file);
-                                                        }
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-
-
-                                        {/* Name + Contact */}
-                                        <div className="flex-1 space-y-3">
-                                            <div>
-                                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Full Legal Name <span className="text-red-500">*</span></label>
-                                                <input
-                                                    required
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                    placeholder="e.g. Priyank Panchal"
-                                                    value={newEmpName}
-                                                    onChange={e => setNewEmpName(e.target.value)}
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Number <span className="text-red-500">*</span></label>
-                                                <input
-                                                    required
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                    placeholder="+91"
-                                                    value={newEmpMobile}
-                                                    onChange={e => setNewEmpMobile(e.target.value)}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-3 gap-4">
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Birthday</label>
-                                            <input
-                                                type="date"
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={newEmpDob}
-                                                onChange={e => setNewEmpDob(e.target.value)}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Age</label>
-                                            <div className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-bold">
-                                                {calculatedAge || '—'}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Status</label>
-                                            <div className="relative">
-                                                <select
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none pr-10"
-                                                    value={newEmpStatus}
-                                                    onChange={(e) => setNewEmpStatus(e.target.value as 'Active' | 'Inactive')}
-                                                >
-                                                    <option value="Active">Active</option>
-                                                    <option value="Inactive">Inactive</option>
-                                                </select>
-                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                                                    <Icons.ChevronDown className="w-5 h-5" />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Residential Address</label>
-                                        <textarea
-                                            rows={2}
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none"
-                                            placeholder="Enter full address"
-                                            value={newEmpAddress}
-                                            onChange={e => setNewEmpAddress(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Step 2: Work & Salary */}
-                            {currentStep === 2 && (
-                                <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-200">
-                                    <div className="grid grid-cols-3 gap-4">
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Shift Start <span className="text-red-500">*</span></label>
-                                            <input
-                                                type="time"
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={newEmpShiftStart}
-                                                onChange={e => setNewEmpShiftStart(e.target.value)}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Shift End <span className="text-red-500">*</span></label>
-                                            <input
-                                                type="time"
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={newEmpShiftEnd}
-                                                onChange={e => setNewEmpShiftEnd(e.target.value)}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Break (min)</label>
-                                            <input
-                                                type="number"
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={newEmpBreakTime}
-                                                onChange={e => setNewEmpBreakTime(e.target.value)}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Per Day Salary (₹) <span className="text-red-500">*</span></label>
-                                        <input
-                                            type="number"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            placeholder="Enter amount"
-                                            value={newEmpPerDaySalary}
-                                            onChange={e => setNewEmpPerDaySalary(e.target.value)}
-                                        />
-                                    </div>
-
-                                    {/* Calculated Values Display */}
-                                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                                        <div className="grid grid-cols-3 gap-4 text-center">
-                                            <div>
-                                                <div className="text-[10px] font-bold text-gray-400 uppercase">Duration</div>
-                                                <div className="font-bold text-gray-900">{calculatedDuration}</div>
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-bold text-gray-400 uppercase">Billable</div>
-                                                <div className="font-bold text-gray-900">{calculatedBillable}</div>
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-bold text-gray-400 uppercase">Hourly</div>
-                                                <div className="font-bold text-gray-900">₹{calculatedHourlyRate}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Step 3: Emergency Contact */}
-                            {currentStep === 3 && (
-                                <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-200">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Emergency Contact Name</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            placeholder="e.g. Spouse, Parent"
-                                            value={newEmpEmergencyName}
-                                            onChange={e => setNewEmpEmergencyName(e.target.value)}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Emergency Phone Number</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            placeholder="+91"
-                                            value={newEmpEmergencyMobile}
-                                            onChange={e => setNewEmpEmergencyMobile(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Footer Buttons */}
-                            <div className="flex justify-between gap-3 mt-6 pt-4 border-t border-gray-100">
-                                <div>
-                                    {currentStep > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={handlePrevStep}
-                                            className="px-5 py-2.5 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
-                                        >
-                                            Back
-                                        </button>
-                                    )}
-                                </div>
-                                <div className="flex gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => { setShowAddModal(false); setCurrentStep(1); }}
-                                        className="px-5 py-2.5 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
-                                    >
-                                        Cancel
-                                    </button>
-                                    {currentStep < 3 ? (
-                                        <button
-                                            type="button"
-                                            onClick={handleNextStep}
-                                            className="px-6 py-2.5 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all"
-                                        >
-                                            Next
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="submit"
-                                            className="px-6 py-2.5 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all"
-                                        >
-                                            Save Employee
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        </form>
+                        <EmployeeForm
+                            mode="add"
+                            onSubmit={handleFormSubmit}
+                            onCancel={() => setShowAddModal(false)}
+                        />
                     </div>
                 </div>
             )}
 
-            {/* Edit Modal - Full Fields (Matching Add Form) */}
+            {/* Edit Modal - Shared Component */}
             {showEditModal && editingEmployee && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-xl font-black text-gray-900">Edit Employee</h3>
-                            <button onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
-                        </div>
-                        <form onSubmit={handleEditEmployee} className="space-y-6">
-
-                            {/* Personal Info */}
-                            <div className="space-y-4">
-                                <h4 className="font-bold text-gray-900 border-b pb-2">Personal Information</h4>
-                                <div className="flex gap-4">
-                                    {/* Photo Upload */}
-                                    <div className="relative group cursor-pointer w-24 h-24 flex-shrink-0 rounded-xl bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden hover:border-blue-500 transition-all">
-                                        {editingEmployee.profile_picture ? (
-                                            <img src={editingEmployee.profile_picture} alt="Profile" className="w-full h-full object-cover" />
-                                        ) : (
-                                            <span className="text-xl font-black text-gray-400">
-                                                {editingEmployee.name.charAt(0)}
-                                            </span>
-                                        )}
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="absolute inset-0 opacity-0 cursor-pointer"
-                                            onChange={(e) => {
-                                                const file = e.target.files?.[0];
-                                                if (file) {
-                                                    const reader = new FileReader();
-                                                    reader.onloadend = () => {
-                                                        setEditingEmployee(prev => prev ? { ...prev, profile_picture: reader.result as string } : null);
-                                                    };
-                                                    reader.readAsDataURL(file);
-                                                }
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div className="flex-1 space-y-4">
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Full Name <span className="text-red-500">*</span></label>
-                                            <input
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={editingEmployee.name}
-                                                onChange={e => setEditingEmployee(prev => prev ? { ...prev, name: e.target.value } : null)}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Birthday</label>
-                                                <input
-                                                    type="date"
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                    value={editingEmployee.date_of_birth ? new Date(editingEmployee.date_of_birth).toISOString().split('T')[0] : ''}
-                                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, date_of_birth: e.target.value } : null)}
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Status</label>
-                                                <div className="relative">
-                                                    <select
-                                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none pr-10"
-                                                        value={editingEmployee.status}
-                                                        onChange={e => setEditingEmployee(prev => prev ? { ...prev, status: e.target.value as 'Active' | 'Inactive' | 'Resigned' } : null)}
-                                                    >
-                                                        <option value="Active">Active</option>
-                                                        <option value="Inactive">Inactive</option>
-                                                        <option value="Resigned">Resigned</option>
-                                                    </select>
-                                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                                                        <Icons.ChevronDown className="w-5 h-5" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Mobile Number</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.mobile_number || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, mobile_number: e.target.value } : null)}
-                                            placeholder="+91"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Address</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.address || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, address: e.target.value } : null)}
-                                            placeholder="City, State"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Shift Details */}
-                            <div className="space-y-4">
-                                <h4 className="font-bold text-gray-900 border-b pb-2">Shift & Salary</h4>
-                                <div className="grid grid-cols-3 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Start Time</label>
-                                        <input
-                                            type="time"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.shift_start_time || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, shift_start_time: e.target.value } : null)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">End Time</label>
-                                        <input
-                                            type="time"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.shift_end_time || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, shift_end_time: e.target.value } : null)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Break (Mins)</label>
-                                        <input
-                                            type="number"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.break_time || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, break_time: e.target.value } : null)}
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Per Day Salary (₹)</label>
-                                    <input
-                                        type="number"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                        value={editingEmployee.per_day_salary || ''}
-                                        onChange={e => setEditingEmployee(prev => prev ? { ...prev, per_day_salary: e.target.value } : null)}
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Emergency Contact */}
-                            <div className="space-y-4">
-                                <h4 className="font-bold text-gray-900 border-b pb-2">Emergency Contact</h4>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Name</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.emergency_contact_name || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, emergency_contact_name: e.target.value } : null)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Mobile</label>
-                                        <input
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            value={editingEmployee.emergency_contact_phone || ''}
-                                            onChange={e => setEditingEmployee(prev => prev ? { ...prev, emergency_contact_phone: e.target.value } : null)}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Footer Buttons */}
-                            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-100">
-                                <button type="button" onClick={() => { setShowEditModal(false); setEditingEmployee(null); }} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
-                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all">Save Changes</button>
-                            </div>
-                        </form>
+                        <EmployeeForm
+                            mode="edit"
+                            initialData={editingEmployee}
+                            onSubmit={handleFormSubmit}
+                            onCancel={() => { setShowEditModal(false); setEditingEmployee(null); }}
+                        />
                     </div>
                 </div>
             )}
 
             {/* Delete Confirmation Modal */}
-            {showDeleteConfirm && deletingEmployee && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
-                        <div className="flex items-center gap-4 mb-6">
-                            <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                <Icons.Trash className="w-6 h-6" />
+            {
+                showDeleteConfirm && deletingEmployee && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
+                            <div className="flex items-center gap-4 mb-6">
+                                <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                                    <Icons.Trash className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-lg text-gray-900">Delete Employee?</h3>
+                                    <p className="text-sm text-gray-500">{deletingEmployee.name}</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="font-bold text-lg text-gray-900">Delete Employee?</h3>
-                                <p className="text-sm text-gray-500">{deletingEmployee.name}</p>
+                            <p className="text-sm text-gray-600 mb-6">
+                                This will permanently remove this employee from the system. This action cannot be undone.
+                            </p>
+                            <div className="flex gap-3">
+                                <Button variant="outline" onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }} className="flex-1">Cancel</Button>
+                                <Button variant="danger" onClick={handleDeleteEmployee} className="flex-1">Delete</Button>
                             </div>
-                        </div>
-                        <p className="text-sm text-gray-600 mb-6">
-                            This will permanently remove this employee from the system. This action cannot be undone.
-                        </p>
-                        <div className="flex gap-3">
-                            <Button variant="outline" onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }} className="flex-1">Cancel</Button>
-                            <Button variant="danger" onClick={handleDeleteEmployee} className="flex-1">Delete</Button>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Resign Modal */}
-            {showResignModal && resigningEmployee && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
-                        <div className="flex items-center gap-4 mb-6">
-                            <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                <Icons.LogOut className="w-6 h-6" />
+            {
+                showResignModal && resigningEmployee && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
+                            <div className="flex items-center gap-4 mb-6">
+                                <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                                    <Icons.LogOut className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-lg text-gray-900">Confirm Resignation</h3>
+                                    <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="font-bold text-lg text-gray-900">Confirm Resignation</h3>
-                                <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
+
+                            <div className="space-y-4 mb-6">
+                                <Input
+                                    label="Resignation Date"
+                                    type="date"
+                                    value={resignationDate}
+                                    onChange={(e) => setResignationDate(e.target.value)}
+                                />
+                                <Input
+                                    label="Last Working Day"
+                                    type="date"
+                                    value={lastWorkingDay}
+                                    onChange={(e) => setLastWorkingDay(e.target.value)}
+                                />
                             </div>
-                        </div>
 
-                        <div className="space-y-4 mb-6">
-                            <Input
-                                label="Resignation Date"
-                                type="date"
-                                value={resignationDate}
-                                onChange={(e) => setResignationDate(e.target.value)}
-                            />
-                            <Input
-                                label="Last Working Day"
-                                type="date"
-                                value={lastWorkingDay}
-                                onChange={(e) => setLastWorkingDay(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="flex gap-3">
-                            <Button variant="outline" onClick={() => setShowResignModal(false)} className="flex-1">Cancel</Button>
-                            <Button variant="danger" onClick={handleResignEmployee} className="flex-1">Confirm</Button>
+                            <div className="flex gap-3">
+                                <Button variant="outline" onClick={() => setShowResignModal(false)} className="flex-1">Cancel</Button>
+                                <Button variant="danger" onClick={handleResignEmployee} className="flex-1">Confirm</Button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 };
