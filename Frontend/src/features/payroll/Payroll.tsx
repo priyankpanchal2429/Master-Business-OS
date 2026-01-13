@@ -289,7 +289,7 @@ export const Payroll: React.FC = () => {
                                                 { header: 'Net Pay', accessor: (r) => <span className="font-bold text-blue-600">₹{Number(r.net_pay).toLocaleString()}</span> },
                                                 {
                                                     header: 'Actions',
-                                                    accessor: (r) => (
+                                                    accessor: (_) => (
                                                         <div className="flex gap-2">
                                                             <button className="text-gray-400 hover:text-blue-600"><Icons.Eye className="w-4 h-4" /></button>
                                                             <button className="text-green-500 hover:text-green-600"><Icons.Whatsapp className="w-4 h-4" /></button>
