@@ -56,12 +56,14 @@ export const Payroll: React.FC = () => {
                 getEmployees()
             ]);
 
-            setAllPeriods(periodsRes || []);
+            // Handling { success: true, data: [...] } response structure
+            const periodsList = Array.isArray(periodsRes) ? periodsRes : (periodsRes.data || []);
+            setAllPeriods(periodsList);
 
             const empList = Array.isArray(empRes) ? empRes : (empRes.data || []);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             setEmployees(empList.map((e: any) => ({
-                id: e.id,
+                id: e.id || e._id,
                 name: e.first_name + ' ' + e.last_name,
                 role: e.role,
                 status: e.status,
@@ -77,18 +79,24 @@ export const Payroll: React.FC = () => {
 
     const updateViewForWindow = React.useCallback(async () => {
         // Find existing period matching selected dates
-        const match = allPeriods.find(p => {
+        // Ensure allPeriods is an array before using .find (fail-safe)
+        const periods = Array.isArray(allPeriods) ? allPeriods : [];
+        const match = periods.find(p => {
             const pStart = new Date(p.start_date);
             return pStart >= selectedWindow.start && pStart <= selectedWindow.end;
         });
 
         if (match) {
-            setActivePeriodId(match.id);
+            // Helper to get ID safely
+            // @ts-ignore
+            const periodId = match.id || match._id;
+            setActivePeriodId(periodId);
             setPeriodStatus(match.status as 'EMPTY' | 'DRAFT' | 'PAID' | 'PROCESSING');
             // Fetch records for this period
             try {
-                const res = await getPayrollPeriodById(match.id);
-                setRecords(res.data || []);
+                const res = await getPayrollPeriodById(periodId);
+                // Handle { success: true, data: [] } response
+                setRecords(Array.isArray(res) ? res : (res.data || []));
             } catch {
                 setRecords([]);
             }
@@ -115,9 +123,17 @@ export const Payroll: React.FC = () => {
         try {
             const newPeriod = await createPayrollPeriod(selectedWindow.start.toISOString(), selectedWindow.end.toISOString());
             if (newPeriod) {
-                await calculateRun(newPeriod.data.id);
-                await loadAllData(); // Reloads periods list
+                // Backend returns { success: true, data: { ... } }
+                // @ts-ignore
+                const periodId = newPeriod.data?.id || newPeriod.data?._id || newPeriod.id || newPeriod._id;
+                if (periodId) {
+                    await calculateRun(periodId);
+                    await loadAllData(); // Reloads periods list
+                }
             }
+        } catch (error) {
+            console.error("Failed to start payroll:", error);
+            alert("Failed to start payroll run. Check console for details.");
         } finally {
             setProcessing(false);
         }
@@ -131,7 +147,7 @@ export const Payroll: React.FC = () => {
             await loadAllData();
             // Force re-fetch of records
             const res = await getPayrollPeriodById(activePeriodId);
-            setRecords(res.data || []);
+            setRecords(Array.isArray(res) ? res : (res.data || []));
         } finally {
             setProcessing(false);
         }
