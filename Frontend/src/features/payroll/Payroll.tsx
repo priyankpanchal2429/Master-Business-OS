@@ -15,6 +15,7 @@ import {
 } from './payroll.service';
 import { getEmployees } from '../employees/employee.service';
 import { getPeriodByIndex, formatDateRange } from './payroll-utils';
+import { PayslipModal } from './PayslipModal';
 
 interface UIEmployee {
     id: string;
@@ -33,6 +34,7 @@ export const Payroll: React.FC = () => {
     const [records, setRecords] = useState<PayrollRecord[]>([]); // For current view
     const [periodStatus, setPeriodStatus] = useState<'EMPTY' | 'DRAFT' | 'PAID' | 'PROCESSING'>('EMPTY');
     const [activePeriodId, setActivePeriodId] = useState<string | null>(null);
+    const [selectedPayslip, setSelectedPayslip] = useState<PayrollRecord | null>(null);
 
     // Stats
     const [processing, setProcessing] = useState(false);
@@ -276,9 +278,15 @@ export const Payroll: React.FC = () => {
                             { header: 'Net Pay', accessor: (r) => <span className="font-bold text-blue-600">₹{Number(r.net_pay).toLocaleString()}</span> },
                             {
                                 header: 'Actions',
-                                accessor: () => (
+                                accessor: (r: PayrollRecord) => (
                                     <div className="flex gap-2">
-                                        <button className="text-gray-400 hover:text-blue-600"><Icons.Eye className="w-4 h-4" /></button>
+                                        <button
+                                            onClick={() => setSelectedPayslip(r)}
+                                            className="text-gray-400 hover:text-blue-600 transition-colors"
+                                            title="View Payslip"
+                                        >
+                                            <Icons.Eye className="w-4 h-4" />
+                                        </button>
                                         <button className="text-green-500 hover:text-green-600"><Icons.Whatsapp className="w-4 h-4" /></button>
                                     </div>
                                 )
@@ -299,6 +307,18 @@ export const Payroll: React.FC = () => {
                     </div>
                 )}
             </GlassCard>
-        </div>
+
+
+            {/* Payslip Modal */}
+            {
+                selectedPayslip && (
+                    <PayslipModal
+                        record={selectedPayslip}
+                        periodLabel={selectedWindow.label}
+                        onClose={() => setSelectedPayslip(null)}
+                    />
+                )
+            }
+        </div >
     );
 };
