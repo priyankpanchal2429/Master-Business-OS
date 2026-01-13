@@ -16,6 +16,10 @@ export const Vendors: React.FC = () => {
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
 
+    // Delete Modal State
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
+
     useEffect(() => {
         loadVendors();
     }, []);
@@ -66,15 +70,22 @@ export const Vendors: React.FC = () => {
         }
     };
 
-    const handleDelete = async (vendor: Vendor) => {
-        if (!window.confirm(`Are you sure you want to delete ${vendor.name}?`)) return;
+    const handleDeleteClick = (vendor: Vendor) => {
+        setDeletingVendor(vendor);
+        setShowDeleteConfirm(true);
+        setActiveMenuId(null);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!deletingVendor) return;
         try {
-            await deleteVendor(vendor.id);
+            await deleteVendor(deletingVendor.id);
             await loadVendors();
+            setShowDeleteConfirm(false);
+            setDeletingVendor(null);
         } catch (err) {
             console.error("Failed to delete", err);
         }
-        setActiveMenuId(null);
     };
 
     const handleEdit = (vendor: Vendor) => {
@@ -191,7 +202,7 @@ export const Vendors: React.FC = () => {
                                                     <Icons.Edit width={14} height={14} /> Edit
                                                 </button>
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); handleDelete(vendor); }}
+                                                    onClick={(e) => { e.stopPropagation(); handleDeleteClick(vendor); }}
                                                     className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition-all"
                                                     title="Delete Vendor"
                                                 >
@@ -224,7 +235,7 @@ export const Vendors: React.FC = () => {
                                                     <button onClick={(e) => { e.stopPropagation(); handleEdit(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                                         <Icons.Edit width={14} height={14} /> Edit
                                                     </button>
-                                                    <button onClick={(e) => { e.stopPropagation(); handleDelete(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
+                                                    <button onClick={(e) => { e.stopPropagation(); handleDeleteClick(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
                                                         <Icons.Trash width={14} height={14} /> Delete
                                                     </button>
                                                 </div>
@@ -259,6 +270,37 @@ export const Vendors: React.FC = () => {
                             onSubmit={handleSave}
                             onCancel={closeModal}
                         />
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteConfirm && deletingVendor && (
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                        <div className="text-center">
+                            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Icons.Trash className="w-8 h-8 text-red-600" />
+                            </div>
+                            <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Vendor?</h3>
+                            <p className="text-gray-500 text-sm mb-6">
+                                Are you sure you want to delete <strong>{deletingVendor.name}</strong>? This action cannot be undone.
+                            </p>
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => { setShowDeleteConfirm(false); setDeletingVendor(null); }}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleDeleteConfirm}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
