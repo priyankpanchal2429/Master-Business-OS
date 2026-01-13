@@ -52,7 +52,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(true);
         try {
             const { data } = await apiLogin(email, pass);
-            // localStorage.setItem('token', data.token); // This is now handled by the new useEffect
+
+            // Immediate Sync: Prevent race condition where Navigate runs before Effect
+            localStorage.setItem('token', data.token);
+            api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
+
             setToken(data.token);
             setUser(data.user);
         } finally {
