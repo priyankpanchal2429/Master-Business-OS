@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { StatWidget } from '../../components/ui/StatWidget';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
@@ -63,9 +62,8 @@ export const EmployeeList: React.FC = () => {
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<UIEmployee | null>(null);
 
-    // Tabs and Filters
+    // Tabs
     const [activeTab, setActiveTab] = useState<'active' | 'resigned'>('active');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
 
     // Resignation Modal State
     const [showResignModal, setShowResignModal] = useState(false);
@@ -184,10 +182,8 @@ export const EmployeeList: React.FC = () => {
         }
     };
 
-    // Stats Calculations
-    const totalEmployees = employees.length;
-    const activeCount = employees.filter(e => e.status === 'Active').length;
-    const inactiveCount = employees.filter(e => e.status === 'Inactive').length;
+    // Stats
+    const activeCount = employees.filter(e => e.status === 'Active' || e.status === 'Inactive').length;
     const resignedCount = employees.filter(e => e.status === 'Resigned').length;
 
     // Filtering Logic
@@ -197,9 +193,6 @@ export const EmployeeList: React.FC = () => {
             ? emp.status !== 'Resigned'
             : emp.status === 'Resigned';
 
-        // Status filter (only for active tab)
-        const matchesStatus = activeTab === 'resigned' || statusFilter === 'all' || emp.status === statusFilter;
-
         // Search filter
         const matchesSearch =
             emp.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -207,93 +200,40 @@ export const EmployeeList: React.FC = () => {
             emp.email.toLowerCase().includes(search.toLowerCase()) ||
             (emp.mobile_number && emp.mobile_number.includes(search));
 
-        return matchesTab && matchesStatus && matchesSearch;
+        return matchesTab && matchesSearch;
     });
 
-    // Skeleton Cards
-    const SkeletonCard = () => (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
-            <div className="flex items-start justify-between mb-4">
-                <div className="w-14 h-14 rounded-xl bg-gray-200"></div>
-                <div className="flex gap-1">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100"></div>
-                    <div className="w-8 h-8 rounded-lg bg-gray-100"></div>
+    // Skeleton Rows
+    const SkeletonRow = () => (
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+            <div className="flex items-center gap-5">
+                <div className="w-16 h-16 rounded-xl bg-gray-200 flex-shrink-0"></div>
+                <div className="flex-1 space-y-2">
+                    <div className="h-5 w-40 bg-gray-200 rounded"></div>
+                    <div className="h-4 w-64 bg-gray-100 rounded"></div>
                 </div>
-            </div>
-            <div className="h-5 w-32 bg-gray-200 rounded mb-2"></div>
-            <div className="h-5 w-16 bg-gray-100 rounded mb-3"></div>
-            <div className="h-6 w-20 bg-gray-100 rounded-full mb-4"></div>
-            <div className="pt-3 border-t border-gray-100 space-y-2">
-                <div className="h-4 w-28 bg-gray-100 rounded"></div>
-                <div className="h-4 w-36 bg-gray-100 rounded"></div>
+                <div className="h-6 w-20 bg-gray-100 rounded-full"></div>
+                <div className="h-8 w-16 bg-gray-100 rounded"></div>
             </div>
         </div>
     );
 
     return (
-        <div className="h-full flex flex-col gap-8">
+        <div className="h-full flex flex-col gap-6">
             {/* Page Header */}
             <PageHeader
                 title="Workforce"
-                subtitle="Manage your team members, roles, and organizational structure."
+                subtitle="Manage your team members and roles."
                 actions={
                     <button
                         onClick={() => setShowAddModal(true)}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-200 transition-all transform hover:scale-105 flex items-center gap-2"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-200 transition-all transform hover:scale-105 flex items-center gap-2"
                     >
                         <Icons.Plus className="w-5 h-5" />
                         New Hire
                     </button>
                 }
             />
-
-            {/* Hero Stats Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div
-                    onClick={() => { setActiveTab('active'); setStatusFilter('all'); }}
-                    className="cursor-pointer transition-transform hover:scale-[1.02]"
-                >
-                    <StatWidget
-                        label="Total Team"
-                        value={loading ? '—' : String(totalEmployees).padStart(2, '0')}
-                        icon={Icons.Users}
-                        theme="gray"
-                    />
-                </div>
-                <div
-                    onClick={() => { setActiveTab('active'); setStatusFilter('Active'); }}
-                    className="cursor-pointer transition-transform hover:scale-[1.02]"
-                >
-                    <StatWidget
-                        label="Active"
-                        value={loading ? '—' : String(activeCount).padStart(2, '0')}
-                        icon={Icons.Check}
-                        theme="emerald"
-                    />
-                </div>
-                <div
-                    onClick={() => { setActiveTab('active'); setStatusFilter('Inactive'); }}
-                    className="cursor-pointer transition-transform hover:scale-[1.02]"
-                >
-                    <StatWidget
-                        label="Inactive"
-                        value={loading ? '—' : String(inactiveCount).padStart(2, '0')}
-                        icon={Icons.Clock}
-                        theme="yellow"
-                    />
-                </div>
-                <div
-                    onClick={() => { setActiveTab('resigned'); setStatusFilter('all'); }}
-                    className="cursor-pointer transition-transform hover:scale-[1.02]"
-                >
-                    <StatWidget
-                        label="Resigned"
-                        value={loading ? '—' : String(resignedCount).padStart(2, '0')}
-                        icon={Icons.LogOut}
-                        theme="red"
-                    />
-                </div>
-            </div>
 
             {/* Main Card Container */}
             <GlassCard className="flex-1 flex flex-col min-h-0">
@@ -302,21 +242,21 @@ export const EmployeeList: React.FC = () => {
                     {/* Tabs */}
                     <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
                         <button
-                            onClick={() => { setActiveTab('active'); setStatusFilter('all'); }}
+                            onClick={() => setActiveTab('active')}
                             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
-                                ? 'bg-white text-gray-900 shadow-sm'
-                                : 'text-gray-500 hover:text-gray-700'
+                                    ? 'bg-white text-gray-900 shadow-sm'
+                                    : 'text-gray-500 hover:text-gray-700'
                                 }`}
                         >
                             <Icons.Users className="w-4 h-4" />
                             Active Team
-                            <span className="ml-1 px-1.5 py-0.5 bg-gray-200 rounded text-xs">{activeCount + inactiveCount}</span>
+                            <span className="ml-1 px-1.5 py-0.5 bg-gray-200 rounded text-xs">{activeCount}</span>
                         </button>
                         <button
-                            onClick={() => { setActiveTab('resigned'); setStatusFilter('all'); }}
+                            onClick={() => setActiveTab('resigned')}
                             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
-                                ? 'bg-white text-red-600 shadow-sm'
-                                : 'text-gray-500 hover:text-gray-700'
+                                    ? 'bg-white text-red-600 shadow-sm'
+                                    : 'text-gray-500 hover:text-gray-700'
                                 }`}
                         >
                             <Icons.LogOut className="w-4 h-4" />
@@ -348,12 +288,12 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Employee Grid */}
+                {/* Employee List */}
                 <div className="flex-1 overflow-y-auto p-5">
                     {loading ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {Array.from({ length: 8 }).map((_, i) => (
-                                <SkeletonCard key={i} />
+                        <div className="space-y-3">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                                <SkeletonRow key={i} />
                             ))}
                         </div>
                     ) : filteredEmployees.length === 0 ? (
@@ -378,7 +318,7 @@ export const EmployeeList: React.FC = () => {
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <div className="space-y-3">
                             {filteredEmployees.map((emp) => (
                                 <EmployeeCard
                                     key={emp.id}
