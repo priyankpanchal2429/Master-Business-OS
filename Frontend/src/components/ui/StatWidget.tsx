@@ -4,13 +4,72 @@ interface StatWidgetProps {
     label: string;
     value: string | number;
     icon: React.ElementType;
-    color: string;
+    theme: 'emerald' | 'red' | 'pink' | 'indigo' | 'blue' | 'purple' | 'green' | 'yellow' | 'gray';
     onClick?: () => void;
     valueClassName?: string;
     subtext?: string;
 }
 
-export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon, color, onClick, valueClassName, subtext }) => {
+const THEME_STYLES = {
+    emerald: {
+        bg: 'bg-emerald-500',
+        ring: 'ring-emerald-50',
+        iconBg: 'bg-emerald-500',
+        iconColor: 'text-emerald-600'
+    },
+    red: {
+        bg: 'bg-red-500',
+        ring: 'ring-red-50',
+        iconBg: 'bg-red-500',
+        iconColor: 'text-red-600'
+    },
+    pink: {
+        bg: 'bg-pink-500',
+        ring: 'ring-pink-50',
+        iconBg: 'bg-pink-500',
+        iconColor: 'text-pink-600'
+    },
+    indigo: {
+        bg: 'bg-indigo-500',
+        ring: 'ring-indigo-50',
+        iconBg: 'bg-indigo-500',
+        iconColor: 'text-indigo-600'
+    },
+    blue: {
+        bg: 'bg-blue-500',
+        ring: 'ring-blue-50',
+        iconBg: 'bg-blue-500',
+        iconColor: 'text-blue-600'
+    },
+    purple: {
+        bg: 'bg-purple-500',
+        ring: 'ring-purple-50',
+        iconBg: 'bg-purple-500',
+        iconColor: 'text-purple-600'
+    },
+    green: {
+        bg: 'bg-green-500',
+        ring: 'ring-green-50',
+        iconBg: 'bg-green-500',
+        iconColor: 'text-green-600'
+    },
+    yellow: {
+        bg: 'bg-yellow-500',
+        ring: 'ring-yellow-50',
+        iconBg: 'bg-yellow-500',
+        iconColor: 'text-yellow-600'
+    },
+    gray: {
+        bg: 'bg-gray-400',
+        ring: 'ring-gray-50',
+        iconBg: 'bg-gray-400',
+        iconColor: 'text-gray-600'
+    },
+};
+
+export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon, theme, onClick, valueClassName, subtext }) => {
+    const styles = THEME_STYLES[theme];
+
     return (
         <div
             onClick={onClick}
@@ -21,7 +80,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
             `}
         >
             {/* Dynamic Glow Border on Hover */}
-            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ${color.replace('bg-', 'ring-').replace('600', '50')}`} />
+            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ${styles.ring}`} />
 
             <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 {/* Header: Label + Icon */}
@@ -30,7 +89,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
                         {label}
                     </span>
                     <div className={`
-                        p-3 rounded-2xl ${color} bg-opacity-10 text-${color.split('-')[1]}-600 
+                        p-3 rounded-2xl ${styles.iconBg} bg-opacity-10 ${styles.iconColor} 
                         group-hover:scale-110 group-hover:bg-opacity-20 transition-all duration-300
                         shadow-sm
                     `}>
@@ -48,7 +107,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
             </div>
 
             {/* Subtle decorative blob */}
-            <div className={`absolute -bottom-10 -right-10 w-32 h-32 rounded-full ${color} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-500 blur-2xl`} />
+            <div className={`absolute -bottom-10 -right-10 w-32 h-32 rounded-full ${styles.bg} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-500 blur-2xl`} />
         </div>
     );
 };

@@ -191,19 +191,19 @@ export const Payroll: React.FC = () => {
                     label="Period Cost"
                     value={`₹${totalCost.toLocaleString()}`}
                     icon={Icons.Rupee}
-                    color="bg-blue-600"
+                    theme="blue"
                 />
                 <StatWidget
                     label="Employees Paid"
                     value={hasData ? records.length.toString() : '0'}
                     icon={Icons.Users}
-                    color="bg-purple-600"
+                    theme="purple"
                 />
                 <StatWidget
                     label="Status"
                     value={periodStatus === 'EMPTY' ? 'Ready to Start' : periodStatus}
                     icon={periodStatus === 'PAID' ? Icons.Check : Icons.Refresh}
-                    color={periodStatus === 'PAID' ? 'bg-green-600' : (periodStatus === 'EMPTY' ? 'bg-gray-400' : 'bg-yellow-500')}
+                    theme={periodStatus === 'PAID' ? 'green' : (periodStatus === 'EMPTY' ? 'gray' : 'yellow')}
                 />
             </div>
 

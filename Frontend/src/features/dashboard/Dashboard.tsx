@@ -104,7 +104,7 @@ export const Dashboard: React.FC = () => {
                     label="Total Inventory"
                     value={stats?.inventory_count?.toString() || '0'}
                     icon={Icons.Inventory}
-                    color="bg-emerald-500"
+                    theme="emerald"
                 />
 
                 {/* 2. Stat: Low Stock Items */}
@@ -112,7 +112,7 @@ export const Dashboard: React.FC = () => {
                     label="Low Stock"
                     value={stats?.low_stock_count?.toString() || '0'}
                     icon={Icons.Alert}
-                    color="bg-red-500"
+                    theme="red"
                 />
 
                 {/* 3. Stat: Total Workforce */}
@@ -120,7 +120,7 @@ export const Dashboard: React.FC = () => {
                     label="Total Workforce"
                     value={stats?.employees?.toString() || '0'}
                     icon={Icons.Users}
-                    color="bg-pink-500"
+                    theme="pink"
                 />
 
                 {/* 4. Stat: Next Salary (Conditional: Blue on Payday, White otherwise) */}
@@ -139,7 +139,7 @@ export const Dashboard: React.FC = () => {
                             label="Next Salary"
                             value={payday.daysLeft}
                             icon={Icons.Payroll}
-                            color="bg-indigo-500"
+                            theme="indigo"
                             valueClassName="text-3xl"
                         />
                     )}
