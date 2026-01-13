@@ -1,8 +1,12 @@
 import axios from 'axios';
 
-// Strict Mode: Load from env or default to relative path (proxy)
-// In DEV, force usage of proxy (/api) to avoid CORS issues with localhost
-const API_URL = import.meta.env.DEV ? '/api' : (import.meta.env.VITE_API_BASE_URL || '/api');
+// Strict Mode: Load from env or default to dynamic backend URL (Support LAN/Network Access)
+const getDynamicBaseUrl = () => {
+    if (typeof window === 'undefined') return '/api'; // Fallback for SSG/SSR
+    return `http://${window.location.hostname}:5001/api`;
+};
+
+const API_URL = import.meta.env.DEV ? getDynamicBaseUrl() : (import.meta.env.VITE_API_BASE_URL || '/api');
 
 // CRITICAL CONFIG CHECK: Alert if running on Vercel/Production but trying to hit Localhost
 if (typeof window !== 'undefined' &&
