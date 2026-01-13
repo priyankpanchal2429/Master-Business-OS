@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { StatWidget } from '../../components/ui/StatWidget';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
 import { EmployeeForm } from './EmployeeForm';
+import { EmployeeCard } from './EmployeeCard';
 
 // UI Interface (Mapped from Backend)
 interface UIEmployee {
@@ -17,7 +19,6 @@ interface UIEmployee {
     status: 'Active' | 'Inactive' | 'Resigned';
     department: string;
     email: string;
-    // Extended Details
     profile_picture?: string;
     mobile_number?: string;
     address?: string;
@@ -39,7 +40,6 @@ interface BackendEmployee {
     status: string;
     department?: string;
     email: string;
-    // Extended fields from backend
     profile_picture?: string;
     mobile_number?: string;
     address?: string;
@@ -63,26 +63,27 @@ export const EmployeeList: React.FC = () => {
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<UIEmployee | null>(null);
 
-    // Logic Extensions (Tabs, Resignation, D&D)
+    // Tabs and Filters
     const [activeTab, setActiveTab] = useState<'active' | 'resigned'>('active');
-    const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-    const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+    const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
 
-    // Resignation State
+    // Resignation Modal State
     const [showResignModal, setShowResignModal] = useState(false);
     const [resigningEmployee, setResigningEmployee] = useState<UIEmployee | null>(null);
     const [resignationDate, setResignationDate] = useState(new Date().toISOString().split('T')[0]);
     const [lastWorkingDay, setLastWorkingDay] = useState(new Date().toISOString().split('T')[0]);
 
-    // Old Effect Removed (Replaced by specific effects above)
+    // Delete Modal State
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
 
+    // Data Loading
     const loadData = async () => {
         setLoading(true);
         try {
             const data = await getEmployees();
             const list = Array.isArray(data) ? data : (data.data || []);
 
-            // Map Backend Data to UI Data
             const mapped: UIEmployee[] = list.map((e: BackendEmployee) => ({
                 id: e.id || e._id || '',
                 name: e.first_name + ' ' + e.last_name,
@@ -90,7 +91,6 @@ export const EmployeeList: React.FC = () => {
                 status: (e.status === 'ACTIVE' ? 'Active' : (e.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
                 department: e.department || 'General',
                 email: e.email,
-                // Map extended fields
                 profile_picture: e.profile_picture,
                 mobile_number: e.mobile_number,
                 address: e.address,
@@ -105,6 +105,7 @@ export const EmployeeList: React.FC = () => {
             setEmployees(mapped);
         } catch (err) {
             console.error(err);
+            showToast('Failed to load employees', 'error');
         } finally {
             setLoading(false);
         }
@@ -114,6 +115,7 @@ export const EmployeeList: React.FC = () => {
         loadData();
     }, []);
 
+    // Form Handlers
     const handleFormSubmit = async (data: any) => {
         try {
             if (editingEmployee) {
@@ -138,10 +140,7 @@ export const EmployeeList: React.FC = () => {
         setShowEditModal(true);
     };
 
-    // Delete Logic
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
-
+    // Delete Handlers
     const handleDeleteClick = (emp: UIEmployee) => {
         setDeletingEmployee(emp);
         setShowDeleteConfirm(true);
@@ -160,7 +159,7 @@ export const EmployeeList: React.FC = () => {
         }
     };
 
-    // Resignation Logic
+    // Resignation Handlers
     const openResignModal = (emp: UIEmployee) => {
         setResigningEmployee(emp);
         setShowResignModal(true);
@@ -179,248 +178,223 @@ export const EmployeeList: React.FC = () => {
             await loadData();
             setShowResignModal(false);
             setResigningEmployee(null);
+            showToast('Employee marked as resigned.', 'success');
         } catch {
-            alert('Failed to update resignation status');
+            showToast('Failed to update resignation status', 'error');
         }
     };
 
-    // Drag & Drop Logic
-    const handleDragStart = (_e: React.DragEvent, index: number) => {
-        setDraggedIndex(index);
-        // e.dataTransfer.effectAllowed = "move"; // Optional
-    };
+    // Stats Calculations
+    const totalEmployees = employees.length;
+    const activeCount = employees.filter(e => e.status === 'Active').length;
+    const inactiveCount = employees.filter(e => e.status === 'Inactive').length;
+    const resignedCount = employees.filter(e => e.status === 'Resigned').length;
 
-    const handleDragOver = (e: React.DragEvent, index: number) => {
-        e.preventDefault(); // Necessary for drop
-        if (draggedIndex === null) return;
-        if (draggedIndex !== index) {
-            setDragOverIndex(index);
-        }
-    };
-
-    const handleDrop = (e: React.DragEvent, dropIndex: number) => {
-        e.preventDefault();
-        if (draggedIndex === null) return;
-
-        const newItems = [...employees];
-        const [moved] = newItems.splice(draggedIndex, 1);
-        newItems.splice(dropIndex, 0, moved);
-
-        setEmployees(newItems);
-        setDraggedIndex(null);
-        setDragOverIndex(null);
-
-        // TODO: Call API to save order if backend supports it
-        // api.post('/employees/reorder', { ids: newItems.map(e => e.id) });
-    };
-
+    // Filtering Logic
     const filteredEmployees = employees.filter(emp => {
-        // 1. Filter by Tab (Active vs Resigned)
+        // Tab filter
         const matchesTab = activeTab === 'active'
-            ? (emp.status === 'Active' || emp.status === 'Inactive') // Keep Inactive in Active tab? Or separate? Assuming Active/Inactive are 'Current'
+            ? emp.status !== 'Resigned'
             : emp.status === 'Resigned';
 
-        // 2. Filter by Search
+        // Status filter (only for active tab)
+        const matchesStatus = activeTab === 'resigned' || statusFilter === 'all' || emp.status === statusFilter;
+
+        // Search filter
         const matchesSearch =
             emp.name.toLowerCase().includes(search.toLowerCase()) ||
             emp.role.toLowerCase().includes(search.toLowerCase()) ||
-            emp.email.toLowerCase().includes(search.toLowerCase());
+            emp.email.toLowerCase().includes(search.toLowerCase()) ||
+            (emp.mobile_number && emp.mobile_number.includes(search));
 
-        return matchesTab && matchesSearch;
+        return matchesTab && matchesStatus && matchesSearch;
     });
 
-    // Stats
-    const totalEmployees = employees.length;
-    // const activeEmployees = employees.filter(e => e.status === 'Active').length;
-    // const departments = new Set(employees.map(e => e.department)).size;
-
-    // Loading state is now handled inside the main return with a skeleton
-
+    // Skeleton Cards
+    const SkeletonCard = () => (
+        <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
+            <div className="flex items-start justify-between mb-4">
+                <div className="w-14 h-14 rounded-xl bg-gray-200"></div>
+                <div className="flex gap-1">
+                    <div className="w-8 h-8 rounded-lg bg-gray-100"></div>
+                    <div className="w-8 h-8 rounded-lg bg-gray-100"></div>
+                </div>
+            </div>
+            <div className="h-5 w-32 bg-gray-200 rounded mb-2"></div>
+            <div className="h-5 w-16 bg-gray-100 rounded mb-3"></div>
+            <div className="h-6 w-20 bg-gray-100 rounded-full mb-4"></div>
+            <div className="pt-3 border-t border-gray-100 space-y-2">
+                <div className="h-4 w-28 bg-gray-100 rounded"></div>
+                <div className="h-4 w-36 bg-gray-100 rounded"></div>
+            </div>
+        </div>
+    );
 
     return (
         <div className="h-full flex flex-col gap-8">
+            {/* Page Header */}
             <PageHeader
                 title="Workforce"
-                subtitle="Manage your team members and roles."
+                subtitle="Manage your team members, roles, and organizational structure."
                 actions={
-                    <button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg transition-all transform hover:scale-105 flex items-center gap-2">
-                        <span className="text-xl leading-none">+</span> New Hire
+                    <button
+                        onClick={() => setShowAddModal(true)}
+                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-200 transition-all transform hover:scale-105 flex items-center gap-2"
+                    >
+                        <Icons.Plus className="w-5 h-5" />
+                        New Hire
                     </button>
                 }
             />
 
-            {/* Main Content */}
+            {/* Hero Stats Row */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div
+                    onClick={() => { setActiveTab('active'); setStatusFilter('all'); }}
+                    className="cursor-pointer transition-transform hover:scale-[1.02]"
+                >
+                    <StatWidget
+                        label="Total Team"
+                        value={loading ? '—' : String(totalEmployees).padStart(2, '0')}
+                        icon={Icons.Users}
+                        theme="gray"
+                    />
+                </div>
+                <div
+                    onClick={() => { setActiveTab('active'); setStatusFilter('Active'); }}
+                    className="cursor-pointer transition-transform hover:scale-[1.02]"
+                >
+                    <StatWidget
+                        label="Active"
+                        value={loading ? '—' : String(activeCount).padStart(2, '0')}
+                        icon={Icons.Check}
+                        theme="emerald"
+                    />
+                </div>
+                <div
+                    onClick={() => { setActiveTab('active'); setStatusFilter('Inactive'); }}
+                    className="cursor-pointer transition-transform hover:scale-[1.02]"
+                >
+                    <StatWidget
+                        label="Inactive"
+                        value={loading ? '—' : String(inactiveCount).padStart(2, '0')}
+                        icon={Icons.Clock}
+                        theme="yellow"
+                    />
+                </div>
+                <div
+                    onClick={() => { setActiveTab('resigned'); setStatusFilter('all'); }}
+                    className="cursor-pointer transition-transform hover:scale-[1.02]"
+                >
+                    <StatWidget
+                        label="Resigned"
+                        value={loading ? '—' : String(resignedCount).padStart(2, '0')}
+                        icon={Icons.LogOut}
+                        theme="red"
+                    />
+                </div>
+            </div>
+
+            {/* Main Card Container */}
             <GlassCard className="flex-1 flex flex-col min-h-0">
-                <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-                            <Icons.Users className="text-gray-400" />
-                            Team Directory
-                        </h3>
-                        <div className="h-8 w-px bg-gray-200 mx-2"></div>
-                        <span className="text-xl font-bold text-gray-400 uppercase flex items-center gap-2">
-                            Total: <span className="text-gray-900 text-2xl font-black">
-                                {loading ? <div className="h-8 w-12 bg-gray-200 rounded animate-pulse inline-block" /> : String(totalEmployees).padStart(2, '0')}
-                            </span>
-                        </span>
+                {/* Header Bar */}
+                <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    {/* Tabs */}
+                    <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                        <button
+                            onClick={() => { setActiveTab('active'); setStatusFilter('all'); }}
+                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
+                                ? 'bg-white text-gray-900 shadow-sm'
+                                : 'text-gray-500 hover:text-gray-700'
+                                }`}
+                        >
+                            <Icons.Users className="w-4 h-4" />
+                            Active Team
+                            <span className="ml-1 px-1.5 py-0.5 bg-gray-200 rounded text-xs">{activeCount + inactiveCount}</span>
+                        </button>
+                        <button
+                            onClick={() => { setActiveTab('resigned'); setStatusFilter('all'); }}
+                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
+                                ? 'bg-white text-red-600 shadow-sm'
+                                : 'text-gray-500 hover:text-gray-700'
+                                }`}
+                        >
+                            <Icons.LogOut className="w-4 h-4" />
+                            Ex-Employees
+                            <span className="ml-1 px-1.5 py-0.5 bg-red-100 text-red-600 rounded text-xs">{resignedCount}</span>
+                        </button>
                     </div>
 
-                    <div className="relative w-full md:w-64">
+                    {/* Search */}
+                    <div className="relative w-full md:w-80">
                         <input
                             type="text"
-                            placeholder="Find team member..."
-                            className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium"
+                            placeholder="Search by name, role, email..."
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300 transition-all font-medium"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                            <Icons.Search />
+                            <Icons.Search className="w-4 h-4" />
                         </span>
+                        {search && (
+                            <button
+                                onClick={() => setSearch('')}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        )}
                     </div>
                 </div>
 
-                {/* Tabs */}
-                <div className="px-6 pt-4 flex gap-2 border-b border-gray-100">
-                    <button
-                        onClick={() => setActiveTab('active')}
-                        className={`pb-3 px-1 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'active' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
-                    >
-                        <Icons.Users className="w-4 h-4" />
-                        Active Team
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('resigned')}
-                        className={`pb-3 px-1 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'resigned' ? 'border-red-500 text-red-500' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
-                    >
-                        <Icons.ChevronRight className="w-4 h-4" />
-                        Ex-Employees
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-0">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-gray-50/50 text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
-                                <th className="py-4 pl-6">Name</th>
-                                <th className="py-4">Role</th>
-                                <th className="py-4">Status</th>
-                                <th className="py-4 pr-6 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50">
-                            {loading ? (
-                                // SKELETON LOADER ROWS
-                                Array.from({ length: 6 }).map((_, i) => (
-                                    <tr key={`skeleton-${i}`} className="animate-pulse">
-                                        <td className="py-4 pl-6">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-10 h-10 rounded-full bg-gray-200"></div>
-                                                <div className="space-y-2">
-                                                    <div className="h-4 w-32 bg-gray-200 rounded"></div>
-                                                    <div className="h-3 w-24 bg-gray-200 rounded"></div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4">
-                                            <div className="h-6 w-16 bg-gray-200 rounded-lg"></div>
-                                        </td>
-                                        <td className="py-4">
-                                            <div className="h-6 w-20 bg-gray-200 rounded-full"></div>
-                                        </td>
-                                        <td className="py-4 pr-6 text-right">
-                                            <div className="h-8 w-16 bg-gray-200 rounded ml-auto"></div>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : filteredEmployees.length === 0 ? (
-                                <tr>
-                                    <td colSpan={4} className="py-20 text-center">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <div className="text-gray-300 mb-4 scale-150"><Icons.Users /></div>
-                                            <h3 className="text-lg font-medium text-gray-900">No team members found</h3>
-                                            {activeTab === 'active' && <button onClick={() => setShowAddModal(true)} className="mt-4 text-blue-600 font-bold hover:underline">Add your first employee</button>}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredEmployees.map((emp, index) => (
-                                    <tr
-                                        key={emp.id}
-                                        draggable={activeTab === 'active'}
-                                        onDragStart={(e) => handleDragStart(e, index)}
-                                        onDragOver={(e) => handleDragOver(e, index)}
-                                        onDrop={(e) => handleDrop(e, index)}
-                                        className={`group hover:bg-blue-50/30 transition-colors ${dragOverIndex === index ? 'border-t-2 border-blue-500' : ''}`}
-                                        style={{ opacity: draggedIndex === index ? 0.5 : 1 }}
-                                    >
-                                        <td className="py-4 pl-6">
-                                            <div className="flex items-center gap-4">
-                                                {/* Drag Handle (Visible on Hover in Active Tab) */}
-                                                {activeTab === 'active' && (
-                                                    <div className="text-gray-300 cursor-grab hover:text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <Icons.MoreVertical className="w-4 h-4" />
-                                                    </div>
-                                                )}
-
-                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm shadow-sm ring-2 ring-white ${emp.status === 'Resigned' ? 'bg-gray-100 text-gray-400 grayscale' : 'bg-gradient-to-br from-blue-100 to-indigo-100 text-blue-600'}`}>
-                                                    {emp.name.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <div className={`font-bold ${emp.status === 'Resigned' ? 'text-gray-500 line-through decoration-gray-300' : 'text-gray-900'}`}>{emp.name}</div>
-                                                    <div className="text-xs text-gray-500 font-medium">{emp.email}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4">
-                                            <span className="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200">
-                                                {emp.role}
-                                            </span>
-                                        </td>
-                                        <td className="py-4">
-                                            <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold ${emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
-                                                (emp.status === 'Resigned' ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-gray-100 text-gray-500')
-                                                }`}>
-                                                <span className={`w-2 h-2 rounded-full ${emp.status === 'Active' ? 'bg-emerald-500' :
-                                                    (emp.status === 'Resigned' ? 'bg-red-500' : 'bg-gray-400')
-                                                    }`}></span>
-                                                {emp.status}
-                                            </span>
-                                        </td>
-                                        <td className="py-4 pr-6 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                {activeTab === 'active' && (
-                                                    <button
-                                                        onClick={() => openResignModal(emp)}
-                                                        className="text-gray-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors font-medium text-sm"
-                                                        title="Mark as Resigned"
-                                                    >
-                                                        <Icons.LogOut className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                                <button
-                                                    onClick={() => handleEditClick(emp)}
-                                                    className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors font-medium text-sm flex items-center gap-1"
-                                                >
-                                                    <Icons.Edit className="w-4 h-4" /> Edit
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteClick(emp)}
-                                                    className="text-gray-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors font-medium text-sm"
-                                                    title="Delete Employee"
-                                                >
-                                                    <Icons.Trash className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
+                {/* Employee Grid */}
+                <div className="flex-1 overflow-y-auto p-5">
+                    {loading ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {Array.from({ length: 8 }).map((_, i) => (
+                                <SkeletonCard key={i} />
+                            ))}
+                        </div>
+                    ) : filteredEmployees.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-20 text-center">
+                            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                <Icons.Users className="w-10 h-10 text-gray-300" />
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 mb-1">
+                                {search ? 'No matches found' : 'No team members yet'}
+                            </h3>
+                            <p className="text-gray-500 text-sm mb-4">
+                                {search ? 'Try adjusting your search terms' : 'Start by adding your first employee'}
+                            </p>
+                            {!search && activeTab === 'active' && (
+                                <button
+                                    onClick={() => setShowAddModal(true)}
+                                    className="text-blue-600 font-bold hover:underline flex items-center gap-1"
+                                >
+                                    <Icons.Plus className="w-4 h-4" />
+                                    Add your first hire
+                                </button>
                             )}
-                        </tbody>
-                    </table>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {filteredEmployees.map((emp) => (
+                                <EmployeeCard
+                                    key={emp.id}
+                                    employee={emp}
+                                    onEdit={() => handleEditClick(emp)}
+                                    onResign={() => openResignModal(emp)}
+                                    onDelete={() => handleDeleteClick(emp)}
+                                    isResignedView={activeTab === 'resigned'}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </div>
             </GlassCard>
 
-            {/* Add Modal - Shared Component */}
+            {/* Add Modal */}
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
@@ -433,7 +407,7 @@ export const EmployeeList: React.FC = () => {
                 </div>
             )}
 
-            {/* Edit Modal - Shared Component */}
+            {/* Edit Modal */}
             {showEditModal && editingEmployee && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in max-h-[90vh] overflow-y-auto">
@@ -448,69 +422,90 @@ export const EmployeeList: React.FC = () => {
             )}
 
             {/* Delete Confirmation Modal */}
-            {
-                showDeleteConfirm && deletingEmployee && (
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
-                            <div className="flex items-center gap-4 mb-6">
-                                <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                    <Icons.Trash className="w-6 h-6" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-lg text-gray-900">Delete Employee?</h3>
-                                    <p className="text-sm text-gray-500">{deletingEmployee.name}</p>
-                                </div>
+            {showDeleteConfirm && deletingEmployee && (
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                        <div className="text-center">
+                            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Icons.Trash className="w-8 h-8 text-red-600" />
                             </div>
-                            <p className="text-sm text-gray-600 mb-6">
-                                This will permanently remove this employee from the system. This action cannot be undone.
+                            <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Employee?</h3>
+                            <p className="text-gray-500 text-sm mb-6">
+                                Are you sure you want to delete <strong>{deletingEmployee.name}</strong>? This action cannot be undone.
                             </p>
                             <div className="flex gap-3">
-                                <Button variant="outline" onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }} className="flex-1">Cancel</Button>
-                                <Button variant="danger" onClick={handleDeleteEmployee} className="flex-1">Delete</Button>
+                                <button
+                                    onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleDeleteEmployee}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                >
+                                    Delete
+                                </button>
                             </div>
                         </div>
                     </div>
-                )
-            }
+                </div>
+            )}
 
-            {/* Resign Modal */}
-            {
-                showResignModal && resigningEmployee && (
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-200 p-6 animate-in fade-in zoom-in duration-200">
-                            <div className="flex items-center gap-4 mb-6">
-                                <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                    <Icons.LogOut className="w-6 h-6" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-lg text-gray-900">Confirm Resignation</h3>
-                                    <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
-                                </div>
+            {/* Resignation Modal */}
+            {showResignModal && resigningEmployee && (
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                        <div className="flex items-center justify-between mb-6">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-900">Mark as Resigned</h3>
+                                <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
                             </div>
-
-                            <div className="space-y-4 mb-6">
+                            <button
+                                onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
+                                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+                            >
+                                &times;
+                            </button>
+                        </div>
+                        <form onSubmit={handleResignEmployee} className="space-y-4">
+                            <div>
+                                <Label htmlFor="resignDate">Resignation Date</Label>
                                 <Input
-                                    label="Resignation Date"
+                                    id="resignDate"
                                     type="date"
                                     value={resignationDate}
                                     onChange={(e) => setResignationDate(e.target.value)}
+                                    required
                                 />
+                            </div>
+                            <div>
+                                <Label htmlFor="lastWorkingDay">Last Working Day</Label>
                                 <Input
-                                    label="Last Working Day"
+                                    id="lastWorkingDay"
                                     type="date"
                                     value={lastWorkingDay}
                                     onChange={(e) => setLastWorkingDay(e.target.value)}
+                                    required
                                 />
                             </div>
-
-                            <div className="flex gap-3">
-                                <Button variant="outline" onClick={() => setShowResignModal(false)} className="flex-1">Cancel</Button>
-                                <Button variant="danger" onClick={handleResignEmployee} className="flex-1">Confirm</Button>
+                            <div className="flex gap-3 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
+                                    className="flex-1"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button type="submit" variant="primary" className="flex-1 bg-amber-600 hover:bg-amber-700">
+                                    Confirm Resignation
+                                </Button>
                             </div>
-                        </div>
+                        </form>
                     </div>
-                )
-            }
-        </div >
+                </div>
+            )}
+        </div>
     );
 };
