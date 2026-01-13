@@ -1,0 +1,212 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Icons } from '../../components/Icons';
+import { useToast } from '../../components/ui/Toast';
+import { InventoryItem } from './inventory.service';
+import { Vendor } from '../vendors/vendor.service';
+
+interface InventoryFormProps {
+    initialData?: InventoryItem;
+    vendors: Vendor[];
+    onSubmit: (data: Partial<InventoryItem>) => Promise<void>;
+    onCancel: () => void;
+}
+
+export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, onSubmit, onCancel }) => {
+    const { showToast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Default initial state
+    const defaultState: Partial<InventoryItem> = {
+        name: '',
+        category: 'General',
+        in_use: '',
+        hsn_code: '',
+        vendor_name: '',
+        description: '',
+        image_url: ''
+    };
+
+    const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (initialData) {
+            setFormData(initialData);
+        } else {
+            setFormData(defaultState);
+        }
+    }, [initialData]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            // Validate file size/type if needed
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('File size must be less than 5MB', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64String = reader.result as string;
+                setFormData(prev => ({ ...prev, image_url: base64String }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+        try {
+            await onSubmit(formData);
+            // Form is closed by parent, so we don't need to reset state explicitly if unmounted, 
+            // but if parent doesn't unmount, we might need to. 
+            // Assuming parent closes modal (unmounts).
+        } catch (error) {
+            console.error(error);
+            showToast('Failed to save product', 'error');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="p-8 overflow-y-auto custom-scrollbar">
+            <div className="space-y-6">
+                {/* Image Section */}
+                <div className="space-y-2">
+                    <label className="block text-xs font-bold text-gray-500 uppercase">Product Image</label>
+                    <div
+                        className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-50 transition-colors cursor-pointer group relative overflow-hidden bg-gray-50/50"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            accept="image/*"
+                            onChange={handleFileChange}
+                        />
+
+                        {formData.image_url ? (
+                            <div className="w-full flex flex-col items-center">
+                                <div className="w-full h-40 mb-4 bg-white rounded-lg border border-gray-100 flex items-center justify-center overflow-hidden relative">
+                                    <img
+                                        src={formData.image_url}
+                                        alt="Preview"
+                                        className="w-full h-full object-contain"
+                                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                                    />
+                                </div>
+                                <p className="text-xs text-green-600 font-bold mb-2 flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full bg-green-500"></span> Image Loaded
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                    <Icons.Inventory className="w-6 h-6" />
+                                </div>
+                                <p className="text-sm font-medium text-gray-700">Drop your image here, or <span className="text-blue-600">browse</span></p>
+                                <p className="text-xs text-gray-400 mt-1">Supports JPG, PNG</p>
+                            </>
+                        )}
+
+                        <input
+                            type="url"
+                            placeholder="Paste Image URL here..."
+                            className="mt-2 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-center"
+                            value={formData.image_url || ''}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={e => setFormData({ ...formData, image_url: e.target.value })}
+                        />
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Product Name - Full Width */}
+                    <div className="col-span-1 md:col-span-2">
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Product Name</label>
+                        <input
+                            required
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            value={formData.name || ''}
+                            onChange={e => setFormData({ ...formData, name: e.target.value })}
+                        />
+                    </div>
+
+                    {/* Row 1: Category & Vendor */}
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Category</label>
+                        <input
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="e.g. Electronics"
+                            value={formData.category || ''}
+                            onChange={e => setFormData({ ...formData, category: e.target.value })}
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor</label>
+                        <div className="relative">
+                            <select
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none"
+                                value={formData.vendor_name || ''}
+                                onChange={e => setFormData({ ...formData, vendor_name: e.target.value })}
+                            >
+                                <option value="">Select Vendor</option>
+                                {vendors.map((v: Vendor) => (
+                                    <option key={v.id} value={v.name}>{v.name}</option>
+                                ))}
+                            </select>
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-500">
+                                <Icons.ChevronDown className="w-4 h-4" />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Row 2: HSN Code & Used In */}
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">HSN Code</label>
+                        <input
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            value={formData.hsn_code || ''}
+                            onChange={e => setFormData({ ...formData, hsn_code: e.target.value })}
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Used In (Machine/Location)</label>
+                        <input
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="e.g. Machine A"
+                            value={formData.in_use || ''}
+                            onChange={e => setFormData({ ...formData, in_use: e.target.value })}
+                        />
+                    </div>
+
+                    {/* Description - Full Width */}
+                    <div className="col-span-1 md:col-span-2">
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Description</label>
+                        <textarea
+                            rows={3}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
+                            value={formData.description || ''}
+                            onChange={e => setFormData({ ...formData, description: e.target.value })}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div className="mt-8 flex justify-end gap-3">
+                <button type="button" onClick={onCancel} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105 disabled:opacity-50"
+                >
+                    {initialData ? 'Update Product' : 'Create Product'}
+                </button>
+            </div>
+        </form>
+    );
+};

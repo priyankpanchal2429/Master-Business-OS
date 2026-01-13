@@ -3,13 +3,14 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
 
-import { getVendors, createVendor, updateVendor, deleteVendor, lookupGST, Vendor } from './vendor.service';
+import { getVendors, createVendor, updateVendor, deleteVendor, Vendor } from './vendor.service';
+import { VendorForm } from './VendorForm';
 
 export const Vendors: React.FC = () => {
     const [vendors, setVendors] = useState<Vendor[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
-    const [newVendor, setNewVendor] = useState<Partial<Vendor>>({});
+    // const [newVendor, setNewVendor] = useState<Partial<Vendor>>({}); // Removed: Managed by Form
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
     const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -49,40 +50,14 @@ export const Vendors: React.FC = () => {
         );
     });
 
-    const [fetchingGST, setFetchingGST] = useState(false);
+    // GST Logic Moved to VendorForm
 
-    const handleFetchGST = async () => {
-        if (!newVendor.tax_id || newVendor.tax_id.length !== 15) {
-            alert('Please enter a valid 15-character GST Number first');
-            return;
-        }
-
-        setFetchingGST(true);
-        try {
-            const data = await lookupGST(newVendor.tax_id);
-            setNewVendor(prev => ({
-                ...prev,
-                name: data.name || prev.name,
-                address: data.address || prev.address,
-                contact_person: data.contact_person || prev.contact_person,
-                email: data.email || prev.email,
-                phone: data.phone || prev.phone
-            }));
-        } catch (err) {
-            console.error("GST Fetch error:", err);
-            // Alert handled by global interceptor now, but nice to keep generic
-        } finally {
-            setFetchingGST(false);
-        }
-    };
-
-    const handleSave = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSave = async (data: Partial<Vendor>) => {
         try {
             if (editingVendor) {
-                await updateVendor(editingVendor.id, newVendor);
+                await updateVendor(editingVendor.id, data);
             } else {
-                await createVendor(newVendor);
+                await createVendor(data);
             }
             await loadVendors();
             closeModal();
@@ -104,14 +79,12 @@ export const Vendors: React.FC = () => {
 
     const handleEdit = (vendor: Vendor) => {
         setEditingVendor(vendor);
-        setNewVendor({ ...vendor });
         setShowModal(true);
         setActiveMenuId(null);
     };
 
     const closeModal = () => {
         setShowModal(false);
-        setNewVendor({});
         setEditingVendor(null);
     };
 
@@ -281,59 +254,11 @@ export const Vendors: React.FC = () => {
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
                         <h3 className="text-xl font-black text-gray-900 mb-6">{editingVendor ? 'Edit Vendor' : 'Add New Vendor'}</h3>
-                        <form onSubmit={handleSave} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
-                                <div className="flex gap-2">
-                                    <input
-                                        className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
-                                        placeholder="e.g. 29ABCDE1234F1Z5"
-                                        maxLength={15}
-                                        value={newVendor.tax_id || ''}
-                                        onChange={e => setNewVendor({ ...newVendor, tax_id: e.target.value.toUpperCase() })}
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={handleFetchGST}
-                                        disabled={fetchingGST || !newVendor.tax_id || newVendor.tax_id.length !== 15}
-                                        className="bg-blue-600 text-white px-4 rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-                                    >
-                                        {fetchingGST ? '...' : 'Fetch'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor Name</label>
-                                <input required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.name || ''} onChange={e => setNewVendor({ ...newVendor, name: e.target.value })} />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Person</label>
-                                <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.contact_person || ''} onChange={e => setNewVendor({ ...newVendor, contact_person: e.target.value })} />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Phone</label>
-                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.phone || ''} onChange={e => setNewVendor({ ...newVendor, phone: e.target.value })} />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email</label>
-                                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all" value={newVendor.email || ''} onChange={e => setNewVendor({ ...newVendor, email: e.target.value })} />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Address</label>
-                                <textarea rows={2} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none" value={newVendor.address || ''} onChange={e => setNewVendor({ ...newVendor, address: e.target.value })} />
-                            </div>
-
-                            <div className="flex justify-end gap-3 mt-6">
-                                <button type="button" onClick={closeModal} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
-                                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">{editingVendor ? 'Update Vendor' : 'Save Vendor'}</button>
-                            </div>
-                        </form>
+                        <VendorForm
+                            initialData={editingVendor || undefined}
+                            onSubmit={handleSave}
+                            onCancel={closeModal}
+                        />
                     </div>
                 </div>
             )}
