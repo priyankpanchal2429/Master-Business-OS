@@ -696,14 +696,19 @@ export const EmployeeList: React.FC = () => {
                                         </div>
                                         <div>
                                             <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Status</label>
-                                            <select
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                value={newEmpStatus}
-                                                onChange={(e) => setNewEmpStatus(e.target.value as 'Active' | 'Inactive')}
-                                            >
-                                                <option value="Active">Active</option>
-                                                <option value="Inactive">Inactive</option>
-                                            </select>
+                                            <div className="relative">
+                                                <select
+                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none pr-10"
+                                                    value={newEmpStatus}
+                                                    onChange={(e) => setNewEmpStatus(e.target.value as 'Active' | 'Inactive')}
+                                                >
+                                                    <option value="Active">Active</option>
+                                                    <option value="Inactive">Inactive</option>
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                                                    <Icons.ChevronDown className="w-5 h-5" />
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -915,15 +920,20 @@ export const EmployeeList: React.FC = () => {
                                             </div>
                                             <div>
                                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Status</label>
-                                                <select
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                                    value={editingEmployee.status}
-                                                    onChange={e => setEditingEmployee(prev => prev ? { ...prev, status: e.target.value as 'Active' | 'Inactive' | 'Resigned' } : null)}
-                                                >
-                                                    <option value="Active">Active</option>
-                                                    <option value="Inactive">Inactive</option>
-                                                    <option value="Resigned">Resigned</option>
-                                                </select>
+                                                <div className="relative">
+                                                    <select
+                                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none pr-10"
+                                                        value={editingEmployee.status}
+                                                        onChange={e => setEditingEmployee(prev => prev ? { ...prev, status: e.target.value as 'Active' | 'Inactive' | 'Resigned' } : null)}
+                                                    >
+                                                        <option value="Active">Active</option>
+                                                        <option value="Inactive">Inactive</option>
+                                                        <option value="Resigned">Resigned</option>
+                                                    </select>
+                                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                                                        <Icons.ChevronDown className="w-5 h-5" />
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
