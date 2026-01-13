@@ -124,6 +124,14 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
         // Auto-generate email/password for Add mode if empty
         let finalData = { ...formData };
 
+        // FIX: Ensure status is Uppercase for Backend Enum and casting numbers
+        if (finalData.status) {
+            finalData.status = finalData.status.toUpperCase() as any;
+        }
+        if (finalData.per_day_salary) {
+            finalData.per_day_salary = Number(finalData.per_day_salary);
+        }
+
         if (mode === 'add') {
             const [fname, ...lnameParts] = fullName.split(' ');
             finalData.first_name = fname;
