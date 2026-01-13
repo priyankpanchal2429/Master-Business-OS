@@ -51,16 +51,6 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             .join('');
     };
 
-    // Role badge colors
-    const getRoleBadge = (role: string) => {
-        const roleColors: Record<string, string> = {
-            'OWNER': 'bg-amber-100 text-amber-700 border border-amber-200',
-            'ADMIN': 'bg-purple-100 text-purple-700 border border-purple-200',
-            'STAFF': 'bg-gray-100 text-gray-600 border border-gray-200'
-        };
-        return roleColors[role] || roleColors['STAFF'];
-    };
-
     // Status indicator
     const getStatusStyles = (status: string) => {
         if (status === 'Active') return { dot: 'bg-emerald-500', text: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-100' };
@@ -104,9 +94,6 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         <h3 className={`font-bold text-gray-900 text-lg truncate ${isResignedView ? 'line-through decoration-gray-400' : ''}`}>
                             {employee.name}
                         </h3>
-                        <span className={`flex-shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${getRoleBadge(employee.role)}`}>
-                            {employee.role}
-                        </span>
                     </div>
                     <div className="flex items-center gap-4 text-sm text-gray-500">
                         {employee.mobile_number && (

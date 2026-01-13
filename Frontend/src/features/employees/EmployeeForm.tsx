@@ -137,11 +137,9 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
             finalData.first_name = fname;
             finalData.last_name = lnameParts.join(' ');
 
-            if (!finalData.email) {
-                finalData.email = `${finalData.mobile_number.replace(/\D/g, '')}@staff.local`;
-            }
+            // Generate a simple password if not set (backend requires it)
             if (!finalData.password) {
-                finalData.password = `Staff@${finalData.mobile_number.replace(/\D/g, '').slice(-4) || '1234'}`;
+                finalData.password = `Pass@${Date.now().toString().slice(-6)}`;
             }
             finalData.date_of_joining = new Date().toISOString();
             finalData.base_salary = Number(finalData.per_day_salary) * 26;
