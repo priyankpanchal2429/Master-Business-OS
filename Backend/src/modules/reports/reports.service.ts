@@ -1,4 +1,8 @@
-import { query } from '../../db';
+import Employee from '../../models/Employee';
+import User from '../../models/User';
+import { PayrollRecord, PayrollPeriod } from '../../models/Payroll';
+import { InventoryItem } from '../../models/Inventory';
+import AuditLog from '../../models/AuditLog';
 import {
     AuditReportParams,
     EmployeeReportParams,
@@ -14,116 +18,120 @@ export class ReportService {
     static async getEmployees(params: EmployeeReportParams): Promise<PaginatedResult<any>> {
         const page = params.page || 1;
         const limit = params.limit || 20;
-        const offset = (page - 1) * limit;
+        const skip = (page - 1) * limit;
 
-        const conditions: string[] = [`e.deleted_at IS NULL`];
-        const values: any[] = [];
-        let idx = 1;
-
+        const query: any = { deleted_at: null };
         if (params.department) {
-            conditions.push(`e.department = $${idx++}`);
-            values.push(params.department);
+            query.department = params.department;
         }
-        // Status is on User table
+
+        // Status is on User. We need to find users first or filter in memory/aggregation.
+        // Simple approach: Find Users with status vs Aggregation
+        // If status filter is present, find matching user IDs first
         if (params.status) {
-            conditions.push(`u.status = $${idx++}`);
-            values.push(params.status);
+            const users = await User.find({ status: params.status, deleted_at: null }).select('_id');
+            query.user_id = { $in: users.map(u => u._id) };
         }
 
-        const whereClause = conditions.join(' AND ');
+        const total = await Employee.countDocuments(query);
+        const employees = await Employee.find(query)
+            .populate('user_id', 'email status role')
+            .sort({ last_name: 1 })
+            .skip(skip)
+            .limit(limit);
 
-        values.push(limit);
-        values.push(offset);
-        const limitIdx = idx++;
-        const offsetIdx = idx++;
-
-        // Count Total
-        const countRes = await query(
-            `SELECT COUNT(*) 
-       FROM employees e 
-       JOIN users u ON e.user_id = u.id 
-       WHERE ${whereClause}`,
-            values.slice(0, limitIdx - 1)
-        );
-
-        // Fetch Data
-        const res = await query(
-            `SELECT e.id, e.first_name, e.last_name, e.job_title, e.department, u.email, u.status, u.role
-       FROM employees e 
-       JOIN users u ON e.user_id = u.id 
-       WHERE ${whereClause} 
-       ORDER BY e.last_name ASC 
-       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
-            values
-        );
+        const data = employees.map((e: any) => ({
+            id: e._id,
+            first_name: e.first_name,
+            last_name: e.last_name,
+            job_title: e.job_title,
+            department: e.department,
+            email: e.user_id?.email,
+            status: e.user_id?.status,
+            role: e.user_id?.role
+        }));
 
         return {
-            data: res.rows,
-            total: parseInt(countRes.rows[0].count),
+            data,
+            total,
             page,
             limit
         };
     }
 
     /**
-     * Payroll Aggregate Report (Admin Only usually)
+     * Payroll Aggregate Report
      * Grouped by Period
      */
     static async getPayrollSummary(params: PayrollReportParams) {
-        let whereClause = `p.status = 'PAID'`; // Only finalized
-        const values: any[] = [];
-        let idx = 1;
+        // Find PAID periods in range
+        const periodQuery: any = { status: 'PAID' };
+        if (params.startDate) periodQuery.start_date = { $gte: new Date(params.startDate) };
+        if (params.endDate) periodQuery.end_date = { $lte: new Date(params.endDate) };
 
-        if (params.startDate) {
-            whereClause += ` AND p.start_date >= $${idx++}`;
-            values.push(params.startDate);
-        }
-        if (params.endDate) {
-            whereClause += ` AND p.end_date <= $${idx++}`;
-            values.push(params.endDate);
-        }
+        const periods = await PayrollPeriod.find(periodQuery).sort({ start_date: -1 });
+        const periodIds = periods.map(p => p._id);
 
-        const res = await query(
-            `SELECT 
-         p.id as period_id, 
-         p.start_date, 
-         p.end_date, 
-         COUNT(r.id) as employee_count,
-         SUM(r.base_salary) as total_base,
-         SUM(r.total_additions) as total_additions,
-         SUM(r.total_deductions) as total_deductions,
-         SUM(r.net_pay) as total_net_pay
-       FROM payroll_records r
-       JOIN payroll_periods p ON r.payroll_period_id = p.id
-       WHERE ${whereClause}
-       GROUP BY p.id, p.start_date, p.end_date
-       ORDER BY p.start_date DESC`,
-            values
-        );
+        // Aggregate Records
+        const stats = await PayrollRecord.aggregate([
+            {
+                $match: {
+                    payroll_period_id: { $in: periodIds },
+                    status: 'PAID'
+                }
+            },
+            {
+                $group: {
+                    _id: "$payroll_period_id",
+                    employee_count: { $sum: 1 },
+                    total_base: { $sum: "$base_salary" },
+                    total_additions: { $sum: "$total_additions" },
+                    total_deductions: { $sum: "$total_deductions" },
+                    total_net_pay: { $sum: "$net_pay" }
+                }
+            }
+        ]);
 
-        return res.rows;
+        // Merge results
+        const result = periods.map(p => {
+            const stat = stats.find(s => s._id.toString() === p._id.toString()) || {};
+            return {
+                period_id: p._id,
+                start_date: p.start_date,
+                end_date: p.end_date,
+                employee_count: stat.employee_count || 0,
+                total_base: stat.total_base || 0,
+                total_additions: stat.total_additions || 0,
+                total_deductions: stat.total_deductions || 0,
+                total_net_pay: stat.total_net_pay || 0
+            };
+        });
+
+        return result;
     }
 
     /**
      * Individual Employee Payroll History
      */
     static async getEmployeePayrollHistory(employeeId: string) {
-        const res = await query(
-            `SELECT 
-         p.start_date, 
-         p.end_date, 
-         r.base_salary, 
-         r.total_additions, 
-         r.total_deductions, 
-         r.net_pay,
-         r.status
-       FROM payroll_records r
-       JOIN payroll_periods p ON r.payroll_period_id = p.id
-       WHERE r.employee_id = $1 AND r.status = 'PAID'
-       ORDER BY p.start_date DESC`,
-            [employeeId]
-        );
-        return res.rows;
+        const records = await PayrollRecord.find({
+            employee_id: employeeId,
+            status: 'PAID'
+        }).populate('payroll_period_id'); // to get dates
+
+        // Sort by period date desc manually or via aggregation
+        // Mongoose populate sorting is tricky, better to fetch and sort in js for small lists
+        const history = records.map((r: any) => ({
+            start_date: r.payroll_period_id?.start_date,
+            end_date: r.payroll_period_id?.end_date,
+            base_salary: r.base_salary,
+            total_additions: r.total_additions,
+            total_deductions: r.total_deductions,
+            net_pay: r.net_pay,
+            status: r.status
+        })).sort((a: any, b: any) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
+
+        return history;
     }
 
     /**
@@ -131,99 +139,67 @@ export class ReportService {
      * Snapshot of current value + Reorder alerts
      */
     static async getInventoryStatus(): Promise<any> {
-        try {
-            const res = await query(
-                `SELECT 
-             id, sku, name, current_stock, unit_price, reorder_level,
-             (current_stock * unit_price) as approximate_value
-           FROM inventory_items
-           WHERE deleted_at IS NULL
-           ORDER BY name ASC`
-            );
+        const items = await InventoryItem.find({ deleted_at: null }).sort({ name: 1 });
 
-            // Derived logic: Flag reorder
-            const items = res.rows.map(item => ({
-                ...item,
-                stock_status: item.current_stock <= item.reorder_level ? 'LOW_STOCK' : 'OK'
-            }));
+        const details = items.map(item => ({
+            id: item._id,
+            sku: item.sku,
+            name: item.name,
+            current_stock: item.current_stock,
+            unit_price: item.unit_price,
+            reorder_level: item.reorder_level,
+            approximate_value: item.current_stock * item.unit_price,
+            stock_status: item.current_stock <= item.reorder_level ? 'LOW_STOCK' : 'OK'
+        }));
 
-            // Aggregate Stats
-            const totalItems = items.length;
-            const totalValue = items.reduce((sum, item) => sum + parseFloat(item.approximate_value), 0);
+        const totalItems = details.length;
+        const totalValue = details.reduce((sum, item) => sum + item.approximate_value, 0);
 
-            return {
-                summary: { totalItems, totalValue },
-                details: items
-            };
-        } catch (err: any) {
-            if (err.message.includes('column "deleted_at" does not exist')) {
-                await query(`ALTER TABLE inventory_items ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
-                // Retry
-                return this.getInventoryStatus(); // Recursive retry once
-            }
-            throw err;
-        }
+        return {
+            summary: { totalItems, totalValue },
+            details
+        };
     }
 
     /**
      * Audit Log Report
-     * Admin Only - Append Only Read
      */
     static async getAuditLogs(params: AuditReportParams): Promise<PaginatedResult<any>> {
         const page = params.page || 1;
         const limit = params.limit || 50;
-        const offset = (page - 1) * limit;
+        const skip = (page - 1) * limit;
 
-        const conditions: string[] = ['1=1']; // Always true base
-        const values: any[] = [];
-        let idx = 1;
-
-        if (params.target_table) {
-            conditions.push(`target_table = $${idx++}`);
-            values.push(params.target_table);
-        }
-        if (params.action_type) {
-            conditions.push(`action_type = $${idx++}`);
-            values.push(params.action_type);
-        }
-        if (params.actor_id) {
-            conditions.push(`actor_user_id = $${idx++}`);
-            values.push(params.actor_id);
-        }
-        if (params.startDate) {
-            conditions.push(`created_at >= $${idx++}`);
-            values.push(params.startDate);
-        }
-        if (params.endDate) {
-            conditions.push(`created_at <= $${idx++}`);
-            values.push(params.endDate);
+        const query: any = {};
+        if (params.target_table) query.target_collection = params.target_table;
+        if (params.action_type) query.action_type = params.action_type;
+        if (params.actor_id) query.actor_user_id = params.actor_id;
+        if (params.startDate || params.endDate) {
+            query.createdAt = {};
+            if (params.startDate) query.createdAt.$gte = new Date(params.startDate);
+            if (params.endDate) query.createdAt.$lte = new Date(params.endDate);
         }
 
-        const whereClause = conditions.join(' AND ');
+        const total = await AuditLog.countDocuments(query);
+        const logs = await AuditLog.find(query)
+            .populate('actor_user_id', 'email')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
 
-        values.push(limit);
-        values.push(offset);
-        const limitIdx = idx++;
-        const offsetIdx = idx++;
-
-        const countRes = await query(
-            `SELECT COUNT(*) FROM audit_logs WHERE ${whereClause}`,
-            values.slice(0, limitIdx - 1)
-        );
-
-        const res = await query(
-            `SELECT a.*, u.email as actor_email 
-       FROM audit_logs a
-       LEFT JOIN users u ON a.actor_user_id = u.id
-       WHERE ${whereClause} 
-       ORDER BY a.created_at DESC 
-       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
-            values
-        );
+        const data = logs.map((l: any) => ({
+            id: l._id,
+            actor_email: l.actor_user_id?.email,
+            target_table: l.target_collection,
+            target_record_id: l.target_record_id,
+            action_type: l.action_type,
+            old_values: l.old_values,
+            new_values: l.new_values,
+            created_at: l.createdAt
+        }));
 
         return {
-            data: res.rows,
-            total: parseInt(countRes.rows[0].count),
+            data,
+            total,
             page,
             limit
         };

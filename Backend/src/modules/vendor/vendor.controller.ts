@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import pool from '../../db';
+import Vendor from '../../models/Vendor';
 
 export const lookupGST = async (req: Request, res: Response) => {
     const { gstIN } = req.params;
@@ -25,8 +25,8 @@ export const lookupGST = async (req: Request, res: Response) => {
 
 export const getVendors = async (req: Request, res: Response) => {
     try {
-        const result = await pool.query('SELECT * FROM vendors ORDER BY name');
-        res.status(200).json({ success: true, data: result.rows });
+        const vendors = await Vendor.find().sort({ name: 1 });
+        res.status(200).json({ success: true, data: vendors });
     } catch (err) {
         res.status(500).json({ success: false, error: 'Failed to fetch vendors' });
     }
@@ -34,13 +34,8 @@ export const getVendors = async (req: Request, res: Response) => {
 
 export const createVendor = async (req: Request, res: Response) => {
     try {
-        const { name, contact_person, phone, email, address, tax_id } = req.body;
-        const result = await pool.query(
-            `INSERT INTO vendors (name, contact_person, phone, email, address, tax_id) 
-             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-            [name, contact_person, phone, email, address, tax_id]
-        );
-        res.status(201).json({ success: true, data: result.rows[0] });
+        const vendor = await Vendor.create(req.body);
+        res.status(201).json({ success: true, data: vendor });
     } catch (err) {
         console.error(err);
         res.status(400).json({ success: false, error: 'Failed to create vendor' });
@@ -50,19 +45,13 @@ export const createVendor = async (req: Request, res: Response) => {
 export const updateVendor = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { name, contact_person, phone, email, address, tax_id } = req.body;
-        const result = await pool.query(
-            `UPDATE vendors 
-             SET name = $1, contact_person = $2, phone = $3, email = $4, address = $5, tax_id = $6 
-             WHERE id = $7 RETURNING *`,
-            [name, contact_person, phone, email, address, tax_id, id]
-        );
+        const vendor = await Vendor.findByIdAndUpdate(id, req.body, { new: true });
 
-        if (result.rowCount === 0) {
+        if (!vendor) {
             return res.status(404).json({ success: false, error: 'Vendor not found' });
         }
 
-        res.status(200).json({ success: true, data: result.rows[0] });
+        res.status(200).json({ success: true, data: vendor });
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, error: 'Failed to update vendor' });
@@ -72,13 +61,13 @@ export const updateVendor = async (req: Request, res: Response) => {
 export const deleteVendor = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const result = await pool.query('DELETE FROM vendors WHERE id = $1 RETURNING *', [id]);
+        const vendor = await Vendor.findByIdAndDelete(id);
 
-        if (result.rowCount === 0) {
+        if (!vendor) {
             return res.status(404).json({ success: false, error: 'Vendor not found' });
         }
 
-        res.status(200).json({ success: true, message: 'Vendor deleted successfully', data: result.rows[0] });
+        res.status(200).json({ success: true, message: 'Vendor deleted successfully', data: vendor });
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, error: 'Failed to delete vendor' });

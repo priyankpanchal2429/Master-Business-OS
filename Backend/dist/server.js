@@ -19,13 +19,8 @@ const db_1 = __importDefault(require("./db"));
 const server = http_1.default.createServer(app_1.default);
 const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        // Verify DB connection before starting server
-        if (env_1.config.db.validate) {
-            yield db_1.default.query('SELECT NOW()');
-        }
-        else {
-            console.log('Skipping DB connection validation per configuration.');
-        }
+        // Connect to MongoDB
+        yield (0, db_1.default)();
         server.listen(env_1.config.port, () => {
             console.log(`Server running in ${env_1.config.env} mode on port ${env_1.config.port}`);
         });

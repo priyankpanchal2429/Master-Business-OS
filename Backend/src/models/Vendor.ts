@@ -1,0 +1,25 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+export interface IVendor extends Document {
+    name: string;
+    contact_person?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    tax_id?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const VendorSchema: Schema = new Schema({
+    name: { type: String, required: true },
+    contact_person: { type: String },
+    phone: { type: String },
+    email: { type: String },
+    address: { type: String },
+    tax_id: { type: String }
+}, {
+    timestamps: true
+});
+
+export default mongoose.model<IVendor>('Vendor', VendorSchema);

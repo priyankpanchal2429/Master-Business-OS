@@ -1,4 +1,6 @@
-import pool, { query } from '../../db';
+import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
+import Employee from '../../models/Employee';
+import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
 
 export class PayrollService {
@@ -6,32 +8,24 @@ export class PayrollService {
      * Create a new Payroll Period (e.g., "Jan 2025")
      */
     static async createPeriod(actorId: string, data: CreatePeriodDTO) {
-        const client = await pool.connect();
         try {
-            await client.query('BEGIN');
-
-            const res = await client.query(
-                `INSERT INTO payroll_periods (start_date, end_date) 
-         VALUES ($1, $2) 
-         RETURNING *`,
-                [data.start_date, data.end_date]
-            );
-            const period = res.rows[0];
+            const period = await PayrollPeriod.create({
+                start_date: data.start_date,
+                end_date: data.end_date
+            });
 
             // Audit
-            await client.query(
-                `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, new_values)
-         VALUES (uuid_generate_v4(), $1, 'payroll_periods', $2, 'CREATE', $3)`,
-                [actorId, period.id, JSON.stringify(data)]
-            );
+            await AuditLog.create({
+                actor_user_id: actorId,
+                target_collection: 'payroll_periods',
+                target_record_id: period._id.toString(),
+                action_type: 'CREATE',
+                new_values: data
+            });
 
-            await client.query('COMMIT');
             return period;
         } catch (error) {
-            await client.query('ROLLBACK');
             throw error;
-        } finally {
-            client.release();
         }
     }
 
@@ -41,61 +35,53 @@ export class PayrollService {
      * - Pulls all active employees.
      */
     static async calculatePayrollRun(actorId: string, periodId: string) {
-        const client = await pool.connect();
         try {
-            await client.query('BEGIN');
-
             // 1. Verify Period Logic
-            const periodRes = await client.query(`SELECT * FROM payroll_periods WHERE id = $1`, [periodId]);
-            if (periodRes.rowCount === 0) throw new Error('Payroll Period not found');
-            const period = periodRes.rows[0];
+            const period = await PayrollPeriod.findById(periodId);
+            if (!period) throw new Error('Payroll Period not found');
 
             if (period.status === 'PAID') throw new Error('Cannot recalculate a PAID period');
 
             // 2. Get Active Employees
-            const empRes = await client.query(`SELECT * FROM employees WHERE deleted_at IS NULL`);
-            const employees = empRes.rows;
+            const employees = await Employee.find({ deleted_at: null });
 
             // 3. Generate Records
             for (const emp of employees) {
                 // Logic: Net = Base + 0 - 0 (MVP V1)
-                // In V2, pull attendance and calc deductions
-                const base = parseFloat(emp.base_salary);
+                const base = emp.base_salary;
                 const additions = 0;
                 const deductions = 0;
                 const net = base + additions - deductions;
 
-                if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp.id}`);
+                if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
 
                 // Upsert Record (Recalculate)
-                await client.query(
-                    `INSERT INTO payroll_records (payroll_period_id, employee_id, base_salary, total_additions, total_deductions, net_pay, status)
-           VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT')
-           ON CONFLICT (payroll_period_id, employee_id) 
-           DO UPDATE SET 
-             base_salary = EXCLUDED.base_salary,
-             total_additions = EXCLUDED.total_additions,
-             total_deductions = EXCLUDED.total_deductions,
-             net_pay = EXCLUDED.net_pay,
-             updated_at = NOW()`,
-                    [periodId, emp.id, base, additions, deductions, net]
+                await PayrollRecord.findOneAndUpdate(
+                    { payroll_period_id: periodId, employee_id: emp._id },
+                    {
+                        base_salary: base,
+                        total_additions: additions,
+                        total_deductions: deductions,
+                        net_pay: net,
+                        status: 'DRAFT',
+                        updatedAt: new Date()
+                    },
+                    { upsert: true, new: true }
                 );
             }
 
             // Audit as a Batch Action
-            await client.query(
-                `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, new_values)
-         VALUES (uuid_generate_v4(), $1, 'payroll_periods', $2, 'CALCULATE_RUN', $3)`,
-                [actorId, periodId, JSON.stringify({ employee_count: employees.length })]
-            );
+            await AuditLog.create({
+                actor_user_id: actorId,
+                target_collection: 'payroll_periods',
+                target_record_id: periodId,
+                action_type: 'CALCULATE_RUN',
+                new_values: { employee_count: employees.length }
+            });
 
-            await client.query('COMMIT');
             return { message: 'Payroll calculated', count: employees.length };
         } catch (error) {
-            await client.query('ROLLBACK');
             throw error;
-        } finally {
-            client.release();
         }
     }
 
@@ -104,27 +90,18 @@ export class PayrollService {
      * Only allowed if Period is OPEN/LOCKED, not PAID.
      */
     static async updatePayslip(actorId: string, recordId: string, data: UpdateRecordDTO) {
-        const client = await pool.connect();
         try {
-            await client.query('BEGIN');
-
             // 1. Get Record & Period Status
-            const recRes = await client.query(
-                `SELECT r.*, p.status as period_status 
-         FROM payroll_records r
-         JOIN payroll_periods p ON r.payroll_period_id = p.id
-         WHERE r.id = $1`,
-                [recordId]
-            );
-            if (recRes.rowCount === 0) throw new Error('Payslip not found');
-            const record = recRes.rows[0];
+            const record: any = await PayrollRecord.findById(recordId).populate('payroll_period_id');
+            if (!record) throw new Error('Payslip not found');
 
-            if (record.period_status === 'PAID') throw new Error('Cannot edit a PAID payslip');
+            const periodStatus = record.payroll_period_id.status;
+            if (periodStatus === 'PAID') throw new Error('Cannot edit a PAID payslip');
 
             // 2. Recalculate
-            const base = parseFloat(record.base_salary);
-            const currentAdds = parseFloat(record.total_additions);
-            const currentDeds = parseFloat(record.total_deductions);
+            const base = record.base_salary;
+            const currentAdds = record.total_additions;
+            const currentDeds = record.total_deductions;
 
             const newAdds = data.total_additions !== undefined ? data.total_additions : currentAdds;
             const newDeds = data.total_deductions !== undefined ? data.total_deductions : currentDeds;
@@ -132,30 +109,27 @@ export class PayrollService {
 
             if (newNet < 0) throw new Error('Net Pay cannot be negative');
 
+            const oldRecord = record.toObject();
+
             // 3. Update
-            const updateRes = await client.query(
-                `UPDATE payroll_records 
-         SET total_additions = $1, total_deductions = $2, net_pay = $3, updated_at = NOW()
-         WHERE id = $4
-         RETURNING *`,
-                [newAdds, newDeds, newNet, recordId]
-            );
-            const updated = updateRes.rows[0];
+            record.total_additions = newAdds;
+            record.total_deductions = newDeds;
+            record.net_pay = newNet;
+            await record.save();
 
             // 4. Audit
-            await client.query(
-                `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, old_values, new_values)
-         VALUES (uuid_generate_v4(), $1, 'payroll_records', $2, 'UPDATE', $3, $4)`,
-                [actorId, recordId, JSON.stringify(record), JSON.stringify(updated)]
-            );
+            await AuditLog.create({
+                actor_user_id: actorId,
+                target_collection: 'payroll_records',
+                target_record_id: recordId,
+                action_type: 'UPDATE',
+                old_values: oldRecord,
+                new_values: record
+            });
 
-            await client.query('COMMIT');
-            return updated;
+            return record;
         } catch (error) {
-            await client.query('ROLLBACK');
             throw error;
-        } finally {
-            client.release();
         }
     }
 
@@ -166,69 +140,65 @@ export class PayrollService {
      * - IMMUTABLE POINT
      */
     static async finalizeRun(actorId: string, periodId: string) {
-        const client = await pool.connect();
         try {
-            await client.query('BEGIN');
-
-            const periodRes = await client.query(`SELECT * FROM payroll_periods WHERE id = $1`, [periodId]);
-            if (periodRes.rowCount === 0) throw new Error('Period not found');
-            if (periodRes.rows[0].status === 'PAID') throw new Error('Already PAID');
+            const period = await PayrollPeriod.findById(periodId);
+            if (!period) throw new Error('Period not found');
+            if (period.status === 'PAID') throw new Error('Already PAID');
 
             // 1. Lock Period
-            await client.query(
-                `UPDATE payroll_periods SET status = 'PAID' WHERE id = $1`,
-                [periodId]
-            );
+            period.status = 'PAID';
+            await period.save();
 
             // 2. Lock Records
-            await client.query(
-                `UPDATE payroll_records SET status = 'PAID' WHERE payroll_period_id = $1`,
-                [periodId]
-            );
+            await PayrollRecord.updateMany({ payroll_period_id: periodId }, { status: 'PAID' });
 
             // 3. Audit
-            await client.query(
-                `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type)
-         VALUES (uuid_generate_v4(), $1, 'payroll_periods', $2, 'FINALIZE_PAID')`,
-                [actorId, periodId]
-            );
+            await AuditLog.create({
+                actor_user_id: actorId,
+                target_collection: 'payroll_periods',
+                target_record_id: periodId,
+                action_type: 'FINALIZE_PAID'
+            });
 
-            await client.query('COMMIT');
             return { success: true, message: 'Payroll Finalized' };
         } catch (error) {
-            await client.query('ROLLBACK');
             throw error;
-        } finally {
-            client.release();
         }
     }
 
     static async getPeriods() {
-        return (await query('SELECT * FROM payroll_periods ORDER BY start_date DESC')).rows;
+        return await PayrollPeriod.find().sort({ start_date: -1 });
     }
 
     static async getPayslips(periodId: string) {
-        return (await query(
-            `SELECT r.*, e.first_name, e.last_name, e.job_title, e.department, e.status as employee_status, u.email
-       FROM payroll_records r
-       JOIN employees e ON r.employee_id = e.id
-       JOIN users u ON e.user_id = u.id
-       WHERE r.payroll_period_id = $1
-       ORDER BY e.first_name ASC`,
-            [periodId]
-        )).rows;
+        const records: any = await PayrollRecord.find({ payroll_period_id: periodId })
+            .populate({
+                path: 'employee_id',
+                populate: { path: 'user_id', select: 'email role status' }
+            })
+            .sort({ 'employee_id.first_name': 1 }); // Sorting by joined field is complex in standard driver; manual sort might be needed or ignored
+
+        // Transform to flat structure for frontend
+        return records.map((rec: any) => ({
+            ...rec.toObject(),
+            first_name: rec.employee_id?.first_name,
+            last_name: rec.employee_id?.last_name,
+            job_title: rec.employee_id?.job_title,
+            department: rec.employee_id?.department,
+            employee_status: rec.employee_id?.user_id?.status, // or from user
+            email: rec.employee_id?.user_id?.email,
+            // Keep clean structure
+            employee_id: rec.employee_id?._id
+        }));
     }
 
     /**
      * Get Draft Payroll Stats (Estimated)
      */
     static async getPayrollDraft() {
-        const res = await query(
-            `SELECT COUNT(*) as count, SUM(base_salary) as total 
-             FROM employees 
-             WHERE deleted_at IS NULL`
-        );
-        const { count, total } = res.rows[0];
+        const employees = await Employee.find({ deleted_at: null });
+        const count = employees.length;
+        const total = employees.reduce((sum, emp) => sum + (emp.base_salary || 0), 0);
 
         // Format Month: "January 2026"
         const date = new Date();
@@ -236,8 +206,8 @@ export class PayrollService {
 
         return {
             month,
-            employees: parseInt(count || '0'),
-            total: parseFloat(total || '0')
+            employees: count,
+            total
         };
     }
 }

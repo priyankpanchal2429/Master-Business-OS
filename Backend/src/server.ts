@@ -1,18 +1,14 @@
 import http from 'http';
 import app from './app';
 import { config } from './config/env';
-import pool from './db';
+import connectDB from './db';
 
 const server = http.createServer(app);
 
 const startServer = async () => {
     try {
-        // Verify DB connection before starting server
-        if (config.db.validate) {
-            await pool.query('SELECT NOW()');
-        } else {
-            console.log('Skipping DB connection validation per configuration.');
-        }
+        // Connect to MongoDB
+        await connectDB();
 
         server.listen(config.port, () => {
             console.log(`Server running in ${config.env} mode on port ${config.port}`);

@@ -5,7 +5,7 @@ import path from 'path';
 dotenv.config({ path: path.join(__dirname, '../../../.env') });
 
 const requiredEnvVars = [
-    'DATABASE_URL',
+    'MONGODB_URI',
     'PORT',
     'NODE_ENV',
     'JWT_SECRET',
@@ -32,7 +32,7 @@ export const config = {
     env: process.env.NODE_ENV!, // Guaranteed by validation above
     port: parseInt(process.env.PORT!, 10),
     db: {
-        url: process.env.DATABASE_URL!,
+        url: process.env.MONGODB_URI!,
         validate: process.env.DB_VALIDATE !== 'false',
     },
     jwt: {

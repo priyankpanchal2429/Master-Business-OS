@@ -13,17 +13,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthService = void 0;
-const db_1 = require("../../db");
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const crypto_1 = __importDefault(require("crypto"));
 const env_1 = require("../../config/env");
 const email_service_1 = require("../../services/email.service");
+const User_1 = __importDefault(require("../../models/User"));
+const AuditLog_1 = __importDefault(require("../../models/AuditLog"));
 class AuthService {
     // Helper: Generate JWT
     static generateToken(user) {
-        return jsonwebtoken_1.default.sign({ id: user.id, role: user.role, email: user.email }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.expiresIn } // Cast to any to avoid type complaints with string/number
-        );
+        return jsonwebtoken_1.default.sign({ id: user._id, role: user.role, email: user.email }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.expiresIn });
     }
     /**
      * Authenticate user and return token + profile.
@@ -32,14 +32,9 @@ class AuthService {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 // First attempt: standard login query
-                let result = yield (0, db_1.query)(`SELECT * FROM users WHERE email = $1`, [email]);
-                // AUTO-FIX: Check if specific columns exist (Simulated Logic from previous state)
-                // ... (For brevity, assuming schema is fine now after migration)
-                const user = result.rows[0];
+                const user = yield User_1.default.findOne({ email });
                 // 1. Check User Existence
                 if (!user) {
-                    // Determine if deleted
-                    // ...
                     throw new Error('Invalid email or password');
                 }
                 if (user.deleted_at) { // If Soft Deleted
@@ -50,25 +45,31 @@ class AuthService {
                     throw new Error('User account is inactive');
                 }
                 // 3. Verify Password
-                const dbPass = user.password_hash || user.password;
+                const dbPass = user.password_hash;
                 if (!dbPass)
-                    throw new Error('Invalid email or password'); // Could be a google-only user
+                    throw new Error('Invalid email or password');
                 const isMatch = yield bcryptjs_1.default.compare(password, dbPass);
                 if (!isMatch) {
                     throw new Error('Invalid email or password');
                 }
                 // 4. Update Last Login
-                yield (0, db_1.query)(`UPDATE users SET last_login = NOW() WHERE id = $1`, [user.id]);
+                user.last_login = new Date();
+                yield user.save();
                 // 5. Generate Token
                 const token = this.generateToken(user);
                 // 6. Audit Log
-                yield (0, db_1.query)(`INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, old_values, new_values)
-                VALUES (uuid_generate_v4(), $1, 'users', $1, 'LOGIN', NULL, $2)`, [user.id, JSON.stringify({ ip: 'unknown' })]);
+                yield AuditLog_1.default.create({
+                    actor_user_id: user._id,
+                    target_collection: 'users',
+                    target_record_id: user._id.toString(),
+                    action_type: 'LOGIN',
+                    new_values: { ip: 'unknown' }
+                });
                 // 7. Return safe user object
                 return {
                     token,
                     user: {
-                        id: user.id,
+                        id: user._id,
                         email: user.email,
                         role: user.role,
                         first_name: user.name || 'User',
@@ -85,23 +86,26 @@ class AuthService {
         return __awaiter(this, void 0, void 0, function* () {
             const { email, password, name } = payload;
             // Check exists
-            const exists = yield (0, db_1.query)(`SELECT id FROM users WHERE email = $1`, [email]);
-            if (exists.rows.length > 0) {
+            const exists = yield User_1.default.findOne({ email });
+            if (exists) {
                 throw new Error('Email already exists');
             }
             // Hash Password
             const password_hash = yield bcryptjs_1.default.hash(password, 10);
             // Create User
-            // Note: Assuming 'name' maps to a single column or we split it. Schema checked showed 'name' column.
-            const res = yield (0, db_1.query)(`INSERT INTO users (email, password_hash, name, role, status, created_at)
-             VALUES ($1, $2, $3, 'STAFF', 'ACTIVE', NOW()) RETURNING id, email, role, name`, [email, password_hash, name]);
-            const user = res.rows[0];
+            const user = yield User_1.default.create({
+                email,
+                password_hash,
+                name,
+                role: 'STAFF',
+                status: 'ACTIVE'
+            });
             // Generate Token (Auto Login)
             const token = this.generateToken(user);
             return {
                 token,
                 user: {
-                    id: user.id,
+                    id: user._id,
                     email: user.email,
                     role: user.role,
                     first_name: user.name,
@@ -113,8 +117,7 @@ class AuthService {
     static forgotPassword(email) {
         return __awaiter(this, void 0, void 0, function* () {
             // 1. Find User
-            const res = yield (0, db_1.query)(`SELECT id FROM users WHERE email = $1`, [email]);
-            const user = res.rows[0];
+            const user = yield User_1.default.findOne({ email });
             if (!user)
                 return; // Silent fail security
             // 2. Generate Reset Token
@@ -123,7 +126,9 @@ class AuthService {
             // Expires in 1 hour
             const expires = new Date(Date.now() + 60 * 60 * 1000);
             // 3. Save to DB
-            yield (0, db_1.query)(`UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3`, [hash, expires, user.id]);
+            user.reset_token = hash;
+            user.reset_token_expires = expires;
+            yield user.save();
             // 4. Send Email (Mock)
             yield email_service_1.EmailService.sendPasswordReset(email, resetToken);
         });
@@ -133,25 +138,24 @@ class AuthService {
             // 1. Hash token to compare
             const hash = crypto_1.default.createHash('sha256').update(token).digest('hex');
             // 2. Find user with valid token
-            const res = yield (0, db_1.query)(`SELECT id FROM users WHERE reset_token = $1 AND reset_token_expires > NOW()`, [hash]);
-            const user = res.rows[0];
+            const user = yield User_1.default.findOne({
+                reset_token: hash,
+                reset_token_expires: { $gt: new Date() }
+            });
             if (!user) {
                 throw new Error('Invalid or expired token');
             }
             // 3. Hash New Password
             const password_hash = yield bcryptjs_1.default.hash(newPass, 10);
             // 4. Update User & Clear Token
-            yield (0, db_1.query)(`UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2`, [password_hash, user.id]);
+            user.password_hash = password_hash;
+            user.reset_token = undefined;
+            user.reset_token_expires = undefined;
+            yield user.save();
         });
     }
     static googleLogin(token) {
         return __awaiter(this, void 0, void 0, function* () {
-            // Placeholder for Google Validation
-            // In real app: verify token with google-auth-library
-            // For now, we will simulate or require valid decoding logic if strictly asked.
-            // Given I cannot import new libs easily without install, I will leave this as a TODO structure
-            // unless I see google-auth-library in package.json (unlikely).
-            // I'll assume we trust the frontend sent email for this MVP step or throw 'Not Implemented'
             throw new Error('Google Login requires backend verification library (pending)');
         });
     }

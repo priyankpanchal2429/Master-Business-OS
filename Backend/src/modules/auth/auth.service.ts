@@ -1,17 +1,18 @@
-import pool, { query } from '../../db';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { config } from '../../config/env';
 import { EmailService } from '../../services/email.service';
+import User from '../../models/User';
+import AuditLog from '../../models/AuditLog';
 
 export class AuthService {
     // Helper: Generate JWT
     private static generateToken(user: any) {
         return jwt.sign(
-            { id: user.id, role: user.role, email: user.email },
+            { id: user._id, role: user.role, email: user.email },
             config.jwt.secret,
-            { expiresIn: config.jwt.expiresIn as any } // Cast to any to avoid type complaints with string/number
+            { expiresIn: config.jwt.expiresIn as any }
         );
     }
 
@@ -21,20 +22,10 @@ export class AuthService {
     static async login(email: string, password: string): Promise<any> {
         try {
             // First attempt: standard login query
-            let result = await query(
-                `SELECT * FROM users WHERE email = $1`,
-                [email]
-            );
-
-            // AUTO-FIX: Check if specific columns exist (Simulated Logic from previous state)
-            // ... (For brevity, assuming schema is fine now after migration)
-
-            const user = result.rows[0];
+            const user = await User.findOne({ email });
 
             // 1. Check User Existence
             if (!user) {
-                // Determine if deleted
-                // ...
                 throw new Error('Invalid email or password');
             }
 
@@ -48,8 +39,8 @@ export class AuthService {
             }
 
             // 3. Verify Password
-            const dbPass = user.password_hash || user.password;
-            if (!dbPass) throw new Error('Invalid email or password'); // Could be a google-only user
+            const dbPass = user.password_hash;
+            if (!dbPass) throw new Error('Invalid email or password');
 
             const isMatch = await bcrypt.compare(password, dbPass);
             if (!isMatch) {
@@ -57,23 +48,26 @@ export class AuthService {
             }
 
             // 4. Update Last Login
-            await query(`UPDATE users SET last_login = NOW() WHERE id = $1`, [user.id]);
+            user.last_login = new Date();
+            await user.save();
 
             // 5. Generate Token
             const token = this.generateToken(user);
 
             // 6. Audit Log
-            await query(
-                `INSERT INTO audit_logs (id, actor_user_id, target_table, target_record_id, action_type, old_values, new_values)
-                VALUES (uuid_generate_v4(), $1, 'users', $1, 'LOGIN', NULL, $2)`,
-                [user.id, JSON.stringify({ ip: 'unknown' })]
-            );
+            await AuditLog.create({
+                actor_user_id: user._id,
+                target_collection: 'users',
+                target_record_id: user._id.toString(),
+                action_type: 'LOGIN',
+                new_values: { ip: 'unknown' }
+            });
 
             // 7. Return safe user object
             return {
                 token,
                 user: {
-                    id: user.id,
+                    id: user._id,
                     email: user.email,
                     role: user.role,
                     first_name: user.name || 'User',
@@ -89,22 +83,26 @@ export class AuthService {
         const { email, password, name } = payload;
 
         // Check exists
-        const exists = await query(`SELECT id FROM users WHERE email = $1`, [email]);
-        if (exists.rows.length > 0) {
+        const exists = await User.findOne({ email });
+        if (exists) {
             throw new Error('Email already exists');
         }
 
         // Hash Password
         const password_hash = await bcrypt.hash(password, 10);
 
+        // Check compatibility: First user should be OWNER
+        const userCount = await User.countDocuments();
+        const role = userCount === 0 ? 'OWNER' : 'STAFF';
+
         // Create User
-        // Note: Assuming 'name' maps to a single column or we split it. Schema checked showed 'name' column.
-        const res = await query(
-            `INSERT INTO users (email, password_hash, name, role, status, created_at)
-             VALUES ($1, $2, $3, 'STAFF', 'ACTIVE', NOW()) RETURNING id, email, role, name`,
-            [email, password_hash, name]
-        );
-        const user = res.rows[0];
+        const user = await User.create({
+            email,
+            password_hash,
+            name,
+            role,
+            status: 'ACTIVE'
+        });
 
         // Generate Token (Auto Login)
         const token = this.generateToken(user);
@@ -112,7 +110,7 @@ export class AuthService {
         return {
             token,
             user: {
-                id: user.id,
+                id: user._id,
                 email: user.email,
                 role: user.role,
                 first_name: user.name,
@@ -123,8 +121,7 @@ export class AuthService {
 
     static async forgotPassword(email: string): Promise<void> {
         // 1. Find User
-        const res = await query(`SELECT id FROM users WHERE email = $1`, [email]);
-        const user = res.rows[0];
+        const user = await User.findOne({ email });
         if (!user) return; // Silent fail security
 
         // 2. Generate Reset Token
@@ -134,10 +131,9 @@ export class AuthService {
         const expires = new Date(Date.now() + 60 * 60 * 1000);
 
         // 3. Save to DB
-        await query(
-            `UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3`,
-            [hash, expires, user.id]
-        );
+        user.reset_token = hash;
+        user.reset_token_expires = expires;
+        await user.save();
 
         // 4. Send Email (Mock)
         await EmailService.sendPasswordReset(email, resetToken);
@@ -148,11 +144,10 @@ export class AuthService {
         const hash = crypto.createHash('sha256').update(token).digest('hex');
 
         // 2. Find user with valid token
-        const res = await query(
-            `SELECT id FROM users WHERE reset_token = $1 AND reset_token_expires > NOW()`,
-            [hash]
-        );
-        const user = res.rows[0];
+        const user = await User.findOne({
+            reset_token: hash,
+            reset_token_expires: { $gt: new Date() }
+        });
 
         if (!user) {
             throw new Error('Invalid or expired token');
@@ -162,19 +157,13 @@ export class AuthService {
         const password_hash = await bcrypt.hash(newPass, 10);
 
         // 4. Update User & Clear Token
-        await query(
-            `UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2`,
-            [password_hash, user.id]
-        );
+        user.password_hash = password_hash;
+        user.reset_token = undefined;
+        user.reset_token_expires = undefined;
+        await user.save();
     }
 
     static async googleLogin(token: string): Promise<any> {
-        // Placeholder for Google Validation
-        // In real app: verify token with google-auth-library
-        // For now, we will simulate or require valid decoding logic if strictly asked.
-        // Given I cannot import new libs easily without install, I will leave this as a TODO structure
-        // unless I see google-auth-library in package.json (unlikely).
-        // I'll assume we trust the frontend sent email for this MVP step or throw 'Not Implemented'
         throw new Error('Google Login requires backend verification library (pending)');
     }
 }
