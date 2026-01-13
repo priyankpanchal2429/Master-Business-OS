@@ -29,13 +29,24 @@ export class EmployeeService {
             });
 
             // 2. Create Employee
+            // 2. Create Employee
             const employee = await Employee.create({
                 user_id: user._id,
                 first_name: data.first_name,
                 last_name: data.last_name,
                 job_title: data.job_title,
                 department: data.department,
-                base_salary: data.base_salary
+                base_salary: data.base_salary,
+                // Extended Fields
+                profile_picture: data.profile_picture,
+                mobile_number: data.mobile_number,
+                address: data.address,
+                emergency_contact: data.emergency_contact,
+                shift_start_time: data.shift_start_time,
+                shift_end_time: data.shift_end_time,
+                per_day_salary: data.per_day_salary,
+                date_of_birth: data.date_of_birth,
+                break_time: data.break_time
             });
 
             // 3. Audit Log
@@ -99,7 +110,12 @@ export class EmployeeService {
             const oldEmployee = await Employee.findById(id);
             if (!oldEmployee) throw new Error('Employee not found');
 
-            // 2. Update
+            // 2. Handle Status Update on User
+            if (data.status) {
+                await User.findByIdAndUpdate(oldEmployee.user_id, { status: data.status });
+            }
+
+            // 3. Update Employee
             const employee = await Employee.findByIdAndUpdate(id, data, { new: true });
             if (!employee) throw new Error('Employee not found'); // Should not happen
 

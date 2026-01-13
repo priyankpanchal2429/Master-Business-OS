@@ -20,6 +20,20 @@ export interface CreateEmployeeDTO {
     job_title?: string;
     department?: string;
     base_salary: number;
+    // New Fields
+    profile_picture?: string;
+    mobile_number?: string; // Required by User, but mapped here
+    address?: string;
+    emergency_contact?: {
+        name: string;
+        phone: string;
+    };
+    shift_start_time?: string;
+    shift_end_time?: string;
+
+    per_day_salary?: number;
+    date_of_birth?: string; // ISO Date String
+    break_time?: number;
 }
 
 export interface UpdateEmployeeDTO {
@@ -28,6 +42,20 @@ export interface UpdateEmployeeDTO {
     job_title?: string;
     department?: string;
     base_salary?: number;
-    // Status is on User table, handled separately or implicitly? 
-    // Requirement says "Status changes recorded". We'll assume User status update if needed, but here focusing on Employee fields.
+    status?: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+
+    // Extended Fields
+    profile_picture?: string;
+    mobile_number?: string;
+    address?: string;
+    emergency_contact?: {
+        name: string;
+        phone: string;
+    };
+    shift_start_time?: string;
+    shift_end_time?: string;
+
+    per_day_salary?: number;
+    date_of_birth?: string;
+    break_time?: number;
 }

@@ -10,7 +10,23 @@ export interface Employee {
     department?: string;
     date_of_joining: string;
     base_salary: number;
-    status: 'ACTIVE' | 'INACTIVE';
+    status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+    // Extended properties
+    profile_picture?: string;
+    mobile_number?: string;
+    address?: string;
+    emergency_contact?: {
+        name: string;
+        phone: string;
+    };
+    shift_start_time?: string;
+    shift_end_time?: string;
+
+    per_day_salary?: number;
+    date_of_birth?: string;
+    break_time?: number; // minutes
+    resignation_date?: string;
+    last_working_day?: string;
 }
 
 export const getEmployees = async () => {
@@ -31,4 +47,9 @@ export const createEmployee = async (data: Partial<Employee>) => {
 export const updateEmployee = async (id: string, data: Partial<Employee>) => {
     const response = await api.put(`/employees/${id}`, data);
     return response.data.data;
+};
+
+export const deleteEmployee = async (id: string) => {
+    const response = await api.delete(`/employees/${id}`);
+    return response.data;
 };

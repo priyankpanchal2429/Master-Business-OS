@@ -40,13 +40,24 @@ class EmployeeService {
                     status: 'ACTIVE'
                 });
                 // 2. Create Employee
+                // 2. Create Employee
                 const employee = yield Employee_1.default.create({
                     user_id: user._id,
                     first_name: data.first_name,
                     last_name: data.last_name,
                     job_title: data.job_title,
                     department: data.department,
-                    base_salary: data.base_salary
+                    base_salary: data.base_salary,
+                    // Extended Fields
+                    profile_picture: data.profile_picture,
+                    mobile_number: data.mobile_number,
+                    address: data.address,
+                    emergency_contact: data.emergency_contact,
+                    shift_start_time: data.shift_start_time,
+                    shift_end_time: data.shift_end_time,
+                    per_day_salary: data.per_day_salary,
+                    date_of_birth: data.date_of_birth,
+                    break_time: data.break_time
                 });
                 // 3. Audit Log
                 yield AuditLog_1.default.create({
@@ -104,7 +115,11 @@ class EmployeeService {
                 const oldEmployee = yield Employee_1.default.findById(id);
                 if (!oldEmployee)
                     throw new Error('Employee not found');
-                // 2. Update
+                // 2. Handle Status Update on User
+                if (data.status) {
+                    yield User_1.default.findByIdAndUpdate(oldEmployee.user_id, { status: data.status });
+                }
+                // 3. Update Employee
                 const employee = yield Employee_1.default.findByIdAndUpdate(id, data, { new: true });
                 if (!employee)
                     throw new Error('Employee not found'); // Should not happen
