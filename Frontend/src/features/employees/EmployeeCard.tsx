@@ -63,92 +63,97 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     return (
         <div
             className={`
-                group relative bg-white rounded-xl border border-gray-100 
-                transition-all duration-200
-                hover:shadow-md hover:border-gray-200
-                ${isResignedView ? 'opacity-60' : ''}
+                group relative bg-white border-b border-gray-50 last:border-b-0
+                hover:bg-gray-50 transition-colors
+                ${isResignedView ? 'opacity-60 grayscale' : ''}
             `}
         >
-            {/* List Row Layout */}
-            <div className="flex items-center gap-5 p-4">
-                {/* Large Avatar */}
-                <div className={`
-                    w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0
-                    bg-gray-100 text-gray-500 font-bold text-xl
-                    border border-gray-200 overflow-hidden
-                `}>
-                    {employee.profile_picture ? (
-                        <img
-                            src={employee.profile_picture}
-                            alt={employee.name}
-                            className="w-full h-full object-cover"
-                        />
+            <div className="grid grid-cols-12 gap-4 p-4 items-center">
+                {/* 1. Name & Contact (Col Spread: 4) */}
+                <div className="col-span-4 flex items-center gap-4">
+                    {/* Avatar */}
+                    <div className={`
+                        w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0
+                        bg-gray-100 text-gray-500 font-bold text-lg
+                        border border-gray-200 overflow-hidden
+                    `}>
+                        {employee.profile_picture ? (
+                            <img
+                                src={employee.profile_picture}
+                                alt={employee.name}
+                                className="w-full h-full object-cover"
+                            />
+                        ) : (
+                            getInitials(employee.name)
+                        )}
+                    </div>
+
+                    <div className="min-w-0">
+                        <h3 className="font-bold text-gray-900 text-sm truncate leading-tight">
+                            {employee.name}
+                        </h3>
+                        {employee.mobile_number && (
+                            <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1">
+                                <Icons.Phone className="w-3 h-3 text-gray-400" />
+                                {employee.mobile_number}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* 2. Shift Timing (Col Spread: 3) */}
+                <div className="col-span-3">
+                    {employee.shift_start_time && employee.shift_end_time ? (
+                        <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                                <Icons.Clock className="w-4 h-4 text-gray-400" />
+                                {employee.shift_start_time} - {employee.shift_end_time}
+                            </div>
+                            <span className="text-[10px] text-gray-400 pl-6 uppercase tracking-wide font-bold">Daily Shift</span>
+                        </div>
                     ) : (
-                        getInitials(employee.name)
+                        <span className="text-gray-400 text-sm">-</span>
                     )}
                 </div>
 
-                {/* Main Info */}
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-1">
-                        <h3 className={`font-bold text-gray-900 text-lg truncate ${isResignedView ? 'line-through decoration-gray-400' : ''}`}>
-                            {employee.name}
-                        </h3>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                        {employee.mobile_number && (
-                            <span className="flex items-center gap-1.5">
-                                <Icons.Phone className="w-3.5 h-3.5 text-gray-400" />
-                                {employee.mobile_number}
+                {/* 3. Salary (Col Spread: 3) */}
+                <div className="col-span-3">
+                    {employee.per_day_salary ? (
+                        <div className="flex flex-col">
+                            <span className="text-sm font-bold text-gray-900">
+                                ₹{Number(employee.per_day_salary).toLocaleString()} <span className="text-gray-400 font-normal text-xs">/ day</span>
                             </span>
-                        )}
-                        <span className="flex items-center gap-1.5 truncate">
-                            <Icons.Mail className="w-3.5 h-3.5 text-gray-400" />
-                            <span className="truncate">{employee.email}</span>
-                        </span>
-                    </div>
+                            <span className="text-xs text-gray-500 mt-0.5">
+                                ≈ ₹{Math.round(Number(employee.per_day_salary) / 9).toLocaleString()} / hr
+                            </span>
+                        </div>
+                    ) : (
+                        <span className="text-gray-400 text-sm">-</span>
+                    )}
                 </div>
 
-                {/* Shift Times */}
-                {employee.shift_start_time && employee.shift_end_time && (
-                    <div className="hidden md:flex items-center gap-2 text-sm text-gray-500 flex-shrink-0">
-                        <Icons.Clock className="w-4 h-4 text-gray-400" />
-                        <span className="font-medium">{employee.shift_start_time} - {employee.shift_end_time}</span>
+                {/* 4. Status & Actions (Col Spread: 2) */}
+                <div className="col-span-2 flex items-center justify-between">
+                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusStyles.bg} ${statusStyles.text}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusStyles.dot} ${employee.status === 'Active' ? 'animate-pulse' : ''}`}></span>
+                        {employee.status}
                     </div>
-                )}
 
-                {/* Per Day Salary */}
-                {employee.per_day_salary && (
-                    <div className="hidden lg:flex items-center gap-1 text-sm font-bold text-gray-700 flex-shrink-0">
-                        <span>₹{Number(employee.per_day_salary).toLocaleString()}</span>
-                        <span className="text-gray-400 font-normal text-xs">/day</span>
-                    </div>
-                )}
-
-                {/* Status */}
-                <div className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${statusStyles.bg} ${statusStyles.text}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${statusStyles.dot} ${employee.status === 'Active' ? 'animate-pulse' : ''}`}></span>
-                    {employee.status}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1 flex-shrink-0">
-                    <button
-                        onClick={onEdit}
-                        className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
-                        title="Edit"
-                    >
-                        <Icons.Edit className="w-4 h-4" />
-                    </button>
                     <div className="relative" ref={menuRef}>
                         <button
                             onClick={() => setShowMenu(!showMenu)}
-                            className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                            className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-white transition-colors"
                         >
                             <Icons.MoreVertical className="w-4 h-4" />
                         </button>
                         {showMenu && (
                             <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-gray-100 py-1 z-20 animate-in fade-in zoom-in-95 duration-150">
+                                <button
+                                    onClick={() => { onEdit(); setShowMenu(false); }}
+                                    className="w-full px-4 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                >
+                                    <Icons.Edit className="w-4 h-4" /> Edit
+                                </button>
                                 {!isResignedView && (
                                     <button
                                         onClick={() => { onResign(); setShowMenu(false); }}

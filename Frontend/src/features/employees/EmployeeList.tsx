@@ -244,8 +244,8 @@ export const EmployeeList: React.FC = () => {
                         <button
                             onClick={() => setActiveTab('active')}
                             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
-                                    ? 'bg-white text-gray-900 shadow-sm'
-                                    : 'text-gray-500 hover:text-gray-700'
+                                ? 'bg-white text-gray-900 shadow-sm'
+                                : 'text-gray-500 hover:text-gray-700'
                                 }`}
                         >
                             <Icons.Users className="w-4 h-4" />
@@ -255,8 +255,8 @@ export const EmployeeList: React.FC = () => {
                         <button
                             onClick={() => setActiveTab('resigned')}
                             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
-                                    ? 'bg-white text-red-600 shadow-sm'
-                                    : 'text-gray-500 hover:text-gray-700'
+                                ? 'bg-white text-red-600 shadow-sm'
+                                : 'text-gray-500 hover:text-gray-700'
                                 }`}
                         >
                             <Icons.LogOut className="w-4 h-4" />
@@ -289,48 +289,60 @@ export const EmployeeList: React.FC = () => {
                 </div>
 
                 {/* Employee List */}
-                <div className="flex-1 overflow-y-auto p-5">
-                    {loading ? (
-                        <div className="space-y-3">
-                            {Array.from({ length: 6 }).map((_, i) => (
-                                <SkeletonRow key={i} />
-                            ))}
-                        </div>
-                    ) : filteredEmployees.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-20 text-center">
-                            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                                <Icons.Users className="w-10 h-10 text-gray-300" />
-                            </div>
-                            <h3 className="text-lg font-bold text-gray-900 mb-1">
-                                {search ? 'No matches found' : 'No team members yet'}
-                            </h3>
-                            <p className="text-gray-500 text-sm mb-4">
-                                {search ? 'Try adjusting your search terms' : 'Start by adding your first employee'}
-                            </p>
-                            {!search && activeTab === 'active' && (
-                                <button
-                                    onClick={() => setShowAddModal(true)}
-                                    className="text-blue-600 font-bold hover:underline flex items-center gap-1"
-                                >
-                                    <Icons.Plus className="w-4 h-4" />
-                                    Add your first hire
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {filteredEmployees.map((emp) => (
-                                <EmployeeCard
-                                    key={emp.id}
-                                    employee={emp}
-                                    onEdit={() => handleEditClick(emp)}
-                                    onResign={() => openResignModal(emp)}
-                                    onDelete={() => handleDeleteClick(emp)}
-                                    isResignedView={activeTab === 'resigned'}
-                                />
-                            ))}
+                <div className="flex-1 overflow-y-auto">
+                    {/* Table Header */}
+                    {!loading && filteredEmployees.length > 0 && (
+                        <div className="grid grid-cols-12 gap-4 px-8 py-3 bg-gray-50/50 border-b border-gray-100 text-[11px] font-bold text-gray-400 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-sm">
+                            <div className="col-span-4">Name & Contact</div>
+                            <div className="col-span-3">Shift Timing</div>
+                            <div className="col-span-3">Salary Details</div>
+                            <div className="col-span-2">Status & Actions</div>
                         </div>
                     )}
+
+                    <div className="p-5 pt-2">
+                        {loading ? (
+                            <div className="space-y-3">
+                                {Array.from({ length: 6 }).map((_, i) => (
+                                    <SkeletonRow key={i} />
+                                ))}
+                            </div>
+                        ) : filteredEmployees.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-20 text-center">
+                                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                    <Icons.Users className="w-10 h-10 text-gray-300" />
+                                </div>
+                                <h3 className="text-lg font-bold text-gray-900 mb-1">
+                                    {search ? 'No matches found' : 'No team members yet'}
+                                </h3>
+                                <p className="text-gray-500 text-sm mb-4">
+                                    {search ? 'Try adjusting your search terms' : 'Start by adding your first employee'}
+                                </p>
+                                {!search && activeTab === 'active' && (
+                                    <button
+                                        onClick={() => setShowAddModal(true)}
+                                        className="text-blue-600 font-bold hover:underline flex items-center gap-1"
+                                    >
+                                        <Icons.Plus className="w-4 h-4" />
+                                        Add your first hire
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {filteredEmployees.map((emp) => (
+                                    <EmployeeCard
+                                        key={emp.id}
+                                        employee={emp}
+                                        onEdit={() => handleEditClick(emp)}
+                                        onResign={() => openResignModal(emp)}
+                                        onDelete={() => handleDeleteClick(emp)}
+                                        isResignedView={activeTab === 'resigned'}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </GlassCard>
 
