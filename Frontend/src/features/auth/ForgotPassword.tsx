@@ -45,7 +45,7 @@ export const ForgotPassword: React.FC = () => {
                         {error && <div className="text-red-600 text-sm bg-red-50 p-3 rounded">{error}</div>}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                            <input type="email" required className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
+                            <input type="email" required className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
                         </div>
                         <button disabled={loading} className="w-full py-3 px-4 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all">
                             {loading ? 'Sending...' : 'Send Reset Link'}

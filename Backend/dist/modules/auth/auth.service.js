@@ -92,12 +92,15 @@ class AuthService {
             }
             // Hash Password
             const password_hash = yield bcryptjs_1.default.hash(password, 10);
+            // Check compatibility: First user should be OWNER
+            const userCount = yield User_1.default.countDocuments();
+            const role = userCount === 0 ? 'OWNER' : 'STAFF';
             // Create User
             const user = yield User_1.default.create({
                 email,
                 password_hash,
                 name,
-                role: 'STAFF',
+                role,
                 status: 'ACTIVE'
             });
             // Generate Token (Auto Login)
