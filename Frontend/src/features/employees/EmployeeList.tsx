@@ -28,6 +28,9 @@ interface UIEmployee {
     per_day_salary?: string;
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
+    loan_active: boolean;
+    loan_total_amount?: string;
+    loan_balance_amount?: string;
 }
 
 interface BackendEmployee {
@@ -98,7 +101,10 @@ export const EmployeeList: React.FC = () => {
                 break_time: e.break_time?.toString(),
                 per_day_salary: e.per_day_salary?.toString(),
                 emergency_contact_name: e.emergency_contact?.name,
-                emergency_contact_phone: e.emergency_contact?.phone
+                emergency_contact_phone: e.emergency_contact?.phone,
+                loan_active: (e as any).loan_active || false,
+                loan_total_amount: (e as any).loan_total_amount?.toString(),
+                loan_balance_amount: (e as any).loan_balance_amount?.toString()
             }));
             setEmployees(mapped);
         } catch (err) {
@@ -294,8 +300,9 @@ export const EmployeeList: React.FC = () => {
                     {!loading && filteredEmployees.length > 0 && (
                         <div className="grid grid-cols-12 gap-4 px-8 py-3 bg-gray-50/50 border-b border-gray-100 text-[11px] font-bold text-gray-400 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-sm">
                             <div className="col-span-4">Name & Contact</div>
-                            <div className="col-span-3">Shift Timing</div>
-                            <div className="col-span-3">Salary Details</div>
+                            <div className="col-span-2">Shift Timing</div>
+                            <div className="col-span-2">Salary Details</div>
+                            <div className="col-span-2">Loan Status</div>
                             <div className="col-span-1">Status</div>
                             <div className="col-span-1 text-center">Action</div>
                         </div>

@@ -14,6 +14,9 @@ interface EmployeeCardProps {
         shift_start_time?: string;
         shift_end_time?: string;
         per_day_salary?: string;
+        loan_active?: boolean;
+        loan_total_amount?: string;
+        loan_balance_amount?: string;
     };
     onEdit: () => void;
     onResign: () => void;
@@ -101,13 +104,13 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     </div>
                 </div>
 
-                {/* 2. Shift Timing (Col Spread: 3) */}
-                <div className="col-span-3">
+                {/* 2. Shift Timing (Col Spread: 2) */}
+                <div className="col-span-2">
                     {employee.shift_start_time && employee.shift_end_time ? (
                         <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
                                 <Icons.Clock className="w-4 h-4 text-gray-400" />
-                                {employee.shift_start_time} - {employee.shift_end_time}
+                                <span className="truncate">{employee.shift_start_time} - {employee.shift_end_time}</span>
                             </div>
                             <span className="text-[10px] text-gray-400 pl-6 uppercase tracking-wide font-bold">Daily Shift</span>
                         </div>
@@ -116,8 +119,8 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     )}
                 </div>
 
-                {/* 3. Salary (Col Spread: 3) */}
-                <div className="col-span-3">
+                {/* 3. Salary (Col Spread: 2) */}
+                <div className="col-span-2">
                     {employee.per_day_salary ? (
                         <div className="flex flex-col">
                             <span className="text-sm font-bold text-gray-900">
@@ -129,6 +132,25 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         </div>
                     ) : (
                         <span className="text-gray-400 text-sm">-</span>
+                    )}
+                </div>
+
+                {/* 4. Loan (Col Spread: 2) */}
+                <div className="col-span-2">
+                    {employee.loan_active ? (
+                        <div className="flex flex-col">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-md w-fit mb-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                Active
+                            </span>
+                            <span className="text-xs font-medium text-gray-600">
+                                <span className="text-gray-900 font-bold">₹{Number(employee.loan_balance_amount || 0).toLocaleString()}</span>
+                                <span className="text-gray-400 mx-1">/</span>
+                                ₹{Number(employee.loan_total_amount || 0).toLocaleString()}
+                            </span>
+                        </div>
+                    ) : (
+                        <span className="text-gray-300 text-sm font-medium">-</span>
                     )}
                 </div>
 
