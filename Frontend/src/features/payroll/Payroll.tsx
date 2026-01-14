@@ -39,6 +39,14 @@ interface UIEmployee {
     loan_balance_amount?: number;
 }
 
+// Advance Entry interface for multiple advances
+interface AdvanceEntry {
+    id: string;
+    amount: number;
+    reason: string;
+    date: string;
+}
+
 // Helper: Get bi-weekly period
 const getBiWeeklyPeriod = (offset: number = 0) => {
     const today = new Date();
@@ -84,9 +92,15 @@ export const Payroll: React.FC = () => {
     const [dailyRecords, setDailyRecords] = useState<DailyWorkRecord[]>([]);
 
     // Adjustments
-    const [advanceDeduction, setAdvanceDeduction] = useState(0);
+    const [advanceEntries, setAdvanceEntries] = useState<AdvanceEntry[]>([]);
     const [loanWeeklyDeduction, setLoanWeeklyDeduction] = useState(500);
     const [bonusAmount, setBonusAmount] = useState(0);
+
+    // New Advance Form State
+    const [showAdvanceForm, setShowAdvanceForm] = useState(false);
+    const [newAdvanceAmount, setNewAdvanceAmount] = useState<number>(0);
+    const [newAdvanceReason, setNewAdvanceReason] = useState('');
+    const [newAdvanceDate, setNewAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
 
     // Loan State
     const [currentLoanBalance, setCurrentLoanBalance] = useState(0);
@@ -137,7 +151,7 @@ export const Payroll: React.FC = () => {
     useEffect(() => {
         if (selectedEmployee && period) {
             initializeRecords();
-            setAdvanceDeduction(0);
+            setAdvanceEntries([]);
             setBonusAmount(0);
             setIsFinalized(false);
 
@@ -220,8 +234,11 @@ export const Payroll: React.FC = () => {
         const totalLoanDeduction = loanWeeklyDeduction * weeks;
         const actualLoanDeduction = Math.min(totalLoanDeduction, currentLoanBalance);
 
+        // Calculate total advance deduction from entries
+        const totalAdvanceDeduction = advanceEntries.reduce((sum, entry) => sum + entry.amount, 0);
+
         const grossPay = totalBasicPay + totalOTPay + bonusAmount;
-        const netPay = grossPay - advanceDeduction - actualLoanDeduction;
+        const netPay = grossPay - totalAdvanceDeduction - actualLoanDeduction;
 
         return {
             totalDays: dailyRecords.length,
@@ -231,13 +248,13 @@ export const Payroll: React.FC = () => {
             totalOTPay,
             grossPay,
             netPay,
-            advanceDeduction,
+            advanceDeduction: totalAdvanceDeduction,
             loanDeduction: actualLoanDeduction,
             bonusAmount,
             loanBalanceForward: Math.max(0, currentLoanBalance - actualLoanDeduction),
             bonusBalanceForward: 0
         };
-    }, [dailyRecords, advanceDeduction, loanWeeklyDeduction, bonusAmount, currentLoanBalance, selectedEmployee]);
+    }, [dailyRecords, advanceEntries, loanWeeklyDeduction, bonusAmount, currentLoanBalance, selectedEmployee]);
 
     const handleFinalize = () => {
         if (!confirm('Finalize this payroll? This action cannot be undone.')) return;
@@ -537,23 +554,127 @@ export const Payroll: React.FC = () => {
                     <GlassCard className="p-5">
                         <SectionTitle icon={Icons.Alert} title="Deductions" />
 
-                        {/* Advance Salary */}
-                        <div className="flex justify-between items-center py-3 border-b border-gray-100">
-                            <div>
-                                <div className="font-medium text-gray-800">Advance Salary</div>
-                                <div className="text-xs text-gray-400">One-time deduction</div>
+                        {/* Advance Salary Section */}
+                        <div className="pb-4 border-b border-gray-100">
+                            <div className="flex justify-between items-center mb-3">
+                                <div>
+                                    <div className="font-medium text-gray-800">Advance Salary</div>
+                                    <div className="text-xs text-gray-400">{advanceEntries.length} entries this period</div>
+                                </div>
+                                {!isFinalized && (
+                                    <button
+                                        onClick={() => setShowAdvanceForm(!showAdvanceForm)}
+                                        className="text-xs bg-blue-50 text-blue-600 px-3 py-1.5 rounded-lg font-bold hover:bg-blue-100 transition-colors flex items-center gap-1"
+                                    >
+                                        <Icons.Plus className="w-3 h-3" />
+                                        Add Entry
+                                    </button>
+                                )}
                             </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-gray-500 font-medium">₹</span>
-                                <input
-                                    type="number"
-                                    value={advanceDeduction || ''}
-                                    onChange={e => setAdvanceDeduction(Number(e.target.value))}
-                                    disabled={isFinalized}
-                                    placeholder="0"
-                                    className="w-28 px-3 py-2 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50"
-                                />
-                            </div>
+
+                            {/* Add New Advance Form */}
+                            {showAdvanceForm && !isFinalized && (
+                                <div className="bg-blue-50 rounded-xl p-4 mb-3 border border-blue-100">
+                                    <div className="grid grid-cols-2 gap-3 mb-3">
+                                        <div>
+                                            <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Date</label>
+                                            <input
+                                                type="date"
+                                                value={newAdvanceDate}
+                                                onChange={e => setNewAdvanceDate(e.target.value)}
+                                                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Amount</label>
+                                            <div className="relative">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+                                                <input
+                                                    type="number"
+                                                    value={newAdvanceAmount || ''}
+                                                    onChange={e => setNewAdvanceAmount(Number(e.target.value))}
+                                                    placeholder="0"
+                                                    className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-100"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="mb-3">
+                                        <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Reason</label>
+                                        <input
+                                            type="text"
+                                            value={newAdvanceReason}
+                                            onChange={e => setNewAdvanceReason(e.target.value)}
+                                            placeholder="e.g. Medical emergency, Family function..."
+                                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100"
+                                        />
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => {
+                                                if (newAdvanceAmount > 0 && newAdvanceReason.trim()) {
+                                                    setAdvanceEntries(prev => [...prev, {
+                                                        id: Date.now().toString(),
+                                                        amount: newAdvanceAmount,
+                                                        reason: newAdvanceReason.trim(),
+                                                        date: newAdvanceDate
+                                                    }]);
+                                                    setNewAdvanceAmount(0);
+                                                    setNewAdvanceReason('');
+                                                    setShowAdvanceForm(false);
+                                                    showToast('Advance entry added', 'success');
+                                                } else {
+                                                    showToast('Please enter amount and reason', 'error');
+                                                }
+                                            }}
+                                            className="flex-1 bg-blue-600 text-white font-bold py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors"
+                                        >
+                                            Add Entry
+                                        </button>
+                                        <button
+                                            onClick={() => setShowAdvanceForm(false)}
+                                            className="px-4 py-2 bg-white border border-gray-200 text-gray-600 font-medium rounded-lg text-sm hover:bg-gray-50"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* List of Advance Entries */}
+                            {advanceEntries.length > 0 ? (
+                                <div className="space-y-2">
+                                    {advanceEntries.map(entry => (
+                                        <div key={entry.id} className="flex items-center justify-between bg-red-50 rounded-lg px-3 py-2 border border-red-100">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 text-sm">
+                                                    <span className="font-bold text-red-700">₹{entry.amount.toLocaleString()}</span>
+                                                    <span className="text-gray-400">•</span>
+                                                    <span className="text-gray-600 text-xs">{new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                                                </div>
+                                                <div className="text-xs text-gray-500 truncate">{entry.reason}</div>
+                                            </div>
+                                            {!isFinalized && (
+                                                <button
+                                                    onClick={() => setAdvanceEntries(prev => prev.filter(e => e.id !== entry.id))}
+                                                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-100 rounded-lg transition-colors ml-2"
+                                                    title="Remove"
+                                                >
+                                                    <Icons.X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                    <div className="flex justify-between items-center pt-2 text-sm">
+                                        <span className="text-gray-600 font-medium">Total Advance</span>
+                                        <span className="font-bold text-red-700 text-lg">−₹{totals.advanceDeduction.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-center py-4 text-gray-400 text-sm">
+                                    No advance entries this period
+                                </div>
+                            )}
                         </div>
 
                         {/* Loan Section */}
