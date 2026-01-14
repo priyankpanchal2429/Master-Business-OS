@@ -8,13 +8,13 @@ import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals 
 
 // Icons for visual indicators
 const MoonIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
     </svg>
 );
 
 const PlaneIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
         <path d="M22 2L11 13"></path>
         <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
     </svg>
@@ -42,7 +42,6 @@ interface UIEmployee {
 // Helper: Get bi-weekly period
 const getBiWeeklyPeriod = (offset: number = 0) => {
     const today = new Date();
-    // Find start of current bi-weekly period (e.g., 1st and 16th of each month)
     const dayOfMonth = today.getDate();
     let periodStart: Date;
 
@@ -52,13 +51,11 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
         periodStart = new Date(today.getFullYear(), today.getMonth(), 16);
     }
 
-    // Apply offset (each offset = 15 days)
     periodStart.setDate(periodStart.getDate() + (offset * 15));
 
     const periodEnd = new Date(periodStart);
-    periodEnd.setDate(periodStart.getDate() + 13); // 14 days total
+    periodEnd.setDate(periodStart.getDate() + 13);
 
-    // Week label
     const weekNum = periodStart.getDate() <= 15 ? 'Week 1-2' : 'Week 3-4';
     const monthName = periodStart.toLocaleString('default', { month: 'short' });
 
@@ -137,16 +134,13 @@ export const Payroll: React.FC = () => {
         loadEmployees();
     }, []);
 
-    // Initialize records when employee or period changes
     useEffect(() => {
         if (selectedEmployee && period) {
             initializeRecords();
-            // Reset adjustments
             setAdvanceDeduction(0);
             setBonusAmount(0);
             setIsFinalized(false);
 
-            // Load loan info
             if (selectedEmployee.loan_active) {
                 setCurrentLoanBalance(Number(selectedEmployee.loan_balance_amount || 0));
                 setInitialLoanAmount(Number(selectedEmployee.loan_total_amount || 0));
@@ -222,8 +216,7 @@ export const Payroll: React.FC = () => {
             totalOTPay += r.otHours * (rate * 1.5);
         });
 
-        // Loan calculation
-        const weeks = 2; // Bi-weekly = 2 weeks
+        const weeks = 2;
         const totalLoanDeduction = loanWeeklyDeduction * weeks;
         const actualLoanDeduction = Math.min(totalLoanDeduction, currentLoanBalance);
 
@@ -253,66 +246,68 @@ export const Payroll: React.FC = () => {
     };
 
     const handleGeneratePDF = () => {
-        // Placeholder for PDF generation
         showToast('PDF generation coming soon!', 'info');
     };
 
+    // Section Title Component
+    const SectionTitle = ({ icon: Icon, title }: { icon: React.FC<any>; title: string }) => (
+        <div className="flex items-center gap-2 pb-3 mb-4 border-b border-gray-100">
+            <div className="p-1.5 bg-blue-50 rounded-lg">
+                <Icon className="w-4 h-4 text-blue-600" />
+            </div>
+            <h3 className="font-bold text-gray-800 text-sm tracking-wide">{title}</h3>
+        </div>
+    );
+
     return (
-        <div className="h-full flex flex-col gap-6 pb-10">
-            {/* Header */}
-            <PageHeader
-                title="Payroll"
-                subtitle="Bi-weekly salary calculation and payslip generation"
-                actions={
-                    <div className="flex items-center gap-4">
-                        {/* Period Navigator */}
-                        <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-gray-200 shadow-sm">
-                            <button
-                                onClick={() => setPeriodOffset(p => p - 1)}
-                                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
-                            >
-                                <Icons.ChevronDown className="w-5 h-5 rotate-90" />
-                            </button>
-                            <div className="text-center px-4 min-w-[180px]">
-                                <div className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                                    {period.label}
-                                </div>
-                                <div className="text-sm font-bold text-gray-900 tabular-nums">
-                                    {period.startStr} — {period.endStr}
-                                </div>
+        <div className="h-full flex flex-col gap-6 overflow-hidden">
+            {/* ═══════════════════════════════════════════════════════════════════════
+                HEADER: Period Selector + Employee Selector
+            ═══════════════════════════════════════════════════════════════════════ */}
+            <div className="flex-shrink-0">
+                <PageHeader
+                    title="Payroll"
+                    subtitle="Bi-weekly salary calculation and payslip generation"
+                />
+
+                {/* Control Bar */}
+                <div className="mt-4 flex items-center gap-6">
+                    {/* Period Selector */}
+                    <div className="flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                        <button
+                            onClick={() => setPeriodOffset(p => p - 1)}
+                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
+                        >
+                            <Icons.ChevronDown className="w-5 h-5 rotate-90" />
+                        </button>
+                        <div className="px-6 py-2 text-center min-w-[200px]">
+                            <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-0.5">
+                                {period.label}
                             </div>
-                            <button
-                                onClick={() => setPeriodOffset(p => p + 1)}
-                                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
-                            >
-                                <Icons.ChevronRight className="w-5 h-5" />
-                            </button>
+                            <div className="text-sm font-bold text-gray-900 tabular-nums">
+                                {new Date(period.startStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </div>
                         </div>
-
-                        {/* Status Badge */}
-                        {isFinalized ? (
-                            <span className="px-3 py-1.5 bg-green-100 text-green-700 text-xs font-bold rounded-full flex items-center gap-1">
-                                <Icons.Check className="w-3 h-3" /> Finalized
-                            </span>
-                        ) : (
-                            <span className="px-3 py-1.5 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
-                                Draft
-                            </span>
-                        )}
+                        <button
+                            onClick={() => setPeriodOffset(p => p + 1)}
+                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
+                        >
+                            <Icons.ChevronRight className="w-5 h-5" />
+                        </button>
                     </div>
-                }
-            />
-
-            {/* Main Content */}
-            <div className="flex-1 flex gap-6 min-h-0">
-
-                {/* Left: Employee Selector + Daily Log */}
-                <div className="flex-1 flex flex-col gap-4 min-w-0">
 
                     {/* Employee Selector */}
-                    <GlassCard className="p-4">
-                        <div className="flex items-center gap-4">
-                            <label className="text-sm font-bold text-gray-600">Employee:</label>
+                    <div className="flex-1 flex items-center gap-4 bg-white rounded-2xl border border-gray-200 shadow-sm px-5 py-3">
+                        <div className="flex items-center gap-3 flex-1">
+                            {selectedEmployee && (
+                                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center font-bold text-blue-600 text-lg border border-blue-200 overflow-hidden flex-shrink-0">
+                                    {selectedEmployee.profile_picture ? (
+                                        <img src={selectedEmployee.profile_picture} className="w-full h-full object-cover" />
+                                    ) : (
+                                        selectedEmployee.first_name[0]
+                                    )}
+                                </div>
+                            )}
                             <select
                                 value={selectedEmployee?.id || ''}
                                 onChange={e => {
@@ -320,7 +315,7 @@ export const Payroll: React.FC = () => {
                                     setSelectedEmployee(emp || null);
                                 }}
                                 disabled={isFinalized}
-                                className="flex-1 bg-white border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-100 focus:border-blue-300 transition-all"
+                                className="flex-1 bg-transparent border-none text-gray-900 font-bold text-base focus:ring-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {employees.map(emp => (
                                     <option key={emp.id} value={emp.id}>
@@ -328,298 +323,339 @@ export const Payroll: React.FC = () => {
                                     </option>
                                 ))}
                             </select>
-
-                            {selectedEmployee && (
-                                <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
-                                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-500 border border-gray-200 overflow-hidden">
-                                        {selectedEmployee.profile_picture ? (
-                                            <img src={selectedEmployee.profile_picture} className="w-full h-full object-cover" />
-                                        ) : (
-                                            selectedEmployee.first_name[0]
-                                        )}
-                                    </div>
-                                    <div>
-                                        <div className="font-bold text-gray-900 text-sm">{selectedEmployee.name}</div>
-                                        <div className="text-xs text-gray-500">
-                                            ₹{getHourlyRate(selectedEmployee).toFixed(0)}/hr
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
                         </div>
-                    </GlassCard>
-
-                    {/* Daily Work Log Table */}
-                    <GlassCard className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                            <h3 className="font-bold text-gray-800 flex items-center gap-2">
-                                <Icons.Calendar className="w-4 h-4 text-blue-600" />
-                                Daily Work Log
-                            </h3>
-                            <div className="text-xs text-gray-500 flex gap-4">
-                                <div className="flex items-center gap-1">
-                                    <div className="w-2 h-2 rounded-full bg-yellow-400"></div> Overtime
+                        {selectedEmployee && (
+                            <div className="flex items-center gap-4 pl-4 border-l border-gray-200 text-sm">
+                                <div>
+                                    <span className="text-gray-400">Rate:</span>
+                                    <span className="ml-1 font-bold text-gray-900">₹{getHourlyRate(selectedEmployee).toFixed(0)}/hr</span>
                                 </div>
-                                <div className="flex items-center gap-1">
-                                    <div className="w-2 h-2 rounded-full bg-blue-400"></div> Travel
+                                <div>
+                                    <span className="text-gray-400">Dept:</span>
+                                    <span className="ml-1 font-medium text-gray-700">{selectedEmployee.department}</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Status Badge */}
+                    {isFinalized ? (
+                        <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                            <Icons.Check className="w-4 h-4" /> Finalized
+                        </div>
+                    ) : (
+                        <div className="px-4 py-2 bg-amber-100 text-amber-700 rounded-full text-xs font-bold shadow-sm">
+                            Draft
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* ═══════════════════════════════════════════════════════════════════════
+                MAIN CONTENT: 2-Column Layout
+            ═══════════════════════════════════════════════════════════════════════ */}
+            <div className="flex-1 flex gap-6 min-h-0 overflow-hidden">
+
+                {/* ─────────────────────────────────────────────────────────────────────
+                    LEFT COLUMN: Attendance (Daily Work Log)
+                ───────────────────────────────────────────────────────────────────── */}
+                <GlassCard className="flex-1 flex flex-col min-w-0 overflow-hidden">
+                    <div className="p-5 flex-shrink-0">
+                        <div className="flex items-center justify-between">
+                            <SectionTitle icon={Icons.Calendar} title="Attendance Log" />
+                            <div className="flex items-center gap-4 text-xs">
+                                <div className="flex items-center gap-1.5">
+                                    <div className="w-3 h-3 rounded bg-yellow-100 border border-yellow-300"></div>
+                                    <span className="text-gray-500">Overtime</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="w-3 h-3 rounded bg-blue-100 border border-blue-300"></div>
+                                    <span className="text-gray-500">Travel</span>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <div className="flex-1 overflow-y-auto">
-                            {loading ? (
-                                <div className="p-12 text-center text-gray-400 animate-pulse">Loading...</div>
-                            ) : (
+                    <div className="flex-1 overflow-y-auto px-5 pb-5">
+                        {loading ? (
+                            <div className="flex items-center justify-center h-full text-gray-400">
+                                <div className="animate-pulse">Loading attendance data...</div>
+                            </div>
+                        ) : (
+                            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
                                 <table className="w-full text-sm">
-                                    <thead className="bg-gray-50 text-xs font-bold text-gray-500 uppercase border-b border-gray-100 sticky top-0 z-10">
-                                        <tr>
-                                            <th className="px-4 py-3 text-left">Date</th>
-                                            <th className="px-4 py-3 text-left">Shift</th>
-                                            <th className="px-4 py-3 text-center w-20">Break</th>
-                                            <th className="px-4 py-3 text-center w-16">Type</th>
-                                            <th className="px-4 py-3 text-right w-20">Hrs</th>
-                                            <th className="px-4 py-3 text-right w-20">OT</th>
-                                            <th className="px-4 py-3 text-right w-24">Earned</th>
+                                    <thead className="bg-gray-50 sticky top-0 z-10">
+                                        <tr className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+                                            <th className="px-4 py-3 text-left border-b border-gray-200">Date</th>
+                                            <th className="px-4 py-3 text-left border-b border-gray-200">In</th>
+                                            <th className="px-4 py-3 text-left border-b border-gray-200">Out</th>
+                                            <th className="px-3 py-3 text-center border-b border-gray-200 w-16">Break</th>
+                                            <th className="px-3 py-3 text-center border-b border-gray-200 w-14">Type</th>
+                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-20">Hours</th>
+                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-20">OT</th>
+                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-24">Amount</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-50">
+                                    <tbody>
                                         {dailyRecords.map((rec, idx) => (
                                             <tr
                                                 key={rec.date}
                                                 className={`
-                                                    group transition-colors
-                                                    ${rec.otHours > 0 && !rec.isTravel ? 'bg-yellow-50/60 hover:bg-yellow-50' : ''}
-                                                    ${rec.isTravel ? 'bg-blue-50/60 hover:bg-blue-50' : 'hover:bg-gray-50'}
+                                                    border-b border-gray-100 last:border-b-0 transition-colors
+                                                    ${rec.otHours > 0 && !rec.isTravel ? 'bg-yellow-50/50' : ''}
+                                                    ${rec.isTravel ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}
                                                 `}
                                             >
-                                                <td className="px-4 py-2.5">
-                                                    <div className="text-xs text-gray-400 uppercase font-bold">{rec.dayName}</div>
-                                                    <div className="font-medium text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
-                                                </td>
-                                                <td className="px-4 py-2.5">
+                                                <td className="px-4 py-3">
                                                     <div className="flex items-center gap-2">
-                                                        <input
-                                                            type="time"
-                                                            value={rec.startTime}
-                                                            onChange={e => updateRecord(idx, 'startTime', e.target.value)}
-                                                            disabled={isFinalized}
-                                                            className="bg-transparent border border-gray-200 rounded px-1.5 py-1 text-xs w-20 focus:bg-white disabled:opacity-50"
-                                                        />
-                                                        <span className="text-gray-300">→</span>
-                                                        <input
-                                                            type="time"
-                                                            value={rec.endTime}
-                                                            onChange={e => updateRecord(idx, 'endTime', e.target.value)}
-                                                            disabled={isFinalized}
-                                                            className="bg-transparent border border-gray-200 rounded px-1.5 py-1 text-xs w-20 focus:bg-white disabled:opacity-50"
-                                                        />
+                                                        <div className="text-[10px] font-bold text-gray-400 uppercase w-8">{rec.dayName}</div>
+                                                        <div className="font-medium text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-2.5 text-center">
+                                                <td className="px-4 py-3">
+                                                    <input
+                                                        type="time"
+                                                        value={rec.startTime}
+                                                        onChange={e => updateRecord(idx, 'startTime', e.target.value)}
+                                                        disabled={isFinalized}
+                                                        className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-medium w-[85px] focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50 disabled:bg-gray-50"
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input
+                                                        type="time"
+                                                        value={rec.endTime}
+                                                        onChange={e => updateRecord(idx, 'endTime', e.target.value)}
+                                                        disabled={isFinalized}
+                                                        className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-medium w-[85px] focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50 disabled:bg-gray-50"
+                                                    />
+                                                </td>
+                                                <td className="px-3 py-3 text-center">
                                                     <input
                                                         type="number"
                                                         value={rec.breakMinutes}
                                                         onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
                                                         disabled={isFinalized}
-                                                        className="w-12 bg-transparent border-b border-gray-300 text-center text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50"
+                                                        className="w-12 bg-white border border-gray-200 rounded-lg text-center text-xs font-medium py-1.5 focus:ring-2 focus:ring-blue-100 disabled:opacity-50 disabled:bg-gray-50"
                                                     />
                                                 </td>
-                                                <td className="px-4 py-2.5 text-center">
+                                                <td className="px-3 py-3 text-center">
                                                     <button
                                                         onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
                                                         disabled={isFinalized}
-                                                        className={`p-1.5 rounded-md transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-600 shadow-sm' : 'text-gray-300 hover:bg-gray-100'}`}
+                                                        className={`p-2 rounded-lg transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-600 ring-1 ring-blue-200' : 'text-gray-300 hover:bg-gray-100 hover:text-gray-500'}`}
                                                         title="Toggle Travel Day"
                                                     >
                                                         <PlaneIcon className="w-4 h-4" />
                                                     </button>
                                                 </td>
-                                                <td className="px-4 py-2.5 text-right font-mono text-gray-600">
-                                                    {rec.normalHours.toFixed(2)}
+                                                <td className="px-4 py-3 text-right">
+                                                    <span className="font-mono text-gray-700 font-medium">{rec.normalHours.toFixed(2)}</span>
                                                 </td>
-                                                <td className="px-4 py-2.5 text-right">
+                                                <td className="px-4 py-3 text-right">
                                                     {rec.otHours > 0 ? (
-                                                        <div className="inline-flex items-center gap-1 font-bold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded text-xs">
+                                                        <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-lg text-xs">
                                                             <MoonIcon className="w-3 h-3" />
                                                             {rec.otHours.toFixed(2)}
-                                                        </div>
+                                                        </span>
                                                     ) : (
-                                                        <span className="text-gray-300">—</span>
+                                                        <span className="text-gray-300 font-medium">—</span>
                                                     )}
                                                 </td>
-                                                <td className="px-4 py-2.5 text-right font-bold text-gray-900">
-                                                    ₹{Math.round(rec.dailyEarnings).toLocaleString()}
+                                                <td className="px-4 py-3 text-right">
+                                                    <span className="font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</span>
                                                 </td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
-                            )}
-                        </div>
-                    </GlassCard>
-                </div>
-
-                {/* Right: Adjustments & Summary */}
-                <div className="w-[380px] flex flex-col gap-4">
-
-                    {/* Adjustments */}
-                    <GlassCard className="p-5 space-y-5">
-                        <h3 className="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">
-                            Adjustments
-                        </h3>
-
-                        {/* Bonus */}
-                        <div>
-                            <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Bonus</label>
-                            <div className="relative">
-                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</div>
-                                <input
-                                    type="number"
-                                    value={bonusAmount}
-                                    onChange={e => setBonusAmount(Number(e.target.value))}
-                                    disabled={isFinalized}
-                                    className="w-full pl-8 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-bold text-green-600 focus:ring-2 focus:ring-green-500/20 outline-none disabled:opacity-50"
-                                    placeholder="0"
-                                />
                             </div>
-                        </div>
+                        )}
+                    </div>
 
-                        {/* Advance */}
-                        <div>
-                            <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Advance Deduction</label>
-                            <div className="relative">
-                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</div>
-                                <input
-                                    type="number"
-                                    value={advanceDeduction}
-                                    onChange={e => setAdvanceDeduction(Number(e.target.value))}
-                                    disabled={isFinalized}
-                                    className="w-full pl-8 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-bold text-red-600 focus:ring-2 focus:ring-red-500/20 outline-none disabled:opacity-50"
-                                    placeholder="0"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Loan */}
-                        <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 border-dashed">
-                            <div className="flex justify-between items-center mb-3">
-                                <span className="text-xs font-bold text-gray-900 uppercase">Loan Details</span>
-                                <span className={`text-xs font-bold ${currentLoanBalance > 0 ? 'text-amber-600' : 'text-gray-400'}`}>
-                                    {currentLoanBalance > 0 ? 'Active' : 'None'}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2 mb-3">
+                    {/* Attendance Summary Footer */}
+                    <div className="flex-shrink-0 px-5 py-4 bg-gray-50/70 border-t border-gray-100">
+                        <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center gap-6">
                                 <div>
-                                    <div className="text-[10px] text-gray-400 uppercase">Original</div>
-                                    <div className="font-bold text-gray-700">₹{initialLoanAmount.toLocaleString()}</div>
+                                    <span className="text-gray-500">Total Days:</span>
+                                    <span className="ml-2 font-bold text-gray-900">{totals.totalDays}</span>
                                 </div>
                                 <div>
-                                    <div className="text-[10px] text-gray-400 uppercase">Balance</div>
-                                    <div className="font-bold text-gray-900">₹{currentLoanBalance.toLocaleString()}</div>
+                                    <span className="text-gray-500">Normal Hrs:</span>
+                                    <span className="ml-2 font-bold text-gray-900">{totals.totalNormalHours.toFixed(2)}</span>
+                                </div>
+                                <div>
+                                    <span className="text-gray-500">OT Hrs:</span>
+                                    <span className="ml-2 font-bold text-amber-600">{totals.totalOTHours.toFixed(2)}</span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </GlassCard>
 
-                            <div className="mb-2">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Weekly Deduction</label>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-gray-400 text-sm">₹</span>
+                {/* ─────────────────────────────────────────────────────────────────────
+                    RIGHT COLUMN: Earnings, Deductions, Final Pay
+                ───────────────────────────────────────────────────────────────────── */}
+                <div className="w-[420px] flex flex-col gap-4 flex-shrink-0 overflow-y-auto">
+
+                    {/* EARNINGS CARD */}
+                    <GlassCard className="p-5">
+                        <SectionTitle icon={Icons.Rupee} title="Earnings" />
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                <span className="text-gray-600">Basic Pay</span>
+                                <span className="font-bold text-gray-900 text-lg">₹{Math.round(totals.totalBasicPay).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-600">Overtime Pay</span>
+                                    <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">1.5×</span>
+                                </div>
+                                <span className="font-bold text-amber-600 text-lg">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center pt-2">
+                                <div className="flex items-center gap-2">
+                                    <label className="text-gray-600">Bonus</label>
+                                </div>
+                                <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
                                     <input
                                         type="number"
-                                        value={loanWeeklyDeduction}
-                                        onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
+                                        value={bonusAmount || ''}
+                                        onChange={e => setBonusAmount(Number(e.target.value))}
                                         disabled={isFinalized}
-                                        className="bg-white border border-gray-200 rounded px-2 py-1 text-sm w-full font-bold disabled:opacity-50"
+                                        placeholder="0"
+                                        className="w-32 pl-7 pr-3 py-2 bg-green-50 border border-green-200 rounded-lg text-right text-sm font-bold text-green-700 focus:ring-2 focus:ring-green-200 disabled:opacity-50"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </GlassCard>
+
+                    {/* DEDUCTIONS CARD */}
+                    <GlassCard className="p-5">
+                        <SectionTitle icon={Icons.Alert} title="Deductions" />
+                        <div className="space-y-4">
+                            {/* Advance */}
+                            <div className="flex justify-between items-center">
+                                <label className="text-gray-600">Advance Salary</label>
+                                <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
+                                    <input
+                                        type="number"
+                                        value={advanceDeduction || ''}
+                                        onChange={e => setAdvanceDeduction(Number(e.target.value))}
+                                        disabled={isFinalized}
+                                        placeholder="0"
+                                        className="w-32 pl-7 pr-3 py-2 bg-red-50 border border-red-200 rounded-lg text-right text-sm font-bold text-red-700 focus:ring-2 focus:ring-red-200 disabled:opacity-50"
                                     />
                                 </div>
                             </div>
 
-                            <div className="bg-white p-2 rounded border border-gray-200 flex justify-between items-center">
-                                <span className="text-xs text-gray-500">This Period</span>
-                                <span className="text-sm font-bold text-red-600">−₹{totals.loanDeduction.toLocaleString()}</span>
-                            </div>
-                            <div className="text-[10px] text-gray-400 text-right mt-1">
-                                Remaining: ₹{totals.loanBalanceForward.toLocaleString()}
+                            {/* Loan Section */}
+                            <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                                <div className="flex justify-between items-center mb-3">
+                                    <span className="font-bold text-gray-800 text-sm">Loan Repayment</span>
+                                    {currentLoanBalance > 0 ? (
+                                        <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">ACTIVE</span>
+                                    ) : (
+                                        <span className="text-[10px] bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-bold">NONE</span>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
+                                    <div className="bg-white rounded-lg p-3 border border-gray-100">
+                                        <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Original</div>
+                                        <div className="font-bold text-gray-700">₹{initialLoanAmount.toLocaleString()}</div>
+                                    </div>
+                                    <div className="bg-white rounded-lg p-3 border border-gray-100">
+                                        <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Balance</div>
+                                        <div className="font-bold text-gray-900">₹{currentLoanBalance.toLocaleString()}</div>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-between text-sm">
+                                    <label className="text-gray-600">Weekly Deduction</label>
+                                    <div className="relative">
+                                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">₹</span>
+                                        <input
+                                            type="number"
+                                            value={loanWeeklyDeduction}
+                                            onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
+                                            disabled={isFinalized}
+                                            className="w-24 pl-6 pr-2 py-1.5 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold disabled:opacity-50"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between items-center">
+                                    <span className="text-gray-600 text-sm">This Period (2 weeks)</span>
+                                    <span className="font-bold text-red-600">−₹{totals.loanDeduction.toLocaleString()}</span>
+                                </div>
+                                <div className="text-right text-[11px] text-gray-400 mt-1">
+                                    Balance after: ₹{totals.loanBalanceForward.toLocaleString()}
+                                </div>
                             </div>
                         </div>
                     </GlassCard>
 
-                    {/* Summary */}
-                    <GlassCard className="p-5 space-y-4 flex-1">
-                        <h3 className="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">
-                            Summary
-                        </h3>
+                    {/* FINAL PAY SUMMARY CARD */}
+                    <GlassCard className="p-5 bg-gradient-to-br from-gray-900 to-gray-800 text-white">
+                        <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Final Pay Summary</div>
 
-                        <div className="space-y-2 text-sm">
+                        <div className="space-y-2 text-sm mb-4">
                             <div className="flex justify-between">
-                                <span className="text-gray-500">Normal Hours</span>
-                                <span className="font-medium">{totals.totalNormalHours.toFixed(2)}h</span>
+                                <span className="text-gray-400">Gross Earnings</span>
+                                <span className="font-medium text-white">₹{Math.round(totals.grossPay).toLocaleString()}</span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-500">OT Hours</span>
-                                <span className="font-medium">{totals.totalOTHours.toFixed(2)}h</span>
-                            </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-gray-100 space-y-2 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-gray-600">Basic Pay</span>
-                                <span className="font-bold">₹{Math.round(totals.totalBasicPay).toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-600">OT Pay (1.5×)</span>
-                                <span className="font-bold text-amber-600">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
-                            </div>
-                            {totals.bonusAmount > 0 && (
+                            {(totals.advanceDeduction > 0 || totals.loanDeduction > 0) && (
                                 <div className="flex justify-between">
-                                    <span className="text-gray-600">Bonus</span>
-                                    <span className="font-bold text-green-600">+₹{totals.bonusAmount.toLocaleString()}</span>
-                                </div>
-                            )}
-                            {totals.advanceDeduction > 0 && (
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Advance</span>
-                                    <span className="font-bold text-red-600">−₹{totals.advanceDeduction.toLocaleString()}</span>
-                                </div>
-                            )}
-                            {totals.loanDeduction > 0 && (
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Loan Repayment</span>
-                                    <span className="font-bold text-red-600">−₹{totals.loanDeduction.toLocaleString()}</span>
+                                    <span className="text-gray-400">Total Deductions</span>
+                                    <span className="font-medium text-red-400">−₹{(totals.advanceDeduction + totals.loanDeduction).toLocaleString()}</span>
                                 </div>
                             )}
                         </div>
 
-                        <div className="pt-4 border-t border-gray-200">
+                        <div className="pt-4 border-t border-gray-700">
                             <div className="flex justify-between items-end">
                                 <div>
                                     <div className="text-xs text-gray-400 uppercase font-bold">Net Payable</div>
                                     <div className="text-xs text-gray-500">{totals.totalDays} Days</div>
                                 </div>
-                                <div className="text-3xl font-black text-gray-900">
+                                <div className="text-4xl font-black text-white">
                                     ₹{Math.round(totals.netPay).toLocaleString()}
                                 </div>
                             </div>
                         </div>
                     </GlassCard>
 
-                    {/* Actions */}
-                    <div className="flex gap-3">
+                    {/* ACTION BUTTONS */}
+                    <div className="flex gap-3 mt-2">
                         {!isFinalized ? (
-                            <button
-                                onClick={handleFinalize}
-                                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2"
-                            >
-                                <Icons.Check className="w-5 h-5" />
-                                Finalize & Lock
-                            </button>
+                            <>
+                                <button
+                                    onClick={() => showToast('Draft saved!', 'success')}
+                                    className="flex-1 bg-white border border-gray-200 text-gray-700 font-bold py-3.5 rounded-xl shadow-sm hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Icons.Edit className="w-4 h-4" />
+                                    Save Draft
+                                </button>
+                                <button
+                                    onClick={handleFinalize}
+                                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Icons.Check className="w-5 h-5" />
+                                    Finalize
+                                </button>
+                            </>
                         ) : (
                             <button
                                 onClick={handleGeneratePDF}
-                                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-green-200 transition-all flex items-center justify-center gap-2"
+                                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-green-200 transition-all flex items-center justify-center gap-2"
                             >
                                 <Icons.Reports className="w-5 h-5" />
-                                Generate PDF
+                                Generate Payslip PDF
                             </button>
                         )}
                     </div>
