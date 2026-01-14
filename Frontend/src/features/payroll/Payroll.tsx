@@ -412,31 +412,31 @@ export const Payroll: React.FC = () => {
                                                         <div className="font-medium text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                <td className="px-3 py-2">
                                                     <input
                                                         type="time"
                                                         value={rec.startTime}
                                                         onChange={e => updateRecord(idx, 'startTime', e.target.value)}
                                                         disabled={isFinalized}
-                                                        className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-medium w-[85px] focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50 disabled:bg-gray-50"
+                                                        className="w-24 bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 focus:bg-white disabled:opacity-50"
                                                     />
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                <td className="px-3 py-2">
                                                     <input
                                                         type="time"
                                                         value={rec.endTime}
                                                         onChange={e => updateRecord(idx, 'endTime', e.target.value)}
                                                         disabled={isFinalized}
-                                                        className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-medium w-[85px] focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50 disabled:bg-gray-50"
+                                                        className="w-24 bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 focus:bg-white disabled:opacity-50"
                                                     />
                                                 </td>
-                                                <td className="px-3 py-3 text-center">
+                                                <td className="px-2 py-2 text-center">
                                                     <input
                                                         type="number"
                                                         value={rec.breakMinutes}
                                                         onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
                                                         disabled={isFinalized}
-                                                        className="w-12 bg-white border border-gray-200 rounded-lg text-center text-xs font-medium py-1.5 focus:ring-2 focus:ring-blue-100 disabled:opacity-50 disabled:bg-gray-50"
+                                                        className="w-14 bg-gray-50 border border-gray-200 rounded-md text-center text-sm text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
                                                     />
                                                 </td>
                                                 <td className="px-3 py-3 text-center">
