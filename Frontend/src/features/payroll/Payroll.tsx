@@ -536,99 +536,139 @@ export const Payroll: React.FC = () => {
                     {/* DEDUCTIONS CARD */}
                     <GlassCard className="p-5">
                         <SectionTitle icon={Icons.Alert} title="Deductions" />
-                        <div className="space-y-4">
-                            {/* Advance */}
-                            <div className="flex justify-between items-center">
-                                <label className="text-gray-600">Advance Salary</label>
-                                <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
+
+                        {/* Advance Salary */}
+                        <div className="flex justify-between items-center py-3 border-b border-gray-100">
+                            <div>
+                                <div className="font-medium text-gray-800">Advance Salary</div>
+                                <div className="text-xs text-gray-400">One-time deduction</div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="text-gray-500 font-medium">₹</span>
+                                <input
+                                    type="number"
+                                    value={advanceDeduction || ''}
+                                    onChange={e => setAdvanceDeduction(Number(e.target.value))}
+                                    disabled={isFinalized}
+                                    placeholder="0"
+                                    className="w-28 px-3 py-2 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 disabled:opacity-50"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Loan Section */}
+                        <div className="pt-4">
+                            <div className="flex justify-between items-center mb-4">
+                                <div>
+                                    <div className="font-medium text-gray-800">Loan Repayment</div>
+                                    <div className="text-xs text-gray-400">Weekly deduction × 2</div>
+                                </div>
+                                {currentLoanBalance > 0 ? (
+                                    <span className="text-xs bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-bold">ACTIVE</span>
+                                ) : (
+                                    <span className="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full font-bold">NO LOAN</span>
+                                )}
+                            </div>
+
+                            {/* Loan Details Grid */}
+                            <div className="grid grid-cols-3 gap-2 mb-4">
+                                <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                    <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Original</div>
+                                    <div className="font-bold text-gray-700 text-sm">₹{initialLoanAmount.toLocaleString()}</div>
+                                </div>
+                                <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                    <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Balance</div>
+                                    <div className="font-bold text-gray-900 text-sm">₹{currentLoanBalance.toLocaleString()}</div>
+                                </div>
+                                <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                    <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">After Pay</div>
+                                    <div className="font-bold text-green-600 text-sm">₹{totals.loanBalanceForward.toLocaleString()}</div>
+                                </div>
+                            </div>
+
+                            {/* Weekly Deduction Input */}
+                            <div className="flex justify-between items-center py-3 border-t border-gray-100">
+                                <span className="text-gray-600 text-sm">Weekly Deduction</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-500 font-medium">₹</span>
                                     <input
                                         type="number"
-                                        value={advanceDeduction || ''}
-                                        onChange={e => setAdvanceDeduction(Number(e.target.value))}
+                                        value={loanWeeklyDeduction}
+                                        onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
                                         disabled={isFinalized}
-                                        placeholder="0"
-                                        className="w-32 pl-7 pr-3 py-2 bg-red-50 border border-red-200 rounded-lg text-right text-sm font-bold text-red-700 focus:ring-2 focus:ring-red-200 disabled:opacity-50"
+                                        className="w-24 px-3 py-2 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
                                     />
                                 </div>
                             </div>
 
-                            {/* Loan Section */}
-                            <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                                <div className="flex justify-between items-center mb-3">
-                                    <span className="font-bold text-gray-800 text-sm">Loan Repayment</span>
-                                    {currentLoanBalance > 0 ? (
-                                        <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">ACTIVE</span>
-                                    ) : (
-                                        <span className="text-[10px] bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-bold">NONE</span>
-                                    )}
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
-                                    <div className="bg-white rounded-lg p-3 border border-gray-100">
-                                        <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Original</div>
-                                        <div className="font-bold text-gray-700">₹{initialLoanAmount.toLocaleString()}</div>
-                                    </div>
-                                    <div className="bg-white rounded-lg p-3 border border-gray-100">
-                                        <div className="text-[10px] text-gray-400 uppercase font-bold mb-1">Balance</div>
-                                        <div className="font-bold text-gray-900">₹{currentLoanBalance.toLocaleString()}</div>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between text-sm">
-                                    <label className="text-gray-600">Weekly Deduction</label>
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-medium">₹</span>
-                                        <input
-                                            type="number"
-                                            value={loanWeeklyDeduction}
-                                            onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
-                                            disabled={isFinalized}
-                                            className="w-28 pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between items-center">
-                                    <span className="text-gray-600 text-sm">This Period (2 weeks)</span>
-                                    <span className="font-bold text-red-600">−₹{totals.loanDeduction.toLocaleString()}</span>
-                                </div>
-                                <div className="text-right text-[11px] text-gray-400 mt-1">
-                                    Balance after: ₹{totals.loanBalanceForward.toLocaleString()}
-                                </div>
+                            {/* This Period Deduction */}
+                            <div className="flex justify-between items-center py-3 bg-red-50 rounded-lg px-4 mt-2">
+                                <span className="text-red-700 font-medium text-sm">This Period (2 weeks)</span>
+                                <span className="font-bold text-red-700 text-lg">−₹{totals.loanDeduction.toLocaleString()}</span>
                             </div>
                         </div>
                     </GlassCard>
 
                     {/* FINAL PAY SUMMARY CARD */}
-                    <GlassCard className="p-5 bg-gradient-to-br from-gray-900 to-gray-800 text-white">
-                        <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Final Pay Summary</div>
-
-                        <div className="space-y-2 text-sm mb-4">
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Gross Earnings</span>
-                                <span className="font-medium text-white">₹{Math.round(totals.grossPay).toLocaleString()}</span>
-                            </div>
-                            {(totals.advanceDeduction > 0 || totals.loanDeduction > 0) && (
-                                <div className="flex justify-between">
-                                    <span className="text-gray-400">Total Deductions</span>
-                                    <span className="font-medium text-red-400">−₹{(totals.advanceDeduction + totals.loanDeduction).toLocaleString()}</span>
-                                </div>
-                            )}
+                    <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-2xl p-6 shadow-xl border border-slate-700">
+                        <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-5 flex items-center gap-2">
+                            <Icons.Rupee className="w-4 h-4" />
+                            Final Pay Summary
                         </div>
 
-                        <div className="pt-4 border-t border-gray-700">
-                            <div className="flex justify-between items-end">
-                                <div>
-                                    <div className="text-xs text-gray-400 uppercase font-bold">Net Payable</div>
-                                    <div className="text-xs text-gray-500">{totals.totalDays} Days</div>
+                        {/* Earnings Breakdown */}
+                        <div className="space-y-3 mb-5">
+                            <div className="flex justify-between items-center">
+                                <span className="text-slate-400">Basic Pay</span>
+                                <span className="font-medium text-white">₹{Math.round(totals.totalBasicPay).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-slate-400">Overtime Pay</span>
+                                <span className="font-medium text-amber-400">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
+                            </div>
+                            {totals.bonusAmount > 0 && (
+                                <div className="flex justify-between items-center">
+                                    <span className="text-slate-400">Bonus</span>
+                                    <span className="font-medium text-green-400">+₹{totals.bonusAmount.toLocaleString()}</span>
                                 </div>
-                                <div className="text-4xl font-black text-white">
+                            )}
+                            <div className="flex justify-between items-center pt-2 border-t border-slate-700">
+                                <span className="text-slate-300 font-medium">Gross Earnings</span>
+                                <span className="font-bold text-white text-lg">₹{Math.round(totals.grossPay).toLocaleString()}</span>
+                            </div>
+                        </div>
+
+                        {/* Deductions Breakdown */}
+                        {(totals.advanceDeduction > 0 || totals.loanDeduction > 0) && (
+                            <div className="space-y-2 mb-5 pb-4 border-b border-slate-700">
+                                {totals.advanceDeduction > 0 && (
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-slate-400">Advance</span>
+                                        <span className="font-medium text-red-400">−₹{totals.advanceDeduction.toLocaleString()}</span>
+                                    </div>
+                                )}
+                                {totals.loanDeduction > 0 && (
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-slate-400">Loan</span>
+                                        <span className="font-medium text-red-400">−₹{totals.loanDeduction.toLocaleString()}</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Net Payable */}
+                        <div className="flex justify-between items-end">
+                            <div>
+                                <div className="text-xs text-slate-500 uppercase font-bold tracking-wide">Net Payable</div>
+                                <div className="text-sm text-slate-400">{totals.totalDays} Days Worked</div>
+                            </div>
+                            <div className="text-right">
+                                <div className="text-4xl font-black text-white tracking-tight">
                                     ₹{Math.round(totals.netPay).toLocaleString()}
                                 </div>
                             </div>
                         </div>
-                    </GlassCard>
+                    </div>
 
                     {/* ACTION BUTTONS */}
                     <div className="flex gap-3 mt-2">
