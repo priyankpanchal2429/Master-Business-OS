@@ -5,6 +5,7 @@ import { GlassCard } from '../../components/ui/GlassCard';
 import { useToast } from '../../components/ui/Toast';
 import { getEmployees } from '../employees/employee.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
+import { AttendanceRow } from './AttendanceRow';
 
 // Icons for visual indicators
 const MoonIcon = ({ className }: { className?: string }) => (
@@ -46,19 +47,6 @@ interface AdvanceEntry {
     reason: string;
     date: string;
 }
-
-// Generates time options in 30-minute increments
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-    const totalMinutes = i * 30;
-    const hour = Math.floor(totalMinutes / 60);
-    const minute = totalMinutes % 60;
-    const date = new Date();
-    date.setHours(hour, minute);
-    return {
-        value: `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`,
-        label: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
-    };
-});
 
 // Helper: Calculate 2nd Saturday of the period
 const getSecondSaturday = (periodStart: Date): Date => {
@@ -464,151 +452,33 @@ export const Payroll: React.FC = () => {
                                         </div>
                                     </div>
                                     {/* Table Header */}
-                                    <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
+                                    <div className="flex items-center gap-4 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
                                         <div className="w-20">Date</div>
-                                        <div className="w-24">In</div>
-                                        <div className="w-24">Out</div>
-                                        <div className="w-14 text-center">Break</div>
-                                        <div className="w-12 text-center">Actions</div>
-                                        <div className="px-2">Status</div>
+                                        <div className="flex gap-3">
+                                            <div className="w-24">In</div>
+                                            <div className="w-24">Out</div>
+                                            <div className="w-16 text-center">Break</div>
+                                        </div>
+                                        <div className="px-3">Status</div>
                                         <div className="ml-auto flex items-center gap-4">
-                                            <div className="w-14 text-center">Hours</div>
-                                            <div className="w-14 text-center">OT</div>
+                                            <div className="w-16 text-center">Hours</div>
+                                            <div className="w-16 text-center">OT</div>
                                             <div className="w-20 text-right">Pay</div>
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        {dailyRecords.slice(0, 7).map((rec, idx) => {
-                                            const isSunday = rec.dayName === 'SUN';
-                                            const isOT = rec.otHours > 0;
-
-                                            // Determine background style: Travel > OT > Sunday > Default
-                                            let rowStyle = 'bg-white border-gray-200';
-                                            if (rec.isTravel) {
-                                                rowStyle = 'bg-blue-50 border-blue-200 ring-1 ring-blue-200';
-                                            } else if (isOT) {
-                                                rowStyle = 'bg-amber-50 border-amber-200 ring-1 ring-amber-200';
-                                            } else if (isSunday) {
-                                                rowStyle = 'bg-red-50 border-red-200';
-                                            }
-
-                                            return (
-                                                <div
-                                                    key={rec.date}
-                                                    className={`rounded-lg border px-3 py-2 transition-all ${rowStyle}`}
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        {/* Date */}
-                                                        <div className="w-20 flex-shrink-0">
-                                                            <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
-                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
-                                                        </div>
-
-                                                        {/* Time Dropdowns */}
-                                                        <div className="w-24 relative">
-                                                            <select
-                                                                value={rec.startTime}
-                                                                onChange={e => updateRecord(idx, 'startTime', e.target.value)}
-                                                                disabled={isFinalized}
-                                                                className="w-full appearance-none bg-white border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            >
-                                                                <option value="">--:--</option>
-                                                                {TIME_OPTIONS.map(t => (
-                                                                    <option key={t.value} value={t.value}>{t.label}</option>
-                                                                ))}
-                                                            </select>
-                                                            <Icons.ChevronDown className="w-3 h-3 text-gray-400 absolute right-2 top-2 pointer-events-none" />
-                                                        </div>
-
-                                                        <div className="w-24 relative">
-                                                            <select
-                                                                value={rec.endTime}
-                                                                onChange={e => updateRecord(idx, 'endTime', e.target.value)}
-                                                                disabled={isFinalized}
-                                                                className="w-full appearance-none bg-white border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            >
-                                                                <option value="">--:--</option>
-                                                                {TIME_OPTIONS.map(t => (
-                                                                    <option key={t.value} value={t.value}>{t.label}</option>
-                                                                ))}
-                                                            </select>
-                                                            <Icons.ChevronDown className="w-3 h-3 text-gray-400 absolute right-2 top-2 pointer-events-none" />
-                                                        </div>
-
-                                                        <input
-                                                            type="number"
-                                                            value={rec.breakMinutes}
-                                                            onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
-                                                            disabled={isFinalized}
-                                                            className="w-14 bg-white border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            placeholder="Min"
-                                                        />
-
-                                                        {/* Quick Actions */}
-                                                        <div className="w-12 flex items-center justify-center gap-1">
-                                                            <button
-                                                                onClick={() => {
-                                                                    updateRecord(idx, 'startTime', '09:30');
-                                                                    updateRecord(idx, 'endTime', '18:30');
-                                                                    updateRecord(idx, 'breakMinutes', 60);
-                                                                }}
-                                                                disabled={isFinalized}
-                                                                className="p-1 rounded-md hover:bg-emerald-50 text-emerald-600 disabled:opacity-50 transition-colors"
-                                                                title="Quick Fill (9:30 - 6:30)"
-                                                            >
-                                                                <Icons.Check className="w-3.5 h-3.5" />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => {
-                                                                    updateRecord(idx, 'startTime', '');
-                                                                    updateRecord(idx, 'endTime', '');
-                                                                    updateRecord(idx, 'breakMinutes', 0);
-                                                                }}
-                                                                disabled={isFinalized}
-                                                                className="p-1 rounded-md hover:bg-gray-100 text-gray-400 disabled:opacity-50 transition-colors"
-                                                                title="Reset"
-                                                            >
-                                                                <Icons.Refresh className="w-3.5 h-3.5" />
-                                                            </button>
-                                                        </div>
-
-                                                        {/* Travel Toggle */}
-                                                        <button
-                                                            onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
-                                                            disabled={isFinalized}
-                                                            className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
-                                                        >
-                                                            {rec.isTravel ? (
-                                                                <span className="flex items-center gap-1"><PlaneIcon className="w-3 h-3" />Travel</span>
-                                                            ) : (
-                                                                <span>Normal</span>
-                                                            )}
-                                                        </button>
-
-                                                        {/* Calculated Values */}
-                                                        <div className="ml-auto flex items-center gap-4">
-                                                            <div className="w-14 text-center">
-                                                                <div className="text-sm font-bold text-gray-700">{rec.normalHours.toFixed(1)}</div>
-                                                            </div>
-                                                            <div className="w-14 text-center">
-                                                                {rec.otHours > 0 ? (
-                                                                    <div className="text-sm font-bold text-amber-700 flex items-center justify-center gap-0.5">
-                                                                        {rec.otHours.toFixed(1)}
-                                                                        <MoonIcon className="w-3 h-3 text-amber-500" />
-                                                                    </div>
-                                                                ) : (
-                                                                    <div className="text-xs text-gray-300">-</div>
-                                                                )}
-                                                            </div>
-                                                            <div className="w-20 text-right">
-                                                                <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                        {dailyRecords.slice(0, 7).map((rec, idx) => (
+                                            <AttendanceRow
+                                                key={rec.date}
+                                                record={rec}
+                                                index={idx}
+                                                globalIndex={idx}
+                                                updateRecord={updateRecord}
+                                                isFinalized={isFinalized}
+                                                date={rec.date}
+                                            />
+                                        ))}
                                     </div>
                                 </div>
 
@@ -623,135 +493,47 @@ export const Payroll: React.FC = () => {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        {dailyRecords.slice(7, 14).map((rec, idx) => {
-                                            const actualIdx = idx + 7;
-                                            const isSunday = rec.dayName === 'SUN';
-                                            const isOT = rec.otHours > 0;
-
-                                            // Determine background style: Travel > OT > Sunday > Default
-                                            let rowStyle = 'bg-white border-gray-200';
-                                            if (rec.isTravel) {
-                                                rowStyle = 'bg-blue-50 border-blue-200 ring-1 ring-blue-200';
-                                            } else if (isOT) {
-                                                rowStyle = 'bg-amber-50 border-amber-200 ring-1 ring-amber-200';
-                                            } else if (isSunday) {
-                                                rowStyle = 'bg-red-50 border-red-200';
-                                            }
-
-                                            return (
-                                                <div
-                                                    key={rec.date}
-                                                    className={`rounded-lg border px-3 py-2 transition-all ${rowStyle}`}
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        {/* Date */}
-                                                        <div className="w-20 flex-shrink-0">
-                                                            <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
-                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
-                                                        </div>
-
-                                                        {/* Time Dropdowns */}
-                                                        <div className="w-24 relative">
-                                                            <select
-                                                                value={rec.startTime}
-                                                                onChange={e => updateRecord(actualIdx, 'startTime', e.target.value)}
-                                                                disabled={isFinalized}
-                                                                className="w-full appearance-none bg-white border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            >
-                                                                <option value="">--:--</option>
-                                                                {TIME_OPTIONS.map(t => (
-                                                                    <option key={t.value} value={t.value}>{t.label}</option>
-                                                                ))}
-                                                            </select>
-                                                            <Icons.ChevronDown className="w-3 h-3 text-gray-400 absolute right-2 top-2 pointer-events-none" />
-                                                        </div>
-
-                                                        <div className="w-24 relative">
-                                                            <select
-                                                                value={rec.endTime}
-                                                                onChange={e => updateRecord(actualIdx, 'endTime', e.target.value)}
-                                                                disabled={isFinalized}
-                                                                className="w-full appearance-none bg-white border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            >
-                                                                <option value="">--:--</option>
-                                                                {TIME_OPTIONS.map(t => (
-                                                                    <option key={t.value} value={t.value}>{t.label}</option>
-                                                                ))}
-                                                            </select>
-                                                            <Icons.ChevronDown className="w-3 h-3 text-gray-400 absolute right-2 top-2 pointer-events-none" />
-                                                        </div>
-
-                                                        <input
-                                                            type="number"
-                                                            value={rec.breakMinutes}
-                                                            onChange={e => updateRecord(actualIdx, 'breakMinutes', Number(e.target.value))}
-                                                            disabled={isFinalized}
-                                                            className="w-14 bg-white border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-                                                            placeholder="Min"
-                                                        />
-
-                                                        {/* Quick Actions */}
-                                                        <div className="w-12 flex items-center justify-center gap-1">
-                                                            <button
-                                                                onClick={() => {
-                                                                    updateRecord(actualIdx, 'startTime', '09:30');
-                                                                    updateRecord(actualIdx, 'endTime', '18:30');
-                                                                    updateRecord(actualIdx, 'breakMinutes', 60);
-                                                                }}
-                                                                disabled={isFinalized}
-                                                                className="p-1 rounded-md hover:bg-emerald-50 text-emerald-600 disabled:opacity-50 transition-colors"
-                                                                title="Quick Fill (9:30 - 6:30)"
-                                                            >
-                                                                <Icons.Check className="w-3.5 h-3.5" />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => {
-                                                                    updateRecord(actualIdx, 'startTime', '');
-                                                                    updateRecord(actualIdx, 'endTime', '');
-                                                                    updateRecord(actualIdx, 'breakMinutes', 0);
-                                                                }}
-                                                                disabled={isFinalized}
-                                                                className="p-1 rounded-md hover:bg-gray-100 text-gray-400 disabled:opacity-50 transition-colors"
-                                                                title="Reset"
-                                                            >
-                                                                <Icons.Refresh className="w-3.5 h-3.5" />
-                                                            </button>
-                                                        </div>
-
-                                                        {/* Travel Toggle */}
-                                                        <button
-                                                            onClick={() => updateRecord(actualIdx, 'isTravel', !rec.isTravel)}
-                                                            disabled={isFinalized}
-                                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
-                                                        >
-                                                            <PlaneIcon className="w-3 h-3 inline mr-1" />
-                                                            {rec.isTravel ? 'Travel' : 'Normal'}
-                                                        </button>
-
-                                                        {/* Calculated Values */}
-                                                        <div className="ml-auto flex items-center gap-4">
-                                                            <div className="w-14 text-center">
-                                                                <div className="text-sm font-bold text-gray-700">{rec.normalHours.toFixed(1)}</div>
-                                                            </div>
-                                                            <div className="w-14 text-center">
-                                                                {rec.otHours > 0 ? (
-                                                                    <div className="text-sm font-bold text-amber-700 flex items-center justify-center gap-0.5">
-                                                                        {rec.otHours.toFixed(1)}
-                                                                        <MoonIcon className="w-2 h-2 text-amber-500" />
-                                                                    </div>
-                                                                ) : (
-                                                                    <div className="text-xs text-gray-300">-</div>
-                                                                )}
-                                                            </div>
-                                                            <div className="w-20 text-right">
-                                                                <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                        {dailyRecords.slice(7, 14).map((rec, idx) => (
+                                            <AttendanceRow
+                                                key={rec.date}
+                                                record={rec}
+                                                index={idx}
+                                                globalIndex={idx + 7}
+                                                updateRecord={updateRecord}
+                                                isFinalized={isFinalized}
+                                                date={rec.date}
+                                            />
+                                        ))}
                                     </div>
+
+                                    {/* DataList for Time Inputs */}
+                                    <datalist id="time-options">
+                                        <option value="08:00" />
+                                        <option value="08:30" />
+                                        <option value="09:00" />
+                                        <option value="09:30" />
+                                        <option value="10:00" />
+                                        <option value="10:30" />
+                                        <option value="11:00" />
+                                        <option value="11:30" />
+                                        <option value="12:00" />
+                                        <option value="12:30" />
+                                        <option value="13:00" />
+                                        <option value="13:30" />
+                                        <option value="14:00" />
+                                        <option value="14:30" />
+                                        <option value="15:00" />
+                                        <option value="15:30" />
+                                        <option value="16:00" />
+                                        <option value="16:30" />
+                                        <option value="17:00" />
+                                        <option value="17:30" />
+                                        <option value="18:00" />
+                                        <option value="18:30" />
+                                        <option value="19:00" />
+                                        <option value="19:30" />
+                                        <option value="20:00" />
+                                    </datalist>
                                 </div>
                             </div>
                         )}
