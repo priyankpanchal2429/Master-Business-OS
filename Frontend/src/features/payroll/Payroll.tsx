@@ -325,39 +325,34 @@ export const Payroll: React.FC = () => {
                 {/* Control Bar */}
                 <div className="mt-4 flex items-stretch gap-6">
                     {/* Period Selector */}
-                    <div className="flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div className="flex items-center bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                         <button
                             onClick={() => setPeriodOffset(p => p - 1)}
-                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
+                            className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100 self-stretch"
                         >
-                            <Icons.ChevronDown className="w-5 h-5 rotate-90" />
+                            <Icons.ChevronDown className="w-4 h-4 rotate-90" />
                         </button>
-                        <div className="px-6 py-3 text-center min-w-[260px]">
-                            <div className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-1">
+                        <div className="px-5 py-2 text-center min-w-[220px]">
+                            <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest leading-none mb-1">
                                 {period.label}
                             </div>
-                            <div className="text-[10px] font-medium text-gray-500 mb-1">
-                                Payroll Period
-                            </div>
-                            <div className="text-xl font-black text-gray-900 tabular-nums mb-2">
+                            <div className="text-lg font-black text-gray-900 tabular-nums leading-tight mb-0.5">
                                 {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
                             </div>
-                            <div className="text-xs font-bold text-green-600 flex items-center justify-center gap-1.5">
-                                <span>Pay Date:</span>
-                                <span className="text-sm">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-                                <span className="text-[10px] text-gray-400">(2nd Sat)</span>
+                            <div className="text-[10px] font-bold text-gray-400 leading-none">
+                                Pay Date: <span className="text-green-600">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</span>
                             </div>
                         </div>
                         <button
                             onClick={() => setPeriodOffset(p => p + 1)}
-                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
+                            className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100 self-stretch"
                         >
-                            <Icons.ChevronRight className="w-5 h-5" />
+                            <Icons.ChevronRight className="w-4 h-4" />
                         </button>
                     </div>
 
                     {/* Employee Selector */}
-                    <div className="flex-1 flex items-center gap-4 bg-white rounded-2xl border border-gray-200 shadow-sm px-5 py-3">
+                    <div className="flex-1 flex items-center gap-4 bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-2">
                         <div className="flex items-center gap-3 flex-1">
                             {selectedEmployee && (
                                 <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center font-bold text-blue-600 text-lg border border-blue-200 overflow-hidden flex-shrink-0">
