@@ -600,7 +600,7 @@ export const Payroll: React.FC = () => {
                                                     type="date"
                                                     value={newAdvanceDate}
                                                     onChange={e => setNewAdvanceDate(e.target.value)}
-                                                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100"
+                                                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-blue-100"
                                                 />
                                             </div>
                                             <div>
@@ -612,7 +612,7 @@ export const Payroll: React.FC = () => {
                                                         value={newAdvanceAmount || ''}
                                                         onChange={e => setNewAdvanceAmount(Number(e.target.value))}
                                                         placeholder="0"
-                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-100"
+                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100"
                                                     />
                                                 </div>
                                             </div>
@@ -624,7 +624,7 @@ export const Payroll: React.FC = () => {
                                                 value={newAdvanceReason}
                                                 onChange={e => setNewAdvanceReason(e.target.value)}
                                                 placeholder="e.g. Medical emergency, Family function..."
-                                                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100"
+                                                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-blue-100"
                                             />
                                         </div>
                                         <div className="flex gap-2">
