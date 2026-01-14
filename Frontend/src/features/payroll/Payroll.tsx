@@ -47,6 +47,23 @@ interface AdvanceEntry {
     date: string;
 }
 
+// Helper: Calculate 2nd Saturday of the period
+const getSecondSaturday = (periodStart: Date): Date => {
+    let saturdayCount = 0;
+    let currentDate = new Date(periodStart);
+
+    while (saturdayCount < 2) {
+        if (currentDate.getDay() === 6) { // Saturday
+            saturdayCount++;
+            if (saturdayCount === 2) {
+                return new Date(currentDate);
+            }
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    return currentDate;
+};
+
 // Helper: Get bi-weekly period
 const getBiWeeklyPeriod = (offset: number = 0) => {
     const today = new Date();
@@ -64,15 +81,19 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
     const periodEnd = new Date(periodStart);
     periodEnd.setDate(periodStart.getDate() + 13);
 
+    const payDate = getSecondSaturday(periodStart);
+
     const weekNum = periodStart.getDate() <= 15 ? 'Week 1-2' : 'Week 3-4';
     const monthName = periodStart.toLocaleString('default', { month: 'short' });
 
     return {
         start: periodStart,
         end: periodEnd,
+        payDate,
         label: `${weekNum} • ${monthName} ${periodStart.getFullYear()}`,
         startStr: periodStart.toISOString().split('T')[0],
-        endStr: periodEnd.toISOString().split('T')[0]
+        endStr: periodEnd.toISOString().split('T')[0],
+        payDateStr: payDate.toISOString().split('T')[0]
     };
 };
 
@@ -297,12 +318,20 @@ export const Payroll: React.FC = () => {
                         >
                             <Icons.ChevronDown className="w-5 h-5 rotate-90" />
                         </button>
-                        <div className="px-6 py-2 text-center min-w-[200px]">
+                        <div className="px-6 py-2 text-center min-w-[250px]">
                             <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-0.5">
                                 {period.label}
                             </div>
-                            <div className="text-sm font-bold text-gray-900 tabular-nums">
-                                {new Date(period.startStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            <div className="text-xs font-medium text-gray-500 mb-1">
+                                Payroll Period
+                            </div>
+                            <div className="text-sm font-bold text-gray-900 tabular-nums mb-2">
+                                {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                            </div>
+                            <div className="text-xs font-medium text-green-600 flex items-center justify-center gap-1">
+                                <span>Pay Date:</span>
+                                <span className="font-bold">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
+                                <span className="text-[10px] text-gray-400">(2nd Sat)</span>
                             </div>
                         </div>
                         <button
@@ -902,6 +931,9 @@ export const Payroll: React.FC = () => {
                             <div>
                                 <div className="text-xs text-slate-500 uppercase font-bold tracking-wide">Net Payable</div>
                                 <div className="text-sm text-slate-400">{totals.totalDays} Days Worked</div>
+                                <div className="text-xs text-green-400 mt-1">
+                                    Pay Date: {new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} (2nd Sat)
+                                </div>
                             </div>
                             <div className="text-right">
                                 <div className="text-4xl font-black text-white tracking-tight">
