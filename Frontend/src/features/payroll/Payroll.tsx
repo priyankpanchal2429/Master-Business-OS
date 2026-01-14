@@ -328,29 +328,29 @@ export const Payroll: React.FC = () => {
                     <div className="flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                         <button
                             onClick={() => setPeriodOffset(p => p - 1)}
-                            className="p-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
+                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
                         >
                             <Icons.ChevronDown className="w-5 h-5 rotate-90" />
                         </button>
-                        <div className="px-8 py-4 text-center min-w-[300px]">
-                            <div className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-2">
+                        <div className="px-6 py-3 text-center min-w-[260px]">
+                            <div className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-1">
                                 {period.label}
                             </div>
-                            <div className="text-xs font-medium text-gray-500 mb-1.5">
+                            <div className="text-[10px] font-medium text-gray-500 mb-1">
                                 Payroll Period
                             </div>
-                            <div className="text-2xl font-black text-gray-900 tabular-nums mb-3">
+                            <div className="text-xl font-black text-gray-900 tabular-nums mb-2">
                                 {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
                             </div>
-                            <div className="text-sm font-bold text-green-600 flex items-center justify-center gap-1.5">
+                            <div className="text-xs font-bold text-green-600 flex items-center justify-center gap-1.5">
                                 <span>Pay Date:</span>
-                                <span className="text-base">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-                                <span className="text-xs text-gray-400">(2nd Sat)</span>
+                                <span className="text-sm">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
+                                <span className="text-[10px] text-gray-400">(2nd Sat)</span>
                             </div>
                         </div>
                         <button
                             onClick={() => setPeriodOffset(p => p + 1)}
-                            className="p-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
+                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
                         >
                             <Icons.ChevronRight className="w-5 h-5" />
                         </button>
@@ -401,11 +401,11 @@ export const Payroll: React.FC = () => {
                     {/* Status Badge */}
                     <div className="flex items-center">
                         {isFinalized ? (
-                            <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                <Icons.Check className="w-4 h-4" /> Finalized
+                            <div className="px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                                <Icons.Check className="w-3.5 h-3.5" /> Finalized
                             </div>
                         ) : (
-                            <div className="px-4 py-2 bg-amber-100 text-amber-700 rounded-full text-xs font-bold shadow-sm whitespace-nowrap">
+                            <div className="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs font-bold shadow-sm whitespace-nowrap">
                                 Draft
                             </div>
                         )}
