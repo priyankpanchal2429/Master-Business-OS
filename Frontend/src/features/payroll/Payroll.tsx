@@ -672,40 +672,6 @@ export const Payroll: React.FC = () => {
                 ───────────────────────────────────────────────────────────────────── */}
                 <div className="w-[420px] flex flex-col gap-4 flex-shrink-0">
 
-                    {/* EARNINGS CARD */}
-                    <GlassCard className="p-5">
-                        <SectionTitle icon={Icons.Rupee} title="Earnings" />
-                        <div className="space-y-3">
-                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                <span className="text-gray-600">Basic Pay</span>
-                                <span className="font-bold text-gray-900 text-lg">₹{Math.round(totals.totalBasicPay).toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-gray-600">Overtime Pay</span>
-                                    <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">1.5×</span>
-                                </div>
-                                <span className="font-bold text-amber-600 text-lg">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between items-center pt-2">
-                                <div className="flex items-center gap-2">
-                                    <label className="text-gray-600">Bonus</label>
-                                </div>
-                                <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
-                                    <input
-                                        type="number"
-                                        value={bonusAmount || ''}
-                                        onChange={e => setBonusAmount(Number(e.target.value))}
-                                        disabled={isFinalized}
-                                        placeholder="0"
-                                        className="w-32 pl-7 pr-3 py-2 bg-green-50 border border-green-200 rounded-lg text-right text-sm font-bold text-green-700 focus:ring-2 focus:ring-green-200 disabled:opacity-50"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </GlassCard>
-
                     {/* DEDUCTIONS CARD */}
                     <GlassCard className="flex flex-col">
                         <div className="p-5 pb-3 flex-shrink-0">
@@ -890,9 +856,43 @@ export const Payroll: React.FC = () => {
                         </div>{/* End scrollable content */}
                     </GlassCard>
 
+                    {/* EARNINGS CARD */}
+                    <GlassCard className="p-5">
+                        <SectionTitle icon={Icons.Rupee} title="Earnings" />
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                <span className="text-gray-600">Basic Pay</span>
+                                <span className="font-bold text-gray-900 text-lg">₹{Math.round(totals.totalBasicPay).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-600">Overtime Pay</span>
+                                    <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">1.5×</span>
+                                </div>
+                                <span className="font-bold text-amber-600 text-lg">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center pt-2">
+                                <div className="flex items-center gap-2">
+                                    <label className="text-gray-600">Bonus</label>
+                                </div>
+                                <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
+                                    <input
+                                        type="number"
+                                        value={bonusAmount || ''}
+                                        onChange={e => setBonusAmount(Number(e.target.value))}
+                                        disabled={isFinalized}
+                                        placeholder="0"
+                                        className="w-32 pl-7 pr-3 py-2 bg-green-50 border border-green-200 rounded-lg text-right text-sm font-bold text-green-700 focus:ring-2 focus:ring-green-200 disabled:opacity-50"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </GlassCard>
+
                     {/* FINAL PAY SUMMARY CARD */}
                     <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-2xl p-6 shadow-xl border border-slate-700">
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-5 flex items-center gap-2">
+                        <div className="text-xs font-bold text-slate-400 uppercase mb-5 flex items-center gap-2">
                             <Icons.Rupee className="w-4 h-4" />
                             Final Pay Summary
                         </div>
