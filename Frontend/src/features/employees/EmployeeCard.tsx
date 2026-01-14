@@ -21,7 +21,6 @@ interface EmployeeCardProps {
     onEdit: () => void;
     onResign: () => void;
     onDelete: () => void;
-    onGeneratePayslip?: () => void;
     isResignedView?: boolean;
 }
 
@@ -30,7 +29,6 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     onEdit,
     onResign,
     onDelete,
-    onGeneratePayslip,
     isResignedView = false
 }) => {
     const [showMenu, setShowMenu] = useState(false);
@@ -175,13 +173,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         </button>
                         {showMenu && (
                             <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-gray-100 py-1 z-20 animate-in fade-in zoom-in-95 duration-150">
-                                <button
-                                    onClick={() => { onGeneratePayslip?.(); setShowMenu(false); }}
-                                    className="w-full px-4 py-2 text-left text-sm font-medium text-blue-600 hover:bg-blue-50 flex items-center gap-2"
-                                >
-                                    <Icons.Reports className="w-4 h-4" />
-                                    Generate Payslip
-                                </button>
+
                                 <button
                                     onClick={() => { onEdit(); setShowMenu(false); }}
                                     className="w-full px-4 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
