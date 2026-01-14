@@ -70,13 +70,19 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
     const dayOfMonth = today.getDate();
     let periodStart: Date;
 
-    if (dayOfMonth <= 15) {
-        periodStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    // Current period: 5th to 18th
+    if (dayOfMonth >= 5 && dayOfMonth <= 18) {
+        periodStart = new Date(today.getFullYear(), today.getMonth(), 5);
+    } else if (dayOfMonth < 5) {
+        // Before 5th - show previous month's 19th onwards period
+        periodStart = new Date(today.getFullYear(), today.getMonth() - 1, 19);
     } else {
-        periodStart = new Date(today.getFullYear(), today.getMonth(), 16);
+        // After 18th - show 19th onwards period
+        periodStart = new Date(today.getFullYear(), today.getMonth(), 19);
     }
 
-    periodStart.setDate(periodStart.getDate() + (offset * 15));
+    // Apply offset
+    periodStart.setDate(periodStart.getDate() + (offset * 14));
 
     const periodEnd = new Date(periodStart);
     periodEnd.setDate(periodStart.getDate() + 13);
@@ -314,29 +320,29 @@ export const Payroll: React.FC = () => {
                     <div className="flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                         <button
                             onClick={() => setPeriodOffset(p => p - 1)}
-                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
+                            className="p-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100"
                         >
                             <Icons.ChevronDown className="w-5 h-5 rotate-90" />
                         </button>
-                        <div className="px-6 py-2 text-center min-w-[250px]">
-                            <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-0.5">
+                        <div className="px-8 py-4 text-center min-w-[300px]">
+                            <div className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-2">
                                 {period.label}
                             </div>
-                            <div className="text-xs font-medium text-gray-500 mb-1">
+                            <div className="text-xs font-medium text-gray-500 mb-1.5">
                                 Payroll Period
                             </div>
-                            <div className="text-sm font-bold text-gray-900 tabular-nums mb-2">
+                            <div className="text-2xl font-black text-gray-900 tabular-nums mb-3">
                                 {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
                             </div>
-                            <div className="text-xs font-medium text-green-600 flex items-center justify-center gap-1">
+                            <div className="text-sm font-bold text-green-600 flex items-center justify-center gap-1.5">
                                 <span>Pay Date:</span>
-                                <span className="font-bold">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-                                <span className="text-[10px] text-gray-400">(2nd Sat)</span>
+                                <span className="text-base">{new Date(period.payDateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
+                                <span className="text-xs text-gray-400">(2nd Sat)</span>
                             </div>
                         </div>
                         <button
                             onClick={() => setPeriodOffset(p => p + 1)}
-                            className="p-3 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
+                            className="p-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100"
                         >
                             <Icons.ChevronRight className="w-5 h-5" />
                         </button>
