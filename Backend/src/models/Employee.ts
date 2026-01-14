@@ -22,6 +22,13 @@ export interface IEmployee extends Document {
     date_of_birth?: Date;
     break_time?: number; // Minutes
 
+    // Loan Fields
+    loan_total_amount?: number;
+    loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
+    loan_active?: boolean;
+    loan_start_date?: Date;
+
     deleted_at?: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -49,6 +56,13 @@ const EmployeeSchema: Schema = new Schema({
     per_day_salary: { type: Number },
     date_of_birth: { type: Date },
     break_time: { type: Number, default: 60 },
+
+    // Loan Fields
+    loan_total_amount: { type: Number, default: 0 },
+    loan_balance_amount: { type: Number, default: 0 },
+    loan_weekly_deduction: { type: Number, default: 0 },
+    loan_active: { type: Boolean, default: false },
+    loan_start_date: { type: Date },
 
     deleted_at: { type: Date, default: null }
 }, {

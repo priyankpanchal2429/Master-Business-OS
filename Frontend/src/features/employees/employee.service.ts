@@ -27,6 +27,13 @@ export interface Employee {
     break_time?: number; // minutes
     resignation_date?: string;
     last_working_day?: string;
+
+    // Loan Fields
+    loan_total_amount?: number;
+    loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
+    loan_active?: boolean;
+    loan_start_date?: string;
 }
 
 export const getEmployees = async () => {

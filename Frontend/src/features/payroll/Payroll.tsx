@@ -3,7 +3,7 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { useToast } from '../../components/ui/Toast';
-import { getEmployees } from '../employees/employee.service';
+import { getEmployees, updateEmployee } from '../employees/employee.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
 import { AttendanceRow } from './AttendanceRow';
 
@@ -38,6 +38,7 @@ interface UIEmployee {
     loan_active?: boolean;
     loan_total_amount?: number;
     loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
 }
 
 // Advance Entry interface for multiple advances
@@ -142,6 +143,12 @@ export const Payroll: React.FC = () => {
     const [currentLoanBalance, setCurrentLoanBalance] = useState(0);
     const [initialLoanAmount, setInitialLoanAmount] = useState(0);
 
+    // New Loan Form State
+    const [showLoanForm, setShowLoanForm] = useState(false);
+    const [newLoanAmount, setNewLoanAmount] = useState<number>(0);
+    const [newLoanDeduction, setNewLoanDeduction] = useState<number>(500);
+    const [newLoanDate, setNewLoanDate] = useState(toLocalISO(new Date()));
+
     // Finalization State
     const [isFinalized, setIsFinalized] = useState(false);
 
@@ -168,7 +175,8 @@ export const Payroll: React.FC = () => {
                     break_time: e.break_time,
                     loan_active: e.loan_active,
                     loan_total_amount: e.loan_total_amount,
-                    loan_balance_amount: e.loan_balance_amount
+                    loan_balance_amount: e.loan_balance_amount,
+                    loan_weekly_deduction: e.loan_weekly_deduction
                 })).filter((e: UIEmployee) => e.status === 'ACTIVE');
                 setEmployees(mapped);
                 if (mapped.length > 0) {
@@ -194,9 +202,11 @@ export const Payroll: React.FC = () => {
             if (selectedEmployee.loan_active) {
                 setCurrentLoanBalance(Number(selectedEmployee.loan_balance_amount || 0));
                 setInitialLoanAmount(Number(selectedEmployee.loan_total_amount || 0));
+                setLoanWeeklyDeduction(Number(selectedEmployee.loan_weekly_deduction || 500));
             } else {
                 setCurrentLoanBalance(0);
                 setInitialLoanAmount(0);
+                setLoanWeeklyDeduction(500); // Default deduction
             }
         }
     }, [selectedEmployee, period.startStr]);
@@ -296,6 +306,36 @@ export const Payroll: React.FC = () => {
         if (!confirm('Finalize this payroll? This action cannot be undone.')) return;
         setIsFinalized(true);
         showToast('Payroll finalized successfully!', 'success');
+    };
+
+    const handleCreateLoan = async () => {
+        if (!selectedEmployee) return;
+        if (newLoanAmount <= 0) {
+            showToast('Enter valid loan amount', 'error');
+            return;
+        }
+
+        try {
+            await updateEmployee(selectedEmployee.id, {
+                loan_total_amount: newLoanAmount,
+                loan_balance_amount: newLoanAmount,
+                loan_weekly_deduction: newLoanDeduction,
+                loan_active: true,
+                loan_start_date: newLoanDate
+            });
+
+            showToast('Loan created successfully', 'success');
+            setShowLoanForm(false);
+
+            // Refresh logic (simplified: update local state or reload)
+            // For now, reload window or re-fetch? Re-fetch is better.
+            // Actually, just update selectedEmployee state?
+            // To be proper, we should reload employees.
+            window.location.reload();
+        } catch (error) {
+            console.error(error);
+            showToast('Failed to create loan', 'error');
+        }
     };
 
     const handleGeneratePDF = () => {
@@ -705,9 +745,64 @@ export const Payroll: React.FC = () => {
                                     {currentLoanBalance > 0 ? (
                                         <span className="text-xs bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-bold">ACTIVE</span>
                                     ) : (
-                                        <span className="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full font-bold">NO LOAN</span>
+                                        !isFinalized && (
+                                            <button
+                                                onClick={() => setShowLoanForm(true)}
+                                                className="text-xs bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-bold hover:bg-blue-200 transition-colors"
+                                            >
+                                                + ADD LOAN
+                                            </button>
+                                        )
                                     )}
                                 </div>
+
+                                {/* Add Loan Form */}
+                                {showLoanForm && !isFinalized && (
+                                    <div className="bg-blue-50 rounded-xl p-4 mb-3 border border-blue-100 relative">
+                                        <button
+                                            onClick={() => setShowLoanForm(false)}
+                                            className="absolute top-2 right-2 p-1 text-gray-400 hover:text-red-500 rounded-full hover:bg-red-50"
+                                        >
+                                            <Icons.X className="w-4 h-4" />
+                                        </button>
+                                        <div className="grid grid-cols-2 gap-3 mb-3">
+                                            <div>
+                                                <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Total Loan</label>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+                                                    <input
+                                                        type="number"
+                                                        value={newLoanAmount || ''}
+                                                        onChange={e => setNewLoanAmount(Number(e.target.value))}
+                                                        placeholder="0"
+                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100" // Added text-gray-900
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Weekly Ded.</label>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+                                                    <input
+                                                        type="number"
+                                                        value={newLoanDeduction || ''}
+                                                        onChange={e => setNewLoanDeduction(Number(e.target.value))}
+                                                        placeholder="500"
+                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100" // Added text-gray-900
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={handleCreateLoan}
+                                                className="w-full bg-blue-600 text-white font-bold py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors"
+                                            >
+                                                Create Loan
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Loan Details Grid */}
                                 <div className="grid grid-cols-3 gap-2 mb-4">

@@ -9,6 +9,13 @@ export interface Employee {
     created_at: Date;
     updated_at: Date;
     deleted_at?: Date | null;
+
+    // Loan Fields
+    loan_total_amount?: number;
+    loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
+    loan_active?: boolean;
+    loan_start_date?: Date;
 }
 
 export interface CreateEmployeeDTO {
@@ -43,6 +50,13 @@ export interface UpdateEmployeeDTO {
     department?: string;
     base_salary?: number;
     status?: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+
+    // Loan Update
+    loan_total_amount?: number;
+    loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
+    loan_active?: boolean;
+    loan_start_date?: Date;
 
     // Extended Fields
     profile_picture?: string;
