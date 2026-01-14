@@ -514,7 +514,7 @@ export const Payroll: React.FC = () => {
                 {/* ─────────────────────────────────────────────────────────────────────
                     RIGHT COLUMN: Earnings, Deductions, Final Pay
                 ───────────────────────────────────────────────────────────────────── */}
-                <div className="w-[420px] flex flex-col gap-4 flex-shrink-0 overflow-y-auto">
+                <div className="w-[420px] flex flex-col gap-4 flex-shrink-0 overflow-y-auto pb-4">
 
                     {/* EARNINGS CARD */}
                     <GlassCard className="p-5">
@@ -643,7 +643,7 @@ export const Payroll: React.FC = () => {
 
                             {/* List of Advance Entries */}
                             {advanceEntries.length > 0 ? (
-                                <div className="space-y-2">
+                                <div className="space-y-2 max-h-[150px] overflow-y-auto">
                                     {advanceEntries.map(entry => (
                                         <div key={entry.id} className="flex items-center justify-between bg-red-50 rounded-lg px-3 py-2 border border-red-100">
                                             <div className="flex-1 min-w-0">
