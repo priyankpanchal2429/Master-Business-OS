@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/Toast';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
 import { EmployeeForm } from './EmployeeForm';
 import { EmployeeCard } from './EmployeeCard';
+import { BiWeeklyPayslipModal } from '../payroll/BiWeeklyPayslipModal';
 
 // UI Interface (Mapped from Backend)
 interface UIEmployee {
@@ -77,6 +78,9 @@ export const EmployeeList: React.FC = () => {
     // Delete Modal State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
+
+    // Payslip Modal State
+    const [payslipEmployee, setPayslipEmployee] = useState<UIEmployee | null>(null);
 
     // Data Loading
     const loadData = async () => {
@@ -345,6 +349,7 @@ export const EmployeeList: React.FC = () => {
                                         onEdit={() => handleEditClick(emp)}
                                         onResign={() => openResignModal(emp)}
                                         onDelete={() => handleDeleteClick(emp)}
+                                        onGeneratePayslip={() => setPayslipEmployee(emp)}
                                         isResignedView={activeTab === 'resigned'}
                                     />
                                 ))}
@@ -474,6 +479,14 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 )
             }
-        </div >
+            {/* Payslip Generator Modal */}
+            {payslipEmployee && (
+                <BiWeeklyPayslipModal
+                    employee={payslipEmployee}
+                    isOpen={!!payslipEmployee}
+                    onClose={() => setPayslipEmployee(null)}
+                />
+            )}
+        </div>
     );
 };
