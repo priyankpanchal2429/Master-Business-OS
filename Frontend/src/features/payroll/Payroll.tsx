@@ -399,93 +399,205 @@ export const Payroll: React.FC = () => {
                                 <div className="animate-pulse">Loading attendance data...</div>
                             </div>
                         ) : (
-                            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-gray-50 sticky top-0 z-10">
-                                        <tr className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
-                                            <th className="px-4 py-3 text-left border-b border-gray-200">Date</th>
-                                            <th className="px-4 py-3 text-left border-b border-gray-200">In</th>
-                                            <th className="px-4 py-3 text-left border-b border-gray-200">Out</th>
-                                            <th className="px-3 py-3 text-center border-b border-gray-200 w-16">Break</th>
-                                            <th className="px-3 py-3 text-center border-b border-gray-200 w-14">Type</th>
-                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-20">Hours</th>
-                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-20">OT</th>
-                                            <th className="px-4 py-3 text-right border-b border-gray-200 w-24">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {dailyRecords.map((rec, idx) => (
-                                            <tr
-                                                key={rec.date}
-                                                className={`
-                                                    border-b border-gray-100 last:border-b-0 transition-colors
-                                                    ${rec.otHours > 0 && !rec.isTravel ? 'bg-yellow-50/50' : ''}
-                                                    ${rec.isTravel ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}
-                                                `}
-                                            >
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="text-[10px] font-bold text-gray-400 uppercase w-8">{rec.dayName}</div>
-                                                        <div className="font-medium text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
+                            <div className="space-y-6">
+                                {/* Week 1 */}
+                                <div>
+                                    <div className="mb-3 flex items-center gap-2">
+                                        <div className="text-sm font-bold text-gray-700">Week 1</div>
+                                        <div className="text-xs text-gray-400">
+                                            {dailyRecords[0]?.date} — {dailyRecords[6]?.date}
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-2">
+                                        {dailyRecords.slice(0, 7).map((rec, idx) => {
+                                            const isSunday = rec.dayName === 'SUN';
+                                            return (
+                                                <div
+                                                    key={rec.date}
+                                                    className={`
+                                                        rounded-xl border-2 p-3 transition-all
+                                                        ${isSunday ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}
+                                                        ${rec.otHours > 0 && !rec.isTravel ? 'ring-2 ring-yellow-200' : ''}
+                                                        ${rec.isTravel ? 'ring-2 ring-blue-200' : ''}
+                                                    `}
+                                                >
+                                                    {/* Date Header */}
+                                                    <div className="text-center mb-3 pb-2 border-b border-gray-200">
+                                                        <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
+                                                        <div className="text-sm font-bold text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
                                                     </div>
-                                                </td>
-                                                <td className="px-3 py-2">
-                                                    <input
-                                                        type="time"
-                                                        value={rec.startTime}
-                                                        onChange={e => updateRecord(idx, 'startTime', e.target.value)}
-                                                        disabled={isFinalized}
-                                                        className="w-24 bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 focus:bg-white disabled:opacity-50"
-                                                    />
-                                                </td>
-                                                <td className="px-3 py-2">
-                                                    <input
-                                                        type="time"
-                                                        value={rec.endTime}
-                                                        onChange={e => updateRecord(idx, 'endTime', e.target.value)}
-                                                        disabled={isFinalized}
-                                                        className="w-24 bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300 focus:bg-white disabled:opacity-50"
-                                                    />
-                                                </td>
-                                                <td className="px-2 py-2 text-center">
-                                                    <input
-                                                        type="number"
-                                                        value={rec.breakMinutes}
-                                                        onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
-                                                        disabled={isFinalized}
-                                                        className="w-14 bg-gray-50 border border-gray-200 rounded-md text-center text-sm text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
-                                                    />
-                                                </td>
-                                                <td className="px-3 py-3 text-center">
-                                                    <button
-                                                        onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
-                                                        disabled={isFinalized}
-                                                        className={`p-2 rounded-lg transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-600 ring-1 ring-blue-200' : 'text-gray-300 hover:bg-gray-100 hover:text-gray-500'}`}
-                                                        title="Toggle Travel Day"
-                                                    >
-                                                        <PlaneIcon className="w-4 h-4" />
-                                                    </button>
-                                                </td>
-                                                <td className="px-4 py-3 text-right">
-                                                    <span className="font-mono text-gray-700 font-medium">{rec.normalHours.toFixed(2)}</span>
-                                                </td>
-                                                <td className="px-4 py-3 text-right">
-                                                    {rec.otHours > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-lg text-xs">
-                                                            <MoonIcon className="w-3 h-3" />
-                                                            {rec.otHours.toFixed(2)}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-gray-300 font-medium">—</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-3 text-right">
-                                                    <span className="font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</span>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+
+                                                    {/* Time Inputs */}
+                                                    <div className="space-y-2 mb-3">
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">In</label>
+                                                            <input
+                                                                type="time"
+                                                                value={rec.startTime}
+                                                                onChange={e => updateRecord(idx, 'startTime', e.target.value)}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">Out</label>
+                                                            <input
+                                                                type="time"
+                                                                value={rec.endTime}
+                                                                onChange={e => updateRecord(idx, 'endTime', e.target.value)}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">Break (min)</label>
+                                                            <input
+                                                                type="number"
+                                                                value={rec.breakMinutes}
+                                                                onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Travel Toggle */}
+                                                    <div className="mb-3">
+                                                        <button
+                                                            onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
+                                                            disabled={isFinalized}
+                                                            className={`w-full py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
+                                                        >
+                                                            <PlaneIcon className="w-3 h-3 inline mr-1" />
+                                                            {rec.isTravel ? 'Travel' : 'Normal'}
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Calculated Values */}
+                                                    <div className="pt-2 border-t border-gray-200 space-y-1.5">
+                                                        <div className="flex justify-between text-[10px]">
+                                                            <span className="text-gray-500">Hours</span>
+                                                            <span className="font-bold text-gray-700">{rec.normalHours.toFixed(1)}</span>
+                                                        </div>
+                                                        {rec.otHours > 0 && (
+                                                            <div className="flex justify-between text-[10px] items-center">
+                                                                <span className="text-amber-600 flex items-center gap-1">
+                                                                    <MoonIcon className="w-2.5 h-2.5" />
+                                                                    OT
+                                                                </span>
+                                                                <span className="font-bold text-amber-700">{rec.otHours.toFixed(1)}</span>
+                                                            </div>
+                                                        )}
+                                                        <div className="flex justify-between text-xs pt-1 border-t border-gray-100">
+                                                            <span className="text-gray-600 font-medium">Pay</span>
+                                                            <span className="font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                {/* Week 2 */}
+                                <div>
+                                    <div className="mb-3 flex items-center gap-2">
+                                        <div className="text-sm font-bold text-gray-700">Week 2</div>
+                                        <div className="text-xs text-gray-400">
+                                            {dailyRecords[7]?.date} — {dailyRecords[13]?.date}
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-2">
+                                        {dailyRecords.slice(7, 14).map((rec, idx) => {
+                                            const actualIdx = idx + 7;
+                                            const isSunday = rec.dayName === 'SUN';
+                                            return (
+                                                <div
+                                                    key={rec.date}
+                                                    className={`
+                                                        rounded-xl border-2 p-3 transition-all
+                                                        ${isSunday ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}
+                                                        ${rec.otHours > 0 && !rec.isTravel ? 'ring-2 ring-yellow-200' : ''}
+                                                        ${rec.isTravel ? 'ring-2 ring-blue-200' : ''}
+                                                    `}
+                                                >
+                                                    {/* Date Header */}
+                                                    <div className="text-center mb-3 pb-2 border-b border-gray-200">
+                                                        <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
+                                                        <div className="text-sm font-bold text-gray-900">{rec.date.split('-').slice(1).join('/')}</div>
+                                                    </div>
+
+                                                    {/* Time Inputs */}
+                                                    <div className="space-y-2 mb-3">
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">In</label>
+                                                            <input
+                                                                type="time"
+                                                                value={rec.startTime}
+                                                                onChange={e => updateRecord(actualIdx, 'startTime', e.target.value)}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">Out</label>
+                                                            <input
+                                                                type="time"
+                                                                value={rec.endTime}
+                                                                onChange={e => updateRecord(actualIdx, 'endTime', e.target.value)}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] text-gray-400 uppercase font-bold block mb-1">Break (min)</label>
+                                                            <input
+                                                                type="number"
+                                                                value={rec.breakMinutes}
+                                                                onChange={e => updateRecord(actualIdx, 'breakMinutes', Number(e.target.value))}
+                                                                disabled={isFinalized}
+                                                                className="w-full bg-gray-50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Travel Toggle */}
+                                                    <div className="mb-3">
+                                                        <button
+                                                            onClick={() => updateRecord(actualIdx, 'isTravel', !rec.isTravel)}
+                                                            disabled={isFinalized}
+                                                            className={`w-full py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
+                                                        >
+                                                            <PlaneIcon className="w-3 h-3 inline mr-1" />
+                                                            {rec.isTravel ? 'Travel' : 'Normal'}
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Calculated Values */}
+                                                    <div className="pt-2 border-t border-gray-200 space-y-1.5">
+                                                        <div className="flex justify-between text-[10px]">
+                                                            <span className="text-gray-500">Hours</span>
+                                                            <span className="font-bold text-gray-700">{rec.normalHours.toFixed(1)}</span>
+                                                        </div>
+                                                        {rec.otHours > 0 && (
+                                                            <div className="flex justify-between text-[10px] items-center">
+                                                                <span className="text-amber-600 flex items-center gap-1">
+                                                                    <MoonIcon className="w-2.5 h-2.5" />
+                                                                    OT
+                                                                </span>
+                                                                <span className="font-bold text-amber-700">{rec.otHours.toFixed(1)}</span>
+                                                            </div>
+                                                        )}
+                                                        <div className="flex justify-between text-xs pt-1 border-t border-gray-100">
+                                                            <span className="text-gray-600 font-medium">Pay</span>
+                                                            <span className="font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </div>
