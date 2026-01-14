@@ -578,13 +578,13 @@ export const Payroll: React.FC = () => {
                                 <div className="flex items-center justify-between text-sm">
                                     <label className="text-gray-600">Weekly Deduction</label>
                                     <div className="relative">
-                                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">₹</span>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-medium">₹</span>
                                         <input
                                             type="number"
                                             value={loanWeeklyDeduction}
                                             onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
                                             disabled={isFinalized}
-                                            className="w-24 pl-6 pr-2 py-1.5 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold disabled:opacity-50"
+                                            className="w-28 pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-right text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
                                         />
                                     </div>
                                 </div>
