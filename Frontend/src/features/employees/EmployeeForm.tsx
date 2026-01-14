@@ -237,9 +237,8 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                 onSubmit={handleSubmit}
                 className="space-y-4"
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter' && currentStep < 3) {
+                    if (e.key === 'Enter') {
                         e.preventDefault();
-                        handleNextStep();
                     }
                 }}
             >
