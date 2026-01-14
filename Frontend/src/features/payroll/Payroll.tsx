@@ -312,7 +312,7 @@ export const Payroll: React.FC = () => {
     );
 
     return (
-        <div className="h-full flex flex-col gap-6 overflow-hidden">
+        <div className="min-h-screen flex flex-col gap-6 pb-10">
             {/* ═══════════════════════════════════════════════════════════════════════
                 HEADER: Period Selector + Employee Selector
             ═══════════════════════════════════════════════════════════════════════ */}
@@ -411,12 +411,12 @@ export const Payroll: React.FC = () => {
             {/* ═══════════════════════════════════════════════════════════════════════
                 MAIN CONTENT: 2-Column Layout
             ═══════════════════════════════════════════════════════════════════════ */}
-            <div className="flex-1 flex gap-6 min-h-0 overflow-hidden">
+            <div className="flex-1 flex gap-6 items-stretch">
 
                 {/* ─────────────────────────────────────────────────────────────────────
                     LEFT COLUMN: Attendance (Daily Work Log)
                 ───────────────────────────────────────────────────────────────────── */}
-                <GlassCard className="flex-1 flex flex-col min-w-0 overflow-hidden">
+                <GlassCard className="flex-1 flex flex-col min-w-0">
                     <div className="p-5 flex-shrink-0">
                         <div className="flex items-center justify-between">
                             <SectionTitle icon={Icons.Calendar} title="Attendance Log" />
@@ -433,7 +433,7 @@ export const Payroll: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-5 pb-5">
+                    <div className="px-5 pb-5">
                         {loading ? (
                             <div className="flex items-center justify-center h-full text-gray-400">
                                 <div className="animate-pulse">Loading attendance data...</div>
@@ -670,7 +670,7 @@ export const Payroll: React.FC = () => {
                 {/* ─────────────────────────────────────────────────────────────────────
                     RIGHT COLUMN: Earnings, Deductions, Final Pay
                 ───────────────────────────────────────────────────────────────────── */}
-                <div className="w-[420px] flex flex-col gap-4 flex-shrink-0 overflow-y-auto pb-4">
+                <div className="w-[420px] flex flex-col gap-4 flex-shrink-0">
 
                     {/* EARNINGS CARD */}
                     <GlassCard className="p-5">
@@ -707,11 +707,11 @@ export const Payroll: React.FC = () => {
                     </GlassCard>
 
                     {/* DEDUCTIONS CARD */}
-                    <GlassCard className="flex flex-col max-h-[500px]">
+                    <GlassCard className="flex flex-col">
                         <div className="p-5 pb-3 flex-shrink-0">
                             <SectionTitle icon={Icons.Alert} title="Deductions" />
                         </div>
-                        <div className="flex-1 overflow-y-auto px-5 pb-5">{/* Scrollable content */}
+                        <div className="px-5 pb-5">{/* Scrollable content */}
 
                             {/* Advance Salary Section */}
                             <div className="pb-4 border-b border-gray-100">
@@ -802,7 +802,7 @@ export const Payroll: React.FC = () => {
 
                                 {/* List of Advance Entries */}
                                 {advanceEntries.length > 0 ? (
-                                    <div className="space-y-2 max-h-[150px] overflow-y-auto">
+                                    <div className="space-y-2">
                                         {advanceEntries.map(entry => (
                                             <div key={entry.id} className="flex items-center justify-between bg-red-50 rounded-lg px-3 py-2 border border-red-100">
                                                 <div className="flex-1 min-w-0">
