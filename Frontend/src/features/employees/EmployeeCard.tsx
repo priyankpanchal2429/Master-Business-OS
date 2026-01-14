@@ -132,13 +132,16 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     )}
                 </div>
 
-                {/* 4. Status & Actions (Col Spread: 2) */}
-                <div className="col-span-2 flex items-center justify-between">
+                {/* 4. Status (Col Spread: 1) */}
+                <div className="col-span-1 flex items-center">
                     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusStyles.bg} ${statusStyles.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyles.dot} ${employee.status === 'Active' ? 'animate-pulse' : ''}`}></span>
                         {employee.status}
                     </div>
+                </div>
 
+                {/* 5. Actions (Col Spread: 1) */}
+                <div className="col-span-1 flex items-center justify-center">
                     <div className="relative" ref={menuRef}>
                         <button
                             onClick={() => setShowMenu(!showMenu)}

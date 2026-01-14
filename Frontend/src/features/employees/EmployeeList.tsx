@@ -296,7 +296,8 @@ export const EmployeeList: React.FC = () => {
                             <div className="col-span-4">Name & Contact</div>
                             <div className="col-span-3">Shift Timing</div>
                             <div className="col-span-3">Salary Details</div>
-                            <div className="col-span-2">Status & Actions</div>
+                            <div className="col-span-1">Status</div>
+                            <div className="col-span-1 text-center">Action</div>
                         </div>
                     )}
 
@@ -344,120 +345,128 @@ export const EmployeeList: React.FC = () => {
                         )}
                     </div>
                 </div>
-            </GlassCard>
+            </GlassCard >
 
             {/* Add Modal */}
-            {showAddModal && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
-                        <EmployeeForm
-                            mode="add"
-                            onSubmit={handleFormSubmit}
-                            onCancel={() => setShowAddModal(false)}
-                        />
+            {
+                showAddModal && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                            <EmployeeForm
+                                mode="add"
+                                onSubmit={handleFormSubmit}
+                                onCancel={() => setShowAddModal(false)}
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Edit Modal */}
-            {showEditModal && editingEmployee && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in max-h-[90vh] overflow-y-auto">
-                        <EmployeeForm
-                            mode="edit"
-                            initialData={editingEmployee}
-                            onSubmit={handleFormSubmit}
-                            onCancel={() => { setShowEditModal(false); setEditingEmployee(null); }}
-                        />
+            {
+                showEditModal && editingEmployee && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in max-h-[90vh] overflow-y-auto">
+                            <EmployeeForm
+                                mode="edit"
+                                initialData={editingEmployee}
+                                onSubmit={handleFormSubmit}
+                                onCancel={() => { setShowEditModal(false); setEditingEmployee(null); }}
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Delete Confirmation Modal */}
-            {showDeleteConfirm && deletingEmployee && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
-                        <div className="text-center">
-                            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Icons.Trash className="w-8 h-8 text-red-600" />
-                            </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Employee?</h3>
-                            <p className="text-gray-500 text-sm mb-6">
-                                Are you sure you want to delete <strong>{deletingEmployee.name}</strong>? This action cannot be undone.
-                            </p>
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleDeleteEmployee}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
-                                >
-                                    Delete
-                                </button>
+            {
+                showDeleteConfirm && deletingEmployee && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                            <div className="text-center">
+                                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <Icons.Trash className="w-8 h-8 text-red-600" />
+                                </div>
+                                <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Employee?</h3>
+                                <p className="text-gray-500 text-sm mb-6">
+                                    Are you sure you want to delete <strong>{deletingEmployee.name}</strong>? This action cannot be undone.
+                                </p>
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleDeleteEmployee}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Resignation Modal */}
-            {showResignModal && resigningEmployee && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
-                        <div className="flex items-center justify-between mb-6">
-                            <div>
-                                <h3 className="text-xl font-bold text-gray-900">Mark as Resigned</h3>
-                                <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
-                            </div>
-                            <button
-                                onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
-                            >
-                                &times;
-                            </button>
-                        </div>
-                        <form onSubmit={handleResignEmployee} className="space-y-4">
-                            <div>
-                                <Label htmlFor="resignDate">Resignation Date</Label>
-                                <Input
-                                    id="resignDate"
-                                    type="date"
-                                    value={resignationDate}
-                                    onChange={(e) => setResignationDate(e.target.value)}
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="lastWorkingDay">Last Working Day</Label>
-                                <Input
-                                    id="lastWorkingDay"
-                                    type="date"
-                                    value={lastWorkingDay}
-                                    onChange={(e) => setLastWorkingDay(e.target.value)}
-                                    required
-                                />
-                            </div>
-                            <div className="flex gap-3 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="secondary"
+            {
+                showResignModal && resigningEmployee && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                            <div className="flex items-center justify-between mb-6">
+                                <div>
+                                    <h3 className="text-xl font-bold text-gray-900">Mark as Resigned</h3>
+                                    <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
+                                </div>
+                                <button
                                     onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                    className="flex-1"
+                                    className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
                                 >
-                                    Cancel
-                                </Button>
-                                <Button type="submit" variant="primary" className="flex-1 bg-amber-600 hover:bg-amber-700">
-                                    Confirm Resignation
-                                </Button>
+                                    &times;
+                                </button>
                             </div>
-                        </form>
+                            <form onSubmit={handleResignEmployee} className="space-y-4">
+                                <div>
+                                    <Label htmlFor="resignDate">Resignation Date</Label>
+                                    <Input
+                                        id="resignDate"
+                                        type="date"
+                                        value={resignationDate}
+                                        onChange={(e) => setResignationDate(e.target.value)}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <Label htmlFor="lastWorkingDay">Last Working Day</Label>
+                                    <Input
+                                        id="lastWorkingDay"
+                                        type="date"
+                                        value={lastWorkingDay}
+                                        onChange={(e) => setLastWorkingDay(e.target.value)}
+                                        required
+                                    />
+                                </div>
+                                <div className="flex gap-3 pt-2">
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
+                                        className="flex-1"
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button type="submit" variant="primary" className="flex-1 bg-amber-600 hover:bg-amber-700">
+                                        Confirm Resignation
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 };
