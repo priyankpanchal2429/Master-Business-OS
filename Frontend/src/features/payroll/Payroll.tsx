@@ -92,14 +92,22 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
     const weekNum = periodStart.getDate() <= 15 ? 'Week 1-2' : 'Week 3-4';
     const monthName = periodStart.toLocaleString('default', { month: 'short' });
 
+    // Helper to format local date as YYYY-MM-DD
+    const toLocalISO = (d: Date) => {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
     return {
         start: periodStart,
         end: periodEnd,
         payDate,
         label: `${weekNum} • ${monthName} ${periodStart.getFullYear()}`,
-        startStr: periodStart.toISOString().split('T')[0],
-        endStr: periodEnd.toISOString().split('T')[0],
-        payDateStr: payDate.toISOString().split('T')[0]
+        startStr: toLocalISO(periodStart),
+        endStr: toLocalISO(periodEnd),
+        payDateStr: toLocalISO(payDate)
     };
 };
 
@@ -315,7 +323,7 @@ export const Payroll: React.FC = () => {
                 />
 
                 {/* Control Bar */}
-                <div className="mt-4 flex items-center gap-6">
+                <div className="mt-4 flex items-stretch gap-6">
                     {/* Period Selector */}
                     <div className="flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                         <button
@@ -391,15 +399,17 @@ export const Payroll: React.FC = () => {
                     </div>
 
                     {/* Status Badge */}
-                    {isFinalized ? (
-                        <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                            <Icons.Check className="w-4 h-4" /> Finalized
-                        </div>
-                    ) : (
-                        <div className="px-4 py-2 bg-amber-100 text-amber-700 rounded-full text-xs font-bold shadow-sm">
-                            Draft
-                        </div>
-                    )}
+                    <div className="flex items-center">
+                        {isFinalized ? (
+                            <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                                <Icons.Check className="w-4 h-4" /> Finalized
+                            </div>
+                        ) : (
+                            <div className="px-4 py-2 bg-amber-100 text-amber-700 rounded-full text-xs font-bold shadow-sm whitespace-nowrap">
+                                Draft
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
