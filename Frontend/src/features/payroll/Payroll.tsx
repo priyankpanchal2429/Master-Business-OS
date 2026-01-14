@@ -64,6 +64,14 @@ const getSecondSaturday = (periodStart: Date): Date => {
     return currentDate;
 };
 
+// Helper to format local date as YYYY-MM-DD
+const toLocalISO = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
 // Helper: Get bi-weekly period
 const getBiWeeklyPeriod = (offset: number = 0) => {
     const today = new Date();
@@ -91,14 +99,6 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
 
     const weekNum = periodStart.getDate() <= 15 ? 'Week 1-2' : 'Week 3-4';
     const monthName = periodStart.toLocaleString('default', { month: 'short' });
-
-    // Helper to format local date as YYYY-MM-DD
-    const toLocalISO = (d: Date) => {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    };
 
     return {
         start: periodStart,
@@ -135,7 +135,7 @@ export const Payroll: React.FC = () => {
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
     const [newAdvanceAmount, setNewAdvanceAmount] = useState<number>(0);
     const [newAdvanceReason, setNewAdvanceReason] = useState('');
-    const [newAdvanceDate, setNewAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
+    const [newAdvanceDate, setNewAdvanceDate] = useState(toLocalISO(new Date()));
 
     // Loan State
     const [currentLoanBalance, setCurrentLoanBalance] = useState(0);
@@ -451,7 +451,7 @@ export const Payroll: React.FC = () => {
                                         <div className="flex items-center justify-between">
                                             <div className="text-sm font-bold text-gray-700">Week 1</div>
                                             <div className="text-xs text-gray-500">
-                                                {dailyRecords[0]?.date} — {dailyRecords[6]?.date}
+                                                {dailyRecords[0]?.date.split('-').reverse().join('/')} — {dailyRecords[6]?.date.split('-').reverse().join('/')}
                                             </div>
                                         </div>
                                     </div>
@@ -472,7 +472,7 @@ export const Payroll: React.FC = () => {
                                                         {/* Date */}
                                                         <div className="w-20 flex-shrink-0">
                                                             <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
-                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').slice(2)}</div>
+                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
                                                         </div>
 
                                                         {/* Time Inputs */}
@@ -552,7 +552,7 @@ export const Payroll: React.FC = () => {
                                         <div className="flex items-center justify-between">
                                             <div className="text-sm font-bold text-gray-700">Week 2</div>
                                             <div className="text-xs text-gray-500">
-                                                {dailyRecords[7]?.date} — {dailyRecords[13]?.date}
+                                                {dailyRecords[7]?.date.split('-').reverse().join('/')} — {dailyRecords[13]?.date.split('-').reverse().join('/')}
                                             </div>
                                         </div>
                                     </div>
@@ -574,7 +574,7 @@ export const Payroll: React.FC = () => {
                                                         {/* Date */}
                                                         <div className="w-20 flex-shrink-0">
                                                             <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
-                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').slice(2)}</div>
+                                                            <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
                                                         </div>
 
                                                         {/* Time Inputs */}
@@ -814,7 +814,7 @@ export const Payroll: React.FC = () => {
                                                     <div className="flex items-center gap-2 text-sm">
                                                         <span className="font-bold text-red-700">₹{entry.amount.toLocaleString()}</span>
                                                         <span className="text-gray-400">•</span>
-                                                        <span className="text-gray-600 text-xs">{new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                                                        <span className="text-gray-600 text-xs">{entry.date.split('-').reverse().join('/')}</span>
                                                     </div>
                                                     <div className="text-xs text-gray-500 truncate">{entry.reason}</div>
                                                 </div>
