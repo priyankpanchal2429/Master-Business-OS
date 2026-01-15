@@ -7,6 +7,7 @@ import { useToast } from '../../components/ui/Toast';
 import { getEmployees, updateEmployee } from '../employees/employee.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
+import { PayslipModal } from './PayslipModal';
 
 
 // Icons for visual indicators
@@ -135,7 +136,24 @@ export const Payroll: React.FC = () => {
 
     // New Loan Form State (if needed globally, otherwise remove)
     const [showLoanForm, setShowLoanForm] = useState(false);
-    // Removed unused loan input states as they are handled inside modal or not used here yet
+
+    // Payslip View State
+    const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
+
+    // Paid Status State (Local for now)
+    const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(new Set());
+
+    const togglePaidStatus = (empId: string) => {
+        setPaidEmployeeIds(prev => {
+            const next = new Set(prev);
+            if (next.has(empId)) {
+                next.delete(empId);
+            } else {
+                next.add(empId);
+            }
+            return next;
+        });
+    };
 
     // Load Employees
     useEffect(() => {
@@ -495,7 +513,7 @@ export const Payroll: React.FC = () => {
                                             <div className="font-black text-blue-700 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
                                         <td className="px-6 py-4 text-center">
-                                            {isFinalized ? (
+                                            {isFinalized || paidEmployeeIds.has(emp.id) ? (
                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-100">
                                                     Paid
                                                 </span>
@@ -515,14 +533,15 @@ export const Payroll: React.FC = () => {
                                                     <Icons.Calendar className="w-4 h-4" />
                                                 </button>
                                                 <button
-                                                    // onClick={() => handleViewPayslip(emp)} // Placeholder
+                                                    onClick={() => setViewingPayslip(emp)}
                                                     className="p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors"
                                                     title="View Payslip"
                                                 >
                                                     <Icons.Eye className="w-4 h-4" />
                                                 </button>
-                                                {!isFinalized ? (
+                                                {!isFinalized && !paidEmployeeIds.has(emp.id) ? (
                                                     <button
+                                                        onClick={() => togglePaidStatus(emp.id)}
                                                         className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
                                                         title="Mark as Paid"
                                                     >
@@ -530,8 +549,9 @@ export const Payroll: React.FC = () => {
                                                     </button>
                                                 ) : (
                                                     <button
-                                                        className="p-2 text-gray-400 cursor-not-allowed"
-                                                        title="Paid"
+                                                        onClick={() => togglePaidStatus(emp.id)} // Allow toggling back to unpaid?
+                                                        className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                                                        title="Paid (Click to undo)"
                                                     >
                                                         <Icons.Check className="w-4 h-4" />
                                                     </button>
@@ -575,6 +595,60 @@ export const Payroll: React.FC = () => {
                     handleCreateLoan={handleCreateLoan}
                 />
             )}
+
+            {/* Payslip View Modal */}
+            {viewingPayslip && payrollData[viewingPayslip.id] && (() => {
+                const emp = viewingPayslip;
+                const data = payrollData[emp.id];
+                const rate = getHourlyRate(emp);
+                const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
+                const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+
+                const totals = calculatePayrollTotals(
+                    data.records,
+                    rate,
+                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                    loanDeduction,
+                    currentLoanBalance,
+                    0
+                );
+
+                const mockRecord: any = {
+                    id: 'preview',
+                    employee_id: Number(emp.id),
+                    first_name: emp.first_name,
+                    last_name: emp.last_name,
+                    department: emp.department,
+                    role: emp.role,
+                    period_start: period.startStr,
+                    period_end: period.endStr,
+                    base_salary: totals.grossPay, // Map Gross -> Base for display or map correctly? 
+                    // Ideally: Base = totals.totalBasicPay, Additions = totals.totalOTPay + totals.attendanceBonus
+                    // But PayslipModal logic: totalEarnings = base_salary + total_additions
+                    // So let's map:
+                    // base_salary = totals.totalBasicPay
+                    // total_additions = totals.totalOTPay + totals.attendanceBonus
+                    total_deductions: totals.advanceDeduction + totals.loanDeduction,
+                    net_pay: totals.netPay,
+                    status: isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT',
+                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
+                };
+
+                // Adjust mockRecord to fit PayslipModal logic
+                // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
+                mockRecord.base_salary = totals.totalBasicPay;
+                mockRecord.total_additions = totals.totalOTPay + totals.attendanceBonus;
+
+                return (
+                    <PayslipModal
+                        record={mockRecord}
+                        periodLabel={period.label}
+                        onClose={() => setViewingPayslip(null)}
+                        attendanceBonus={totals.attendanceBonus}
+                        presentDays={totals.presentDays}
+                    />
+                );
+            })()}
         </div>
     );
 };
