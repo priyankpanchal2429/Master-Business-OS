@@ -189,9 +189,9 @@ export const Payroll: React.FC = () => {
                 const existing = next[emp.id];
                 if (!existing || (existing.records.length > 0 && existing.records[0].date !== dates[0])) {
                     const rate = getHourlyRate(emp);
-                    const defaultStart = emp.shift_start_time || '08:15';
-                    const defaultEnd = emp.shift_end_time || '18:00';
-                    const defaultBreak = emp.break_time || 60;
+                    const defaultStart = '';
+                    const defaultEnd = '';
+                    const defaultBreak = 0;
 
                     const records = dates.map(date => {
                         return calculateDailyStats(date, defaultStart, defaultEnd, defaultBreak, false, rate);
@@ -429,8 +429,9 @@ export const Payroll: React.FC = () => {
                         <thead className="bg-gray-50 sticky top-0 z-10 text-xs uppercase text-gray-500 font-bold tracking-wider">
                             <tr>
                                 <th className="px-6 py-4">Employee</th>
-                                <th className="px-6 py-4">Department</th>
-                                <th className="px-6 py-4 text-center">Days</th>
+                                <th className="px-6 py-4 text-right">Gross Pay</th>
+                                <th className="px-6 py-4 text-right">Advance</th>
+                                <th className="px-6 py-4 text-right">Deductions</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
                                 <th className="px-6 py-4 text-center">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
@@ -479,33 +480,63 @@ export const Payroll: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                                {emp.department}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="font-bold text-gray-900">{totals.presentDays} <span className="text-gray-400 font-normal">/ {totals.totalDays}</span></div>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="font-bold text-gray-900">₹{totals.grossPay.toLocaleString()}</div>
+                                            <div className="text-[10px] text-gray-400">{totals.presentDays} Days</div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="font-bold text-gray-900">₹{totals.netPay.toLocaleString()}</div>
-                                            {totals.attendanceBonus > 0 && (
-                                                <div className="text-[10px] text-green-600">+₹{totals.attendanceBonus} Bonus</div>
+                                            <div className="font-bold text-gray-500">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="font-bold text-red-600">₹{totals.loanDeduction.toLocaleString()}</div>
+                                            {totals.loanDeduction > 0 && <div className="text-[10px] text-gray-400">Loan EMI</div>}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="font-black text-blue-700 text-base">₹{totals.netPay.toLocaleString()}</div>
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            {isFinalized ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-100">
+                                                    Paid
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-100">
+                                                    Unpaid
+                                                </span>
                                             )}
                                         </td>
                                         <td className="px-6 py-4 text-center">
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-100">
-                                                Draft
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <button
-                                                onClick={() => setEditingEmployeeId(emp.id)}
-                                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                                title="Edit Timesheet"
-                                            >
-                                                <Icons.Calendar className="w-5 h-5" />
-                                            </button>
+                                            <div className="flex items-center justify-center gap-2">
+                                                <button
+                                                    onClick={() => setEditingEmployeeId(emp.id)}
+                                                    className="p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors"
+                                                    title="Edit Timesheet"
+                                                >
+                                                    <Icons.Calendar className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    // onClick={() => handleViewPayslip(emp)} // Placeholder
+                                                    className="p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors"
+                                                    title="View Payslip"
+                                                >
+                                                    <Icons.Eye className="w-4 h-4" />
+                                                </button>
+                                                {!isFinalized ? (
+                                                    <button
+                                                        className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                                        title="Mark as Paid"
+                                                    >
+                                                        <Icons.Rupee className="w-4 h-4" />
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        className="p-2 text-gray-400 cursor-not-allowed"
+                                                        title="Paid"
+                                                    >
+                                                        <Icons.Check className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 );
