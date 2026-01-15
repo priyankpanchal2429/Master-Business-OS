@@ -356,33 +356,35 @@ export const Payroll: React.FC = () => {
                 <PageHeader
                     title="Payroll"
                     subtitle="Bi-weekly salary calculation and payslip generation"
+                    actions={
+                        <div className="flex items-center bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden w-fit">
+                            <button
+                                onClick={() => setPeriodOffset(p => p - 1)}
+                                className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100 self-stretch"
+                            >
+                                <Icons.ChevronDown className="w-4 h-4 rotate-90" />
+                            </button>
+                            <div className="px-5 py-2 text-center min-w-[220px]">
+                                <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest leading-none mb-1">
+                                    {period.label}
+                                </div>
+                                <div className="text-lg font-black text-gray-900 tabular-nums leading-tight mb-0.5">
+                                    {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setPeriodOffset(p => p + 1)}
+                                className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100 self-stretch"
+                            >
+                                <Icons.ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
+                    }
                 />
 
                 {/* Period Selector & Dashboard Cards */}
                 <div className="mt-6 flex flex-col gap-6">
-                    {/* Period Selector */}
-                    <div className="flex items-center bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden w-fit">
-                        <button
-                            onClick={() => setPeriodOffset(p => p - 1)}
-                            className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-r border-gray-100 self-stretch"
-                        >
-                            <Icons.ChevronDown className="w-4 h-4 rotate-90" />
-                        </button>
-                        <div className="px-5 py-2 text-center min-w-[220px]">
-                            <div className="text-[10px] font-bold text-blue-600 uppercase tracking-widest leading-none mb-1">
-                                {period.label}
-                            </div>
-                            <div className="text-lg font-black text-gray-900 tabular-nums leading-tight mb-0.5">
-                                {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                            </div>
-                        </div>
-                        <button
-                            onClick={() => setPeriodOffset(p => p + 1)}
-                            className="px-3 py-4 hover:bg-gray-50 text-gray-400 hover:text-gray-600 transition-colors border-l border-gray-100 self-stretch"
-                        >
-                            <Icons.ChevronRight className="w-4 h-4" />
-                        </button>
-                    </div>
+                    {/* Dashboard Cards x3 */}
 
                     {/* Dashboard Cards x3 */}
                     <div className="grid grid-cols-3 gap-6">
