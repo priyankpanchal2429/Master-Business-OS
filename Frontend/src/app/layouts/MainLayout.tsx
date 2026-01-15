@@ -32,9 +32,9 @@ export const MainLayout: React.FC = () => {
     return (
         <div className="flex h-screen bg-[#F8FAFC]"> {/* Lighter background */}
             {/* Sidebar */}
-            <aside className="w-72 bg-white flex flex-col fixed h-full z-30 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+            <aside className="w-56 bg-white flex flex-col fixed h-full z-30 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
                 {/* Logo Area */}
-                <div className="px-8 py-8 flex items-center gap-3 mb-2">
+                <div className="px-5 py-6 flex items-center gap-3 mb-2">
                     <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200">
                         <Icons.Logo className="w-6 h-6" />
                     </div>
@@ -83,7 +83,7 @@ export const MainLayout: React.FC = () => {
             </aside>
 
             {/* Main Content Wrapper - Adjusted margin for wider sidebar */}
-            <main className="flex-1 ml-72 overflow-auto bg-[#F8FAFC]">
+            <main className="flex-1 ml-56 overflow-auto bg-[#F8FAFC]">
                 <div className="w-full h-full p-8 md:p-12 max-w-[1600px] mx-auto">
                     <Outlet />
                 </div>
