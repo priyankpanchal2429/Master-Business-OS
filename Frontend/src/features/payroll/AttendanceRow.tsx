@@ -21,10 +21,11 @@ const ZapIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
-const RotateCcwIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"></path>
-        <path d="M3 3v9h9"></path>
+// Clean X icon for reset
+const XIcon = ({ className }: { className?: string }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        <path d="M18 6L6 18"></path>
+        <path d="M6 6l12 12"></path>
     </svg>
 );
 
@@ -82,9 +83,9 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
             `}
         >
             <div className="grid grid-cols-[1.2fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 items-center w-full">
-                {/* Date */}
-                <div className="text-center">
-                    <div className="text-[10px] font-bold text-gray-400 uppercase text-center">{rec.dayName}</div>
+                {/* Date - Left aligned */}
+                <div className="text-left pl-1">
+                    <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
                     <div className="text-sm font-bold text-gray-900">
                         {(() => {
                             const [y, m, d] = rec.date.split('-');
@@ -94,38 +95,38 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     </div>
                 </div>
 
-                {/* In Time */}
-                <div className="relative">
+                {/* In Time - Centered */}
+                <div className="flex justify-center">
                     <input
                         type="time"
                         list="time-options"
                         value={rec.startTime}
                         onChange={e => updateRecord(idx, 'startTime', e.target.value)}
                         disabled={isFinalized}
-                        className="w-full max-w-[90px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
+                        className="max-w-[85px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 text-center focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
                     />
                 </div>
 
-                {/* Out Time */}
-                <div className="relative">
+                {/* Out Time - Centered */}
+                <div className="flex justify-center">
                     <input
                         type="time"
                         list="time-options"
                         value={rec.endTime}
                         onChange={e => updateRecord(idx, 'endTime', e.target.value)}
                         disabled={isFinalized}
-                        className="w-full max-w-[90px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
+                        className="max-w-[85px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 text-center focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
                     />
                 </div>
 
-                {/* Break */}
-                <div className="relative group/break">
+                {/* Break - Centered */}
+                <div className="flex justify-center">
                     <input
                         type="number"
                         value={rec.breakMinutes}
                         onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
                         disabled={isFinalized}
-                        className="w-full bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                        className="max-w-[50px] bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
                     />
                 </div>
 
@@ -147,22 +148,24 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 title="Reset"
                                 className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                             >
-                                <RotateCcwIcon className="w-4 h-4" />
+                                <XIcon className="w-4 h-4" />
                             </button>
                         </>
                     )}
                 </div>
 
-                {/* Status Toggle */}
-                <button
-                    type="button"
-                    onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
-                    disabled={isFinalized}
-                    className={`max-w-[85px] px-2 py-1 rounded-lg text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
-                >
-                    <PlaneIcon className="w-3 h-3" />
-                    {rec.isTravel ? 'Travel' : 'Normal'}
-                </button>
+                {/* Status Toggle - Centered */}
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
+                        disabled={isFinalized}
+                        className={`max-w-[80px] px-2 py-1 rounded-lg text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
+                    >
+                        <PlaneIcon className="w-3 h-3" />
+                        {rec.isTravel ? 'Travel' : 'Normal'}
+                    </button>
+                </div>
 
                 {/* Calculated Values */}
                 <div className="text-center">
