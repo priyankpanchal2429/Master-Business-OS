@@ -84,7 +84,7 @@ export const MainLayout: React.FC = () => {
 
             {/* Main Content Wrapper - Adjusted margin for wider sidebar */}
             <main className="flex-1 ml-56 overflow-auto bg-[#F8FAFC]">
-                <div className="w-full h-full p-8 md:p-12 max-w-[1600px] mx-auto">
+                <div className="w-full h-full px-8 pt-6 pb-8 md:px-10 max-w-[1800px] mx-auto">
                     <Outlet />
                 </div>
             </main>
