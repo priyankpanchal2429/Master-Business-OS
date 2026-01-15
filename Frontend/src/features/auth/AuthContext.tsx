@@ -14,21 +14,30 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<User | null>(null);
+    // 1. Initialize State from LocalStorage (Robust Persistence)
+    const [user, setUser] = useState<User | null>(() => {
+        try {
+            const savedUser = localStorage.getItem('user');
+            return savedUser ? JSON.parse(savedUser) : null;
+        } catch (e) {
+            return null;
+        }
+    });
     const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
-    // Load User on Mount
+    // Load User on Mount (Background Refresh)
     useEffect(() => {
         const initAuth = async () => {
             if (token) {
                 try {
-                    const { user } = await getMe();
-                    setUser(user);
+                    // Try to fetch latest profile (Sync)
+                    const { user: refreshedUser } = await getMe();
+                    setUser(refreshedUser);
+                    localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
                 } catch (error) {
-                    console.error('Auth Init Warning: Failed to fetch user profile, but keeping session active.', error);
-                    // STRICT MODE: Do NOT clear token on network/server error.
-                    // Keep the user "logged in" (isAuthenticated = true via token) so they can retry.
+                    console.error('Auth Init Warning: Failed to sync user profile. Using cached session.', error);
+                    // CRITICAL FIX: Do NOT redirect. Keep cached 'user' state active.
                 }
             }
             setIsLoading(false);
@@ -44,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`; // Set global header
         } else {
             localStorage.removeItem('token');
+            // Do NOT remove 'user' here to avoid flickers, handle in logout explicitly
             delete api.defaults.headers.common['Authorization'];
         }
     }, [token]);
@@ -55,6 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             // Immediate Sync: Prevent race condition where Navigate runs before Effect
             localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data.user)); // PERSIST USER
             api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
 
             setToken(data.token);
@@ -65,11 +76,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const logout = () => {
-        // apiLogout(); // Server is stateless (JWT), no need to call backend. 
-        // Calling it causes a race condition with window.location.href (Network Error).
-
+        // Explicit Manual Cleanup
         setToken(null);
         setUser(null);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user'); // Clear specific items
         window.location.href = '/login';
     };
 
