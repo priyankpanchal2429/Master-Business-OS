@@ -116,7 +116,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         <input
                             type="url"
                             placeholder="Paste Image URL here..."
-                            className="mt-2 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-center"
+                            className="mt-2 w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-center"
                             value={formData.image_url || ''}
                             onClick={(e) => e.stopPropagation()}
                             onChange={e => setFormData({ ...formData, image_url: e.target.value })}
