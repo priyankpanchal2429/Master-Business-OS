@@ -105,7 +105,11 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     const handleNextStep = () => {
         if (currentStep === 1) {
             const fullName = `${formData.first_name} ${formData.last_name}`.trim();
-            if (!fullName) { showToast('Full Legal Name is required.', 'error'); return; }
+            // Check for at least one space to ensure First and Last name
+            if (!fullName || !fullName.includes(' ') || fullName.trim().indexOf(' ') === -1) {
+                showToast('Please enter full legal name (First and Last Name).', 'error');
+                return;
+            }
             if (!formData.mobile_number.trim()) { showToast('Contact Number is required.', 'error'); return; }
         }
         if (currentStep === 2) {

@@ -11,11 +11,11 @@ interface PageHeaderProps {
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions, className = 'mb-10' }) => (
     <header className={`${className} flex flex-col md:flex-row md:items-end justify-between gap-4`}>
         <div>
-            <h1 className="text-6xl font-black text-gray-900 tracking-tighter mb-2">
+            <h1 className="text-6xl font-black text-gray-900 tracking-tighter mb-0">
                 {title}
             </h1>
             {subtitle && (
-                <p className="text-xl text-gray-500 font-light">
+                <p className="text-xl text-gray-500 font-light mt-1">
                     {subtitle}
                 </p>
             )}

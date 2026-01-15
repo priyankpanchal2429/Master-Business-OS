@@ -59,14 +59,17 @@ api.interceptors.response.use(
                     localStorage.setItem('last_api_alert', now.toString());
                 }
             }
-        } else {
-            // Network Errors
+        } else if (error.request) {
+            // Network Errors (Request made but no response)
             const now = Date.now();
             const lastAlert = parseInt(localStorage.getItem('last_network_alert') || '0');
-            if (now - lastAlert > 5000) { // 5 second cooldown for network errors
-                alert(`Network Error: Server Unreachable or Connection Failed.`);
+            if (now - lastAlert > 5000) {
+                alert(`Network Error: Server Unreachable or Connection Failed.\nDetails: ${error.message}`);
                 localStorage.setItem('last_network_alert', now.toString());
             }
+        } else {
+            // Something happened in setting up the request
+            console.error('API Setup Error:', error.message);
         }
         return Promise.reject(error);
     }
