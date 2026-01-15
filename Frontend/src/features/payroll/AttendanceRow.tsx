@@ -81,7 +81,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 ${bgClass}
             `}
         >
-            <div className="grid grid-cols-[80px_90px_90px_60px_60px_90px_1fr_1fr_1fr] gap-3 items-center">
+            <div className="grid grid-cols-[90px_100px_100px_70px_80px_100px_60px_50px_70px] gap-3 items-center">
                 {/* Date */}
                 <div>
                     <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
