@@ -181,7 +181,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         <div className="text-xs text-gray-300">-</div>
                     )}
                 </div>
-                <div className="text-right">
+                <div className="text-right pr-3">
                     <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
                 </div>
             </div>
