@@ -145,7 +145,7 @@ export const Payroll: React.FC = () => {
                 const list = Array.isArray(res) ? res : (res.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const mapped = list.map((e: any) => ({
-                    id: e.id,
+                    id: String(e.id),
                     name: `${e.first_name} ${e.last_name}`,
                     first_name: e.first_name,
                     last_name: e.last_name,
