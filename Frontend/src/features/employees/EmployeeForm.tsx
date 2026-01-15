@@ -303,7 +303,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     type="date"
                                     value={formData.date_of_birth}
                                     onChange={(e) => updateField('date_of_birth', e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert-[.4]"
                                 />
                             </div>
                             <div>
@@ -345,7 +345,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     required
                                     value={formData.shift_start_time}
                                     onChange={(e) => updateField('shift_start_time', e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert-[.4]"
                                 />
                             </div>
                             <div>
@@ -355,7 +355,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     required
                                     value={formData.shift_end_time}
                                     onChange={(e) => updateField('shift_end_time', e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert-[.4]"
                                 />
                             </div>
                         </div>
