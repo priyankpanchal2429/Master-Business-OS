@@ -88,27 +88,46 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     const otPay = record.total_additions;
 
     return (
-        <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-6 overflow-y-auto">
-            <div className="bg-white rounded-[24px] w-full max-w-4xl shadow-2xl border border-white/20 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-6 overflow-y-auto print:p-0 print:bg-white print:static">
+            <style>
+                {`
+                    @media print {
+                        @page { size: A4; margin: 0; }
+                        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+                        .print-hidden { display: none !important; }
+                        .no-scrollbar::-webkit-scrollbar { display: none; }
+                        .print-break-inside-avoid { break-inside: avoid; }
+                    }
+                `}
+            </style>
+
+            <div className="bg-white rounded-[24px] w-full max-w-[210mm] shadow-2xl border border-white/20 flex flex-col min-h-[297mm] overflow-hidden animate-in fade-in zoom-in-95 duration-200 print:shadow-none print:border-none print:rounded-none print:w-[210mm] print:h-[297mm] print:m-0">
 
                 {/* Header */}
-                <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 bg-white shrink-0">
+                <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 bg-white shrink-0 print:px-6 print:py-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200">
+                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200 print:shadow-none print:border print:border-blue-600 print:text-blue-600 print:bg-white">
                             {record.first_name?.[0]}{record.last_name?.[0]}
                         </div>
                         <div>
-                            <h3 className="text-xl font-black text-gray-900 leading-tight">Payslip Preview</h3>
+                            <h3 className="text-xl font-black text-gray-900 leading-tight">Payslip Statement</h3>
                             <div className="text-sm font-medium text-gray-500 mt-0.5">{record.first_name} {record.last_name} • {periodLabel}</div>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 print-hidden">
                         <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${record.status === 'PAID'
-                            ? 'bg-green-50 text-green-700 border-green-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                                ? 'bg-green-50 text-green-700 border-green-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
                             }`}>
                             {record.status === 'PAID' ? 'PAID' : 'DRAFT'}
                         </div>
+                        <button
+                            onClick={() => window.print()}
+                            className="w-9 h-9 flex items-center justify-center rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors"
+                            title="Print Payslip"
+                        >
+                            <Icons.Printer className="w-4 h-4" />
+                        </button>
                         <button
                             onClick={onClose}
                             className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 transition-colors"
@@ -119,17 +138,17 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 </div>
 
                 {/* Body - Split View */}
-                <div className="flex-1 overflow-hidden flex bg-gray-50/50">
+                <div className="flex-1 overflow-hidden flex bg-gray-50/50 print:bg-white print:block">
 
                     {/* LEFT: Timesheet View (Scrollable) */}
-                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar border-r border-gray-200 bg-white">
-                        <div className="space-y-8">
+                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar border-r border-gray-200 bg-white print:overflow-visible print:h-auto print:border-none print:p-6 print:w-full">
+                        <div className="space-y-8 print:space-y-4">
                             {/* Week 1 */}
-                            <div className="space-y-3">
+                            <div className="space-y-3 print:break-inside-avoid">
                                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 1</h4>
-                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5">
+                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 print:border print:shadow-none print:rounded-lg">
                                     <table className="w-full text-left">
-                                        <thead className="bg-gray-50 border-b border-gray-100">
+                                        <thead className="bg-gray-50 border-b border-gray-100 print:bg-gray-100">
                                             <tr>
                                                 <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
                                                 <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
@@ -147,11 +166,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
 
                             {/* Week 2 */}
-                            <div className="space-y-3">
+                            <div className="space-y-3 print:break-inside-avoid">
                                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 2</h4>
-                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5">
+                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 print:border print:shadow-none print:rounded-lg">
                                     <table className="w-full text-left">
-                                        <thead className="bg-gray-50 border-b border-gray-100">
+                                        <thead className="bg-gray-50 border-b border-gray-100 print:bg-gray-100">
                                             <tr>
                                                 <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
                                                 <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
@@ -171,10 +190,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     </div>
 
                     {/* RIGHT: Financial Summary (Fixed) */}
-                    <div className="w-[360px] bg-gray-50 p-8 flex flex-col gap-6 overflow-y-auto custom-scrollbar shrink-0">
+                    <div className="w-[360px] bg-gray-50 p-8 flex flex-col gap-6 overflow-y-auto custom-scrollbar shrink-0 print:w-full print:bg-white print:p-6 print:overflow-visible print:h-auto print:border-t print:border-gray-200">
 
                         {/* Summary Card */}
-                        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
+                        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4 print:shadow-none print:border print:rounded-lg">
                             <h4 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Payment Details</h4>
 
                             <div className="space-y-3">
@@ -207,8 +226,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* Attendance Bonus - DISPLAY ONLY */}
                         {attendanceBonus && attendanceBonus > 0 ? (
-                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-100 shadow-sm relative overflow-hidden group">
-                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-bl-full translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform" />
+                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-100 shadow-sm relative overflow-hidden group print:shadow-none print:border print:rounded-lg print:bg-white print:border-green-200">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-bl-full translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform print:hidden" />
 
                                 <div className="relative z-10">
                                     <div className="flex items-start justify-between mb-2">
@@ -221,7 +240,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     <div className="text-xs text-green-700 font-medium">
                                         {presentDays} Days × ₹35 Daily Bonus
                                     </div>
-                                    <div className="mt-3 text-[10px] text-green-800/60 bg-white/60 px-2 py-1 rounded-md inline-block font-semibold border border-green-100/50">
+                                    <div className="mt-3 text-[10px] text-green-800/60 bg-white/60 px-2 py-1 rounded-md inline-block font-semibold border border-green-100/50 print:bg-gray-50 print:text-gray-600 print:border-gray-200">
                                         Display Only • Not in Net Pay
                                     </div>
                                 </div>
@@ -229,10 +248,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         ) : null}
 
                         {/* Footer Info */}
-                        <div className="text-center">
+                        <div className="text-center print:mt-8">
                             <p className="text-xs text-gray-400">
-                                Generated automatically. <br />
-                                Review timesheets for accuracy.
+                                Generated automatically by MasterBusiness OS. <br />
+                                This is a computer-generated payslip.
                             </p>
                         </div>
                     </div>
