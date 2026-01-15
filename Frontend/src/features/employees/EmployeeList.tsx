@@ -367,7 +367,7 @@ export const EmployeeList: React.FC = () => {
             {
                 showAddModal && (
                     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                        <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-gray-100 p-8 animate-in fade-in zoom-in max-h-[90vh] flex flex-col">
                             <EmployeeForm
                                 mode="add"
                                 onSubmit={handleFormSubmit}
@@ -382,7 +382,7 @@ export const EmployeeList: React.FC = () => {
             {
                 showEditModal && editingEmployee && (
                     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in max-h-[90vh] overflow-y-auto">
+                        <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-gray-100 p-8 animate-in fade-in zoom-in max-h-[90vh] flex flex-col">
                             <EmployeeForm
                                 mode="edit"
                                 initialData={editingEmployee}
