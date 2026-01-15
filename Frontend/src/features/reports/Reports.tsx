@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { getDashboardStats } from './reports.service';
 
 interface ReportsMetrics {
     revenue: number;
@@ -9,8 +10,6 @@ interface ReportsMetrics {
     employees: number;
     pending_tasks: number;
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
 
 const HighlightRow = ({ label, value, icon: Icon }: { label: string, value: string, icon: React.ElementType }) => (
     <div className="flex items-center justify-between p-4 bg-gray-50/50 rounded-2xl border border-gray-100/50 hover:bg-white hover:shadow-sm transition-all">
@@ -28,8 +27,7 @@ export const Reports: React.FC = () => {
     const [metrics, setMetrics] = useState<ReportsMetrics | null>(null);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/reports/dashboard`)
-            .then(res => res.json())
+        getDashboardStats()
             .then(setMetrics)
             .catch(console.error);
     }, []);

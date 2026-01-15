@@ -90,12 +90,17 @@ export const Inventory: React.FC = () => {
 
     const confirmDelete = async () => {
         if (!itemToDelete) return;
+
+        // Optimistic UI: Immediately remove from list
+        const itemToRemove = itemToDelete;
+        setItems(prev => prev.filter(i => i.id !== itemToRemove.id));
+        setItemToDelete(null);
+
+        // Background API call
         try {
-            await deleteItem(itemToDelete.id);
-            setItems(items.filter(i => i.id !== itemToDelete.id));
-            setItemToDelete(null);
+            await deleteItem(itemToRemove.id);
         } catch {
-            alert('Error deleting item');
+            await loadInventory(); // Rollback on failure
         }
     };
 

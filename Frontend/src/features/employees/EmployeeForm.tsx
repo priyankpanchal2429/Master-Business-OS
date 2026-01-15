@@ -128,13 +128,15 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     };
 
     const calculateDuration = () => {
-        if (!formData.shift_start_time || !formData.shift_end_time) return '0h';
+        if (!formData.shift_start_time || !formData.shift_end_time) return '0h 0m';
         const start = new Date(`1970-01-01T${formData.shift_start_time}`);
         const end = new Date(`1970-01-01T${formData.shift_end_time}`);
         let diffMs = end.getTime() - start.getTime();
         if (diffMs < 0) diffMs += 24 * 60 * 60 * 1000;
-        const totalHrs = diffMs / (1000 * 60 * 60);
-        return `${totalHrs.toFixed(1)}h`;
+        const totalMins = diffMs / (1000 * 60);
+        const hours = Math.floor(totalMins / 60);
+        const mins = Math.round(totalMins % 60);
+        return `${hours}h ${mins.toString().padStart(2, '0')}m`;
     };
 
     const calculateHourlyRate = () => {
@@ -213,7 +215,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-gray-900 hover:bg-black shadow-lg shadow-gray-200 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                        className="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                         {isSubmitting ? <Icons.Refresh className="w-4 h-4 animate-spin" /> : <Icons.Check className="w-4 h-4" />}
                         {mode === 'add' ? 'Hire Employee' : 'Save Changes'}
@@ -266,32 +268,15 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Mobile <span className="text-red-500">*</span></label>
-                                <input
-                                    required
-                                    value={formData.mobile_number}
-                                    onChange={(e) => updateField('mobile_number', e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
-                                    placeholder="+91"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Role</label>
-                                <div className="relative">
-                                    <select
-                                        value={formData.role}
-                                        onChange={(e) => updateField('role', e.target.value)}
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all appearance-none"
-                                    >
-                                        <option value="STAFF">Staff</option>
-                                        <option value="ADMIN">Admin</option>
-                                        <option value="OWNER">Owner</option>
-                                    </select>
-                                    <Icons.ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                            </div>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Mobile <span className="text-red-500">*</span></label>
+                            <input
+                                required
+                                value={formData.mobile_number}
+                                onChange={(e) => updateField('mobile_number', e.target.value)}
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
+                                placeholder="+91"
+                            />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -335,7 +320,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                             <h3 className="font-bold text-gray-900">Shift & Timing</h3>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Start Time <span className="text-red-500">*</span></label>
                                 <input
@@ -356,9 +341,21 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all"
                                 />
                             </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Break (mins)</label>
+                                <input
+                                    type="number"
+                                    value={formData.break_time}
+                                    onChange={(e) => updateField('break_time', Number(e.target.value))}
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all"
+                                />
+                            </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Total Duration</label>
-                                <div className="w-full bg-gray-200/50 border border-transparent rounded-xl px-3 py-2.5 text-gray-600 font-bold text-center">
+                                <div className="w-full bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 text-blue-700 font-black text-center">
                                     {calculateDuration()}
                                 </div>
                             </div>
@@ -372,28 +369,17 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                             <h3 className="font-bold text-gray-900">Compensation</h3>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Per Day Salary (₹) <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</span>
-                                    <input
-                                        type="number"
-                                        required
-                                        value={formData.per_day_salary || ''}
-                                        onChange={(e) => updateField('per_day_salary', e.target.value)}
-                                        className="w-full bg-white border border-gray-200 rounded-xl pl-8 pr-4 py-3 text-xl text-gray-900 font-black focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all placeholder:text-gray-300"
-                                        placeholder="0"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Break Time (mins)</label>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Per Day Salary (₹) <span className="text-red-500">*</span></label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</span>
                                 <input
                                     type="number"
-                                    value={formData.break_time}
-                                    onChange={(e) => updateField('break_time', Number(e.target.value))}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all"
+                                    required
+                                    value={formData.per_day_salary || ''}
+                                    onChange={(e) => updateField('per_day_salary', e.target.value)}
+                                    className="w-full bg-white border border-gray-200 rounded-xl pl-8 pr-4 py-3 text-xl text-gray-900 font-black focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all placeholder:text-gray-300"
+                                    placeholder="0"
                                 />
                             </div>
                         </div>

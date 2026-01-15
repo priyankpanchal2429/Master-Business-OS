@@ -78,13 +78,19 @@ export const Vendors: React.FC = () => {
 
     const handleDeleteConfirm = async () => {
         if (!deletingVendor) return;
+
+        // Optimistic UI: Immediately remove from list
+        const vendorToDelete = deletingVendor;
+        setVendors(prev => prev.filter(v => v.id !== vendorToDelete.id));
+        setShowDeleteConfirm(false);
+        setDeletingVendor(null);
+
+        // Background API call
         try {
-            await deleteVendor(deletingVendor.id);
-            await loadVendors();
-            setShowDeleteConfirm(false);
-            setDeletingVendor(null);
+            await deleteVendor(vendorToDelete.id);
         } catch (err) {
             console.error("Failed to delete", err);
+            await loadVendors(); // Rollback on failure
         }
     };
 
