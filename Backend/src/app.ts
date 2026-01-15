@@ -25,6 +25,13 @@ const limiter = rateLimit({
 app.use(limiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Helper for Network Range (must be defined before CORS middleware uses it)
+const isLocalNetworkOrigin = (origin: string): boolean => {
+    // Regex for 192.168.x.x or 10.x.x.x or 172.16.x.x
+    return /https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
+};
+
 app.use(cors({
     origin: (origin, callback) => {
         // Allow requests with no origin (like mobile apps or curl requests)
@@ -39,7 +46,7 @@ app.use(cors({
         if (allowedOrigins.indexOf(origin) !== -1 ||
             origin.includes('localhost') ||
             origin.includes('127.0.0.1') ||
-            overviewOrigin(origin)
+            isLocalNetworkOrigin(origin)
         ) {
             callback(null, true);
         } else {
@@ -51,11 +58,6 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Helper for Network Range
-const overviewOrigin = (origin: string) => {
-    // Regex for 192.168.x.x or 10.x.x.x or 172.16.x.x
-    return /https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
-};
 app.use(helmet());
 app.use(cookieParser());
 app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
