@@ -150,7 +150,7 @@ export const Payroll: React.FC = () => {
                     first_name: e.first_name,
                     last_name: e.last_name,
                     role: e.job_title,
-                    status: e.employee_status,
+                    status: e.status || e.employee_status,
                     department: e.department,
                     profile_picture: e.profile_picture,
                     per_day_salary: e.per_day_salary,
@@ -162,7 +162,7 @@ export const Payroll: React.FC = () => {
                     loan_total_amount: e.loan_total_amount,
                     loan_balance_amount: e.loan_balance_amount,
                     loan_weekly_deduction: e.loan_weekly_deduction
-                })).filter((e: UIEmployee) => e.status === 'ACTIVE');
+                })).filter((e: UIEmployee) => e.status === 'ACTIVE' || e.status === 'active');
                 setEmployees(mapped);
                 // No selected employee logic needed here anymore
             } catch (err) {
