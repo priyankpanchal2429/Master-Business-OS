@@ -60,7 +60,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto print:p-0 print:bg-white print:static print:block">
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto print:p-0 print:bg-white print:static print:block py-10">
             <style>
                 {`
                     @media print {
@@ -71,8 +71,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 `}
             </style>
 
-            {/* A4 Container */}
-            <div className="bg-white w-[210mm] min-h-[297mm] shadow-2xl mx-auto flex flex-col print:shadow-none print:w-[210mm] print:h-[297mm] print:mx-0 relative">
+            {/* A4 Container - Scaled for Screen (0.85), Full for Print (1.0) */}
+            <div className="bg-white w-[210mm] min-h-[297mm] shadow-2xl flex flex-col print:shadow-none print:w-[210mm] print:h-[297mm] print:m-0 relative scale-[0.85] origin-top print:scale-100">
 
                 {/* Screen-only Controls */}
                 <div className="absolute top-4 right-4 flex gap-2 print-hidden">
