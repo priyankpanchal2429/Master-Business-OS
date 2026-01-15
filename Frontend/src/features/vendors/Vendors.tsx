@@ -1,16 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
+import { useCachedFetch } from '../../contexts/DataCacheContext';
 
 import { getVendors, createVendor, updateVendor, deleteVendor, Vendor } from './vendor.service';
 import { VendorForm } from './VendorForm';
 
 export const Vendors: React.FC = () => {
-    const [vendors, setVendors] = useState<Vendor[]>([]);
-    const [loading, setLoading] = useState(true);
+    // Stale-while-revalidate: cached data shows instantly
+    const fetchVendors = useCallback(async () => {
+        const data = await getVendors();
+        return Array.isArray(data) ? data : [];
+    }, []);
+
+    const { data: vendors, isLoading: loading, refresh: loadVendors } = useCachedFetch<Vendor[]>(
+        'vendors',
+        fetchVendors
+    );
+
+    const vendorList = vendors || [];
+
     const [showModal, setShowModal] = useState(false);
-    // const [newVendor, setNewVendor] = useState<Partial<Vendor>>({}); // Removed: Managed by Form
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
     const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -21,28 +32,12 @@ export const Vendors: React.FC = () => {
     const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
 
     useEffect(() => {
-        loadVendors();
-    }, []);
-
-    useEffect(() => {
         const handleClickOutside = () => setActiveMenuId(null);
         document.addEventListener('click', handleClickOutside);
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
 
-    const loadVendors = async () => {
-        setLoading(true);
-        try {
-            const data = await getVendors();
-            setVendors(Array.isArray(data) ? data : []);
-        } catch (err) {
-            console.error("Failed to fetch vendors", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const filteredVendors = vendors.filter(vendor => {
+    const filteredVendors = vendorList.filter(vendor => {
         const query = searchQuery.toLowerCase();
         return (
             vendor.name?.toLowerCase().includes(query) ||
@@ -79,15 +74,14 @@ export const Vendors: React.FC = () => {
     const handleDeleteConfirm = async () => {
         if (!deletingVendor) return;
 
-        // Optimistic UI: Immediately remove from list
         const vendorToDelete = deletingVendor;
-        setVendors(prev => prev.filter(v => v.id !== vendorToDelete.id));
         setShowDeleteConfirm(false);
         setDeletingVendor(null);
 
-        // Background API call
+        // API call then refresh
         try {
             await deleteVendor(vendorToDelete.id);
+            await loadVendors();
         } catch (err) {
             console.error("Failed to delete", err);
             await loadVendors(); // Rollback on failure

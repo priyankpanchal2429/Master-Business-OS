@@ -1,23 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { useCachedFetch } from '../../contexts/DataCacheContext';
 
 import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
 
 export const Inventory: React.FC = () => {
-    // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com'; // Handled by service now
-    const [items, setItems] = useState<InventoryItem[]>([]);
-    const [vendors, setVendors] = useState<Vendor[]>([]);
-    const [loading, setLoading] = useState(true);
+    // Stale-while-revalidate: cached data shows instantly
+    const fetchInventory = useCallback(async () => {
+        const data = await getInventoryItems();
+        return Array.isArray(data) ? data : [];
+    }, []);
+
+    const fetchVendors = useCallback(async () => {
+        const data = await getVendors();
+        return Array.isArray(data) ? data : [];
+    }, []);
+
+    const { data: items, isLoading: loading, refresh: loadInventory } = useCachedFetch<InventoryItem[]>(
+        'inventory',
+        fetchInventory
+    );
+
+    const { data: vendors } = useCachedFetch<Vendor[]>(
+        'vendors',
+        fetchVendors
+    );
+
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
-
     const [searchQuery, setSearchQuery] = useState('');
-
     const [showModal, setShowModal] = useState(false);
-    // const [newItem, setNewItem] = useState... // Removed: Managed by Form
 
     // Edit State
     const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
@@ -27,43 +42,19 @@ export const Inventory: React.FC = () => {
     const [activeMenuId, setActiveMenuId] = useState<string | number | null>(null);
     const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
-    useEffect(() => {
-        loadInventory();
-        fetchVendors();
-    }, []);
-
-    // ...
-
-    // ...
-
-    const fetchVendors = async () => {
-        try {
-            const data = await getVendors();
-            setVendors(Array.isArray(data) ? data : []);
-        } catch { console.error("Failed to fetch vendors"); }
-    };
-
-    const loadInventory = async () => {
-        setLoading(true);
-        try {
-            const data = await getInventoryItems();
-            setItems(Array.isArray(data) ? data : []);
-        } catch {
-            console.error("Failed to fetch inventory");
-        } finally {
-            setLoading(false);
-        }
-    };
+    // Use fallback for null data
+    const itemList = items || [];
+    const vendorList = vendors || [];
 
     // Filter items based on search query
-    const filteredItems = items.filter(item =>
+    const filteredItems = itemList.filter(item =>
         item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (item.vendor_name && item.vendor_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
     // Stats Calculation
-    const totalProducts = items.length;
+    const totalProducts = itemList.length;
     // const totalCategories = new Set(items.map(i => i.category)).size;
     // const inUseItems = items.filter(i => i.in_use).length;
 
@@ -90,14 +81,13 @@ export const Inventory: React.FC = () => {
     const confirmDelete = async () => {
         if (!itemToDelete) return;
 
-        // Optimistic UI: Immediately remove from list
         const itemToRemove = itemToDelete;
-        setItems(prev => prev.filter(i => i.id !== itemToRemove.id));
         setItemToDelete(null);
 
-        // Background API call
+        // API call then refresh
         try {
             await deleteItem(itemToRemove.id);
+            await loadInventory();
         } catch {
             await loadInventory(); // Rollback on failure
         }
@@ -355,7 +345,7 @@ export const Inventory: React.FC = () => {
                         </div>
                         <InventoryForm
                             initialData={editingItem || undefined}
-                            vendors={vendors}
+                            vendors={vendorList}
                             onSubmit={handleSaveItem}
                             onCancel={() => setShowModal(false)}
                         />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
+import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
 import { EmployeeForm } from './EmployeeForm';
 import { EmployeeCard } from './EmployeeCard';
@@ -56,10 +57,46 @@ interface BackendEmployee {
     };
 }
 
+// Transform backend data to UI format
+const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UIEmployee[] => {
+    const list = Array.isArray(data) ? data : (data.data || []);
+    return list.map((e: BackendEmployee) => ({
+        id: e.id || e._id || '',
+        name: e.first_name + ' ' + e.last_name,
+        role: e.role,
+        status: (e.status === 'ACTIVE' ? 'Active' : (e.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
+        department: e.department || 'General',
+        email: e.email,
+        profile_picture: e.profile_picture,
+        mobile_number: e.mobile_number,
+        address: e.address,
+        date_of_birth: e.date_of_birth,
+        shift_start_time: e.shift_start_time,
+        shift_end_time: e.shift_end_time,
+        break_time: e.break_time?.toString(),
+        per_day_salary: e.per_day_salary?.toString(),
+        emergency_contact_name: e.emergency_contact?.name,
+        emergency_contact_phone: e.emergency_contact?.phone,
+        loan_active: (e as unknown as { loan_active?: boolean }).loan_active || false,
+        loan_total_amount: (e as unknown as { loan_total_amount?: number }).loan_total_amount?.toString(),
+        loan_balance_amount: (e as unknown as { loan_balance_amount?: number }).loan_balance_amount?.toString()
+    }));
+};
+
 export const EmployeeList: React.FC = () => {
     const { showToast } = useToast();
-    const [loading, setLoading] = useState(true);
-    const [employees, setEmployees] = useState<UIEmployee[]>([]);
+
+    // Stale-while-revalidate: cached data shows instantly, refreshes in background
+    const fetchEmployees = useCallback(async () => {
+        const data = await getEmployees();
+        return mapEmployees(data);
+    }, []);
+
+    const { data: employees, isLoading: loading, refresh: loadData } = useCachedFetch<UIEmployee[]>(
+        'employees',
+        fetchEmployees
+    );
+
     const [search, setSearch] = useState('');
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -77,47 +114,6 @@ export const EmployeeList: React.FC = () => {
     // Delete Modal State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
-
-    // Data Loading
-    const loadData = async () => {
-        setLoading(true);
-        try {
-            const data = await getEmployees();
-            const list = Array.isArray(data) ? data : (data.data || []);
-
-            const mapped: UIEmployee[] = list.map((e: BackendEmployee) => ({
-                id: e.id || e._id || '',
-                name: e.first_name + ' ' + e.last_name,
-                role: e.role,
-                status: (e.status === 'ACTIVE' ? 'Active' : (e.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
-                department: e.department || 'General',
-                email: e.email,
-                profile_picture: e.profile_picture,
-                mobile_number: e.mobile_number,
-                address: e.address,
-                date_of_birth: e.date_of_birth,
-                shift_start_time: e.shift_start_time,
-                shift_end_time: e.shift_end_time,
-                break_time: e.break_time?.toString(),
-                per_day_salary: e.per_day_salary?.toString(),
-                emergency_contact_name: e.emergency_contact?.name,
-                emergency_contact_phone: e.emergency_contact?.phone,
-                loan_active: (e as any).loan_active || false,
-                loan_total_amount: (e as any).loan_total_amount?.toString(),
-                loan_balance_amount: (e as any).loan_balance_amount?.toString()
-            }));
-            setEmployees(mapped);
-        } catch (err) {
-            console.error(err);
-            showToast('Failed to load employees', 'error');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        loadData();
-    }, []);
 
     // Form Handlers
     const handleFormSubmit = async (data: any) => {
@@ -189,19 +185,17 @@ export const EmployeeList: React.FC = () => {
     const handleDeleteEmployee = async () => {
         if (!deletingEmployee) return;
 
-        // Optimistic UI: Immediately remove from list
         const employeeToDelete = deletingEmployee;
-        setEmployees(prev => prev.filter(e => e.id !== employeeToDelete.id));
         setShowDeleteConfirm(false);
         setDeletingEmployee(null);
         showToast('Employee deleted.', 'success');
 
-        // Background API call
+        // API call then refresh
         try {
             await deleteEmployee(employeeToDelete.id);
+            await loadData(); // Refresh from cache
         } catch {
-            // Rollback on failure
-            showToast('Delete failed. Restoring...', 'error');
+            showToast('Delete failed.', 'error');
             await loadData(); // Refresh to restore state
         }
     };
@@ -231,12 +225,13 @@ export const EmployeeList: React.FC = () => {
         }
     };
 
-    // Stats
-    const activeCount = employees.filter(e => e.status === 'Active' || e.status === 'Inactive').length;
-    const resignedCount = employees.filter(e => e.status === 'Resigned').length;
+    // Stats - use empty array if null
+    const employeeList = employees || [];
+    const activeCount = employeeList.filter(e => e.status === 'Active' || e.status === 'Inactive').length;
+    const resignedCount = employeeList.filter(e => e.status === 'Resigned').length;
 
     // Filtering Logic
-    const filteredEmployees = employees.filter(emp => {
+    const filteredEmployees = employeeList.filter(emp => {
         // Tab filter
         const matchesTab = activeTab === 'active'
             ? emp.status !== 'Resigned'
