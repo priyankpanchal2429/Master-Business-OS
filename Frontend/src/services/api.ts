@@ -1,24 +1,59 @@
 import axios from 'axios';
 
-// Strict Mode: Load from env or default to dynamic backend URL (Support LAN/Network Access)
-const getDynamicBaseUrl = () => {
-    if (typeof window === 'undefined') return '/api'; // Fallback for SSG/SSR
-    return `http://${window.location.hostname}:5001/api`;
+/**
+ * ROBUST API CLIENT
+ * - Works in both localhost and production
+ * - No proxy dependency
+ * - Explicit error handling
+ */
+
+// Determine API URL based on environment
+const getApiBaseUrl = (): string => {
+    // Production: Use environment variable (MUST be set in Vercel/hosting)
+    if (import.meta.env.VITE_API_BASE_URL) {
+        return import.meta.env.VITE_API_BASE_URL;
+    }
+
+    // Development: Dynamic URL based on current hostname (supports LAN access)
+    if (import.meta.env.DEV) {
+        if (typeof window !== 'undefined') {
+            return `http://${window.location.hostname}:5001/api`;
+        }
+        return 'http://localhost:5001/api';
+    }
+
+    // Fallback for production without env var (will likely fail, but provides clear error)
+    return 'https://master-business-os.onrender.com/api';
 };
 
-const API_URL = import.meta.env.DEV ? getDynamicBaseUrl() : (import.meta.env.VITE_API_BASE_URL || '/api');
+const API_URL = getApiBaseUrl();
 
-// CRITICAL CONFIG CHECK: Alert if running on Vercel/Production but trying to hit Localhost
-if (typeof window !== 'undefined' &&
-    window.location.hostname !== 'localhost' &&
-    window.location.hostname !== '127.0.0.1' &&
-    API_URL.includes('localhost')) {
-    alert(`CONFIGURATION ERROR: Your frontend is on Production (${window.location.hostname}) but is trying to connect to LOCALHOST (${API_URL}). \n\nPlease go to Vercel > Settings > Environment Variables and set VITE_API_BASE_URL to your actual backend URL.`);
+// CRITICAL: Validate configuration on load
+if (typeof window !== 'undefined') {
+    const isProduction = !window.location.hostname.includes('localhost') &&
+        !window.location.hostname.includes('127.0.0.1') &&
+        !window.location.hostname.match(/^192\.168\.|^10\.|^172\./);
+
+    if (isProduction && API_URL.includes('localhost')) {
+        console.error(`
+╔══════════════════════════════════════════════════════════════╗
+║  CONFIGURATION ERROR                                          ║
+╠══════════════════════════════════════════════════════════════╣
+║  Frontend: ${window.location.hostname}
+║  API URL:  ${API_URL}
+║                                                              ║
+║  You are in PRODUCTION but API points to LOCALHOST!         ║
+║  Set VITE_API_BASE_URL in your hosting environment.         ║
+╚══════════════════════════════════════════════════════════════╝
+        `);
+    }
 }
 
-
+// Create axios instance with robust defaults
 const api = axios.create({
     baseURL: API_URL,
+    timeout: 30000, // 30 second timeout
+    withCredentials: true, // Required for cookies/sessions
     headers: {
         'Content-Type': 'application/json',
     },
@@ -36,77 +71,74 @@ api.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle 401 (Logout)
+// Response Interceptor: Handle errors with refresh token logic
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
 
-        if (error.response) {
-            // 401: Unauthorized (Token Expired)
-            if (error.response.status === 401 && !originalRequest._retry) {
-                originalRequest._retry = true; // Mark as retried
+        // Handle network errors (no response received)
+        if (!error.response) {
+            const errorMessage = error.code === 'ECONNABORTED'
+                ? 'Request timed out. Please check your connection.'
+                : 'Network error: Server unreachable. Please check if backend is running.';
 
-                try {
-                    const refreshToken = localStorage.getItem('refreshToken');
+            console.error('Network Error:', {
+                message: error.message,
+                code: error.code,
+                url: originalRequest?.url,
+                baseURL: API_URL
+            });
 
-                    if (refreshToken) {
-                        // Import directly to avoid circular dependency loop if possible, 
-                        // or use a clean axios instance for refresh to avoid infinite loops.
-                        // But for simplicity, we use the same API instance but we MUST exclude auth header or use different endpoint
+            return Promise.reject(new Error(errorMessage));
+        }
 
-                        // Manually fetch new token using fetch to avoid interceptor recursion hell
-                        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ refreshToken })
-                        });
+        // Handle 401: Token expired - try refresh
+        if (error.response.status === 401 && !originalRequest._retry) {
+            originalRequest._retry = true;
 
+            try {
+                const refreshToken = localStorage.getItem('refreshToken');
+
+                if (refreshToken) {
+                    // Use fetch to avoid interceptor recursion
+                    const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ refreshToken }),
+                        credentials: 'include'
+                    });
+
+                    if (refreshResponse.ok) {
                         const data = await refreshResponse.json();
 
-                        if (data.success && data.data.token) {
-                            // Success! Update local storage
+                        if (data.success && data.data?.token) {
                             localStorage.setItem('token', data.data.token);
-                            // Update global defaults
                             api.defaults.headers.common['Authorization'] = `Bearer ${data.data.token}`;
-                            // Update original request
                             originalRequest.headers['Authorization'] = `Bearer ${data.data.token}`;
-
-                            return api(originalRequest); // Retry
+                            return api(originalRequest);
                         }
                     }
-                } catch (refreshError) {
-                    console.error('Session refresh failed:', refreshError);
                 }
+            } catch (refreshError) {
+                console.error('Token refresh failed:', refreshError);
+            }
 
-                // If we get here, refresh failed.
-                // STRICT MODE: Manual Sign-Out ONLY.
-                // Do NOT auto-logout immediately unless absolutely necessary.
-                console.warn('Session expired and refresh failed. User remains on page but API calls will fail.');
-            } else {
-                // HARD FAILURE HANDLING: Alert user on other errors
-                // Debounce alert to prevent spam loops
-                const now = Date.now();
-                const lastAlert = parseInt(localStorage.getItem('last_api_alert') || '0');
-                if (now - lastAlert > 2000) {
-                    const message = error.response.data?.error || error.message || 'Unknown API Error';
-                    alert(`API Error (${error.response.status}): ${message}`);
-                    localStorage.setItem('last_api_alert', now.toString());
-                }
-            }
-        } else if (error.request) {
-            // Network Errors (Request made but no response)
-            const now = Date.now();
-            const lastAlert = parseInt(localStorage.getItem('last_network_alert') || '0');
-            if (now - lastAlert > 5000) {
-                alert(`Network Error: Server Unreachable or Connection Failed.\nDetails: ${error.message}`);
-                localStorage.setItem('last_network_alert', now.toString());
-            }
-        } else {
-            // Something happened in setting up the request
-            console.error('API Setup Error:', error.message);
+            // Refresh failed - user needs to re-login
+            console.warn('Session expired. Please log in again.');
         }
-        return Promise.reject(error);
+
+        // Handle other HTTP errors
+        const status = error.response.status;
+        const serverMessage = error.response.data?.error || error.response.data?.message;
+
+        let errorMessage = serverMessage || 'An unexpected error occurred';
+
+        if (status === 403) errorMessage = 'Access denied. You do not have permission.';
+        if (status === 404) errorMessage = 'Resource not found.';
+        if (status >= 500) errorMessage = serverMessage || 'Server error. Please try again later.';
+
+        return Promise.reject(new Error(errorMessage));
     }
 );
 
