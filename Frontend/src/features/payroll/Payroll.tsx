@@ -648,6 +648,10 @@ export const Payroll: React.FC = () => {
                         presentDays={totals.presentDays}
                         advanceDeduction={totals.advanceDeduction}
                         loanDeduction={totals.loanDeduction}
+                        loanBalance={totals.loanBalanceForward}
+                        hourlyRate={rate}
+                        otHours={totals.totalOTHours}
+                        otAmount={totals.totalOTPay}
                     />
                 );
             })()}

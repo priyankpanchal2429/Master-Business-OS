@@ -1,260 +1,239 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Icons } from '../../components/Icons';
 import { PayrollRecord } from './payroll.service';
 import { DailyWorkRecord } from './salary-utils';
 
 interface PayslipModalProps {
-    record: PayrollRecord; // Summary Record
-    dailyRecords: DailyWorkRecord[]; // Detailed Records
+    record: PayrollRecord;
+    dailyRecords: DailyWorkRecord[];
     periodLabel: string;
     onClose: () => void;
-    attendanceBonus?: number;
-    presentDays?: number;
-    advanceDeduction?: number;
-    loanDeduction?: number;
+    attendanceBonus: number;
+    presentDays: number;
+    advanceDeduction: number;
+    loanDeduction: number;
+    loanBalance: number;
+    hourlyRate: number;
+    otHours: number;
+    otAmount: number;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
     record,
-    dailyRecords = [],
+    dailyRecords,
     periodLabel,
     onClose,
     attendanceBonus,
     presentDays,
-    advanceDeduction = 0,
-    loanDeduction = 0
+    advanceDeduction,
+    loanDeduction,
+    loanBalance,
+    hourlyRate,
+    otHours,
+    otAmount
 }) => {
     // Helper to format currency
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
-
-    // Group records into 2 weeks
-    const weeks = useMemo(() => {
-        const week1: DailyWorkRecord[] = [];
-        const week2: DailyWorkRecord[] = [];
-
-        dailyRecords.forEach((rec, index) => {
-            if (index < 7) {
-                week1.push(rec);
-            } else {
-                week2.push(rec);
-            }
-        });
-        return { week1, week2 };
-    }, [dailyRecords]);
+    const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     const renderDayRow = (day: DailyWorkRecord, index: number) => {
         const hasTime = day.startTime && day.endTime;
         const totalHrs = (day.normalHours + day.otHours).toFixed(1);
 
         return (
-            <tr key={index} className="border-b border-gray-50 last:border-0 hover:bg-blue-50/30 transition-colors">
-                <td className="py-2.5 px-3">
-                    <div className="text-xs font-bold text-gray-800">{new Date(day.date).getDate().toString().padStart(2, '0')}.{new Date(day.date).toLocaleString('default', { month: 'short' })}</div>
-                    <div className="text-[10px] text-gray-400 font-medium uppercase">{day.dayName}</div>
-                </td>
-                <td className="py-2.5 px-3 text-center text-xs text-gray-600 font-mono">
-                    {day.startTime || '—'}
-                </td>
-                <td className="py-2.5 px-3 text-center text-xs text-gray-600 font-mono">
-                    {day.endTime || '—'}
-                </td>
-                <td className="py-2.5 px-3 text-center text-xs text-gray-500">
-                    {day.breakMinutes > 0 ? `${day.breakMinutes}m` : '—'}
-                </td>
-                <td className="py-2.5 px-3 text-center">
+            <tr key={index} className="border-b border-gray-100 last:border-0 text-[11px] h-7">
+                <td className="px-2 text-gray-500 font-medium">{day.dayName.substring(0, 3)}</td>
+                <td className="px-2 font-semibold text-gray-900">{new Date(day.date).getDate().toString().padStart(2, '0')}.{new Date(day.date).toLocaleString('default', { month: 'short' })}</td>
+                <td className="px-2 text-center text-gray-600">{day.startTime || '-'}</td>
+                <td className="px-2 text-center text-gray-600">{day.endTime || '-'}</td>
+                <td className="px-2 text-center text-gray-500">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 text-center font-bold text-gray-800">{hasTime ? `${totalHrs}h` : '-'}</td>
+                <td className="px-2 text-right">
                     {hasTime ? (
-                        <span className={`text-xs font-bold ${day.otHours > 0 ? 'text-amber-600' : 'text-gray-900'}`}>
-                            {totalHrs}h
-                        </span>
+                        <span className="text-green-700 font-bold uppercase text-[10px]">Present</span>
                     ) : (
-                        <span className="text-xs text-gray-300">—</span>
-                    )}
-                </td>
-                <td className="py-2.5 px-3 text-right">
-                    {hasTime ? (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-100 uppercase tracking-tight">
-                            Present
-                        </span>
-                    ) : (
-                        <span className="text-[10px] text-gray-300 font-medium uppercase">Off</span>
+                        <span className="text-gray-300 font-medium uppercase text-[10px]">Off</span>
                     )}
                 </td>
             </tr>
         );
     };
 
-    // Calculate derived OT pay (Total Additions in record should be just OT now)
-    // We will assume 'record.total_additions' passed from parent is ONLY OT.
-    const otPay = record.total_additions;
-
     return (
-        <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-6 overflow-y-auto print:p-0 print:bg-white print:static">
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto print:p-0 print:bg-white print:static print:block">
             <style>
                 {`
                     @media print {
                         @page { size: A4; margin: 0; }
                         body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         .print-hidden { display: none !important; }
-                        .no-scrollbar::-webkit-scrollbar { display: none; }
-                        .print-break-inside-avoid { break-inside: avoid; }
                     }
                 `}
             </style>
 
-            <div className="bg-white rounded-[24px] w-full max-w-[210mm] shadow-2xl border border-white/20 flex flex-col min-h-[297mm] overflow-hidden animate-in fade-in zoom-in-95 duration-200 print:shadow-none print:border-none print:rounded-none print:w-[210mm] print:h-[297mm] print:m-0">
+            {/* A4 Container */}
+            <div className="bg-white w-[210mm] min-h-[297mm] shadow-2xl mx-auto flex flex-col print:shadow-none print:w-[210mm] print:h-[297mm] print:mx-0 relative">
 
-                {/* Header */}
-                <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 bg-white shrink-0 print:px-6 print:py-4">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200 print:shadow-none print:border print:border-blue-600 print:text-blue-600 print:bg-white">
-                            {record.first_name?.[0]}{record.last_name?.[0]}
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-black text-gray-900 leading-tight">Payslip Statement</h3>
-                            <div className="text-sm font-medium text-gray-500 mt-0.5">{record.first_name} {record.last_name} • {periodLabel}</div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 print-hidden">
-                        <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${record.status === 'PAID'
-                                ? 'bg-green-50 text-green-700 border-green-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}>
-                            {record.status === 'PAID' ? 'PAID' : 'DRAFT'}
-                        </div>
-                        <button
-                            onClick={() => window.print()}
-                            className="w-9 h-9 flex items-center justify-center rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors"
-                            title="Print Payslip"
-                        >
-                            <Icons.Printer className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={onClose}
-                            className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 transition-colors"
-                        >
-                            <Icons.X className="w-5 h-5" />
-                        </button>
-                    </div>
+                {/* Screen-only Controls */}
+                <div className="absolute top-4 right-4 flex gap-2 print-hidden">
+                    <button
+                        onClick={() => window.print()}
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition-colors font-medium text-sm"
+                    >
+                        <Icons.Printer className="w-4 h-4" />
+                        Print Payslip
+                    </button>
+                    <button
+                        onClick={onClose}
+                        className="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+                    >
+                        <Icons.X className="w-5 h-5" />
+                    </button>
                 </div>
 
-                {/* Body - Split View */}
-                <div className="flex-1 overflow-hidden flex bg-gray-50/50 print:bg-white print:block">
+                <div className="p-10 flex flex-col h-full print:p-8">
 
-                    {/* LEFT: Timesheet View (Scrollable) */}
-                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar border-r border-gray-200 bg-white print:overflow-visible print:h-auto print:border-none print:p-6 print:w-full">
-                        <div className="space-y-8 print:space-y-4">
+                    {/* 1. Header */}
+                    <div className="text-center border-b-2 border-gray-800 pb-4 mb-6">
+                        <h1 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Payslip Statement</h1>
+                        <p className="text-sm font-medium text-gray-500 mt-1">Pay Period: {periodLabel}</p>
+                    </div>
+
+                    {/* 2. Employee Details */}
+                    <div className="grid grid-cols-2 gap-8 mb-8">
+                        <div>
+                            <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">Employee</p>
+                            <div className="text-xl font-bold text-gray-900">{record.first_name} {record.last_name}</div>
+                            <div className="text-sm text-gray-600 mt-0.5">{record.job_title} • {record.department}</div>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">Generated On</p>
+                            <div className="text-sm font-bold text-gray-900">{today}</div>
+                            <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1 mt-3">Employee ID</p>
+                            <div className="text-sm font-bold text-gray-900">#EMP-{record.employee_id}</div>
+                        </div>
+                    </div>
+
+                    {/* 3. Timesheet - Compact Grid for 2 Weeks */}
+                    <div className="mb-6">
+                        <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-xs font-bold text-gray-900 uppercase border-b-2 border-gray-200 pb-1">Timesheet Record</h4>
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
                             {/* Week 1 */}
-                            <div className="space-y-3 print:break-inside-avoid">
-                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 1</h4>
-                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 print:border print:shadow-none print:rounded-lg">
-                                    <table className="w-full text-left">
-                                        <thead className="bg-gray-50 border-b border-gray-100 print:bg-gray-100">
-                                            <tr>
-                                                <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Out</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Brk</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Hrs</th>
-                                                <th className="py-2 px-3 text-right text-xs font-semibold text-gray-500">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {weeks.week1.map(renderDayRow)}
-                                        </tbody>
-                                    </table>
-                                </div>
+                            <div className="border border-gray-200 rounded-lg overflow-hidden">
+                                <table className="w-full text-left">
+                                    <thead className="bg-gray-50 text-[10px] font-bold text-gray-500 uppercase border-b border-gray-200">
+                                        <tr>
+                                            <th className="px-2 py-1.5">Day</th>
+                                            <th className="px-2 py-1.5">Date</th>
+                                            <th className="px-2 py-1.5 text-center">In</th>
+                                            <th className="px-2 py-1.5 text-center">Out</th>
+                                            <th className="px-2 py-1.5 text-center">Brk</th>
+                                            <th className="px-2 py-1.5 text-center">Tot</th>
+                                            <th className="px-2 py-1.5 text-right">Stat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {dailyRecords.slice(0, 7).map(renderDayRow)}
+                                    </tbody>
+                                </table>
                             </div>
-
                             {/* Week 2 */}
-                            <div className="space-y-3 print:break-inside-avoid">
-                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 2</h4>
-                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 print:border print:shadow-none print:rounded-lg">
-                                    <table className="w-full text-left">
-                                        <thead className="bg-gray-50 border-b border-gray-100 print:bg-gray-100">
-                                            <tr>
-                                                <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Out</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Brk</th>
-                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Hrs</th>
-                                                <th className="py-2 px-3 text-right text-xs font-semibold text-gray-500">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {weeks.week2.map(renderDayRow)}
-                                        </tbody>
-                                    </table>
-                                </div>
+                            <div className="border border-gray-200 rounded-lg overflow-hidden">
+                                <table className="w-full text-left">
+                                    <thead className="bg-gray-50 text-[10px] font-bold text-gray-500 uppercase border-b border-gray-200">
+                                        <tr>
+                                            <th className="px-2 py-1.5">Day</th>
+                                            <th className="px-2 py-1.5">Date</th>
+                                            <th className="px-2 py-1.5 text-center">In</th>
+                                            <th className="px-2 py-1.5 text-center">Out</th>
+                                            <th className="px-2 py-1.5 text-center">Brk</th>
+                                            <th className="px-2 py-1.5 text-center">Tot</th>
+                                            <th className="px-2 py-1.5 text-right">Stat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {dailyRecords.slice(7, 14).map(renderDayRow)}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
 
-                    {/* RIGHT: Financial Summary (Fixed) */}
-                    <div className="w-[360px] bg-gray-50 p-8 flex flex-col gap-6 overflow-y-auto custom-scrollbar shrink-0 print:w-full print:bg-white print:p-6 print:overflow-visible print:h-auto print:border-t print:border-gray-200">
-
-                        {/* Summary Card */}
-                        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4 print:shadow-none print:border print:rounded-lg">
-                            <h4 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Payment Details</h4>
-
+                    {/* 4. Overtime & Earnings & 5. Attendance Bonus */}
+                    <div className="grid grid-cols-2 gap-8 mb-6">
+                        {/* Earnings Section */}
+                        <div>
+                            <h4 className="text-xs font-bold text-gray-900 uppercase border-b-2 border-gray-200 pb-2 mb-3">Earnings Breakdown</h4>
                             <div className="space-y-3">
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="text-gray-500">Base Salary</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(record.base_salary)}</span>
+                                <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                    <span className="text-gray-600">Base Pay</span>
+                                    <span className="font-bold text-gray-900">{formatCurrency(record.base_salary)}</span>
                                 </div>
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="text-gray-500">Overtime Pay</span>
-                                    <span className="font-semibold text-green-600">+{formatCurrency(otPay)}</span>
-                                </div>
-
-                                <div className="border-t border-gray-100 pt-3 space-y-3 mr-[-1px]">
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-gray-500">Advance Salary</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(advanceDeduction)}</span>
+                                <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                    <div>
+                                        <span className="text-gray-600 block">Overtime Pay</span>
+                                        <span className="text-[10px] text-gray-400">{otHours.toFixed(1)} hrs @ {formatCurrency(hourlyRate * 1.5)}/hr</span>
                                     </div>
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-gray-500">Active Loan EMI</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(loanDeduction)}</span>
-                                    </div>
+                                    <span className="font-bold text-gray-900">{formatCurrency(otAmount)}</span>
                                 </div>
-
-                                <div className="border-t border-gray-100 pt-3 flex justify-between items-center">
-                                    <span className="text-base font-bold text-gray-900">Total Net Pay</span>
-                                    <span className="text-xl font-black text-gray-900">{formatCurrency(record.net_pay)}</span>
+                                <div className="flex justify-between items-center text-sm pt-1">
+                                    <span className="font-bold text-gray-800">Gross Earnings</span>
+                                    <span className="font-bold text-gray-900">{formatCurrency(record.base_salary + otAmount)}</span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Attendance Bonus - DISPLAY ONLY */}
-                        {attendanceBonus && attendanceBonus > 0 ? (
-                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-100 shadow-sm relative overflow-hidden group print:shadow-none print:border print:rounded-lg print:bg-white print:border-green-200">
-                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-bl-full translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform print:hidden" />
-
-                                <div className="relative z-10">
-                                    <div className="flex items-start justify-between mb-2">
-                                        <h4 className="text-xs font-bold text-green-800 uppercase tracking-widest">Attendance Bonus</h4>
-                                        <Icons.Rupee className="w-4 h-4 text-green-600" />
-                                    </div>
-                                    <div className="flex items-baseline gap-1 mb-1">
-                                        <span className="text-2xl font-black text-gray-900">{formatCurrency(attendanceBonus)}</span>
-                                    </div>
-                                    <div className="text-xs text-green-700 font-medium">
-                                        {presentDays} Days × ₹35 Daily Bonus
-                                    </div>
-                                    <div className="mt-3 text-[10px] text-green-800/60 bg-white/60 px-2 py-1 rounded-md inline-block font-semibold border border-green-100/50 print:bg-gray-50 print:text-gray-600 print:border-gray-200">
-                                        Display Only • Not in Net Pay
-                                    </div>
-                                </div>
+                        {/* Display Only Bonus */}
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                            <div className="flex justify-between items-center mb-2">
+                                <h4 className="text-xs font-bold text-gray-500 uppercase">Attendance Bonus (Display Only)</h4>
                             </div>
-                        ) : null}
-
-                        {/* Footer Info */}
-                        <div className="text-center print:mt-8">
-                            <p className="text-xs text-gray-400">
-                                Generated automatically by MasterBusiness OS. <br />
-                                This is a computer-generated payslip.
-                            </p>
+                            <div className="text-2xl font-bold text-gray-900 mb-1">{formatCurrency(attendanceBonus)}</div>
+                            <div className="text-xs text-gray-500 mb-3">{presentDays} Present Days × ₹35</div>
+                            <div className="text-[10px] bg-white border border-gray-200 text-gray-500 px-2 py-1 rounded inline-block font-medium uppercase tracking-wide">
+                                Not Included in Final Pay
+                            </div>
                         </div>
                     </div>
+
+                    {/* 6. & 7. Deductions */}
+                    <div className="mb-8">
+                        <h4 className="text-xs font-bold text-gray-900 uppercase border-b-2 border-gray-200 pb-2 mb-3">Deductions</h4>
+                        <div className="grid grid-cols-2 gap-8">
+                            <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                <span className="text-gray-600">Advance Salary</span>
+                                <span className="font-bold text-red-600">-{formatCurrency(advanceDeduction)}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                <div>
+                                    <span className="text-gray-600 block">Loan EMI</span>
+                                    <span className="text-[10px] text-gray-400">Balance Fwd: {formatCurrency(loanBalance)}</span>
+                                </div>
+                                <span className="font-bold text-red-600">-{formatCurrency(loanDeduction)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 8. Final Pay Summary */}
+                    <div className="mt-auto bg-gray-900 text-white p-6 rounded-xl flex items-center justify-between print:bg-black print:text-white print:rounded-none">
+                        <div>
+                            <div className="text-sm font-medium text-gray-400 uppercase tracking-widest">Total Net Payable</div>
+                            <div className="text-[10px] text-gray-500 mt-1">Earnings - Deductions</div>
+                        </div>
+                        <div className="text-4xl font-black tracking-tight">
+                            {formatCurrency(record.net_pay)}
+                        </div>
+                    </div>
+
+                    {/* 9. Footer Note */}
+                    <div className="mt-8 text-center border-t border-gray-100 pt-4">
+                        <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">
+                            This is a system generated payslip • MasterBusiness OS
+                        </p>
+                    </div>
+
                 </div>
             </div>
         </div>
