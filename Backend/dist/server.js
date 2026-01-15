@@ -16,6 +16,7 @@ const http_1 = __importDefault(require("http"));
 const app_1 = __importDefault(require("./app"));
 const env_1 = require("./config/env");
 const db_1 = __importDefault(require("./db"));
+const keepAlive_1 = require("./cron/keepAlive");
 const server = http_1.default.createServer(app_1.default);
 const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -23,6 +24,8 @@ const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
         yield (0, db_1.default)();
         server.listen(env_1.config.port, () => {
             console.log(`Server running in ${env_1.config.env} mode on port ${env_1.config.port}`);
+            // Start keep-alive cron (only runs in production)
+            (0, keepAlive_1.initKeepAliveCron)();
         });
     }
     catch (error) {
