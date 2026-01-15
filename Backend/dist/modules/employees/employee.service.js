@@ -25,48 +25,104 @@ class EmployeeService {
     static createEmployee(actorId, data) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                // 1. Create User
-                const existingUser = yield User_1.default.findOne({ email: data.email });
+                // 1. Check for User (Active or Deleted)
+                // Auto-generate email if not provided (using mobile number)
+                const email = data.email || `${data.mobile_number}@staff.local`;
+                // Find user including soft-deleted ones
+                const existingUser = yield User_1.default.findOne({ email });
+                let userId;
                 if (existingUser) {
-                    throw new Error('Email already exists');
+                    if (existingUser.deleted_at) {
+                        // REACTIVATE USER
+                        const salt = yield bcryptjs_1.default.genSalt(10);
+                        const hash = yield bcryptjs_1.default.hash(data.password, salt);
+                        existingUser.deleted_at = null;
+                        existingUser.status = 'ACTIVE';
+                        existingUser.password_hash = hash;
+                        existingUser.name = `${data.first_name} ${data.last_name}`;
+                        existingUser.role = data.role;
+                        yield existingUser.save();
+                        userId = existingUser._id;
+                    }
+                    else {
+                        // ACTIVE USER CONFLICT
+                        throw new Error('User with this mobile/email already exists');
+                    }
                 }
-                const salt = yield bcryptjs_1.default.genSalt(10);
-                const hash = yield bcryptjs_1.default.hash(data.password, salt);
-                const user = yield User_1.default.create({
-                    email: data.email,
-                    password_hash: hash,
-                    role: data.role,
-                    name: `${data.first_name} ${data.last_name}`,
-                    status: 'ACTIVE'
-                });
-                // 2. Create Employee
-                // 2. Create Employee
-                const employee = yield Employee_1.default.create({
-                    user_id: user._id,
-                    first_name: data.first_name,
-                    last_name: data.last_name,
-                    job_title: data.job_title,
-                    department: data.department,
-                    base_salary: data.base_salary,
-                    // Extended Fields
-                    profile_picture: data.profile_picture,
-                    mobile_number: data.mobile_number,
-                    address: data.address,
-                    emergency_contact: data.emergency_contact,
-                    shift_start_time: data.shift_start_time,
-                    shift_end_time: data.shift_end_time,
-                    per_day_salary: data.per_day_salary,
-                    date_of_birth: data.date_of_birth,
-                    break_time: data.break_time
-                });
-                // 3. Audit Log
-                yield AuditLog_1.default.create({
-                    actor_user_id: actorId,
-                    target_collection: 'employees',
-                    target_record_id: employee._id.toString(),
-                    action_type: 'CREATE',
-                    new_values: data
-                });
+                else {
+                    // CREATE NEW USER
+                    const salt = yield bcryptjs_1.default.genSalt(10);
+                    const hash = yield bcryptjs_1.default.hash(data.password, salt);
+                    const user = yield User_1.default.create({
+                        email: email,
+                        password_hash: hash,
+                        role: data.role,
+                        name: `${data.first_name} ${data.last_name}`,
+                        status: 'ACTIVE'
+                    });
+                    userId = user._id;
+                }
+                // 2. Check for Employee (Active or Deleted)
+                const existingEmployee = yield Employee_1.default.findOne({ user_id: userId });
+                let employee;
+                if (existingEmployee) {
+                    // UPDATE & REACTIVATE EXISTING EMPLOYEE
+                    existingEmployee.deleted_at = null;
+                    // Update all fields
+                    existingEmployee.first_name = data.first_name;
+                    existingEmployee.last_name = data.last_name;
+                    existingEmployee.job_title = data.job_title;
+                    existingEmployee.department = data.department;
+                    existingEmployee.base_salary = data.base_salary;
+                    existingEmployee.profile_picture = data.profile_picture || existingEmployee.profile_picture;
+                    existingEmployee.mobile_number = data.mobile_number;
+                    existingEmployee.address = data.address;
+                    existingEmployee.emergency_contact = data.emergency_contact;
+                    existingEmployee.shift_start_time = data.shift_start_time;
+                    existingEmployee.shift_end_time = data.shift_end_time;
+                    existingEmployee.per_day_salary = data.per_day_salary;
+                    existingEmployee.date_of_birth = data.date_of_birth ? new Date(data.date_of_birth) : undefined;
+                    existingEmployee.break_time = data.break_time;
+                    yield existingEmployee.save();
+                    employee = existingEmployee;
+                    // Log Reactivation
+                    yield AuditLog_1.default.create({
+                        actor_user_id: actorId,
+                        target_collection: 'employees',
+                        target_record_id: employee._id.toString(),
+                        action_type: 'REACTIVATE',
+                        new_values: data
+                    });
+                }
+                else {
+                    // CREATE NEW EMPLOYEE
+                    employee = yield Employee_1.default.create({
+                        user_id: userId,
+                        first_name: data.first_name,
+                        last_name: data.last_name,
+                        job_title: data.job_title,
+                        department: data.department,
+                        base_salary: data.base_salary,
+                        // Extended Fields
+                        profile_picture: data.profile_picture,
+                        mobile_number: data.mobile_number,
+                        address: data.address,
+                        emergency_contact: data.emergency_contact,
+                        shift_start_time: data.shift_start_time,
+                        shift_end_time: data.shift_end_time,
+                        per_day_salary: data.per_day_salary,
+                        date_of_birth: data.date_of_birth,
+                        break_time: data.break_time
+                    });
+                    // Audit Log
+                    yield AuditLog_1.default.create({
+                        actor_user_id: actorId,
+                        target_collection: 'employees',
+                        target_record_id: employee._id.toString(),
+                        action_type: 'CREATE',
+                        new_values: data
+                    });
+                }
                 return employee;
             }
             catch (error) {

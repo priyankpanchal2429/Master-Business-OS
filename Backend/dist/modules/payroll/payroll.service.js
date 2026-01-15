@@ -58,6 +58,9 @@ class PayrollService {
                     throw new Error('Cannot recalculate a PAID period');
                 // 2. Get Active Employees
                 const employees = yield Employee_1.default.find({ deleted_at: null });
+                if (employees.length === 0) {
+                    return { message: 'No employees to process', count: 0 };
+                }
                 // 3. Generate Records
                 for (const emp of employees) {
                     // Logic: Net = Base + 0 - 0 (MVP V1)
@@ -199,6 +202,14 @@ class PayrollService {
         return __awaiter(this, void 0, void 0, function* () {
             const employees = yield Employee_1.default.find({ deleted_at: null });
             const count = employees.length;
+            if (count === 0) {
+                const date = new Date();
+                return {
+                    month: date.toLocaleString('default', { month: 'long', year: 'numeric' }),
+                    employees: 0,
+                    total: 0
+                };
+            }
             const total = employees.reduce((sum, emp) => sum + (emp.base_salary || 0), 0);
             // Format Month: "January 2026"
             const date = new Date();

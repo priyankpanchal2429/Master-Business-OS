@@ -28,11 +28,34 @@ app.use(limiter);
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cors_1.default)({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'https://master-business-os.vercel.app', 'https://master-business-os.onrender.com'],
+    origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin)
+            return callback(null, true);
+        const allowedOrigins = [
+            'http://localhost:5173', 'http://127.0.0.1:5173',
+            'https://master-business-os.vercel.app', 'https://master-business-os.onrender.com'
+        ];
+        // Allow Localhost, Local IPs (192.168.x.x, 10.x.x.x), and Explicit Allow List
+        if (allowedOrigins.indexOf(origin) !== -1 ||
+            origin.includes('localhost') ||
+            origin.includes('127.0.0.1') ||
+            overviewOrigin(origin)) {
+            callback(null, true);
+        }
+        else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
+// Helper for Network Range
+const overviewOrigin = (origin) => {
+    // Regex for 192.168.x.x or 10.x.x.x or 172.16.x.x
+    return /https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
+};
 app.use((0, helmet_1.default)());
 app.use((0, cookie_parser_1.default)());
 app.use((0, morgan_1.default)(env_1.config.env === 'development' ? 'dev' : 'combined'));

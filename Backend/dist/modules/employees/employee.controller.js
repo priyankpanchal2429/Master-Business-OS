@@ -15,7 +15,7 @@ const createEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
     try {
         const data = req.body;
         // Basic validation
-        if (!data.email || !data.password || !data.first_name || !data.last_name || !data.role) {
+        if (!data.first_name || !data.last_name || !data.role) {
             return res.status(400).json({ error: 'Missing required fields' });
         }
         const employee = yield employee_service_1.EmployeeService.createEmployee(req.user.id, data);
