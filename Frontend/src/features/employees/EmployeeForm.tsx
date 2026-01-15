@@ -128,14 +128,20 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     };
 
     const calculateDuration = () => {
-        if (!formData.shift_start_time || !formData.shift_end_time) return '0h 0m';
-        const start = new Date(`1970-01-01T${formData.shift_start_time}`);
-        const end = new Date(`1970-01-01T${formData.shift_end_time}`);
-        let diffMs = end.getTime() - start.getTime();
-        if (diffMs < 0) diffMs += 24 * 60 * 60 * 1000;
-        const totalMins = diffMs / (1000 * 60);
-        const hours = Math.floor(totalMins / 60);
-        const mins = Math.round(totalMins % 60);
+        if (!formData.shift_start_time || !formData.shift_end_time) return '0h 00m';
+
+        const [inH, inM] = formData.shift_start_time.split(':').map(Number);
+        const [outH, outM] = formData.shift_end_time.split(':').map(Number);
+
+        const startMins = inH * 60 + inM;
+        const endMins = outH * 60 + outM;
+
+        // Calculate total minutes and subtract break
+        let totalMinutes = endMins - startMins - (formData.break_time || 0);
+        if (totalMinutes < 0) totalMinutes = 0;
+
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = Math.round(totalMinutes % 60);
         return `${hours}h ${mins.toString().padStart(2, '0')}m`;
     };
 
@@ -229,30 +235,41 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                 {/* COLUMN 1: Identity & Personal (5 cols) */}
                 <div className="md:col-span-5 space-y-6">
                     {/* Photo Uploader */}
-                    <div className="group relative w-32 h-32 mx-auto md:mx-0 rounded-2xl overflow-hidden bg-gray-100 border-2 border-dashed border-gray-300 hover:border-blue-500 transition-all cursor-pointer">
-                        {formData.profile_picture ? (
-                            <img src={formData.profile_picture} alt="Profile" className="w-full h-full object-cover" />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                <Icons.Users className="w-8 h-8" />
+                    <div className="flex flex-col items-center md:items-start gap-2">
+                        <div className="group relative w-32 h-32 rounded-2xl overflow-hidden bg-gray-100 border-2 border-dashed border-gray-300 hover:border-blue-500 transition-all cursor-pointer flex-shrink-0">
+                            {formData.profile_picture ? (
+                                <img src={formData.profile_picture} alt="Profile" className="w-full h-full object-cover" draggable="false" />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                    <Icons.Users className="w-8 h-8" />
+                                </div>
+                            )}
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="absolute inset-0 opacity-0 cursor-pointer"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        const reader = new FileReader();
+                                        reader.onloadend = () => updateField('profile_picture', reader.result as string);
+                                        reader.readAsDataURL(file);
+                                    }
+                                }}
+                            />
+                            <div className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-bold text-center py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {formData.profile_picture ? 'CHANGE' : 'UPLOAD'}
                             </div>
-                        )}
-                        <input
-                            type="file"
-                            accept="image/*"
-                            className="absolute inset-0 opacity-0 cursor-pointer"
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => updateField('profile_picture', reader.result as string);
-                                    reader.readAsDataURL(file);
-                                }
-                            }}
-                        />
-                        <div className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-bold text-center py-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            UPLOAD
                         </div>
+                        {formData.profile_picture && (
+                            <button
+                                type="button"
+                                onClick={() => updateField('profile_picture', '')}
+                                className="text-xs text-gray-500 hover:text-red-500 font-medium transition-colors"
+                            >
+                                Remove Photo
+                            </button>
+                        )}
                     </div>
 
                     {/* Personal Fields */}
@@ -286,7 +303,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     type="date"
                                     value={formData.date_of_birth}
                                     onChange={(e) => updateField('date_of_birth', e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                                 />
                             </div>
                             <div>
@@ -328,7 +345,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     required
                                     value={formData.shift_start_time}
                                     onChange={(e) => updateField('shift_start_time', e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all"
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                                 />
                             </div>
                             <div>
@@ -338,7 +355,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                     required
                                     value={formData.shift_end_time}
                                     onChange={(e) => updateField('shift_end_time', e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all"
+                                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 font-bold focus:outline-none focus:border-blue-500 transition-all [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                                 />
                             </div>
                         </div>
