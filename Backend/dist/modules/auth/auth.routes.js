@@ -7,6 +7,7 @@ const router = (0, express_1.Router)();
 // PublicRoutes
 router.post('/login', auth_controller_1.login);
 router.post('/signup', auth_controller_1.signup);
+router.post('/refresh', auth_controller_1.refresh);
 router.post('/forgot-password', auth_controller_1.forgotPassword);
 router.post('/reset-password', auth_controller_1.resetPassword);
 router.post('/google', auth_controller_1.googleLogin);

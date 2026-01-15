@@ -28,6 +28,22 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
     }
 };
 
+export const refresh = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { refreshToken } = req.body;
+        if (!refreshToken) {
+            return res.status(400).json({ success: false, error: 'Refresh Token required' });
+        }
+        const data = await AuthService.refreshToken(refreshToken);
+        res.status(200).json({ success: true, data });
+    } catch (error: any) {
+        if (error.message === 'Invalid refresh token') {
+            return res.status(401).json({ success: false, error: 'Invalid or expired session' });
+        }
+        next(error);
+    }
+};
+
 export const logout = (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: 'Logged out' });
 };

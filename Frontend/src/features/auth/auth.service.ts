@@ -11,6 +11,7 @@ export interface AuthResponse {
     success: boolean;
     data: {
         token: string;
+        refreshToken: string;
         user: User;
     };
 }
@@ -32,6 +33,12 @@ export const forgotPassword = async (email: string): Promise<{ success: boolean;
 
 export const resetPassword = async (token: string, newPassword: string): Promise<{ success: boolean }> => {
     const response = await api.post('/auth/reset-password', { token, newPassword });
+    return response.data;
+};
+
+// Refresh Token Call
+export const refreshToken = async (refreshToken: string): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/refresh', { refreshToken });
     return response.data;
 };
 

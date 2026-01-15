@@ -16,6 +16,15 @@ export class AuthService {
         );
     }
 
+    // Helper: Generate Refresh Token
+    private static generateRefreshToken(user: any) {
+        return jwt.sign(
+            { id: user._id },
+            config.jwt.secret,
+            { expiresIn: config.jwt.refreshExpiresIn as any }
+        );
+    }
+
     /**
      * Authenticate user and return token + profile.
      */
@@ -51,8 +60,9 @@ export class AuthService {
             user.last_login = new Date();
             await user.save();
 
-            // 5. Generate Token
+            // 5. Generate Tokens
             const token = this.generateToken(user);
+            const refreshToken = this.generateRefreshToken(user);
 
             // 6. Audit Log
             await AuditLog.create({
@@ -66,6 +76,7 @@ export class AuthService {
             // 7. Return safe user object
             return {
                 token,
+                refreshToken,
                 user: {
                     id: user._id,
                     email: user.email,
@@ -104,11 +115,13 @@ export class AuthService {
             status: 'ACTIVE'
         });
 
-        // Generate Token (Auto Login)
+        // Generate Tokens (Auto Login)
         const token = this.generateToken(user);
+        const refreshToken = this.generateRefreshToken(user);
 
         return {
             token,
+            refreshToken,
             user: {
                 id: user._id,
                 email: user.email,
@@ -117,6 +130,39 @@ export class AuthService {
                 last_name: ''
             }
         };
+    }
+
+    /**
+     * Refresh Access Token
+     */
+    static async refreshToken(refreshToken: string): Promise<any> {
+        try {
+            // 1. Verify Token
+            const decoded: any = jwt.verify(refreshToken, config.jwt.secret);
+
+            // 2. Check User existence and status
+            const user = await User.findById(decoded.id);
+            if (!user || user.deleted_at || (user.status && user.status !== 'ACTIVE')) {
+                throw new Error('Invalid refresh token');
+            }
+
+            // 3. Generate New Access Token
+            const newToken = this.generateToken(user);
+
+            // 4. Return new token (and optionally rotate refresh token, but simpler for now: keep same)
+            return {
+                token: newToken,
+                user: {
+                    id: user._id,
+                    email: user.email,
+                    role: user.role,
+                    first_name: user.name || 'User',
+                    last_name: ''
+                }
+            };
+        } catch (error) {
+            throw new Error('Invalid refresh token');
+        }
     }
 
     static async forgotPassword(email: string): Promise<void> {

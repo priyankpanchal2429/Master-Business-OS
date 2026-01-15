@@ -25,6 +25,10 @@ class AuthService {
     static generateToken(user) {
         return jsonwebtoken_1.default.sign({ id: user._id, role: user.role, email: user.email }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.expiresIn });
     }
+    // Helper: Generate Refresh Token
+    static generateRefreshToken(user) {
+        return jsonwebtoken_1.default.sign({ id: user._id }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.refreshExpiresIn });
+    }
     /**
      * Authenticate user and return token + profile.
      */
@@ -55,8 +59,9 @@ class AuthService {
                 // 4. Update Last Login
                 user.last_login = new Date();
                 yield user.save();
-                // 5. Generate Token
+                // 5. Generate Tokens
                 const token = this.generateToken(user);
+                const refreshToken = this.generateRefreshToken(user);
                 // 6. Audit Log
                 yield AuditLog_1.default.create({
                     actor_user_id: user._id,
@@ -68,6 +73,7 @@ class AuthService {
                 // 7. Return safe user object
                 return {
                     token,
+                    refreshToken,
                     user: {
                         id: user._id,
                         email: user.email,
@@ -103,10 +109,12 @@ class AuthService {
                 role,
                 status: 'ACTIVE'
             });
-            // Generate Token (Auto Login)
+            // Generate Tokens (Auto Login)
             const token = this.generateToken(user);
+            const refreshToken = this.generateRefreshToken(user);
             return {
                 token,
+                refreshToken,
                 user: {
                     id: user._id,
                     email: user.email,
@@ -115,6 +123,38 @@ class AuthService {
                     last_name: ''
                 }
             };
+        });
+    }
+    /**
+     * Refresh Access Token
+     */
+    static refreshToken(refreshToken) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                // 1. Verify Token
+                const decoded = jsonwebtoken_1.default.verify(refreshToken, env_1.config.jwt.secret);
+                // 2. Check User existence and status
+                const user = yield User_1.default.findById(decoded.id);
+                if (!user || user.deleted_at || (user.status && user.status !== 'ACTIVE')) {
+                    throw new Error('Invalid refresh token');
+                }
+                // 3. Generate New Access Token
+                const newToken = this.generateToken(user);
+                // 4. Return new token (and optionally rotate refresh token, but simpler for now: keep same)
+                return {
+                    token: newToken,
+                    user: {
+                        id: user._id,
+                        email: user.email,
+                        role: user.role,
+                        first_name: user.name || 'User',
+                        last_name: ''
+                    }
+                };
+            }
+            catch (error) {
+                throw new Error('Invalid refresh token');
+            }
         });
     }
     static forgotPassword(email) {

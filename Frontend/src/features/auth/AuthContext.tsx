@@ -24,6 +24,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     });
     const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+    // New: Refresh Token State
+    const [refreshToken, setRefreshToken] = useState<string | null>(localStorage.getItem('refreshToken'));
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
     // Load User on Mount (Background Refresh)
@@ -58,6 +60,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, [token]);
 
+    // Sync refresh token
+    useEffect(() => {
+        if (refreshToken) {
+            localStorage.setItem('refreshToken', refreshToken);
+        } else {
+            localStorage.removeItem('refreshToken');
+        }
+    }, [refreshToken]);
+
     const login = async (email: string, pass: string) => {
         setIsLoading(true);
         try {
@@ -65,10 +76,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             // Immediate Sync: Prevent race condition where Navigate runs before Effect
             localStorage.setItem('token', data.token);
+            localStorage.setItem('refreshToken', data.refreshToken); // PERSIST REFRESH TOKEN
             localStorage.setItem('user', JSON.stringify(data.user)); // PERSIST USER
             api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
 
             setToken(data.token);
+            setRefreshToken(data.refreshToken); // SET STATE
             setUser(data.user);
         } finally {
             setIsLoading(false);
@@ -78,9 +91,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const logout = () => {
         // Explicit Manual Cleanup
         setToken(null);
+        setRefreshToken(null);
         setUser(null);
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         localStorage.removeItem('user'); // Clear specific items
+
         window.location.href = '/login';
     };
 

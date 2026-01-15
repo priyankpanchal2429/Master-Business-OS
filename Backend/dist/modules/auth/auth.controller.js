@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.googleLogin = exports.resetPassword = exports.forgotPassword = exports.getMe = exports.logout = exports.signup = exports.login = void 0;
+exports.googleLogin = exports.resetPassword = exports.forgotPassword = exports.getMe = exports.logout = exports.refresh = exports.signup = exports.login = void 0;
 const auth_service_1 = require("./auth.service");
 const login = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -42,6 +42,23 @@ const signup = (req, res, next) => __awaiter(void 0, void 0, void 0, function* (
     }
 });
 exports.signup = signup;
+const refresh = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { refreshToken } = req.body;
+        if (!refreshToken) {
+            return res.status(400).json({ success: false, error: 'Refresh Token required' });
+        }
+        const data = yield auth_service_1.AuthService.refreshToken(refreshToken);
+        res.status(200).json({ success: true, data });
+    }
+    catch (error) {
+        if (error.message === 'Invalid refresh token') {
+            return res.status(401).json({ success: false, error: 'Invalid or expired session' });
+        }
+        next(error);
+    }
+});
+exports.refresh = refresh;
 const logout = (req, res) => {
     res.status(200).json({ success: true, message: 'Logged out' });
 };

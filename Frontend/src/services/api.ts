@@ -39,15 +39,50 @@ api.interceptors.request.use(
 // Response Interceptor: Handle 401 (Logout)
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
+        const originalRequest = error.config;
+
         if (error.response) {
-            if (error.response.status === 401) {
+            // 401: Unauthorized (Token Expired)
+            if (error.response.status === 401 && !originalRequest._retry) {
+                originalRequest._retry = true; // Mark as retried
+
+                try {
+                    const refreshToken = localStorage.getItem('refreshToken');
+
+                    if (refreshToken) {
+                        // Import directly to avoid circular dependency loop if possible, 
+                        // or use a clean axios instance for refresh to avoid infinite loops.
+                        // But for simplicity, we use the same API instance but we MUST exclude auth header or use different endpoint
+
+                        // Manually fetch new token using fetch to avoid interceptor recursion hell
+                        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ refreshToken })
+                        });
+
+                        const data = await refreshResponse.json();
+
+                        if (data.success && data.data.token) {
+                            // Success! Update local storage
+                            localStorage.setItem('token', data.data.token);
+                            // Update global defaults
+                            api.defaults.headers.common['Authorization'] = `Bearer ${data.data.token}`;
+                            // Update original request
+                            originalRequest.headers['Authorization'] = `Bearer ${data.data.token}`;
+
+                            return api(originalRequest); // Retry
+                        }
+                    }
+                } catch (refreshError) {
+                    console.error('Session refresh failed:', refreshError);
+                }
+
+                // If we get here, refresh failed.
                 // STRICT MODE: Manual Sign-Out ONLY.
-                // Do NOT auto-logout on 401. Just alert the user.
-                console.warn('Session potentially expired (401), but keeping user on page.');
-                // We rely on the user to click "Sign Out" if they are truly stuck.
-                // const message = error.response.data?.error || 'Session Expired';
-                // alert(`Authentication Error: ${message}. If issues persist, please Sign Out manually.`);
+                // Do NOT auto-logout immediately unless absolutely necessary.
+                console.warn('Session expired and refresh failed. User remains on page but API calls will fail.');
             } else {
                 // HARD FAILURE HANDLING: Alert user on other errors
                 // Debounce alert to prevent spam loops
