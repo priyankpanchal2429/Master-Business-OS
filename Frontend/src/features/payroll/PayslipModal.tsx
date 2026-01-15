@@ -1,137 +1,240 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { PayrollRecord } from './payroll.service';
+import { DailyWorkRecord } from './salary-utils';
 
 interface PayslipModalProps {
-    record: PayrollRecord;
+    record: PayrollRecord; // Summary Record
+    dailyRecords: DailyWorkRecord[]; // Detailed Records
     periodLabel: string;
     onClose: () => void;
     attendanceBonus?: number;
     presentDays?: number;
+    advanceDeduction?: number;
+    loanDeduction?: number;
 }
 
-export const PayslipModal: React.FC<PayslipModalProps> = ({ record, periodLabel, onClose, attendanceBonus, presentDays }) => {
+export const PayslipModal: React.FC<PayslipModalProps> = ({
+    record,
+    dailyRecords = [],
+    periodLabel,
+    onClose,
+    attendanceBonus,
+    presentDays,
+    advanceDeduction = 0,
+    loanDeduction = 0
+}) => {
     // Helper to format currency
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
 
-    // Calculated derived values (if backend sent 0 defaults)
-    const earnings = [
-        { label: 'Base Salary', amount: record.base_salary },
-        { label: 'Other Allowances', amount: record.total_additions },
-    ].filter(i => i.amount > 0);
+    // Group records into 2 weeks
+    const weeks = useMemo(() => {
+        const week1: DailyWorkRecord[] = [];
+        const week2: DailyWorkRecord[] = [];
 
-    const deductions = [
-        { label: 'Tax & PF', amount: record.total_deductions },
-    ].filter(i => i.amount > 0);
+        dailyRecords.forEach((rec, index) => {
+            if (index < 7) {
+                week1.push(rec);
+            } else {
+                week2.push(rec);
+            }
+        });
+        return { week1, week2 };
+    }, [dailyRecords]);
 
-    const totalEarnings = record.base_salary + record.total_additions;
-    const totalDeductions = record.total_deductions;
+    const renderDayRow = (day: DailyWorkRecord, index: number) => {
+        const hasTime = day.startTime && day.endTime;
+        const totalHrs = (day.normalHours + day.otHours).toFixed(1);
+
+        return (
+            <tr key={index} className="border-b border-gray-50 last:border-0 hover:bg-blue-50/30 transition-colors">
+                <td className="py-2.5 px-3">
+                    <div className="text-xs font-bold text-gray-800">{new Date(day.date).getDate().toString().padStart(2, '0')}.{new Date(day.date).toLocaleString('default', { month: 'short' })}</div>
+                    <div className="text-[10px] text-gray-400 font-medium uppercase">{day.dayName}</div>
+                </td>
+                <td className="py-2.5 px-3 text-center text-xs text-gray-600 font-mono">
+                    {day.startTime || '—'}
+                </td>
+                <td className="py-2.5 px-3 text-center text-xs text-gray-600 font-mono">
+                    {day.endTime || '—'}
+                </td>
+                <td className="py-2.5 px-3 text-center text-xs text-gray-500">
+                    {day.breakMinutes > 0 ? `${day.breakMinutes}m` : '—'}
+                </td>
+                <td className="py-2.5 px-3 text-center">
+                    {hasTime ? (
+                        <span className={`text-xs font-bold ${day.otHours > 0 ? 'text-amber-600' : 'text-gray-900'}`}>
+                            {totalHrs}h
+                        </span>
+                    ) : (
+                        <span className="text-xs text-gray-300">—</span>
+                    )}
+                </td>
+                <td className="py-2.5 px-3 text-right">
+                    {hasTime ? (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-100 uppercase tracking-tight">
+                            Present
+                        </span>
+                    ) : (
+                        <span className="text-[10px] text-gray-300 font-medium uppercase">Off</span>
+                    )}
+                </td>
+            </tr>
+        );
+    };
+
+    // Calculate derived OT pay (Total Additions in record should be just OT now)
+    // We will assume 'record.total_additions' passed from parent is ONLY OT.
+    const otPay = record.total_additions;
 
     return (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-gray-100 flex flex-col animate-in fade-in zoom-in">
+        <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-6 overflow-y-auto">
+            <div className="bg-white rounded-[24px] w-full max-w-4xl shadow-2xl border border-white/20 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
-                    <div>
-                        <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                            <Icons.Reports className="w-5 h-5 text-blue-600" />
-                            Payslip
-                        </h3>
-                        <p className="text-sm text-gray-500 mt-0.5">{periodLabel} • {record.status}</p>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 transition-colors"
-                    >
-                        <Icons.X className="w-4 h-4" />
-                    </button>
-                </div>
-
-                {/* Body */}
-                <div className="p-6 space-y-6">
-                    {/* Employee Info */}
-                    <div className="flex items-center gap-4 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
-                        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-lg">
-                            {record.first_name[0]}{record.last_name[0]}
+                <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 bg-white shrink-0">
+                    <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200">
+                            {record.first_name?.[0]}{record.last_name?.[0]}
                         </div>
                         <div>
-                            <div className="font-bold text-gray-900 text-lg">{record.first_name} {record.last_name}</div>
-                            <div className="text-sm text-gray-500 flex gap-2">
-                                <span>{record.job_title}</span>
-                                <span>•</span>
-                                <span>{record.department}</span>
+                            <h3 className="text-xl font-black text-gray-900 leading-tight">Payslip Preview</h3>
+                            <div className="text-sm font-medium text-gray-500 mt-0.5">{record.first_name} {record.last_name} • {periodLabel}</div>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${record.status === 'PAID'
+                            ? 'bg-green-50 text-green-700 border-green-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}>
+                            {record.status === 'PAID' ? 'PAID' : 'DRAFT'}
+                        </div>
+                        <button
+                            onClick={onClose}
+                            className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 transition-colors"
+                        >
+                            <Icons.X className="w-5 h-5" />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Body - Split View */}
+                <div className="flex-1 overflow-hidden flex bg-gray-50/50">
+
+                    {/* LEFT: Timesheet View (Scrollable) */}
+                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar border-r border-gray-200 bg-white">
+                        <div className="space-y-8">
+                            {/* Week 1 */}
+                            <div className="space-y-3">
+                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 1</h4>
+                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-gray-50 border-b border-gray-100">
+                                            <tr>
+                                                <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Out</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Brk</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Hrs</th>
+                                                <th className="py-2 px-3 text-right text-xs font-semibold text-gray-500">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {weeks.week1.map(renderDayRow)}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Week 2 */}
+                            <div className="space-y-3">
+                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Week 2</h4>
+                                <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-gray-50 border-b border-gray-100">
+                                            <tr>
+                                                <th className="py-2 px-3 text-xs font-semibold text-gray-500">Date</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">In</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Out</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Brk</th>
+                                                <th className="py-2 px-3 text-center text-xs font-semibold text-gray-500">Hrs</th>
+                                                <th className="py-2 px-3 text-right text-xs font-semibold text-gray-500">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {weeks.week2.map(renderDayRow)}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Financials Grid */}
-                    <div className="grid grid-cols-2 gap-8">
-                        {/* Earnings */}
-                        <div className="space-y-3">
-                            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Earnings</h4>
-                            <div className="space-y-2">
-                                {earnings.map((item, i) => (
-                                    <div key={i} className="flex justify-between text-sm">
-                                        <span className="text-gray-600">{item.label}</span>
-                                        <span className="font-medium text-gray-900">{formatCurrency(item.amount)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="pt-2 border-t border-dashed border-gray-200 flex justify-between text-sm font-bold">
-                                <span className="text-gray-900">Total Earnings</span>
-                                <span className="text-green-600">{formatCurrency(totalEarnings)}</span>
-                            </div>
-                        </div>
+                    {/* RIGHT: Financial Summary (Fixed) */}
+                    <div className="w-[360px] bg-gray-50 p-8 flex flex-col gap-6 overflow-y-auto custom-scrollbar shrink-0">
 
-                        {/* Deductions */}
-                        <div className="space-y-3">
-                            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Deductions</h4>
-                            {deductions.length > 0 ? (
-                                <div className="space-y-2">
-                                    {deductions.map((item, i) => (
-                                        <div key={i} className="flex justify-between text-sm">
-                                            <span className="text-gray-600">{item.label}</span>
-                                            <span className="font-medium text-red-600">-{formatCurrency(item.amount)}</span>
-                                        </div>
-                                    ))}
+                        {/* Summary Card */}
+                        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
+                            <h4 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Payment Details</h4>
+
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-gray-500">Base Salary</span>
+                                    <span className="font-semibold text-gray-900">{formatCurrency(record.base_salary)}</span>
                                 </div>
-                            ) : (
-                                <div className="text-sm text-gray-400 italic">No deductions</div>
-                            )}
-                            <div className="pt-2 border-t border-dashed border-gray-200 flex justify-between text-sm font-bold">
-                                <span className="text-gray-900">Total Deductions</span>
-                                <span className="text-red-600">-{formatCurrency(totalDeductions)}</span>
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-gray-500">Overtime Pay</span>
+                                    <span className="font-semibold text-green-600">+{formatCurrency(otPay)}</span>
+                                </div>
+
+                                <div className="border-t border-gray-100 pt-3 space-y-3 mr-[-1px]">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-gray-500">Advance Salary</span>
+                                        <span className="font-medium text-red-600">-{formatCurrency(advanceDeduction)}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-gray-500">Active Loan EMI</span>
+                                        <span className="font-medium text-red-600">-{formatCurrency(loanDeduction)}</span>
+                                    </div>
+                                </div>
+
+                                <div className="border-t border-gray-100 pt-3 flex justify-between items-center">
+                                    <span className="text-base font-bold text-gray-900">Total Net Pay</span>
+                                    <span className="text-xl font-black text-gray-900">{formatCurrency(record.net_pay)}</span>
+                                </div>
                             </div>
                         </div>
 
                         {/* Attendance Bonus - DISPLAY ONLY */}
                         {attendanceBonus && attendanceBonus > 0 ? (
-                            <div className="space-y-3 col-span-2 border-t border-dashed border-gray-200 pt-4">
-                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Additional Information</h4>
-                                <div className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
-                                    <div>
-                                        <div className="text-sm font-bold text-gray-700">Attendance Bonus</div>
-                                        <div className="text-xs text-gray-400 mt-0.5">{presentDays} days × ₹35 (Paid seperately)</div>
+                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-100 shadow-sm relative overflow-hidden group">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-bl-full translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform" />
+
+                                <div className="relative z-10">
+                                    <div className="flex items-start justify-between mb-2">
+                                        <h4 className="text-xs font-bold text-green-800 uppercase tracking-widest">Attendance Bonus</h4>
+                                        <Icons.Rupee className="w-4 h-4 text-green-600" />
                                     </div>
-                                    <div className="text-right">
-                                        <div className="text-sm font-bold text-green-600">{formatCurrency(attendanceBonus)}</div>
-                                        <div className="text-[10px] text-gray-400 italic">Not included in Final Pay</div>
+                                    <div className="flex items-baseline gap-1 mb-1">
+                                        <span className="text-2xl font-black text-gray-900">{formatCurrency(attendanceBonus)}</span>
+                                    </div>
+                                    <div className="text-xs text-green-700 font-medium">
+                                        {presentDays} Days × ₹35 Daily Bonus
+                                    </div>
+                                    <div className="mt-3 text-[10px] text-green-800/60 bg-white/60 px-2 py-1 rounded-md inline-block font-semibold border border-green-100/50">
+                                        Display Only • Not in Net Pay
                                     </div>
                                 </div>
                             </div>
                         ) : null}
-                    </div>
-                </div>
 
-                {/* Footer / Net Pay */}
-                <div className="p-6 bg-gray-50 rounded-b-2xl border-t border-gray-200 flex items-center justify-between">
-                    <div>
-                        <div className="text-xs text-gray-500 uppercase font-bold">Net Pay Transfer</div>
-                        <div className="text-sm text-gray-400">Via Bank Transfer</div>
-                    </div>
-                    <div className="text-3xl font-bold text-gray-900">
-                        {formatCurrency(record.net_pay)}
+                        {/* Footer Info */}
+                        <div className="text-center">
+                            <p className="text-xs text-gray-400">
+                                Generated automatically. <br />
+                                Review timesheets for accuracy.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>

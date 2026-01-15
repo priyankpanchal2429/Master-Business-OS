@@ -634,18 +634,20 @@ export const Payroll: React.FC = () => {
                     payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
                 };
 
-                // Adjust mockRecord to fit PayslipModal logic
                 // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
                 mockRecord.base_salary = totals.totalBasicPay;
-                mockRecord.total_additions = totals.totalOTPay + totals.attendanceBonus;
+                mockRecord.total_additions = totals.totalOTPay; // STRICTLY OT ONLY
 
                 return (
                     <PayslipModal
                         record={mockRecord}
+                        dailyRecords={data.records}
                         periodLabel={period.label}
                         onClose={() => setViewingPayslip(null)}
                         attendanceBonus={totals.attendanceBonus}
                         presentDays={totals.presentDays}
+                        advanceDeduction={totals.advanceDeduction}
+                        loanDeduction={totals.loanDeduction}
                     />
                 );
             })()}
