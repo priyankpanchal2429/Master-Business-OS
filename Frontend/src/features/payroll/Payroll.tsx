@@ -496,12 +496,12 @@ export const Payroll: React.FC = () => {
                                             </div>
                                         </div>
                                     </div>
-                                    {/* Table Header */}
-                                    <div className="grid grid-cols-[80px_100px_100px_70px_1fr_70px_70px_100px] gap-3 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
+                                    <div className="grid grid-cols-[80px_90px_90px_60px_60px_90px_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
                                         <div>Date</div>
                                         <div>In</div>
                                         <div>Out</div>
                                         <div className="text-center">Break</div>
+                                        <div className="text-center">Actions</div>
                                         <div className="px-1 text-center">Status</div>
                                         <div className="text-center">Hours</div>
                                         <div className="text-center">OT</div>
@@ -766,7 +766,7 @@ export const Payroll: React.FC = () => {
                                         >
                                             <Icons.X className="w-4 h-4" />
                                         </button>
-                                        <div className="grid grid-cols-2 gap-3 mb-3">
+                                        <div className="grid grid-cols-3 gap-3 mb-3">
                                             <div>
                                                 <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Total Loan</label>
                                                 <div className="relative">
@@ -776,7 +776,7 @@ export const Payroll: React.FC = () => {
                                                         value={newLoanAmount || ''}
                                                         onChange={e => setNewLoanAmount(Number(e.target.value))}
                                                         placeholder="0"
-                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100" // Added text-gray-900
+                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100"
                                                     />
                                                 </div>
                                             </div>
@@ -789,7 +789,18 @@ export const Payroll: React.FC = () => {
                                                         value={newLoanDeduction || ''}
                                                         onChange={e => setNewLoanDeduction(Number(e.target.value))}
                                                         placeholder="500"
-                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100" // Added text-gray-900
+                                                        className="w-full pl-7 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="text-[10px] text-gray-500 uppercase font-bold mb-1 block">Start Date</label>
+                                                <div className="relative">
+                                                    <input
+                                                        type="date"
+                                                        value={newLoanDate}
+                                                        onChange={e => setNewLoanDate(e.target.value)}
+                                                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-100"
                                                     />
                                                 </div>
                                             </div>

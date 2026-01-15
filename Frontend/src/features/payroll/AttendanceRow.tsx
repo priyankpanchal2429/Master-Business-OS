@@ -81,14 +81,14 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 ${bgClass}
             `}
         >
-            <div className="grid grid-cols-[80px_100px_100px_70px_1fr_70px_70px_100px] gap-3 items-center">
+            <div className="grid grid-cols-[80px_90px_90px_60px_60px_90px_1fr_1fr_1fr] gap-3 items-center">
                 {/* Date */}
                 <div>
                     <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
                     <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
                 </div>
 
-                {/* Time Inputs */}
+                {/* In Time */}
                 <div className="relative">
                     <input
                         type="time"
@@ -96,9 +96,11 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         value={rec.startTime}
                         onChange={e => updateRecord(idx, 'startTime', e.target.value)}
                         disabled={isFinalized}
-                        className="w-full bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                        className="w-full bg-white/50 border border-gray-200 rounded-md px-1 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
                     />
                 </div>
+
+                {/* Out Time */}
                 <div className="relative">
                     <input
                         type="time"
@@ -106,9 +108,11 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         value={rec.endTime}
                         onChange={e => updateRecord(idx, 'endTime', e.target.value)}
                         disabled={isFinalized}
-                        className="w-full bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                        className="w-full bg-white/50 border border-gray-200 rounded-md px-1 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
                     />
                 </div>
+
+                {/* Break */}
                 <div className="relative group/break">
                     <input
                         type="number"
@@ -117,33 +121,35 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         disabled={isFinalized}
                         className="w-full bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
                     />
-                    {/* Quick Actions (Absolute) */}
+                </div>
+
+                {/* Actions (Visible) */}
+                <div className="flex justify-center gap-1">
                     {!isFinalized && (
-                        <div className="absolute top-1/2 -translate-y-1/2 -right-8 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white shadow-sm p-0.5 rounded-md border border-gray-100 z-10">
+                        <>
                             <button
                                 onClick={handleQuickFill}
                                 title="Quick Fill (9-6)"
                                 className="p-1 text-amber-500 hover:bg-amber-100 rounded transition-colors"
                             >
-                                <ZapIcon className="w-3 h-3" />
+                                <ZapIcon className="w-3.5 h-3.5" />
                             </button>
                             <button
                                 onClick={handleReset}
                                 title="Reset"
                                 className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                             >
-                                <RotateCcwIcon className="w-3 h-3" />
+                                <RotateCcwIcon className="w-3.5 h-3.5" />
                             </button>
-                        </div>
+                        </>
                     )}
                 </div>
-
 
                 {/* Travel Toggle */}
                 <button
                     onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
                     disabled={isFinalized}
-                    className={`w-full px-2 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
+                    className={`w-full px-1 py-1.5 rounded-lg text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
                 >
                     <PlaneIcon className="w-3 h-3" />
                     {rec.isTravel ? 'Travel' : 'Normal'}
