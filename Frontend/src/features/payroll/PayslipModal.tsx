@@ -6,9 +6,11 @@ interface PayslipModalProps {
     record: PayrollRecord;
     periodLabel: string;
     onClose: () => void;
+    attendanceBonus?: number;
+    presentDays?: number;
 }
 
-export const PayslipModal: React.FC<PayslipModalProps> = ({ record, periodLabel, onClose }) => {
+export const PayslipModal: React.FC<PayslipModalProps> = ({ record, periodLabel, onClose, attendanceBonus, presentDays }) => {
     // Helper to format currency
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
 
@@ -102,6 +104,23 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({ record, periodLabel,
                                 <span className="text-red-600">-{formatCurrency(totalDeductions)}</span>
                             </div>
                         </div>
+
+                        {/* Attendance Bonus - DISPLAY ONLY */}
+                        {attendanceBonus && attendanceBonus > 0 ? (
+                            <div className="space-y-3 col-span-2 border-t border-dashed border-gray-200 pt-4">
+                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Additional Information</h4>
+                                <div className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                                    <div>
+                                        <div className="text-sm font-bold text-gray-700">Attendance Bonus</div>
+                                        <div className="text-xs text-gray-400 mt-0.5">{presentDays} days × ₹35 (Paid seperately)</div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-sm font-bold text-green-600">{formatCurrency(attendanceBonus)}</div>
+                                        <div className="text-[10px] text-gray-400 italic">Not included in Final Pay</div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
                     </div>
                 </div>
 

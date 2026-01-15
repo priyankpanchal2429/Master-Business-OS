@@ -6,6 +6,8 @@ import { useToast } from '../../components/ui/Toast';
 import { getEmployees, updateEmployee } from '../employees/employee.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
 import { AttendanceRow } from './AttendanceRow';
+import { PayslipModal } from './PayslipModal';
+
 
 // Icons for visual indicators
 const MoonIcon = ({ className }: { className?: string }) => (
@@ -135,6 +137,7 @@ export const Payroll: React.FC = () => {
 
     // New Advance Form State
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
+    const [showPayslipModal, setShowPayslipModal] = useState(false);
     const [newAdvanceAmount, setNewAdvanceAmount] = useState<number>(0);
     const [newAdvanceReason, setNewAdvanceReason] = useState('');
     const [newAdvanceDate, setNewAdvanceDate] = useState(toLocalISO(new Date()));
@@ -261,20 +264,28 @@ export const Payroll: React.FC = () => {
     };
 
     // Calculate Totals
-    const totals: PayslipTotals = useMemo(() => {
+    const totals = useMemo(() => {
         const rate = selectedEmployee ? getHourlyRate(selectedEmployee) : 0;
 
         let totalNormalHours = 0;
         let totalOTHours = 0;
         let totalBasicPay = 0;
         let totalOTPay = 0;
+        let presentDays = 0;
 
         dailyRecords.forEach(r => {
             totalNormalHours += r.normalHours;
             totalOTHours += r.otHours;
             totalBasicPay += r.normalHours * rate;
             totalOTPay += r.otHours * (rate * 1.5);
+            // Count present days (has valid start and end time)
+            if (r.startTime && r.endTime) {
+                presentDays++;
+            }
         });
+
+        // Attendance bonus: ₹35 per present day (DISPLAY ONLY, NOT in Final Pay)
+        const attendanceBonus = presentDays * 35;
 
         const weeks = 2;
         const totalLoanDeduction = loanWeeklyDeduction * weeks;
@@ -288,6 +299,8 @@ export const Payroll: React.FC = () => {
 
         return {
             totalDays: dailyRecords.length,
+            presentDays,
+            attendanceBonus,
             totalNormalHours,
             totalOTHours,
             totalBasicPay,
@@ -339,7 +352,7 @@ export const Payroll: React.FC = () => {
     };
 
     const handleGeneratePDF = () => {
-        showToast('PDF generation coming soon!', 'info');
+        setShowPayslipModal(true);
     };
 
     // Section Title Component
@@ -974,6 +987,22 @@ export const Payroll: React.FC = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Attendance Bonus - DISPLAY ONLY */}
+                            {totals.presentDays > 0 && (
+                                <div className="mt-4 p-3 bg-emerald-900/30 rounded-xl border border-emerald-700/50">
+                                    <div className="flex justify-between items-center">
+                                        <div>
+                                            <div className="text-xs text-emerald-400 uppercase font-bold tracking-wide">Attendance Bonus</div>
+                                            <div className="text-xs text-emerald-300/70 mt-0.5">{totals.presentDays} days × ₹35</div>
+                                            <div className="text-[10px] text-emerald-400/60 italic mt-1">Not included in Final Pay</div>
+                                        </div>
+                                        <div className="text-xl font-bold text-emerald-400">
+                                            ₹{totals.attendanceBonus.toLocaleString()}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* ACTION BUTTONS */}
@@ -1007,6 +1036,29 @@ export const Payroll: React.FC = () => {
                         </div>
                     </div>
                 </div>
+            )}
+            {showPayslipModal && selectedEmployee && (
+                <PayslipModal
+                    record={{
+                        id: 'preview',
+                        employee_id: selectedEmployee.id,
+                        first_name: selectedEmployee.first_name,
+                        last_name: selectedEmployee.last_name,
+                        email: '',
+                        job_title: selectedEmployee.role,
+                        department: selectedEmployee.department,
+                        employee_status: 'Active',
+                        base_salary: totals.totalBasicPay,
+                        total_additions: totals.totalOTPay,
+                        total_deductions: totals.advanceDeduction + totals.loanDeduction,
+                        net_pay: totals.netPay,
+                        status: 'DRAFT'
+                    }}
+                    periodLabel={`Period: ${totals.totalDays} Days`}
+                    onClose={() => setShowPayslipModal(false)}
+                    attendanceBonus={totals.attendanceBonus}
+                    presentDays={totals.presentDays}
+                />
             )}
         </div>
     );
