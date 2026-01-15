@@ -82,7 +82,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 ${bgClass}
             `}
         >
-            <div className="grid grid-cols-[1.2fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 items-center w-full">
+            <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-1 items-center w-full">
                 {/* Date - Left aligned */}
                 <div className="text-left pl-1">
                     <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
@@ -95,8 +95,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     </div>
                 </div>
 
-                {/* In Time - Centered */}
-                <div className="flex justify-center">
+                {/* In Time - Left */}
+                <div className="flex justify-start pl-1">
                     <input
                         type="time"
                         list="time-options"
@@ -107,8 +107,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     />
                 </div>
 
-                {/* Out Time - Centered */}
-                <div className="flex justify-center">
+                {/* Out Time - Left */}
+                <div className="flex justify-start pl-1">
                     <input
                         type="time"
                         list="time-options"
@@ -119,8 +119,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     />
                 </div>
 
-                {/* Break - Centered */}
-                <div className="flex justify-center">
+                {/* Break - Left */}
+                <div className="flex justify-start pl-1">
                     <input
                         type="number"
                         value={rec.breakMinutes}
@@ -130,8 +130,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     />
                 </div>
 
-                {/* Actions (Visible) */}
-                <div className="flex justify-center gap-2">
+                {/* Actions (Visible) - Left */}
+                <div className="flex justify-start gap-2 pl-1">
                     {!isFinalized && (
                         <>
                             <button

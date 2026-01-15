@@ -29,8 +29,17 @@ export interface PayslipTotals {
     bonusAmount: number;
 
     loanBalanceForward: number;
-    bonusBalanceForward: number; // If applicable (prompt implies remaining bonus balance?)
+    bonusBalanceForward: number;
+    presentDays: number;
+    attendanceBonus: number;
 }
+
+export const toLocalISO = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 
 // Helper to parse time string to hours (decimal)
 // e.g. "08:15" -> 8.25
@@ -149,6 +158,55 @@ export const calculateDailyStats = (
         otHours,
         dailyEarnings,
         hasLightNightBreak
+    };
+};
+
+export const calculatePayrollTotals = (
+    dailyRecords: DailyWorkRecord[],
+    hourlyRate: number,
+    advanceDeduction: number,
+    loanDeduction: number,
+    currentLoanBalance: number,
+    bonusAmount: number
+) => {
+    let totalNormalHours = 0;
+    let totalOTHours = 0;
+    let totalBasicPay = 0;
+    let totalOTPay = 0;
+    let presentDays = 0;
+
+    dailyRecords.forEach(r => {
+        totalNormalHours += r.normalHours;
+        totalOTHours += r.otHours;
+        totalBasicPay += r.normalHours * hourlyRate;
+        totalOTPay += r.otHours * (hourlyRate * 1.5);
+        if (r.startTime && r.endTime) {
+            presentDays++;
+        }
+    });
+
+    // Attendance bonus: 35 per present day (DISPLAY ONLY, NOT in Final Pay)
+    const attendanceBonus = presentDays * 35;
+
+    const grossPay = totalBasicPay + totalOTPay + bonusAmount;
+    const actualLoanDeduction = Math.min(loanDeduction, currentLoanBalance);
+    const netPay = grossPay - advanceDeduction - actualLoanDeduction;
+
+    return {
+        totalDays: dailyRecords.length,
+        presentDays,
+        attendanceBonus,
+        totalNormalHours,
+        totalOTHours,
+        totalBasicPay,
+        totalOTPay,
+        grossPay,
+        netPay,
+        advanceDeduction,
+        loanDeduction: actualLoanDeduction,
+        bonusAmount,
+        loanBalanceForward: Math.max(0, currentLoanBalance - actualLoanDeduction),
+        bonusBalanceForward: 0
     };
 };
 

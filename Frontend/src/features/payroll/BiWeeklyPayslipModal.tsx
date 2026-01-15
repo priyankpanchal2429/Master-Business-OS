@@ -157,6 +157,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
         // We need to separate Basic vs OT pay for summary
         let totalBasicPay = 0;
         let totalOTPay = 0;
+        let presentDays = 0;
 
         dailyRecords.forEach(r => {
             // Re-derive from rate ?
@@ -174,7 +175,13 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
 
             totalBasicPay += r.normalHours * rate;
             totalOTPay += r.otHours * (rate * 1.5);
+            if (r.startTime && r.endTime) {
+                presentDays++;
+            }
         });
+
+        // Attendance Bonus (35 per day)
+        const attendanceBonus = presentDays * 35;
 
         const grossPay = totalBasicPay + totalOTPay + bonusAmount;
         const netPay = grossPay - advanceDeduction - actualLoanDeduction;
@@ -191,7 +198,9 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             loanDeduction: actualLoanDeduction,
             bonusAmount,
             loanBalanceForward: Math.max(0, currentLoanBalance - actualLoanDeduction),
-            bonusBalanceForward: 0 // Placeholder
+            bonusBalanceForward: 0,
+            presentDays,
+            attendanceBonus
         };
     }, [dailyRecords, advanceDeduction, loanWeeklyDeduction, bonusAmount, currentLoanBalance, startDate, endDate, employee]);
 
