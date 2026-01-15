@@ -501,7 +501,7 @@ export const Payroll: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="px-5 pb-5">
+                        <div className="px-6 pb-5">
                             {loading ? (
                                 <div className="flex items-center justify-center h-full text-gray-400">
                                     <div className="animate-pulse">Loading attendance data...</div>
@@ -518,13 +518,13 @@ export const Payroll: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="grid grid-cols-[1.2fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1 w-full">
-                                            <div>Date</div>
+                                        <div className="grid grid-cols-[1.2fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-4 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider w-full">
+                                            <div className="text-center">Date</div>
                                             <div>In</div>
                                             <div>Out</div>
                                             <div className="text-center">Break</div>
                                             <div className="text-center">Actions</div>
-                                            <div className="px-1 text-center">Status</div>
+                                            <div className="text-center">Status</div>
                                             <div className="text-center">Hours</div>
                                             <div className="text-center">OT</div>
                                             <div className="text-right">Pay</div>
