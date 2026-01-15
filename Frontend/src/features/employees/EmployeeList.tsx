@@ -161,14 +161,21 @@ export const EmployeeList: React.FC = () => {
 
     const handleDeleteEmployee = async () => {
         if (!deletingEmployee) return;
+
+        // Optimistic UI: Immediately remove from list
+        const employeeToDelete = deletingEmployee;
+        setEmployees(prev => prev.filter(e => e.id !== employeeToDelete.id));
+        setShowDeleteConfirm(false);
+        setDeletingEmployee(null);
+        showToast('Employee deleted.', 'success');
+
+        // Background API call
         try {
-            await deleteEmployee(deletingEmployee.id);
-            await loadData();
-            setShowDeleteConfirm(false);
-            setDeletingEmployee(null);
-            showToast('Employee deleted successfully.', 'success');
+            await deleteEmployee(employeeToDelete.id);
         } catch {
-            showToast('Failed to delete employee.', 'error');
+            // Rollback on failure
+            showToast('Delete failed. Restoring...', 'error');
+            await loadData(); // Refresh to restore state
         }
     };
 
