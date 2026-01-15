@@ -88,7 +88,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     }, [fullNameInput]);
 
     // --- HELPER: Update Fields ---
-    const updateField = (field: keyof EmployeeFormData, value: any) => {
+    const updateField = (field: keyof EmployeeFormData, value: string | number | boolean) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
@@ -165,7 +165,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
 
         try {
             // Prepare Payload
-            let finalData = { ...formData };
+            const finalData = { ...formData };
 
             // Generate Defaults
             if (mode === 'add') {
@@ -174,11 +174,14 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
             }
 
             // Format Enums
-            finalData.status = (finalData.status.toUpperCase() as any);
-            finalData.base_salary = Number(finalData.per_day_salary) * 26; // Approx Monthly
+            const submissionData = {
+                ...finalData,
+                status: finalData.status.toUpperCase() as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
+                base_salary: Number(finalData.per_day_salary) * 26
+            };
 
-            await onSubmit(finalData);
-        } catch (err) {
+            await onSubmit(submissionData);
+        } catch {
             setIsSubmitting(false); // Only re-enable if failed
         }
     };

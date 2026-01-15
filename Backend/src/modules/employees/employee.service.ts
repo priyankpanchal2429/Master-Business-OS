@@ -66,7 +66,7 @@ export class EmployeeService {
                 existingEmployee.job_title = data.job_title;
                 existingEmployee.department = data.department;
                 existingEmployee.base_salary = data.base_salary;
-                existingEmployee.profile_picture = data.profile_picture || existingEmployee.profile_picture;
+                existingEmployee.profile_picture = data.profile_picture;
                 existingEmployee.mobile_number = data.mobile_number;
                 existingEmployee.address = data.address;
                 existingEmployee.emergency_contact = data.emergency_contact;

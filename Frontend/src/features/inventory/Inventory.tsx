@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
-import api from '../../services/api';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 

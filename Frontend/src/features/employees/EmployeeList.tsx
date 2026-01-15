@@ -149,7 +149,34 @@ export const EmployeeList: React.FC = () => {
     };
 
     const handleEditClick = (emp: UIEmployee) => {
-        setEditingEmployee(emp);
+        // Transform UIEmployee to format expected by EmployeeForm
+        const nameParts = emp.name.trim().split(' ');
+        const first_name = nameParts[0] || '';
+        const last_name = nameParts.slice(1).join(' ') || '';
+
+        const formCompatibleData = {
+            id: emp.id,
+            first_name,
+            last_name,
+            role: emp.role,
+            status: emp.status,
+            department: emp.department,
+            email: emp.email,
+            profile_picture: emp.profile_picture,
+            mobile_number: emp.mobile_number,
+            address: emp.address,
+            date_of_birth: emp.date_of_birth,
+            shift_start_time: emp.shift_start_time,
+            shift_end_time: emp.shift_end_time,
+            break_time: emp.break_time ? Number(emp.break_time) : 60,
+            per_day_salary: emp.per_day_salary ? Number(emp.per_day_salary) : 0,
+            emergency_contact: {
+                name: emp.emergency_contact_name || '',
+                phone: emp.emergency_contact_phone || ''
+            }
+        };
+
+        setEditingEmployee(formCompatibleData as any);
         setShowEditModal(true);
     };
 
