@@ -36,62 +36,47 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     const { showToast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Form State
-    const [formData, setFormData] = useState<EmployeeFormData>({
-        first_name: '',
-        last_name: '',
-        role: 'STAFF',
-        status: 'Active',
-        mobile_number: '',
-        address: '',
-        profile_picture: '',
-        date_of_birth: '',
-        shift_start_time: '09:00',
-        shift_end_time: '18:00',
-        break_time: 60,
-        per_day_salary: 0,
-        emergency_contact: { name: '', phone: '' },
-        ...initialData
-    });
-
-    // Local state for combined name input
-    const [fullNameInput, setFullNameInput] = useState('');
-
-    // --- EFFECT: Initialize Data ---
-    useEffect(() => {
-        if (initialData) {
-            // Reconstruct full name for input
-            const fname = initialData.first_name || '';
-            const lname = initialData.last_name || '';
-            setFullNameInput(`${fname} ${lname}`.trim());
-
-            setFormData(prev => ({
-                ...prev,
-                id: initialData.id,
-                first_name: fname,
-                last_name: lname,
-                role: initialData.role || 'STAFF',
-                status: initialData.status ? (initialData.status.charAt(0).toUpperCase() + initialData.status.slice(1).toLowerCase()) as any : 'Active',
-                mobile_number: initialData.mobile_number || '',
-                address: initialData.address || '',
-                profile_picture: initialData.profile_picture || '',
-                date_of_birth: initialData.date_of_birth ? new Date(initialData.date_of_birth).toISOString().split('T')[0] : '', // Safe Date Format
-                shift_start_time: initialData.shift_start_time || '09:00',
-                shift_end_time: initialData.shift_end_time || '18:00',
-                break_time: initialData.break_time ? Number(initialData.break_time) : 60,
-                per_day_salary: initialData.per_day_salary ? Number(initialData.per_day_salary) : 0,
-                emergency_contact: {
-                    name: initialData.emergency_contact?.name || '',
-                    phone: initialData.emergency_contact?.phone || ''
-                }
-            }));
+    // Initialize full name from initialData if editing
+    const getInitialFullName = () => {
+        if (initialData?.first_name || initialData?.last_name) {
+            return `${initialData.first_name || ''} ${initialData.last_name || ''}`.trim();
         }
-    }, [initialData]);
+        return '';
+    };
 
-    // --- EFFECT: Sync Name Input to Form Data ---
+    // Form State - initialize with initialData spread
+    const [formData, setFormData] = useState<EmployeeFormData>(() => ({
+        first_name: initialData?.first_name || '',
+        last_name: initialData?.last_name || '',
+        role: initialData?.role || 'STAFF',
+        status: initialData?.status ? (initialData.status.charAt(0).toUpperCase() + initialData.status.slice(1).toLowerCase()) as 'Active' | 'Inactive' | 'Resigned' : 'Active',
+        mobile_number: initialData?.mobile_number || '',
+        address: initialData?.address || '',
+        profile_picture: initialData?.profile_picture || '',
+        date_of_birth: initialData?.date_of_birth ? new Date(initialData.date_of_birth).toISOString().split('T')[0] : '',
+        shift_start_time: initialData?.shift_start_time || '09:00',
+        shift_end_time: initialData?.shift_end_time || '18:00',
+        break_time: initialData?.break_time ? Number(initialData.break_time) : 60,
+        per_day_salary: initialData?.per_day_salary ? Number(initialData.per_day_salary) : 0,
+        emergency_contact: {
+            name: initialData?.emergency_contact?.name || '',
+            phone: initialData?.emergency_contact?.phone || ''
+        }
+    }));
+
+    // Local state for combined name input - initialize with data
+    const [fullNameInput, setFullNameInput] = useState(getInitialFullName);
+
+    // Track if user has started typing (to prevent sync effect from overwriting on mount)
+    const hasUserTyped = React.useRef(false);
+
+    // --- EFFECT: Sync Name Input to Form Data (only after user types) ---
     useEffect(() => {
+        // Skip syncing on initial mount - formData already has correct values
+        if (!hasUserTyped.current) return;
+
         const parts = fullNameInput.trim().split(' ');
-        if (parts.length >= 1) {
+        if (parts.length >= 1 && parts[0]) {
             setFormData(prev => ({
                 ...prev,
                 first_name: parts[0],
@@ -158,8 +143,8 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
         const billableMs = Math.max(0, diffMs - breakMs);
         const billableHrs = billableMs / (1000 * 60 * 60);
 
-        if (billableHrs <= 0) return '0.00';
-        return (Number(formData.per_day_salary) / billableHrs).toFixed(2);
+        if (billableHrs <= 0) return '0';
+        return Math.round(Number(formData.per_day_salary) / billableHrs).toString();
     };
 
     // --- SUBMIT ---
@@ -279,7 +264,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                             <input
                                 required
                                 value={fullNameInput}
-                                onChange={(e) => setFullNameInput(e.target.value)}
+                                onChange={(e) => { hasUserTyped.current = true; setFullNameInput(e.target.value); }}
                                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
                                 placeholder="e.g. Priyank Panchal"
                             />
