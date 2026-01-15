@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
-import { lookupGST, Vendor } from './vendor.service';
+import { Vendor } from './vendor.service';
 
 interface VendorFormProps {
     initialData?: Vendor;
@@ -12,7 +11,6 @@ interface VendorFormProps {
 export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, onCancel }) => {
     const { showToast } = useToast();
     const [formData, setFormData] = useState<Partial<Vendor>>({});
-    const [fetchingGST, setFetchingGST] = useState(false);
 
     useEffect(() => {
         if (initialData) {
@@ -21,32 +19,6 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
             setFormData({});
         }
     }, [initialData]);
-
-    const handleFetchGST = async () => {
-        if (!formData.tax_id || formData.tax_id.length !== 15) {
-            showToast('Please enter a valid 15-character GST Number first', 'error');
-            return;
-        }
-
-        setFetchingGST(true);
-        try {
-            const data = await lookupGST(formData.tax_id);
-            setFormData(prev => ({
-                ...prev,
-                name: data.name || prev.name,
-                address: data.address || prev.address,
-                contact_person: data.contact_person || prev.contact_person,
-                email: data.email || prev.email,
-                phone: data.phone || prev.phone
-            }));
-            showToast('GST Details fetched successfully', 'success');
-        } catch (err) {
-            console.error("GST Fetch error:", err);
-            showToast('Failed to fetch GST details', 'error');
-        } finally {
-            setFetchingGST(false);
-        }
-    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -62,23 +34,13 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
-                <div className="flex gap-2">
-                    <input
-                        className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
-                        placeholder="e.g. 29ABCDE1234F1Z5"
-                        maxLength={15}
-                        value={formData.tax_id || ''}
-                        onChange={e => setFormData({ ...formData, tax_id: e.target.value.toUpperCase() })}
-                    />
-                    <button
-                        type="button"
-                        onClick={handleFetchGST}
-                        disabled={fetchingGST || !formData.tax_id || formData.tax_id.length !== 15}
-                        className="bg-blue-600 text-white px-4 rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-                    >
-                        {fetchingGST ? '...' : 'Fetch'}
-                    </button>
-                </div>
+                <input
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
+                    placeholder="e.g. 29ABCDE1234F1Z5"
+                    maxLength={15}
+                    value={formData.tax_id || ''}
+                    onChange={e => setFormData({ ...formData, tax_id: e.target.value.toUpperCase() })}
+                />
             </div>
 
             <div>
