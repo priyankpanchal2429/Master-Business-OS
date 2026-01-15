@@ -459,15 +459,20 @@ export const Payroll: React.FC = () => {
                 ───────────────────────────────────────────────────────────────────── */}
                 <GlassCard className="flex-1 flex flex-col min-w-0">
                     <div className="p-5 flex-shrink-0">
-                        <div className="flex items-center justify-between">
-                            <SectionTitle icon={Icons.Calendar} title="Attendance Log" />
+                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+                            <div className="flex items-center gap-2">
+                                <div className="p-1.5 bg-blue-50 rounded-lg">
+                                    <Icons.Calendar className="w-4 h-4 text-blue-600" />
+                                </div>
+                                <h3 className="font-bold text-gray-800 text-sm tracking-wide">Attendance Log</h3>
+                            </div>
                             <div className="flex items-center gap-4 text-xs">
                                 <div className="flex items-center gap-1.5">
-                                    <div className="w-3 h-3 rounded bg-yellow-100 border border-yellow-300"></div>
+                                    <MoonIcon className="w-3.5 h-3.5 text-amber-500 fill-amber-100" />
                                     <span className="text-gray-500">Overtime</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                    <div className="w-3 h-3 rounded bg-blue-100 border border-blue-300"></div>
+                                    <PlaneIcon className="w-3.5 h-3.5 text-blue-500" />
                                     <span className="text-gray-500">Travel</span>
                                 </div>
                             </div>
@@ -492,19 +497,15 @@ export const Payroll: React.FC = () => {
                                         </div>
                                     </div>
                                     {/* Table Header */}
-                                    <div className="flex items-center gap-4 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
-                                        <div className="w-20">Date</div>
-                                        <div className="flex gap-3">
-                                            <div className="w-24">In</div>
-                                            <div className="w-24">Out</div>
-                                            <div className="w-16 text-center">Break</div>
-                                        </div>
-                                        <div className="px-3">Status</div>
-                                        <div className="ml-auto flex items-center gap-4">
-                                            <div className="w-16 text-center">Hours</div>
-                                            <div className="w-16 text-center">OT</div>
-                                            <div className="w-20 text-right">Pay</div>
-                                        </div>
+                                    <div className="grid grid-cols-[80px_100px_100px_70px_1fr_70px_70px_100px] gap-3 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
+                                        <div>Date</div>
+                                        <div>In</div>
+                                        <div>Out</div>
+                                        <div className="text-center">Break</div>
+                                        <div className="px-1 text-center">Status</div>
+                                        <div className="text-center">Hours</div>
+                                        <div className="text-center">OT</div>
+                                        <div className="text-right">Pay</div>
                                     </div>
 
                                     <div className="space-y-2">

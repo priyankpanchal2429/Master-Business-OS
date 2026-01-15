@@ -81,98 +81,90 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 ${bgClass}
             `}
         >
-            <div className="flex items-center gap-4">
+            <div className="grid grid-cols-[80px_100px_100px_70px_1fr_70px_70px_100px] gap-3 items-center">
                 {/* Date */}
-                <div className="w-20 flex-shrink-0">
+                <div>
                     <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
                     <div className="text-sm font-bold text-gray-900">{rec.date.split('-').reverse().slice(0, 2).join('/')}</div>
                 </div>
 
                 {/* Time Inputs */}
-                <div className="flex items-center gap-2">
-                    <div className="flex gap-2">
-                        <div className="relative">
-                            <input
-                                type="time"
-                                list="time-options"
-                                value={rec.startTime}
-                                onChange={e => updateRecord(idx, 'startTime', e.target.value)}
-                                disabled={isFinalized}
-                                className="w-24 bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
-                            />
-                        </div>
-                        <div className="relative">
-                            <input
-                                type="time"
-                                list="time-options"
-                                value={rec.endTime}
-                                onChange={e => updateRecord(idx, 'endTime', e.target.value)}
-                                disabled={isFinalized}
-                                className="w-24 bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
-                            />
-                        </div>
-                        <input
-                            type="number"
-                            value={rec.breakMinutes}
-                            onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
-                            disabled={isFinalized}
-                            className="w-16 bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
-                        />
-                    </div>
-
-                    {/* Quick Actions (Visible on Hover or always?) - Let's keep them small/subtle */}
+                <div className="relative">
+                    <input
+                        type="time"
+                        list="time-options"
+                        value={rec.startTime}
+                        onChange={e => updateRecord(idx, 'startTime', e.target.value)}
+                        disabled={isFinalized}
+                        className="w-full bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                    />
+                </div>
+                <div className="relative">
+                    <input
+                        type="time"
+                        list="time-options"
+                        value={rec.endTime}
+                        onChange={e => updateRecord(idx, 'endTime', e.target.value)}
+                        disabled={isFinalized}
+                        className="w-full bg-white/50 border border-gray-200 rounded-md px-2 py-1.5 text-xs text-gray-900 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                    />
+                </div>
+                <div className="relative group/break">
+                    <input
+                        type="number"
+                        value={rec.breakMinutes}
+                        onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
+                        disabled={isFinalized}
+                        className="w-full bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1.5 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                    />
+                    {/* Quick Actions (Absolute) */}
                     {!isFinalized && (
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute top-1/2 -translate-y-1/2 -right-8 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white shadow-sm p-0.5 rounded-md border border-gray-100 z-10">
                             <button
                                 onClick={handleQuickFill}
                                 title="Quick Fill (9-6)"
-                                className="p-1.5 text-amber-500 hover:bg-amber-100 rounded-md transition-colors"
+                                className="p-1 text-amber-500 hover:bg-amber-100 rounded transition-colors"
                             >
-                                <ZapIcon className="w-3.5 h-3.5" />
+                                <ZapIcon className="w-3 h-3" />
                             </button>
                             <button
                                 onClick={handleReset}
                                 title="Reset"
-                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
+                                className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                             >
-                                <RotateCcwIcon className="w-3.5 h-3.5" />
+                                <RotateCcwIcon className="w-3 h-3" />
                             </button>
                         </div>
                     )}
                 </div>
 
+
                 {/* Travel Toggle */}
-                {/* User asked for Plan Icon and Light Blue BG when Travel. 
-                    I'll keep the toggle button but maybe make it just an icon toggle to save space?
-                    Or keep standard button.
-                */}
                 <button
                     onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
                     disabled={isFinalized}
-                    className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
+                    className={`w-full px-2 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
                 >
-                    <PlaneIcon className="w-3 h-3 inline mr-1" />
+                    <PlaneIcon className="w-3 h-3" />
                     {rec.isTravel ? 'Travel' : 'Normal'}
                 </button>
 
                 {/* Calculated Values */}
-                <div className="ml-auto flex items-center gap-4">
-                    <div className="w-16 text-center">
-                        <div className="text-sm font-bold text-gray-700">{formatDisplayDuration(rec.normalHours)}</div>
-                    </div>
-                    <div className="w-16 text-center">
-                        {rec.otHours > 0 ? (
-                            <div className="text-sm font-bold text-amber-700 flex items-center justify-center gap-0.5">
-                                {formatDisplayDuration(rec.otHours)}
-                                <MoonIcon className="w-3 h-3 text-amber-500 ml-1" />
-                            </div>
-                        ) : (
-                            <div className="text-xs text-gray-300">-</div>
-                        )}
-                    </div>
-                    <div className="w-20 text-right">
-                        <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
-                    </div>
+                <div className="text-center">
+                    <div className="text-sm font-bold text-gray-700">{formatDisplayDuration(rec.normalHours)}</div>
+                </div>
+                <div className="text-center">
+                    {rec.otHours > 0 ? (
+                        <div className="text-sm font-bold text-amber-700 flex items-center justify-center gap-0.5">
+                            {formatDisplayDuration(rec.otHours)}
+                            <MoonIcon className="w-3 h-3 text-amber-500 ml-1" />
+                        </div>
+                    ) : (
+                        <div className="text-xs text-gray-300">-</div>
+                    )}
+                </div>
+                <div className="text-right">
+                    <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
                 </div>
             </div>
         </div>
