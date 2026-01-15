@@ -518,7 +518,7 @@ export const Payroll: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="grid grid-cols-[90px_100px_100px_70px_80px_100px_60px_50px_70px] gap-3 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1">
+                                        <div className="grid grid-cols-[1.2fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-3 py-2 bg-gray-50 rounded-lg mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider mx-1 w-full">
                                             <div>Date</div>
                                             <div>In</div>
                                             <div>Out</div>
