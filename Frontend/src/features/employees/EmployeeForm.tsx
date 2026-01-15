@@ -150,18 +150,23 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     // --- SUBMIT ---
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        console.log('[EmployeeForm] handleSubmit called');
+        console.log('[EmployeeForm] formData:', formData);
 
         // Validation
         if (!formData.first_name || !formData.last_name) {
+            console.log('[EmployeeForm] Validation failed: missing name');
             showToast('Please enter full First and Last name.', 'error');
             return;
         }
         if (!formData.mobile_number) {
+            console.log('[EmployeeForm] Validation failed: missing mobile');
             showToast('Mobile number is required.', 'error');
             return;
         }
 
         setIsSubmitting(true);
+        console.log('[EmployeeForm] Submitting...');
 
         try {
             // Prepare Payload
@@ -180,8 +185,11 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                 base_salary: Number(finalData.per_day_salary) * 26
             };
 
+            console.log('[EmployeeForm] Calling onSubmit with:', submissionData);
             await onSubmit(submissionData);
-        } catch {
+            console.log('[EmployeeForm] onSubmit completed successfully');
+        } catch (err) {
+            console.error('[EmployeeForm] Submit error:', err);
             setIsSubmitting(false); // Only re-enable if failed
         }
     };
