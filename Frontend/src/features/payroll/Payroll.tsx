@@ -439,7 +439,15 @@ export const Payroll: React.FC = () => {
                         <tbody className="divide-y divide-gray-100">
                             {employees.map(emp => {
                                 const data = payrollData[emp.id];
-                                if (!data) return null;
+                                if (!data) {
+                                    return (
+                                        <tr key={emp.id}>
+                                            <td colSpan={6} className="px-6 py-4 text-center text-gray-400 text-xs">
+                                                Loading payroll data...
+                                            </td>
+                                        </tr>
+                                    );
+                                }
 
                                 const rate = getHourlyRate(emp);
                                 const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
