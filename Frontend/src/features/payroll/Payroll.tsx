@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { StatWidget } from '../../components/ui/StatWidget';
 import { useToast } from '../../components/ui/Toast';
 import { getEmployees, updateEmployee } from '../employees/employee.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals } from './salary-utils';
@@ -387,48 +388,29 @@ export const Payroll: React.FC = () => {
                     {/* Dashboard Cards x3 */}
 
                     {/* Dashboard Cards x3 */}
-                    <div className="grid grid-cols-3 gap-6">
-                        {/* Card 1: Unpaid Obligations */}
-                        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
-                            <div className="text-sm font-medium text-gray-500 mb-2">Unpaid Obligations</div>
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
-                                    <Icons.Clock className="w-5 h-5 text-red-500" />
-                                </div>
-                                <div>
-                                    <div className="text-2xl font-black text-gray-900">₹{dashboardStats.totalUnpaid.toLocaleString()}</div>
-                                    <div className="text-xs text-gray-400">{dashboardStats.activeEmployees} Employees Pending</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Card 2: Paid This Period */}
-                        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
-                            <div className="text-sm font-medium text-gray-500 mb-2">Paid This Period</div>
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center">
-                                    <Icons.Check className="w-5 h-5 text-green-500" />
-                                </div>
-                                <div>
-                                    <div className="text-2xl font-black text-gray-900">₹0</div>
-                                    <div className="text-xs text-gray-400">Successfully Disbursed</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Card 3: Total Advance Salary */}
-                        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
-                            <div className="text-sm font-medium text-gray-500 mb-2">Total Advance Salary</div>
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
-                                    <span className="text-blue-600 font-bold text-lg">₹</span>
-                                </div>
-                                <div>
-                                    <div className="text-2xl font-black text-gray-900">₹{dashboardStats.totalAdvance.toLocaleString()}</div>
-                                    <div className="text-xs text-gray-400">Issued this Period</div>
-                                </div>
-                            </div>
-                        </div>
+                    {/* Dashboard Cards x3 */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <StatWidget
+                            label="Unpaid Obligations"
+                            value={`₹${dashboardStats.totalUnpaid.toLocaleString()}`}
+                            subtext={`${dashboardStats.activeEmployees} Employees Pending`}
+                            icon={Icons.Clock}
+                            theme="red"
+                        />
+                        <StatWidget
+                            label="Paid This Period"
+                            value="₹0"
+                            subtext="Successfully Disbursed"
+                            icon={Icons.Check}
+                            theme="emerald"
+                        />
+                        <StatWidget
+                            label="Total Advance Salary"
+                            value={`₹${dashboardStats.totalAdvance.toLocaleString()}`}
+                            subtext="Issued this Period"
+                            icon={Icons.Rupee}
+                            theme="blue"
+                        />
                     </div>
                 </div>
             </div>
