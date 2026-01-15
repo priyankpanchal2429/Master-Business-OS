@@ -154,6 +154,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
             finalData.base_salary = Number(finalData.per_day_salary) * 26;
         }
 
+        // Parent handles the Promise. If it fails, we stay here.
         await onSubmit(finalData);
     };
 

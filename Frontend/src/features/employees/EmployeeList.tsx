@@ -129,13 +129,22 @@ export const EmployeeList: React.FC = () => {
                 await createEmployee(data);
                 showToast('Employee created successfully.', 'success');
             }
+            // Only proceed if NO error thrown
             await loadData();
             setShowAddModal(false);
             setShowEditModal(false);
             setEditingEmployee(null);
-        } catch (err) {
+        } catch (err: any) {
             console.error(err);
-            showToast('Operation failed. Please check the details.', 'error');
+            // Fix: Check for specific 500/400 errors from backend
+            const msg = err.response?.data?.error || err.message || 'Operation failed.';
+
+            if (msg.includes('already exists') || msg.includes('duplicate')) {
+                alert(`Error: ${msg}`); // Explicit Modal/Alert as requested
+            } else {
+                showToast(msg, 'error');
+            }
+            // Do NOT close modal
         }
     };
 
