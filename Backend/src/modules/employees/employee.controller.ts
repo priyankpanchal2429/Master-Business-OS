@@ -6,7 +6,7 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
     try {
         const data: CreateEmployeeDTO = req.body;
         // Basic validation
-        if (!data.email || !data.password || !data.first_name || !data.last_name || !data.role) {
+        if (!data.first_name || !data.last_name || !data.role) {
             return res.status(400).json({ error: 'Missing required fields' });
         }
 

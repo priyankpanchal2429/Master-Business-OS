@@ -19,7 +19,7 @@ export interface Employee {
 }
 
 export interface CreateEmployeeDTO {
-    email: string; // Linked User
+    // Email removed (Auto-generated)
     password: string; // Linked User initial password
     role: 'OWNER' | 'ADMIN' | 'STAFF';
     first_name: string;

@@ -12,16 +12,21 @@ export class EmployeeService {
     static async createEmployee(actorId: string, data: CreateEmployeeDTO) {
         try {
             // 1. Create User
-            const existingUser = await User.findOne({ email: data.email });
+            // Auto-generate email if not provided (using mobile number)
+            const email = (data as any).email || `${data.mobile_number}@staff.local`;
+
+            const existingUser = await User.findOne({ email });
             if (existingUser) {
-                throw new Error('Email already exists');
+                // If user exists, we might return existing? Or throw.
+                // For now, throw specific error or link.
+                throw new Error('User with this mobile/email already exists');
             }
 
             const salt = await bcrypt.genSalt(10);
             const hash = await bcrypt.hash(data.password, salt);
 
             const user = await User.create({
-                email: data.email,
+                email: email,
                 password_hash: hash,
                 role: data.role,
                 name: `${data.first_name} ${data.last_name}`,

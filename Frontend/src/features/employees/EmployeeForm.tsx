@@ -6,7 +6,7 @@ export interface EmployeeFormData {
     id?: string;
     first_name: string;
     last_name: string;
-    email: string; // Auto-generated or pre-filled
+    // Email removed
     password?: string; // Auto-generated
     role: string;
     status: 'Active' | 'Inactive' | 'Resigned';
@@ -42,7 +42,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     const [formData, setFormData] = useState<EmployeeFormData>({
         first_name: '',
         last_name: '',
-        email: '',
+        // Email removed
         role: 'STAFF',
         status: 'Active',
         mobile_number: '',
@@ -82,7 +82,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                 id: initialData.id,
                 first_name: fname,
                 last_name: lname,
-                email: initialData.email || '',
+                // Email removed
                 role: initialData.role || 'STAFF',
                 status: initialData.status as any || 'Active',
                 mobile_number: initialData.mobile_number || '',
@@ -320,17 +320,6 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                                             onChange={e => updateField('mobile_number', e.target.value)}
                                         />
                                     </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email (Required)</label>
-                                        <input
-                                            required
-                                            type="email"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                            placeholder="john@company.com"
-                                            value={formData.email}
-                                            onChange={e => updateField('email', e.target.value)}
-                                        />
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -338,18 +327,13 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                         <div className="grid grid-cols-3 gap-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Birthday</label>
-                                <div className="relative">
-                                    <input
-                                        type="date"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                        value={formData.date_of_birth ? new Date(formData.date_of_birth).toISOString().split('T')[0] : ''}
-                                        onChange={e => updateField('date_of_birth', e.target.value)}
-                                        style={{ colorScheme: 'light' }}
-                                    />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <Icons.Calendar className="w-5 h-5" />
-                                    </div>
-                                </div>
+                                <input
+                                    type="date"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                                    value={formData.date_of_birth ? new Date(formData.date_of_birth).toISOString().split('T')[0] : ''}
+                                    onChange={e => updateField('date_of_birth', e.target.value)}
+                                    style={{ colorScheme: 'light' }}
+                                />
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Age</label>
@@ -394,33 +378,23 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
                         <div className="grid grid-cols-3 gap-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Shift Start <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <input
-                                        type="time"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                        value={formData.shift_start_time}
-                                        onChange={e => updateField('shift_start_time', e.target.value)}
-                                        style={{ colorScheme: 'light' }}
-                                    />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <Icons.Clock className="w-5 h-5" />
-                                    </div>
-                                </div>
+                                <input
+                                    type="time"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                                    value={formData.shift_start_time}
+                                    onChange={e => updateField('shift_start_time', e.target.value)}
+                                    style={{ colorScheme: 'light' }}
+                                />
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Shift End <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <input
-                                        type="time"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
-                                        value={formData.shift_end_time}
-                                        onChange={e => updateField('shift_end_time', e.target.value)}
-                                        style={{ colorScheme: 'light' }}
-                                    />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <Icons.Clock className="w-5 h-5" />
-                                    </div>
-                                </div>
+                                <input
+                                    type="time"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                                    value={formData.shift_end_time}
+                                    onChange={e => updateField('shift_end_time', e.target.value)}
+                                    style={{ colorScheme: 'light' }}
+                                />
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Break (min)</label>
