@@ -53,7 +53,6 @@ if (typeof window !== 'undefined') {
 const api = axios.create({
     baseURL: API_URL,
     timeout: 30000, // 30 second timeout
-    withCredentials: true, // Required for cookies/sessions
     headers: {
         'Content-Type': 'application/json',
     },
@@ -105,8 +104,7 @@ api.interceptors.response.use(
                     const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ refreshToken }),
-                        credentials: 'include'
+                        body: JSON.stringify({ refreshToken })
                     });
 
                     if (refreshResponse.ok) {
