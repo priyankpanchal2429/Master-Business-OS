@@ -37,9 +37,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const { user: refreshedUser } = await getMe();
                     setUser(refreshedUser);
                     localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
-                } catch (error) {
+                } catch (error: any) {
+                    // If 401, token is invalid/expired - force logout
+                    if (error?.message?.includes('Not authorized') || error?.message?.includes('Session expired')) {
+                        console.error('Auth Init: Token invalid or expired. Forcing logout.');
+                        logout();
+                        return;
+                    }
+                    // For other errors (network, etc.), keep cached session
                     console.error('Auth Init Warning: Failed to sync user profile. Using cached session.', error);
-                    // CRITICAL FIX: Do NOT redirect. Keep cached 'user' state active.
                 }
             }
             setIsLoading(false);

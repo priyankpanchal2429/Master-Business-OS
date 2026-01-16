@@ -118,13 +118,21 @@ api.interceptors.response.use(
                         }
                     }
                 }
+
+                // Refresh failed or no refresh token - force logout
+                console.warn('Session expired. Logging out...');
+                localStorage.clear();
+                window.location.href = '/login?session=expired';
+                return Promise.reject(new Error('Session expired. Please log in again.'));
             } catch (refreshError) {
                 console.error('Token refresh failed:', refreshError);
+                // Force logout on refresh failure
+                localStorage.clear();
+                window.location.href = '/login?session=expired';
+                return Promise.reject(new Error('Session expired. Please log in again.'));
             }
-
-            // Refresh failed - user needs to re-login
-            console.warn('Session expired. Please log in again.');
         }
+
 
         // Handle other HTTP errors
         const status = error.response.status;

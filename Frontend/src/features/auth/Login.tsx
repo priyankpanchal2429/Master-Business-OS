@@ -1,22 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import useAuth from './useAuth'; // Hybrid import
 
 export const Login: React.FC = () => {
     const { login } = useAuth(); // Stashed Logic
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [sessionExpired, setSessionExpired] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
 
-    // UX Rule: Focus on mount
+    // UX Rule: Focus on mount and check for session expiration
     useEffect(() => {
         emailRef.current?.focus();
-    }, []);
+        if (searchParams.get('session') === 'expired') {
+            setSessionExpired(true);
+        }
+    }, [searchParams]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -44,6 +49,12 @@ export const Login: React.FC = () => {
                     <h1 className="text-2xl font-bold text-gray-900">Master Business OS</h1>
                     <p className="text-gray-500 mt-2">Sign in to your workspace</p>
                 </div>
+
+                {sessionExpired && (
+                    <div className="bg-yellow-50 text-yellow-800 p-3 rounded text-sm mb-6 flex items-center gap-2">
+                        <Icons.Alert /> Your session has expired. Please log in again.
+                    </div>
+                )}
 
                 {error && (
                     <div className="bg-red-50 text-red-700 p-3 rounded text-sm mb-6 flex items-center gap-2">
