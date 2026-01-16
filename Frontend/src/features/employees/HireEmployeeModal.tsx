@@ -236,9 +236,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                     <div className="flex flex-col items-center gap-4 pb-6 border-b border-gray-100">
                         <div className="relative">
                             {photoPreview ? (
-                                <img src={photoPreview} alt="Preview" className="w-24 h-24 rounded-full object-cover border-4 border-blue-100" />
+                                <img src={photoPreview} alt="Preview" className="w-24 h-24 rounded-2xl object-cover border-4 border-blue-100" />
                             ) : (
-                                <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
+                                <div className="w-24 h-24 rounded-2xl bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
                                     <Icons.Users className="w-10 h-10 text-gray-400" />
                                 </div>
                             )}
