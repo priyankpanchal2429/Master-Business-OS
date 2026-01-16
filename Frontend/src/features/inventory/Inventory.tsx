@@ -229,105 +229,111 @@ export const Inventory: React.FC = () => {
 
             {/* Main Content Area */}
             <GlassCard className="flex-1 flex flex-col min-h-0">
-                <div className="p-6 border-b border-gray-100 flex flex-col gap-4">
-                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <div className="flex items-center gap-4 w-full sm:w-auto">
-                            <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
-                                <Icons.Inventory className="text-gray-400" />
-                                Product List
-                            </h3>
-                            {/* Search Bar */}
-                            <div className="relative flex-1 sm:w-96">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Icons.Search className="text-gray-400 w-4 h-4" />
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="Search products..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full sm:w-96 bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
-                                />
+                <div className="p-6 border-b border-gray-100 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+
+                    {/* Left: Title, Search, Filters */}
+                    <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
+                        <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
+                            <Icons.Inventory className="text-gray-400" />
+                            Product List
+                        </h3>
+
+                        {/* Search Bar */}
+                        <div className="relative w-full sm:w-64 lg:w-80">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <Icons.Search className="text-gray-400 w-4 h-4" />
                             </div>
+                            <input
+                                type="text"
+                                placeholder="Search products..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
+                            />
                         </div>
 
-                        <div className="flex items-center gap-4">
-                            <span className="text-xl font-bold text-gray-400 uppercase flex items-center gap-2">
-                                Total: <span className="text-gray-900 text-2xl font-black">{String(totalProducts).padStart(2, '0')}</span>
-                            </span>
-
-                            <div className="flex bg-gray-50 p-1 rounded-xl">
-                                <button
-                                    onClick={() => setViewMode('list')}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                        {/* Filters Group */}
+                        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
+                            {/* Sort */}
+                            <div className="relative shrink-0">
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value as any)}
+                                    className="appearance-none bg-white border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-50 transition-colors shadow-sm"
                                 >
-                                    <Icons.List />
-                                </button>
-                                <button
-                                    onClick={() => setViewMode('grid')}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                                >
-                                    <Icons.Grid />
-                                </button>
+                                    <option value="name_asc">Name (A-Z)</option>
+                                    <option value="name_desc">Name (Z-A)</option>
+                                </select>
+                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
                             </div>
+
+                            {/* Status Filter */}
+                            <div className="relative shrink-0">
+                                <select
+                                    value={filterStatus}
+                                    onChange={(e) => setFilterStatus(e.target.value as any)}
+                                    className="appearance-none bg-white border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-50 transition-colors shadow-sm"
+                                >
+                                    <option value="all">All Status</option>
+                                    <option value="in_use">In Use</option>
+                                    <option value="unused">Not In Use</option>
+                                </select>
+                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                            </div>
+
+                            {/* Category Filter */}
+                            <div className="relative shrink-0">
+                                <select
+                                    value={filterCategory}
+                                    onChange={(e) => setFilterCategory(e.target.value)}
+                                    className="appearance-none bg-blue-50/50 border border-blue-100 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-w-[150px] cursor-pointer hover:bg-blue-50 transition-colors shadow-sm"
+                                >
+                                    <option value="">All Categories</option>
+                                    {allCategories.map(cat => (
+                                        <option key={cat} value={cat}>{cat}</option>
+                                    ))}
+                                </select>
+                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-blue-400 pointer-events-none" />
+                            </div>
+
+                            {/* Reset */}
+                            {(searchQuery || filterCategory || filterStatus !== 'all') && (
+                                <button
+                                    onClick={resetFilters}
+                                    className="w-8 h-8 flex items-center justify-center text-red-500 hover:bg-red-50 rounded-full transition-colors shrink-0"
+                                    title="Reset Filters"
+                                >
+                                    <Icons.Refresh width={14} height={14} />
+                                </button>
+                            )}
                         </div>
                     </div>
 
-                    {/* Filters Row */}
-                    <div className="flex flex-wrap items-center gap-3 w-full">
-                        {/* Sort */}
-                        <div className="relative">
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value as any)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="name_asc">Name (A-Z)</option>
-                                <option value="name_desc">Name (Z-A)</option>
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
+                    {/* Right: Controls */}
+                    <div className="flex items-center gap-4 shrink-0 border-l border-gray-100 pl-4">
+                        <span className="text-xl font-bold text-gray-400 uppercase flex items-center gap-2">
+                            Total: <span className="text-gray-900 text-2xl font-black">{String(totalProducts).padStart(2, '0')}</span>
+                        </span>
 
-                        {/* Status Filter */}
-                        <div className="relative">
-                            <select
-                                value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value as any)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="all">All Status</option>
-                                <option value="in_use">In Use</option>
-                                <option value="unused">Not In Use</option>
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-
-                        {/* Category Filter */}
-                        <div className="relative">
-                            <select
-                                value={filterCategory}
-                                onChange={(e) => setFilterCategory(e.target.value)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-w-[150px] cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="">All Categories</option>
-                                {allCategories.map(cat => (
-                                    <option key={cat} value={cat}>{cat}</option>
-                                ))}
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-
-                        {/* Reset */}
-                        {(searchQuery || filterCategory || filterStatus !== 'all') && (
+                        <div className="flex bg-gray-50 p-1 rounded-xl">
                             <button
-                                onClick={resetFilters}
-                                className="text-sm text-red-500 hover:text-red-700 font-bold px-2 flex items-center gap-1 animate-in fade-in"
+                                onClick={() => setViewMode('list')}
+                                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
                             >
-                                <Icons.Refresh width={14} height={14} /> Reset Filters
+                                <Icons.List />
                             </button>
-                        )}
+                            <button
+                                onClick={() => setViewMode('grid')}
+                                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                            >
+                                <Icons.Grid />
+                            </button>
+                        </div>
                     </div>
                 </div>
+
+
+
 
                 <div className="flex-1 overflow-y-auto p-4 bg-gray-50/30">
                     {filteredItems.length === 0 ? (
@@ -473,54 +479,58 @@ export const Inventory: React.FC = () => {
             </GlassCard>
 
             {/* Modal (Simplified for brevity, kept largely same logic but updated UI classes) */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                            <h3 className="text-xl font-black text-gray-900">{editingItem ? 'Edit Product' : 'New Product'}</h3>
-                            <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
+            {
+                showModal && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200">
+                            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                                <h3 className="text-xl font-black text-gray-900">{editingItem ? 'Edit Product' : 'New Product'}</h3>
+                                <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
+                            </div>
+                            <InventoryForm
+                                initialData={editingItem || undefined}
+                                vendors={vendorList}
+                                onSubmit={handleSaveItem}
+                                onCancel={() => setShowModal(false)}
+                            />
                         </div>
-                        <InventoryForm
-                            initialData={editingItem || undefined}
-                            vendors={vendorList}
-                            onSubmit={handleSaveItem}
-                            onCancel={() => setShowModal(false)}
-                        />
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Delete Confirmation Modal */}
-            {itemToDelete && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-                    <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
-                        <div className="p-8 text-center">
-                            <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Icons.Alert className="w-8 h-8" />
-                            </div>
-                            <h3 className="text-xl font-black text-gray-900 mb-2">Delete Product?</h3>
-                            <p className="text-sm text-gray-500 mb-8">
-                                Are you sure you want to delete <span className="font-bold text-gray-800">"{itemToDelete.name}"</span>?
-                                <br />This action cannot be undone.
-                            </p>
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => setItemToDelete(null)}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={confirmDelete}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-200 transition-all transform hover:scale-105"
-                                >
-                                    Delete
-                                </button>
+            {
+                itemToDelete && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+                        <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
+                            <div className="p-8 text-center">
+                                <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <Icons.Alert className="w-8 h-8" />
+                                </div>
+                                <h3 className="text-xl font-black text-gray-900 mb-2">Delete Product?</h3>
+                                <p className="text-sm text-gray-500 mb-8">
+                                    Are you sure you want to delete <span className="font-bold text-gray-800">"{itemToDelete.name}"</span>?
+                                    <br />This action cannot be undone.
+                                </p>
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => setItemToDelete(null)}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={confirmDelete}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-200 transition-all transform hover:scale-105"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
         </div>
     );
 };
