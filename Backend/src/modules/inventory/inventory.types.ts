@@ -8,6 +8,7 @@ export interface InventoryItem {
     reorder_level: number;
     image_url?: string;
     category?: string;
+    vendor_id?: string;
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
@@ -34,6 +35,7 @@ export interface CreateItemDTO {
     reorder_level?: number;
     image_url?: string;
     category?: string;
+    vendor_id?: string;
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
@@ -54,6 +56,7 @@ export interface UpdateItemDTO {
     reorder_level?: number;
     image_url?: string;
     category?: string;
+    vendor_id?: string;
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;

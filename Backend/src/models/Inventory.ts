@@ -9,6 +9,7 @@ export interface IInventoryItem extends Document {
     reorder_level: number;
     image_url?: string;
     category?: string;
+    vendor_id?: mongoose.Types.ObjectId;
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
@@ -26,6 +27,7 @@ const InventoryItemSchema: Schema = new Schema({
     reorder_level: { type: Number, default: 5 },
     image_url: { type: String },
     category: { type: String },
+    vendor_id: { type: Schema.Types.ObjectId, ref: 'Vendor' },
     vendor_name: { type: String },
     hsn_code: { type: String },
     in_use: { type: String },

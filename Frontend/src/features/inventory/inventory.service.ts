@@ -10,6 +10,7 @@ export interface InventoryItem {
     description?: string;
     category?: string;
     image_url?: string;
+    vendor_id?: string;
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;

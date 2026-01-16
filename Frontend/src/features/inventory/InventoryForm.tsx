@@ -21,6 +21,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         category: 'General',
         in_use: '',
         hsn_code: '',
+        vendor_id: '',
         vendor_name: '',
         description: '',
         image_url: ''
@@ -167,12 +168,20 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         <div className="relative">
                             <select
                                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none"
-                                value={formData.vendor_name || ''}
-                                onChange={e => setFormData({ ...formData, vendor_name: e.target.value })}
+                                value={formData.vendor_id || ''}
+                                onChange={e => {
+                                    const selectedId = e.target.value;
+                                    const selectedVendor = vendors.find(v => v._id === selectedId);
+                                    setFormData({
+                                        ...formData,
+                                        vendor_id: selectedId,
+                                        vendor_name: selectedVendor ? selectedVendor.name : ''
+                                    });
+                                }}
                             >
                                 <option value="">Select Vendor</option>
                                 {vendors.map((v: Vendor) => (
-                                    <option key={v._id} value={v.name}>{v.name}</option>
+                                    <option key={v._id} value={v._id}>{v.name}</option>
                                 ))}
                             </select>
                             <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-500">

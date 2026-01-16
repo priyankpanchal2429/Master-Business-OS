@@ -1,4 +1,5 @@
 import { InventoryItem, InventoryTransaction } from '../../models/Inventory';
+import Vendor from '../../models/Vendor'; // Default Import
 import AuditLog from '../../models/AuditLog';
 import { CreateItemDTO, CreateMovementDTO, UpdateItemDTO } from './inventory.types';
 
@@ -13,6 +14,12 @@ export class InventoryService {
                 sku = await this.generateSku();
             }
 
+            // Sync vendor name if ID provided
+            if (data.vendor_id && !data.vendor_name) {
+                const vendor = await Vendor.findById(data.vendor_id);
+                if (vendor) data.vendor_name = vendor.name;
+            }
+
             const item = await InventoryItem.create({
                 sku,
                 name: data.name,
@@ -21,6 +28,7 @@ export class InventoryService {
                 reorder_level: data.reorder_level || 5,
                 image_url: data.image_url,
                 category: data.category,
+                vendor_id: data.vendor_id,
                 vendor_name: data.vendor_name,
                 hsn_code: data.hsn_code,
                 in_use: data.in_use,
@@ -100,6 +108,14 @@ export class InventoryService {
         try {
             const oldItem = await InventoryItem.findById(id);
             if (!oldItem) throw new Error('Item not found');
+
+            // If vendor_id is updated, sync vendor_name
+            if (data.vendor_id) {
+                const vendor = await Vendor.findById(data.vendor_id);
+                if (vendor) {
+                    data.vendor_name = vendor.name;
+                }
+            }
 
             const item = await InventoryItem.findByIdAndUpdate(id, data, { new: true });
             if (!item) throw new Error('Item not found');
