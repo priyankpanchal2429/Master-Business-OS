@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -32,6 +32,9 @@ export const Inventory: React.FC = () => {
 
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
     const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState<'name_asc' | 'name_desc'>('name_asc');
+    const [filterCategory, setFilterCategory] = useState<string>('');
+    const [filterStatus, setFilterStatus] = useState<'all' | 'in_use' | 'unused'>('all');
     const [showModal, setShowModal] = useState(false);
 
     // Edit State
@@ -47,11 +50,58 @@ export const Inventory: React.FC = () => {
     const vendorList = vendors || [];
 
     // Filter items based on search query
-    const filteredItems = itemList.filter(item =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (item.vendor_name && item.vendor_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    // Derived Lists for Dropdowns
+    const allCategories = useMemo(() => {
+        const categories = new Set<string>();
+        itemList.forEach(item => {
+            if (item.category) categories.add(item.category);
+        });
+        return Array.from(categories).sort();
+    }, [itemList]);
+
+    // Filter Logic
+    const filteredItems = useMemo(() => {
+        let result = itemList;
+
+        // 1. Search
+        if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            result = result.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                (item.vendor_name && item.vendor_name.toLowerCase().includes(query)) ||
+                (item.category && item.category.toLowerCase().includes(query))
+            );
+        }
+
+        // 2. Category Filter
+        if (filterCategory) {
+            result = result.filter(item => item.category === filterCategory);
+        }
+
+        // 3. Status Filter
+        if (filterStatus !== 'all') {
+            result = result.filter(item => {
+                const isInUse = !!item.in_use;
+                return filterStatus === 'in_use' ? isInUse : !isInUse;
+            });
+        }
+
+        // 4. Sort
+        result.sort((a, b) => {
+            if (sortBy === 'name_asc') return a.name.localeCompare(b.name);
+            if (sortBy === 'name_desc') return b.name.localeCompare(a.name);
+            return 0;
+        });
+
+        return result;
+    }, [itemList, searchQuery, filterCategory, filterStatus, sortBy]);
+
+    const resetFilters = () => {
+        setSearchQuery('');
+        setSortBy('name_asc');
+        setFilterCategory('');
+        setFilterStatus('all');
+    };
 
     // Stats Calculation
     const totalProducts = itemList.length;
@@ -179,46 +229,103 @@ export const Inventory: React.FC = () => {
 
             {/* Main Content Area */}
             <GlassCard className="flex-1 flex flex-col min-h-0">
-                <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div className="flex items-center gap-4 w-full sm:w-auto">
-                        <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
-                            <Icons.Inventory className="text-gray-400" />
-                            Product List
-                        </h3>
-                        {/* Search Bar */}
-                        <div className="relative flex-1 sm:w-96">
-                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <Icons.Search className="text-gray-400 w-4 h-4" />
+                <div className="p-6 border-b border-gray-100 flex flex-col gap-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div className="flex items-center gap-4 w-full sm:w-auto">
+                            <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
+                                <Icons.Inventory className="text-gray-400" />
+                                Product List
+                            </h3>
+                            {/* Search Bar */}
+                            <div className="relative flex-1 sm:w-96">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <Icons.Search className="text-gray-400 w-4 h-4" />
+                                </div>
+                                <input
+                                    type="text"
+                                    placeholder="Search products..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="w-full sm:w-96 bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
+                                />
                             </div>
-                            <input
-                                type="text"
-                                placeholder="Search products..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full sm:w-96 bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
-                            />
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <span className="text-xl font-bold text-gray-400 uppercase flex items-center gap-2">
+                                Total: <span className="text-gray-900 text-2xl font-black">{String(totalProducts).padStart(2, '0')}</span>
+                            </span>
+
+                            <div className="flex bg-gray-50 p-1 rounded-xl">
+                                <button
+                                    onClick={() => setViewMode('list')}
+                                    className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                                >
+                                    <Icons.List />
+                                </button>
+                                <button
+                                    onClick={() => setViewMode('grid')}
+                                    className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                                >
+                                    <Icons.Grid />
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                        <span className="text-xl font-bold text-gray-400 uppercase flex items-center gap-2">
-                            Total: <span className="text-gray-900 text-2xl font-black">{String(totalProducts).padStart(2, '0')}</span>
-                        </span>
-
-                        <div className="flex bg-gray-50 p-1 rounded-xl">
-                            <button
-                                onClick={() => setViewMode('list')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                    {/* Filters Row */}
+                    <div className="flex flex-wrap items-center gap-3 w-full">
+                        {/* Sort */}
+                        <div className="relative">
+                            <select
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value as any)}
+                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
                             >
-                                <Icons.List />
-                            </button>
-                            <button
-                                onClick={() => setViewMode('grid')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                            >
-                                <Icons.Grid />
-                            </button>
+                                <option value="name_asc">Name (A-Z)</option>
+                                <option value="name_desc">Name (Z-A)</option>
+                            </select>
+                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                         </div>
+
+                        {/* Status Filter */}
+                        <div className="relative">
+                            <select
+                                value={filterStatus}
+                                onChange={(e) => setFilterStatus(e.target.value as any)}
+                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
+                            >
+                                <option value="all">All Status</option>
+                                <option value="in_use">In Use</option>
+                                <option value="unused">Not In Use</option>
+                            </select>
+                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+
+                        {/* Category Filter */}
+                        <div className="relative">
+                            <select
+                                value={filterCategory}
+                                onChange={(e) => setFilterCategory(e.target.value)}
+                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-w-[150px] cursor-pointer hover:bg-gray-100 transition-colors"
+                            >
+                                <option value="">All Categories</option>
+                                {allCategories.map(cat => (
+                                    <option key={cat} value={cat}>{cat}</option>
+                                ))}
+                            </select>
+                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+
+                        {/* Reset */}
+                        {(searchQuery || filterCategory || filterStatus !== 'all') && (
+                            <button
+                                onClick={resetFilters}
+                                className="text-sm text-red-500 hover:text-red-700 font-bold px-2 flex items-center gap-1 animate-in fade-in"
+                            >
+                                <Icons.Refresh width={14} height={14} /> Reset Filters
+                            </button>
+                        )}
                     </div>
                 </div>
 

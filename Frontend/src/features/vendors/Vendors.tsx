@@ -5,7 +5,6 @@ import { Icons } from '../../components/Icons';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 
 import { getVendors, createVendor, updateVendor, deleteVendor, Vendor } from './vendor.service';
-import { getInventoryItems, InventoryItem } from '../inventory/inventory.service';
 import { VendorForm } from './VendorForm';
 
 export const Vendors: React.FC = () => {
@@ -20,27 +19,12 @@ export const Vendors: React.FC = () => {
         fetchVendors
     );
 
-    // Fetch Inventory for deriving stats
-    const fetchInventory = useCallback(async () => {
-        const data = await getInventoryItems();
-        return Array.isArray(data) ? data : [];
-    }, []);
-
-    const { data: inventoryItems } = useCachedFetch<InventoryItem[]>(
-        'inventory',
-        fetchInventory
-    );
-
     const vendorList = vendors || [];
 
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
     const [activeVendorId, setActiveVendorId] = useState<string | null>(null); // Updated to string for _id
     const [searchQuery, setSearchQuery] = useState('');
-    const [sortBy, setSortBy] = useState<'name_asc' | 'name_desc'>('name_asc');
-    const [filterCategory, setFilterCategory] = useState<string>('');
-    const [filterStatus, setFilterStatus] = useState<'all' | 'in_use' | 'unused'>('all');
-    const [showFilters, setShowFilters] = useState(false);
 
     // Delete Modal State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -52,85 +36,17 @@ export const Vendors: React.FC = () => {
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
 
-    // Derived Vendor Stats (In Use & Categories)
-    const vendorStats = useMemo(() => {
-        const stats = new Map<string, { inUse: boolean; categories: Set<string> }>();
-
-        if (inventoryItems) {
-            inventoryItems.forEach(item => {
-                if (!item.vendor_name) return;
-                const vName = item.vendor_name; // Case sensitive match relying on exact name
-
-                if (!stats.has(vName)) {
-                    stats.set(vName, { inUse: true, categories: new Set() });
-                }
-                if (item.category) {
-                    stats.get(vName)?.categories.add(item.category);
-                }
-            });
-        }
-        return stats;
-    }, [inventoryItems]);
-
-    // Derived Lists for Dropdowns
-    const allCategories = useMemo(() => {
-        const categories = new Set<string>();
-        if (inventoryItems) {
-            inventoryItems.forEach(item => {
-                if (item.category) categories.add(item.category);
-            });
-        }
-        return Array.from(categories).sort();
-    }, [inventoryItems]);
-
-    const filteredVendors = useMemo(() => {
-        let result = vendorList;
-
-        // 1. Search
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            result = result.filter(vendor =>
-                vendor.name?.toLowerCase().includes(query) ||
-                vendor.contact_person?.toLowerCase().includes(query) ||
-                vendor.phone?.toLowerCase().includes(query) ||
-                vendor.email?.toLowerCase().includes(query) ||
-                vendor.tax_id?.toLowerCase().includes(query) ||
-                vendor.address?.toLowerCase().includes(query)
-            );
-        }
-
-        // 2. Category Filter
-        if (filterCategory) {
-            result = result.filter(vendor => {
-                const stats = vendorStats.get(vendor.name);
-                return stats && stats.categories.has(filterCategory);
-            });
-        }
-
-        // 3. Status Filter
-        if (filterStatus !== 'all') {
-            result = result.filter(vendor => {
-                const isInUse = vendorStats.has(vendor.name);
-                return filterStatus === 'in_use' ? isInUse : !isInUse;
-            });
-        }
-
-        // 4. Sort
-        result.sort((a, b) => {
-            if (sortBy === 'name_asc') return a.name.localeCompare(b.name);
-            if (sortBy === 'name_desc') return b.name.localeCompare(a.name);
-            return 0;
-        });
-
-        return result;
-    }, [vendorList, searchQuery, filterCategory, filterStatus, sortBy, vendorStats]);
-
-    const resetFilters = () => {
-        setSearchQuery('');
-        setSortBy('name_asc');
-        setFilterCategory('');
-        setFilterStatus('all');
-    };
+    const filteredVendors = vendorList.filter(vendor => {
+        const query = searchQuery.toLowerCase();
+        return (
+            vendor.name?.toLowerCase().includes(query) ||
+            vendor.contact_person?.toLowerCase().includes(query) ||
+            vendor.phone?.toLowerCase().includes(query) ||
+            vendor.email?.toLowerCase().includes(query) ||
+            vendor.tax_id?.toLowerCase().includes(query) ||
+            vendor.address?.toLowerCase().includes(query)
+        );
+    });
 
     // GST Logic Moved to VendorForm
 
@@ -222,83 +138,26 @@ export const Vendors: React.FC = () => {
             />
 
             <GlassCard className="flex-1 flex flex-col min-h-0">
-                <div className="p-6 border-b border-gray-200 flex flex-col gap-4">
-                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <div className="flex items-center gap-4 w-full sm:w-auto">
-                            <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
-                                <Icons.Reports className="text-gray-400" />
-                                Vendor List
-                            </h3>
+                <div className="p-6 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="flex items-center gap-4 w-full sm:w-auto">
+                        <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2 whitespace-nowrap">
+                            <Icons.Reports className="text-gray-400" />
+                            Vendor List
+                        </h3>
 
-                            {/* Search Bar */}
-                            <div className="relative flex-1 sm:w-80">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Icons.Search className="text-gray-400 w-4 h-4" />
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="Search vendors..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full sm:w-80 bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
-                                />
+                        {/* Search Bar */}
+                        <div className="relative flex-1 sm:w-80">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <Icons.Search className="text-gray-400 w-4 h-4" />
                             </div>
+                            <input
+                                type="text"
+                                placeholder="Search vendors..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full sm:w-80 bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
+                            />
                         </div>
-                    </div>
-
-                    {/* Filters Row */}
-                    <div className="flex flex-wrap items-center gap-3 w-full">
-                        {/* Sort */}
-                        <div className="relative">
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value as any)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="name_asc">Name (A-Z)</option>
-                                <option value="name_desc">Name (Z-A)</option>
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-
-                        {/* Status Filter */}
-                        <div className="relative">
-                            <select
-                                value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value as any)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="all">All Status</option>
-                                <option value="in_use">In Use</option>
-                                <option value="unused">Not In Use</option>
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-
-                        {/* Category Filter */}
-                        <div className="relative">
-                            <select
-                                value={filterCategory}
-                                onChange={(e) => setFilterCategory(e.target.value)}
-                                className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-w-[150px] cursor-pointer hover:bg-gray-100 transition-colors"
-                            >
-                                <option value="">All Categories</option>
-                                {allCategories.map(cat => (
-                                    <option key={cat} value={cat}>{cat}</option>
-                                ))}
-                            </select>
-                            <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-
-                        {/* Reset */}
-                        {(searchQuery || filterCategory || filterStatus !== 'all') && (
-                            <button
-                                onClick={resetFilters}
-                                className="text-sm text-red-500 hover:text-red-700 font-bold px-2 flex items-center gap-1 animate-in fade-in"
-                            >
-                                <Icons.Refresh width={14} height={14} /> Reset Filters
-                            </button>
-                        )}
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 bg-gray-50/30">
@@ -330,14 +189,7 @@ export const Vendors: React.FC = () => {
                                     <tr key={vendor._id} className="group hover:bg-white transition-colors border-b border-gray-50/50 last:border-0 h-16">
                                         <td className="py-2 pl-2">
                                             <div className="flex flex-col">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-bold text-gray-900">{vendor.name}</span>
-                                                    {vendorStats.has(vendor.name) && (
-                                                        <span className="text-[10px] font-bold bg-green-50 text-green-600 border border-green-100 px-1.5 py-0.5 rounded-full">
-                                                            IN USE
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                <span className="font-bold text-gray-900">{vendor.name}</span>
                                                 {vendor.address && <span className="text-xs text-gray-400 font-normal line-clamp-1 max-w-xs" title={vendor.address}>{vendor.address}</span>}
                                             </div>
                                         </td>
