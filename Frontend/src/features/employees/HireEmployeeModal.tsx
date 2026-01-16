@@ -199,33 +199,36 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
         try {
             let result;
             if (initialData?.id) {
-                // OPTIMISTIC UPDATE: Update UI immediately before API call
-                const optimisticEmployee = {
-                    id: initialData.id,
-                    name: `${firstName} ${lastName}`,
-                    status: 'Active' as const,
-                    department: 'General',
-                    email: initialData.email || '',
-                    profile_picture: profilePicture || undefined,
-                    mobile_number: mobile,
-                    address: address || undefined,
-                    date_of_birth: birthday || undefined,
-                    shift_start_time: shiftStart,
-                    shift_end_time: shiftEnd,
-                    break_time: breakTime.toString(),
-                    per_day_salary: perShiftAmount.toString(),
-                    emergency_contact_name: emergencyName || undefined,
-                    emergency_contact_phone: emergencyPhone || undefined,
-                    loan_active: false,
-                };
-
-                // Close modal and update UI IMMEDIATELY (optimistic)
-                onSuccess(optimisticEmployee);
-                onClose();
-
-                // Then update server in background
+                // Wait for server update to complete
                 result = await updateEmployee(initialData.id, payload);
                 showToast('Employee updated successfully!', 'success');
+
+                // Map the backend response to UI format
+                const updatedEmployee = {
+                    id: result.id || result._id || initialData.id,
+                    name: `${result.first_name} ${result.last_name}`,
+                    role: result.role || 'Staff',
+                    status: (result.status === 'ACTIVE' ? 'Active' : (result.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
+                    department: result.department || 'General',
+                    email: result.email,
+                    profile_picture: result.profile_picture,
+                    mobile_number: result.mobile_number,
+                    address: result.address,
+                    date_of_birth: result.date_of_birth,
+                    shift_start_time: result.shift_start_time,
+                    shift_end_time: result.shift_end_time,
+                    break_time: result.break_time?.toString(),
+                    per_day_salary: result.per_day_salary?.toString(),
+                    emergency_contact_name: result.emergency_contact?.name,
+                    emergency_contact_phone: result.emergency_contact?.phone,
+                    loan_active: (result as any).loan_active || false,
+                    loan_total_amount: (result as any).loan_total_amount?.toString(),
+                    loan_balance_amount: (result as any).loan_balance_amount?.toString()
+                };
+
+                // Update UI and close modal
+                onSuccess(updatedEmployee);
+                onClose();
             } else {
                 // For new employees, wait for server response to get ID
                 result = await createEmployee(payload);
