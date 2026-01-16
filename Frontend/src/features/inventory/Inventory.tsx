@@ -240,15 +240,26 @@ export const Inventory: React.FC = () => {
                                     <th className="pb-3 pl-2">Product</th>
                                     <th className="pb-3">Category</th>
                                     <th className="pb-3">Using?</th>
-                                    <th className="pb-3 text-right">Actions</th>
+                                    <th className="pb-3 text-center w-[1%] whitespace-nowrap">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {filteredItems.map((item) => (
                                     <tr key={item.id} className="group hover:bg-white transition-colors">
                                         <td className="py-4 pl-2">
-                                            <div className="font-bold text-gray-800">{item.name}</div>
-                                            <div className="text-xs text-gray-400">{item.vendor_name}</div>
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-lg bg-white border border-gray-100 flex items-center justify-center overflow-hidden shrink-0 p-1">
+                                                    {item.image_url ? (
+                                                        <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
+                                                    ) : (
+                                                        <Icons.Inventory className="w-5 h-5 text-gray-300" />
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    <div className="font-bold text-gray-800">{item.name}</div>
+                                                    <div className="text-xs text-gray-400">{item.vendor_name}</div>
+                                                </div>
+                                            </div>
                                         </td>
                                         <td className="py-4 text-sm text-gray-500">
                                             <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">{item.category}</span>
@@ -260,8 +271,8 @@ export const Inventory: React.FC = () => {
                                                 <span className="text-xs text-gray-400">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4 text-right">
-                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <td className="py-4 text-center">
+                                            <div className="flex justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onClick={() => openEdit(item)} className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors"><Icons.Edit width={16} height={16} /></button>
                                                 <button onClick={() => handleDelete(item)} className="text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"><Icons.Trash width={16} height={16} /></button>
                                             </div>
