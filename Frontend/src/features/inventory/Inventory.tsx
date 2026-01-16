@@ -350,18 +350,17 @@ export const Inventory: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
-                                    <th className="pb-3 pl-2 min-w-[600px] pr-16">Product</th>
-                                    <th className="pb-3 text-left min-w-[200px] pr-[60px]">Vendor</th>
-                                    <th className="pb-3 text-left min-w-[140px] pr-[60px]">Category</th>
-                                    <th className="pb-3 text-left whitespace-nowrap">IN USE</th>
-                                    <th className="pb-3 w-full"></th> {/* Spacer to pack columns left */}
-                                    <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
+                                    <th className="pb-3 pl-4 w-auto">Product</th>
+                                    <th className="pb-3 text-left min-w-[240px] pr-[80px]">Vendor</th>
+                                    <th className="pb-3 text-left min-w-[180px] pr-[80px]">Category</th>
+                                    <th className="pb-3 text-left min-w-[140px] pr-[80px]">IN USE</th>
+                                    <th className="pb-3 text-right pr-4 whitespace-nowrap">ACTION</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {filteredItems.map((item) => (
                                     <tr key={item._id} className="group hover:bg-white transition-colors">
-                                        <td className="py-4 pl-2 pr-16">
+                                        <td className="py-4 pl-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-lg bg-white border border-gray-100 flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                     {item.image_url ? (
@@ -375,22 +374,21 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-sm font-medium text-gray-600 pr-[60px]">
+                                        <td className="py-4 text-sm font-medium text-gray-600 min-w-[240px] pr-[80px]">
                                             {item.vendor_name || <span className="text-gray-300 italic">No Vendor</span>}
                                         </td>
-                                        <td className="py-4 text-sm text-gray-500 pr-[60px]">
+                                        <td className="py-4 text-sm text-gray-500 min-w-[180px] pr-[80px]">
                                             <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">{item.category}</span>
                                         </td>
-                                        <td className="py-4 whitespace-nowrap">
+                                        <td className="py-4 min-w-[140px] pr-[80px]">
                                             {item.in_use ? (
                                                 <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">{item.in_use}</span>
                                             ) : (
                                                 <span className="text-xs text-gray-400">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4"></td> {/* Spacer Data */}
-                                        <td className="py-4 text-center whitespace-nowrap">
-                                            <div className="flex justify-center gap-2">
+                                        <td className="py-4 text-right pr-4 whitespace-nowrap">
+                                            <div className="flex justify-end gap-2">
                                                 <button
                                                     onClick={() => openEdit(item)}
                                                     className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold transition-all"
