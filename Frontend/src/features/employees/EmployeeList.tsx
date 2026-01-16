@@ -280,10 +280,16 @@ export const EmployeeList: React.FC = () => {
                 subtitle="Manage your team members and roles."
                 actions={
                     <button
-                        onClick={() => setShowAddModal(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-200 transition-all transform hover:scale-105 flex items-center gap-2"
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            console.log('New Hire Clicked');
+                            setShowAddModal(true);
+                        }}
+                        className="relative z-50 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-200 transition-all transform hover:scale-105 flex items-center gap-2 cursor-pointer"
                     >
-                        <Icons.Plus className="w-5 h-5" />
+                        <Icons.Plus className="w-5 h-5 pointer-events-none" />
                         New Hire
                     </button>
                 }
@@ -376,10 +382,16 @@ export const EmployeeList: React.FC = () => {
                                 </p>
                                 {!search && activeTab === 'active' && (
                                     <button
-                                        onClick={() => setShowAddModal(true)}
-                                        className="text-blue-600 font-bold hover:underline flex items-center gap-1"
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            console.log('Empty State Add Clicked');
+                                            setShowAddModal(true);
+                                        }}
+                                        className="relative z-50 text-blue-600 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                                     >
-                                        <Icons.Plus className="w-4 h-4" />
+                                        <Icons.Plus className="w-4 h-4 pointer-events-none" />
                                         Add your first hire
                                     </button>
                                 )}
