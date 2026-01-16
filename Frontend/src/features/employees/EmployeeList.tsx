@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -8,7 +8,7 @@ import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
-import { EmployeeForm } from './EmployeeForm';
+import { HireEmployeeModal } from './HireEmployeeModal';
 import { EmployeeCard } from './EmployeeCard';
 
 // UI Interface (Mapped from Backend)
@@ -101,6 +101,15 @@ export const EmployeeList: React.FC = () => {
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<UIEmployee | null>(null);
+    const [isBackendDown, setIsBackendDown] = useState(false);
+
+    useEffect(() => {
+        fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5001/api'}/health`)
+            .then(res => {
+                if (!res.ok) setIsBackendDown(true);
+            })
+            .catch(() => setIsBackendDown(true));
+    }, []);
 
     // Tabs
     const [activeTab, setActiveTab] = useState<'active' | 'resigned'>('active');
@@ -116,58 +125,21 @@ export const EmployeeList: React.FC = () => {
     const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    // Form Handlers
-    const handleFormSubmit = async (data: any) => {
-        try {
-            let savedEmployee: UIEmployee;
-
-            if (editingEmployee) {
-                // UPDATE
-                const response = await updateEmployee(editingEmployee.id, data);
-                // The backend returns the raw object, we need to map it to UI format if needed. 
-                // However, for simplicity and speed, we can merge the response with existing data or strictly use the response if well-formed.
-                // Ideally, we should use 'mapEmployees' but that returns an array.
-                // Let's create a helper or just re-map the single item.
-                savedEmployee = mapEmployees([response])[0];
-
-                showToast('Employee updated successfully.', 'success');
-
-                // Optimistic Update
-                if (employees) {
-                    const updatedList = employees.map(e => e.id === savedEmployee.id ? savedEmployee : e);
-                    setEmployees(updatedList);
-                }
-
-            } else {
-                // CREATE
-                const response = await createEmployee(data);
-                savedEmployee = mapEmployees([response])[0];
-
-                showToast('Employee created successfully.', 'success');
-
-                // Optimistic Update
-                if (employees) {
-                    setEmployees([savedEmployee, ...employees]);
-                }
+    // --- NEW HANDLER: Simple Success Callback ---
+    const handleSaveSuccess = (savedEmployee: UIEmployee) => {
+        if (editingEmployee) {
+            // Update
+            if (employees) {
+                setEmployees(employees.map(e => e.id === savedEmployee.id ? savedEmployee : e));
             }
-
-            // Close Modals
-            setShowAddModal(false);
-            setShowEditModal(false);
-            setEditingEmployee(null);
-
-            // Background refresh (optional, unawaited)
-            loadData();
-
-        } catch (err: any) {
-            console.error(err);
-            const msg = err.response?.data?.error || err.message || 'Operation failed.';
-            if (msg.includes('already exists') || msg.includes('duplicate')) {
-                alert(`Error: ${msg}`);
-            } else {
-                showToast(msg, 'error');
+        } else {
+            // Add
+            if (employees) {
+                setEmployees([savedEmployee, ...employees]);
             }
         }
+        // Force refresh just in case
+        loadData();
     };
 
     const handleEditClick = (emp: UIEmployee) => {
@@ -299,6 +271,11 @@ export const EmployeeList: React.FC = () => {
 
     return (
         <div className="h-full flex flex-col gap-6">
+            {isBackendDown && (
+                <div className="bg-red-600 text-white px-6 py-3 font-bold text-center animate-pulse">
+                    ⚠️ Network Error: Backend is unreachable. Please ensure the server is running on port 5001.
+                </div>
+            )}
             {/* Page Header */}
             <PageHeader
                 title="Workforce"
@@ -440,35 +417,19 @@ export const EmployeeList: React.FC = () => {
             </GlassCard >
 
             {/* Add Modal */}
-            {
-                showAddModal && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-gray-100 p-8 animate-in fade-in zoom-in max-h-[90vh] flex flex-col">
-                            <EmployeeForm
-                                mode="add"
-                                onSubmit={handleFormSubmit}
-                                onCancel={() => setShowAddModal(false)}
-                            />
-                        </div>
-                    </div>
-                )
-            }
-
-            {/* Edit Modal */}
-            {
-                showEditModal && editingEmployee && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-gray-100 p-8 animate-in fade-in zoom-in max-h-[90vh] flex flex-col">
-                            <EmployeeForm
-                                mode="edit"
-                                initialData={editingEmployee}
-                                onSubmit={handleFormSubmit}
-                                onCancel={() => { setShowEditModal(false); setEditingEmployee(null); }}
-                            />
-                        </div>
-                    </div>
-                )
-            }
+            {/* NEW HIRE MODAL */}
+            {(showAddModal || showEditModal) && (
+                <HireEmployeeModal
+                    isOpen={true}
+                    onClose={() => {
+                        setShowAddModal(false);
+                        setShowEditModal(false);
+                        setEditingEmployee(null);
+                    }}
+                    onSuccess={handleSaveSuccess}
+                    initialData={editingEmployee}
+                />
+            )}
 
             {/* Delete Confirmation Modal */}
             {
