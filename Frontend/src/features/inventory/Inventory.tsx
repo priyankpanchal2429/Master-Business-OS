@@ -350,7 +350,7 @@ export const Inventory: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
-                                    <th className="pb-3 pl-2 min-w-[400px] pr-16">Product</th>
+                                    <th className="pb-3 pl-2 min-w-[600px] pr-16">Product</th>
                                     <th className="pb-3 text-left min-w-[200px]">Vendor</th>
                                     <th className="pb-3 text-left min-w-[140px]">Category</th>
                                     <th className="pb-3 text-left whitespace-nowrap">IN USE</th>
