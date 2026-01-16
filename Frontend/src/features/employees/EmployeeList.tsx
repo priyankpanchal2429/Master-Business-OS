@@ -104,7 +104,8 @@ export const EmployeeList: React.FC = () => {
     const [isBackendDown, setIsBackendDown] = useState(false);
 
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5001/api'}/health`)
+        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5001/api' : 'https://master-business-os.onrender.com/api');
+        fetch(`${apiBaseUrl}/health`)
             .then(res => {
                 if (!res.ok) setIsBackendDown(true);
             })
@@ -273,7 +274,7 @@ export const EmployeeList: React.FC = () => {
         <div className="h-full flex flex-col gap-6">
             {isBackendDown && (
                 <div className="bg-red-600 text-white px-6 py-3 font-bold text-center animate-pulse">
-                    ⚠️ Network Error: Backend is unreachable. Please ensure the server is running on port 5001.
+                    ⚠️ Network Error: Backend is unreachable. Please try refreshing the page.
                 </div>
             )}
             {/* Page Header */}
