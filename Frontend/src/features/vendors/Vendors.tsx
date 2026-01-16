@@ -181,7 +181,7 @@ export const Vendors: React.FC = () => {
                                     <th className="pb-3 px-2">Contact</th>
                                     <th className="pb-3 px-2">Number</th>
                                     <th className="pb-3 px-2">GST No</th>
-                                    <th className="pb-3 text-right pr-4">Action</th>
+                                    <th className="pb-3 text-center w-[1%] whitespace-nowrap">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
@@ -190,7 +190,7 @@ export const Vendors: React.FC = () => {
                                         <td className="py-2 pl-2">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-gray-900">{vendor.name}</span>
-                                                {vendor.address && <span className="text-[11px] text-gray-400 font-normal line-clamp-1 max-w-xs" title={vendor.address}>{vendor.address}</span>}
+                                                {vendor.address && <span className="text-xs text-gray-400 font-normal line-clamp-1 max-w-xs" title={vendor.address}>{vendor.address}</span>}
                                             </div>
                                         </td>
                                         <td className="py-2 px-2 text-sm text-gray-600">{vendor.contact_person || '-'}</td>
@@ -198,8 +198,8 @@ export const Vendors: React.FC = () => {
                                         <td className="py-2 px-2 text-sm text-gray-600">
                                             {vendor.tax_id ? <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded text-[10px] font-bold">{vendor.tax_id}</span> : '-'}
                                         </td>
-                                        <td className="py-2 text-right pr-4">
-                                            <div className="flex items-center justify-end gap-2">
+                                        <td className="py-2 text-center">
+                                            <div className="flex items-center justify-center gap-2">
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
