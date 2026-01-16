@@ -36,14 +36,6 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     const { showToast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Initialize full name from initialData if editing
-    const getInitialFullName = () => {
-        if (initialData?.first_name || initialData?.last_name) {
-            return `${initialData.first_name || ''} ${initialData.last_name || ''}`.trim();
-        }
-        return '';
-    };
-
     // Form State - initialize with initialData spread
     const [formData, setFormData] = useState<EmployeeFormData>(() => ({
         first_name: initialData?.first_name || '',
@@ -63,29 +55,6 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
             phone: initialData?.emergency_contact?.phone || ''
         }
     }));
-
-    // Local state for combined name input - initialize with data
-    const [fullNameInput, setFullNameInput] = useState(getInitialFullName);
-
-    // Track if user has started typing (to prevent sync effect from overwriting on mount)
-    const hasUserTyped = React.useRef(false);
-
-    // --- EFFECT: Sync Name Input to Form Data (only after user types) ---
-    useEffect(() => {
-        // Skip syncing on initial mount - formData already has correct values
-        if (!hasUserTyped.current) return;
-
-        const parts = fullNameInput.trim().split(' ');
-        if (parts.length >= 1 && parts[0]) {
-            setFormData(prev => ({
-                ...prev,
-                first_name: parts[0],
-                last_name: parts.slice(1).join(' ')
-            }));
-        } else {
-            setFormData(prev => ({ ...prev, first_name: fullNameInput, last_name: '' }));
-        }
-    }, [fullNameInput]);
 
     // --- HELPER: Update Fields ---
     const updateField = (field: keyof EmployeeFormData, value: string | number | boolean) => {
@@ -150,46 +119,39 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
     // --- SUBMIT ---
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('[EmployeeForm] handleSubmit called');
-        console.log('[EmployeeForm] formData:', formData);
 
         // Validation
         if (!formData.first_name || !formData.last_name) {
-            console.log('[EmployeeForm] Validation failed: missing name');
-            showToast('Please enter full First and Last name.', 'error');
+            showToast('Please enter both First and Last name.', 'error');
             return;
         }
         if (!formData.mobile_number) {
-            console.log('[EmployeeForm] Validation failed: missing mobile');
             showToast('Mobile number is required.', 'error');
             return;
         }
 
         setIsSubmitting(true);
-        console.log('[EmployeeForm] Submitting...');
 
         try {
             // Prepare Payload
             const finalData = { ...formData };
 
-            // Generate Defaults
+            // Generate Defaults for New Hires
             if (mode === 'add') {
                 if (!finalData.password) finalData.password = `Pass@${Date.now().toString().slice(-6)}`;
                 finalData.date_of_joining = new Date().toISOString();
             }
 
-            // Format Enums
+            // Format Enums & Calc Base Salary
             const submissionData = {
                 ...finalData,
                 status: finalData.status.toUpperCase() as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
                 base_salary: Number(finalData.per_day_salary) * 26
             };
 
-            console.log('[EmployeeForm] Calling onSubmit with:', submissionData);
             await onSubmit(submissionData);
-            console.log('[EmployeeForm] onSubmit completed successfully');
         } catch (err) {
-            console.error('[EmployeeForm] Submit error:', err);
+            console.error('Submit error:', err);
             setIsSubmitting(false); // Only re-enable if failed
         }
     };
@@ -270,15 +232,27 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode, initialData, o
 
                     {/* Personal Fields */}
                     <div className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Full Legal Name <span className="text-red-500">*</span></label>
-                            <input
-                                required
-                                value={fullNameInput}
-                                onChange={(e) => { hasUserTyped.current = true; setFullNameInput(e.target.value); }}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
-                                placeholder="e.g. Priyank Panchal"
-                            />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">First Name <span className="text-red-500">*</span></label>
+                                <input
+                                    required
+                                    value={formData.first_name}
+                                    onChange={(e) => updateField('first_name', e.target.value)}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
+                                    placeholder="e.g. Priyank"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Last Name <span className="text-red-500">*</span></label>
+                                <input
+                                    required
+                                    value={formData.last_name}
+                                    onChange={(e) => updateField('last_name', e.target.value)}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
+                                    placeholder="Panchal"
+                                />
+                            </div>
                         </div>
 
                         <div>

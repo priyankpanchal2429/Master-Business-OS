@@ -119,29 +119,54 @@ export const EmployeeList: React.FC = () => {
     // Form Handlers
     const handleFormSubmit = async (data: any) => {
         try {
+            let savedEmployee: UIEmployee;
+
             if (editingEmployee) {
-                await updateEmployee(editingEmployee.id, data);
+                // UPDATE
+                const response = await updateEmployee(editingEmployee.id, data);
+                // The backend returns the raw object, we need to map it to UI format if needed. 
+                // However, for simplicity and speed, we can merge the response with existing data or strictly use the response if well-formed.
+                // Ideally, we should use 'mapEmployees' but that returns an array.
+                // Let's create a helper or just re-map the single item.
+                savedEmployee = mapEmployees([response])[0];
+
                 showToast('Employee updated successfully.', 'success');
+
+                // Optimistic Update
+                if (employees) {
+                    const updatedList = employees.map(e => e.id === savedEmployee.id ? savedEmployee : e);
+                    setEmployees(updatedList);
+                }
+
             } else {
-                await createEmployee(data);
+                // CREATE
+                const response = await createEmployee(data);
+                savedEmployee = mapEmployees([response])[0];
+
                 showToast('Employee created successfully.', 'success');
+
+                // Optimistic Update
+                if (employees) {
+                    setEmployees([savedEmployee, ...employees]);
+                }
             }
-            // Only proceed if NO error thrown
-            await loadData();
+
+            // Close Modals
             setShowAddModal(false);
             setShowEditModal(false);
             setEditingEmployee(null);
+
+            // Background refresh (optional, unawaited)
+            loadData();
+
         } catch (err: any) {
             console.error(err);
-            // Fix: Check for specific 500/400 errors from backend
             const msg = err.response?.data?.error || err.message || 'Operation failed.';
-
             if (msg.includes('already exists') || msg.includes('duplicate')) {
-                alert(`Error: ${msg}`); // Explicit Modal/Alert as requested
+                alert(`Error: ${msg}`);
             } else {
                 showToast(msg, 'error');
             }
-            // Do NOT close modal
         }
     };
 
