@@ -200,15 +200,41 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
         try {
             let result;
             if (initialData?.id) {
+                // OPTIMISTIC UPDATE: Update UI immediately before API call
+                const optimisticEmployee = {
+                    id: initialData.id,
+                    name: `${firstName} ${lastName}`,
+                    role: 'STAFF',
+                    status: 'Active' as const,
+                    department: 'General',
+                    email: initialData.email || '',
+                    profile_picture: profilePicture || undefined,
+                    mobile_number: mobile,
+                    address: address || undefined,
+                    date_of_birth: birthday || undefined,
+                    shift_start_time: shiftStart,
+                    shift_end_time: shiftEnd,
+                    break_time: breakTime.toString(),
+                    per_day_salary: perShiftAmount.toString(),
+                    emergency_contact_name: emergencyName || undefined,
+                    emergency_contact_phone: emergencyPhone || undefined,
+                    loan_active: false,
+                };
+
+                // Close modal and update UI IMMEDIATELY (optimistic)
+                onSuccess(optimisticEmployee);
+                onClose();
+
+                // Then update server in background
                 result = await updateEmployee(initialData.id, payload);
                 showToast('Employee updated successfully!', 'success');
             } else {
+                // For new employees, wait for server response to get ID
                 result = await createEmployee(payload);
                 showToast('New employee hired successfully!', 'success');
+                onSuccess(result);
+                onClose();
             }
-
-            onSuccess(result);
-            onClose();
         } catch (err: any) {
             console.error('Save employee error:', err);
             const msg = err.response?.data?.error || err.message || 'Failed to save employee';
