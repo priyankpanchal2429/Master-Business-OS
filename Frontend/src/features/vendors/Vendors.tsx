@@ -23,7 +23,7 @@ export const Vendors: React.FC = () => {
 
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
-    const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
+    const [activeVendorId, setActiveVendorId] = useState<number | null>(null); // Replaced boolean/menu state with explicit activeVendorId
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -32,7 +32,7 @@ export const Vendors: React.FC = () => {
     const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
 
     useEffect(() => {
-        const handleClickOutside = () => setActiveMenuId(null);
+        const handleClickOutside = () => setActiveVendorId(null);
         document.addEventListener('click', handleClickOutside);
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
@@ -68,7 +68,7 @@ export const Vendors: React.FC = () => {
     const handleDeleteClick = (vendor: Vendor) => {
         setDeletingVendor(vendor);
         setShowDeleteConfirm(true);
-        setActiveMenuId(null);
+        setActiveVendorId(null);
     };
 
     const handleDeleteConfirm = async () => {
@@ -91,7 +91,7 @@ export const Vendors: React.FC = () => {
     const handleEdit = (vendor: Vendor) => {
         setEditingVendor(vendor);
         setShowModal(true);
-        setActiveMenuId(null);
+        setActiveVendorId(null);
     };
 
     const closeModal = () => {
@@ -99,9 +99,10 @@ export const Vendors: React.FC = () => {
         setEditingVendor(null);
     };
 
-    const toggleMenu = (e: React.MouseEvent, id: number) => {
+    const toggleMenu = (e: React.MouseEvent, id?: number) => {
         e.stopPropagation();
-        setActiveMenuId(activeMenuId === id ? null : id);
+        if (!id) return; // Prevent opening if ID is missing (fixes "all open" bug)
+        setActiveVendorId(prev => prev === id ? null : id);
     };
 
     return (
@@ -230,7 +231,7 @@ export const Vendors: React.FC = () => {
                                                 <Icons.MoreVertical width={16} height={16} />
                                             </button>
 
-                                            {activeMenuId === vendor.id && (
+                                            {activeVendorId === vendor.id && (
                                                 <div className="absolute right-0 top-8 w-32 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-in fade-in zoom-in duration-200">
                                                     <button onClick={(e) => { e.stopPropagation(); handleEdit(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                                         <Icons.Edit width={14} height={14} /> Edit
