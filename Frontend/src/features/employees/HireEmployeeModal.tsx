@@ -152,8 +152,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
         e.preventDefault();
 
         // Validation
-        if (!firstName || !lastName || !mobile || !birthday || !perDayAmount) {
-            showToast('Please fill all required fields (Name, Contact, Birthday, Per Day Amount)', 'error');
+        if (!firstName || !lastName || !mobile || !perDayAmount) {
+            showToast('Please fill all required fields (Name, Contact, Per Day Amount)', 'error');
             return;
         }
 
@@ -293,8 +293,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             </div>
                         </div>
 
-                        {/* Contact & Birthday Row */}
-                        <div className="grid grid-cols-2 gap-6">
+                        {/* Contact Number, Birthday, Age - Side by Side */}
+                        <div className="grid grid-cols-3 gap-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
                                     Contact Number <span className="text-red-500">*</span>
@@ -310,7 +310,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                                    Birthday <span className="text-red-500">*</span>
+                                    Birthday
                                 </label>
                                 <input
                                     type="date"
@@ -318,20 +318,17 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     value={birthday}
                                     onChange={e => setBirthday(e.target.value)}
                                     max={new Date().toISOString().split('T')[0]}
-                                    required
                                 />
                             </div>
-                        </div>
-
-                        {/* Age (Read-only) */}
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Age</label>
-                            <input
-                                type="text"
-                                className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-600 cursor-not-allowed"
-                                value={`${age} years`}
-                                readOnly
-                            />
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Age</label>
+                                <input
+                                    type="text"
+                                    className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-600 cursor-not-allowed"
+                                    value={age ? `${age} years` : '-'}
+                                    readOnly
+                                />
+                            </div>
                         </div>
 
                         {/* Full Address */}
