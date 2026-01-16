@@ -353,7 +353,7 @@ export const Inventory: React.FC = () => {
                                     <th className="pb-3 pl-2">Product</th>
                                     <th className="pb-3">Category</th>
                                     <th className="pb-3">IN USE</th>
-                                    <th className="pb-3 text-center w-[1%] whitespace-nowrap">Actions</th>
+                                    <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
@@ -386,8 +386,18 @@ export const Inventory: React.FC = () => {
                                         </td>
                                         <td className="py-4 text-center">
                                             <div className="flex justify-center gap-2">
-                                                <button onClick={() => openEdit(item)} className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors"><Icons.Edit width={16} height={16} /></button>
-                                                <button onClick={() => handleDelete(item)} className="text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"><Icons.Trash width={16} height={16} /></button>
+                                                <button
+                                                    onClick={() => openEdit(item)}
+                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    <Icons.Edit width={14} height={14} /> Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(item)}
+                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    <Icons.Trash width={14} height={14} /> Delete
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
