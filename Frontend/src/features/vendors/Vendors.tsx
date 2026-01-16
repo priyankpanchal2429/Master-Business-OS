@@ -65,11 +65,15 @@ export const Vendors: React.FC = () => {
     };
 
     const handleDeleteClick = (vendor: Vendor) => {
-        console.log('Delete clicked for vendor:', vendor);
-        if (!vendor || !vendor.id) {
-            console.error('Invalid vendor ID for delete action');
+        // Debugging: Confirm click
+        console.log('Delete clicked:', vendor);
+
+        if (vendor.id === undefined || vendor.id === null) {
+            console.error('CRITICAL: Vendor ID is missing', vendor);
+            alert('Error: This vendor has no ID. Cannot delete.');
             return;
         }
+
         setDeletingVendor(vendor);
         setShowDeleteConfirm(true);
         setActiveVendorId(null);
@@ -88,16 +92,21 @@ export const Vendors: React.FC = () => {
             await loadVendors();
         } catch (err) {
             console.error("Failed to delete", err);
+            alert('Failed to delete vendor. Please try again.');
             await loadVendors(); // Rollback on failure
         }
     };
 
     const handleEdit = (vendor: Vendor) => {
-        console.log('Edit clicked for vendor:', vendor);
-        if (!vendor || !vendor.id) {
-            console.error('Invalid vendor ID for edit action');
+        // Debugging: Confirm click
+        console.log('Edit clicked:', vendor);
+
+        if (vendor.id === undefined || vendor.id === null) {
+            console.error('CRITICAL: Vendor ID is missing', vendor);
+            alert('Error: This vendor has no ID. Cannot edit.');
             return;
         }
+
         setEditingVendor(vendor);
         setShowModal(true);
         setActiveVendorId(null);
@@ -106,13 +115,6 @@ export const Vendors: React.FC = () => {
     const closeModal = () => {
         setShowModal(false);
         setEditingVendor(null);
-    };
-
-    const toggleMenu = (e: React.MouseEvent, id?: number) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!id) return; // Prevent opening if ID is missing (fixes "all open" bug)
-        setActiveVendorId(prev => prev === id ? null : id);
     };
 
     return (
