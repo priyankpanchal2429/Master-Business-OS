@@ -351,8 +351,8 @@ export const Inventory: React.FC = () => {
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
                                     <th className="pb-3 pl-2 min-w-[600px] pr-16">Product</th>
-                                    <th className="pb-3 text-left min-w-[200px]">Vendor</th>
-                                    <th className="pb-3 text-left min-w-[140px]">Category</th>
+                                    <th className="pb-3 text-left min-w-[200px] pr-12">Vendor</th>
+                                    <th className="pb-3 text-left min-w-[140px] pr-12">Category</th>
                                     <th className="pb-3 text-left whitespace-nowrap">IN USE</th>
                                     <th className="pb-3 w-full"></th> {/* Spacer to pack columns left */}
                                     <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
@@ -375,10 +375,10 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-sm font-medium text-gray-600">
+                                        <td className="py-4 text-sm font-medium text-gray-600 pr-12">
                                             {item.vendor_name || <span className="text-gray-300 italic">No Vendor</span>}
                                         </td>
-                                        <td className="py-4 text-sm text-gray-500">
+                                        <td className="py-4 text-sm text-gray-500 pr-12">
                                             <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">{item.category}</span>
                                         </td>
                                         <td className="py-4 whitespace-nowrap">
