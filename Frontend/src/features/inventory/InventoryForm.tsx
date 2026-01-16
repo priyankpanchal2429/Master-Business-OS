@@ -156,7 +156,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             >
                                 <option value="">Select Vendor</option>
                                 {vendors.map((v: Vendor) => (
-                                    <option key={v.id} value={v.name}>{v.name}</option>
+                                    <option key={v._id} value={v.name}>{v.name}</option>
                                 ))}
                             </select>
                             <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-500">

@@ -23,7 +23,7 @@ export const Vendors: React.FC = () => {
 
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
-    const [activeVendorId, setActiveVendorId] = useState<number | null>(null); // Replaced boolean/menu state with explicit activeVendorId
+    const [activeVendorId, setActiveVendorId] = useState<string | null>(null); // Updated to string for _id
     const [searchQuery, setSearchQuery] = useState('');
 
     // Delete Modal State
@@ -52,8 +52,8 @@ export const Vendors: React.FC = () => {
 
     const handleSave = async (data: Partial<Vendor>) => {
         try {
-            if (editingVendor) {
-                await updateVendor(editingVendor.id, data);
+            if (editingVendor && editingVendor._id) {
+                await updateVendor(editingVendor._id, data);
             } else {
                 await createVendor(data);
             }
@@ -68,7 +68,7 @@ export const Vendors: React.FC = () => {
         // Debugging: Confirm click
         console.log('Delete clicked:', vendor);
 
-        if (vendor.id === undefined || vendor.id === null) {
+        if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
             alert('Error: This vendor has no ID. Cannot delete.');
             return;
@@ -80,7 +80,7 @@ export const Vendors: React.FC = () => {
     };
 
     const handleDeleteConfirm = async () => {
-        if (!deletingVendor) return;
+        if (!deletingVendor || !deletingVendor._id) return;
 
         const vendorToDelete = deletingVendor;
         setShowDeleteConfirm(false);
@@ -88,7 +88,7 @@ export const Vendors: React.FC = () => {
 
         // API call then refresh
         try {
-            await deleteVendor(vendorToDelete.id);
+            await deleteVendor(vendorToDelete._id);
             await loadVendors();
         } catch (err) {
             console.error("Failed to delete", err);
@@ -101,7 +101,7 @@ export const Vendors: React.FC = () => {
         // Debugging: Confirm click
         console.log('Edit clicked:', vendor);
 
-        if (vendor.id === undefined || vendor.id === null) {
+        if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
             alert('Error: This vendor has no ID. Cannot edit.');
             return;
@@ -178,7 +178,7 @@ export const Vendors: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {filteredVendors.map((vendor) => (
-                                    <tr key={vendor.id} className="group hover:bg-white transition-colors border-b border-gray-50/50 last:border-0 h-16">
+                                    <tr key={vendor._id} className="group hover:bg-white transition-colors border-b border-gray-50/50 last:border-0 h-16">
                                         <td className="py-2 pl-2">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-gray-900">{vendor.name}</span>

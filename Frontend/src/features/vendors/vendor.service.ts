@@ -1,7 +1,7 @@
 import api from '../../services/api';
 
 export interface Vendor {
-    id: number;
+    _id: string;
     name: string;
     contact_person?: string;
     phone?: string;
@@ -25,12 +25,12 @@ export const lookupGST = async (gstIn: string) => {
     return response.data.data;
 };
 
-export const updateVendor = async (id: number, data: Partial<Vendor>) => {
+export const updateVendor = async (id: string, data: Partial<Vendor>) => {
     const response = await api.put(`/vendors/${id}`, data);
     return response.data.data;
 };
 
-export const deleteVendor = async (id: number) => {
+export const deleteVendor = async (id: string) => {
     const response = await api.delete(`/vendors/${id}`);
     return response.data;
 };
