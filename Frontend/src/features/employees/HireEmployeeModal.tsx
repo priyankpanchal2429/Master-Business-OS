@@ -24,8 +24,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
     const [profilePicture, setProfilePicture] = useState('');
     const [photoPreview, setPhotoPreview] = useState('');
 
-    // Role & Employment
-    const [role, setRole] = useState('STAFF');
+
 
     // Shift & Pay
     const [shiftStart, setShiftStart] = useState('09:00');
@@ -94,7 +93,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setAddress(initialData.address || '');
             setProfilePicture(initialData.profile_picture || '');
             setPhotoPreview(initialData.profile_picture || '');
-            setRole(initialData.role || 'STAFF');
             setShiftStart(initialData.shift_start_time || '09:00');
             setShiftEnd(initialData.shift_end_time || '18:00');
             setBreakTime(initialData.break_time || 60);
@@ -110,7 +108,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setAddress('');
             setProfilePicture('');
             setPhotoPreview('');
-            setRole('STAFF');
             setShiftStart('09:00');
             setShiftEnd('18:00');
             setBreakTime(60);
@@ -169,7 +166,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             first_name: firstName,
             last_name: lastName,
             mobile_number: mobile,
-            role: role as 'STAFF' | 'ADMIN' | 'OWNER',
+            role: 'STAFF' as const,
 
             // Personal
             profile_picture: profilePicture || undefined,
@@ -312,29 +309,15 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             </div>
                         </div>
 
-                        {/* Age (Read-only) & Role */}
-                        <div className="grid grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Age</label>
-                                <input
-                                    type="text"
-                                    className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-600 cursor-not-allowed"
-                                    value={`${age} years`}
-                                    readOnly
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Role</label>
-                                <select
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                    value={role}
-                                    onChange={e => setRole(e.target.value)}
-                                >
-                                    <option value="STAFF">Staff</option>
-                                    <option value="ADMIN">Admin</option>
-                                    <option value="MANAGER">Manager</option>
-                                </select>
-                            </div>
+                        {/* Age (Read-only) */}
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Age</label>
+                            <input
+                                type="text"
+                                className="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-600 cursor-not-allowed"
+                                value={`${age} years`}
+                                readOnly
+                            />
                         </div>
 
                         {/* Full Address */}
