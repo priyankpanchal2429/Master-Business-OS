@@ -20,12 +20,12 @@ export const Inventory: React.FC = () => {
         return Array.isArray(data) ? data : [];
     }, []);
 
-    const { data: items, isLoading: loading, refresh: loadInventory, setData: setInventory } = useCachedFetch<InventoryItem[]>(
+    const { data: items, isLoading: loading, refresh: loadInventory, setData: setInventory, error: inventoryError } = useCachedFetch<InventoryItem[]>(
         'inventory',
         fetchInventory
     );
 
-    const { data: vendors } = useCachedFetch<Vendor[]>(
+    const { data: vendors, error: vendorsError } = useCachedFetch<Vendor[]>(
         'vendors',
         fetchVendors
     );
@@ -336,7 +336,24 @@ export const Inventory: React.FC = () => {
 
 
                 <div className="flex-1 overflow-y-auto p-4 bg-gray-50/30">
-                    {filteredItems.length === 0 ? (
+                    {inventoryError && !items ? (
+                        <div className="flex flex-col items-center justify-center h-64 text-center">
+                            <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Icons.Alert className="w-8 h-8" />
+                            </div>
+                            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to Load Inventory</h3>
+                            <p className="text-sm text-gray-500 mb-6 max-w-md">
+                                {inventoryError.message || 'Unable to fetch inventory data. Please check your connection and try again.'}
+                            </p>
+                            <button
+                                onClick={() => loadInventory()}
+                                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all flex items-center gap-2"
+                            >
+                                <Icons.Refresh className="w-4 h-4" />
+                                Retry
+                            </button>
+                        </div>
+                    ) : filteredItems.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-64 text-center">
                             <div className="text-gray-300 mb-4"><Icons.Inventory /></div>
                             <h3 className="text-lg font-medium text-gray-900">
@@ -354,7 +371,7 @@ export const Inventory: React.FC = () => {
                                     <th className="pb-3 text-left min-w-[240px] pr-[80px]">Vendor</th>
                                     <th className="pb-3 text-left min-w-[180px] pr-[80px]">Category</th>
                                     <th className="pb-3 text-left min-w-[140px] pr-[80px]">IN USE</th>
-                                    <th className="pb-3 text-right pr-4 whitespace-nowrap">ACTION</th>
+                                    <th className="pb-3 text-center pr-4 whitespace-nowrap">ACTION</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
@@ -387,8 +404,8 @@ export const Inventory: React.FC = () => {
                                                 <span className="text-xs text-gray-400">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4 text-right pr-4 whitespace-nowrap">
-                                            <div className="flex justify-end gap-2">
+                                        <td className="py-4 text-center pr-4 whitespace-nowrap">
+                                            <div className="flex justify-center gap-2">
                                                 <button
                                                     onClick={() => openEdit(item)}
                                                     className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold transition-all"
