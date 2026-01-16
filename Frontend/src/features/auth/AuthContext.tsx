@@ -19,7 +19,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
             const savedUser = localStorage.getItem('user');
             return savedUser ? JSON.parse(savedUser) : null;
-        } catch (e) {
+        } catch {
             return null;
         }
     });
@@ -37,9 +37,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const { user: refreshedUser } = await getMe();
                     setUser(refreshedUser);
                     localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
-                } catch (error: any) {
+                } catch (error) {
                     // If 401, token is invalid/expired - force logout
-                    if (error?.message?.includes('Not authorized') || error?.message?.includes('Session expired')) {
+                    const errorMessage = error instanceof Error ? error.message : String(error);
+                    if (errorMessage.includes('Not authorized') || errorMessage.includes('Session expired')) {
                         console.error('Auth Init: Token invalid or expired. Forcing logout.');
                         logout();
                         return;
