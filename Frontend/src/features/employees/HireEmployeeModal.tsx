@@ -265,7 +265,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 </label>
                                 <input
                                     autoFocus
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     placeholder="e.g. Priyank"
                                     value={firstName}
                                     onChange={e => setFirstName(e.target.value)}
@@ -276,7 +276,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     Last Name <span className="text-red-500">*</span>
                                 </label>
                                 <input
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     placeholder="e.g. Panchal"
                                     value={lastName}
                                     onChange={e => setLastName(e.target.value)}
@@ -292,7 +292,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 </label>
                                 <input
                                     type="tel"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     placeholder="9876543210"
                                     value={mobile}
                                     onChange={e => setMobile(e.target.value.replace(/\D/g, ''))}
@@ -305,7 +305,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 </label>
                                 <input
                                     type="date"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     value={birthday}
                                     onChange={e => setBirthday(e.target.value)}
                                 />
@@ -326,7 +326,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Role</label>
                                 <select
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     value={role}
                                     onChange={e => setRole(e.target.value)}
                                 >
@@ -341,7 +341,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                         <div>
                             <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Full Address</label>
                             <textarea
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
                                 placeholder="Enter full address (optional)"
                                 rows={3}
                                 value={address}
@@ -365,7 +365,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     type="time"
                                     value={shiftStart}
                                     onChange={e => setShiftStart(e.target.value)}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                 />
                             </div>
                             <div>
@@ -374,7 +374,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     type="time"
                                     value={shiftEnd}
                                     onChange={e => setShiftEnd(e.target.value)}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                 />
                             </div>
                             <div>
@@ -383,7 +383,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     type="number"
                                     value={breakTime}
                                     onChange={e => setBreakTime(Number(e.target.value))}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                 />
                             </div>
                         </div>
@@ -412,7 +412,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     value={perDayAmount}
                                     onChange={e => setPerDayAmount(e.target.value)}
                                     placeholder="1200"
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
@@ -479,7 +479,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Contact Name</label>
                                 <input
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     placeholder="e.g. John Doe"
                                     value={emergencyName}
                                     onChange={e => setEmergencyName(e.target.value)}
@@ -489,7 +489,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Contact Phone</label>
                                 <input
                                     type="tel"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     placeholder="9876543210"
                                     value={emergencyPhone}
                                     onChange={e => setEmergencyPhone(e.target.value.replace(/\D/g, ''))}
