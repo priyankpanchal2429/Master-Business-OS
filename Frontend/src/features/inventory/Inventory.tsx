@@ -32,6 +32,7 @@ export const Inventory: React.FC = () => {
 
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [sortBy, setSortBy] = useState<'name_asc' | 'name_desc'>('name_asc');
     const [filterCategory, setFilterCategory] = useState<string>('');
     const [filterStatus, setFilterStatus] = useState<'all' | 'in_use' | 'unused'>('all');
@@ -49,6 +50,14 @@ export const Inventory: React.FC = () => {
     const itemList = items || [];
     const vendorList = vendors || [];
 
+    // Debounce search input for performance
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
     // Filter items based on search query
     // Derived Lists for Dropdowns
     const allCategories = useMemo(() => {
@@ -63,13 +72,14 @@ export const Inventory: React.FC = () => {
     const filteredItems = useMemo(() => {
         let result = itemList;
 
-        // 1. Search
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
+        // 1. Search (debounced)
+        if (debouncedSearch) {
+            const query = debouncedSearch.toLowerCase();
             result = result.filter(item =>
                 item.name.toLowerCase().includes(query) ||
                 (item.vendor_name && item.vendor_name.toLowerCase().includes(query)) ||
-                (item.category && item.category.toLowerCase().includes(query))
+                (item.category && item.category.toLowerCase().includes(query)) ||
+                (item.sku && item.sku.toLowerCase().includes(query))
             );
         }
 
@@ -94,7 +104,7 @@ export const Inventory: React.FC = () => {
         });
 
         return result;
-    }, [itemList, searchQuery, filterCategory, filterStatus, sortBy]);
+    }, [itemList, debouncedSearch, filterCategory, filterStatus, sortBy]);
 
     const resetFilters = () => {
         setSearchQuery('');
@@ -239,13 +249,13 @@ export const Inventory: React.FC = () => {
                         </h3>
 
                         {/* Search Bar */}
-                        <div className="relative w-full sm:w-64 lg:w-80">
+                        <div className="relative w-full sm:w-96 lg:w-[500px]">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <Icons.Search className="text-gray-400 w-4 h-4" />
                             </div>
                             <input
                                 type="text"
-                                placeholder="Search products..."
+                                placeholder="Search by name, vendor, category, SKU..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
