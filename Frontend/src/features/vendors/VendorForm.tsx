@@ -12,6 +12,8 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
     const { showToast } = useToast();
     const [formData, setFormData] = useState<Partial<Vendor>>({});
 
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
     useEffect(() => {
         if (initialData) {
             setFormData(initialData);
@@ -22,11 +24,14 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSubmitting(true);
         try {
             await onSubmit(formData);
         } catch (error) {
             console.error(error);
             showToast('Failed to save vendor', 'error');
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -92,9 +97,27 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
             </div>
 
             <div className="flex justify-end gap-3 mt-6">
-                <button type="button" onClick={onCancel} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105">
-                    {initialData ? 'Update Vendor' : 'Save Vendor'}
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+                    disabled={isSubmitting}
+                >
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105 disabled:opacity-70 disabled:scale-100 disabled:cursor-wait flex items-center gap-2"
+                >
+                    {isSubmitting ? (
+                        <>
+                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            {initialData ? 'Updating...' : 'Saving...'}
+                        </>
+                    ) : (
+                        initialData ? 'Update Vendor' : 'Save Vendor'
+                    )}
                 </button>
             </div>
         </form>

@@ -51,17 +51,18 @@ export const Vendors: React.FC = () => {
     // GST Logic Moved to VendorForm
 
     const handleSave = async (data: Partial<Vendor>) => {
-        try {
-            if (editingVendor && editingVendor._id) {
-                await updateVendor(editingVendor._id, data);
-            } else {
-                await createVendor(data);
-            }
-            await loadVendors();
-            closeModal();
-        } catch (err) {
-            console.error(err);
+        // Optimistic update: Don't wait for refetch to close modal
+        if (editingVendor && editingVendor._id) {
+            await updateVendor(editingVendor._id, data);
+        } else {
+            await createVendor(data);
         }
+
+        // Close modal immediately for "instant" feel
+        closeModal();
+
+        // Refresh data in background
+        loadVendors();
     };
 
     const handleDeleteClick = (vendor: Vendor) => {
