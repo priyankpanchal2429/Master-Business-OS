@@ -236,7 +236,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 {/* Body - Scrollable Form */}
                 <form onSubmit={handleSubmit} className="p-8 overflow-y-auto flex-1 space-y-8">
 
-                    {/* Photo Upload/URL */}
+                    {/* Photo Upload */}
                     <div className="flex flex-col items-center gap-4 pb-6 border-b border-gray-100">
                         <div className="relative">
                             {photoPreview ? (
@@ -256,17 +256,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                             </label>
                         </div>
-                        <div className="w-full max-w-sm">
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Photo URL (Optional)</label>
-                            <input
-                                type="url"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                placeholder="https://example.com/photo.jpg or upload above"
-                                value={profilePicture.startsWith('data:') ? '' : profilePicture}
-                                onChange={handleImageUrlChange}
-                            />
-                            <p className="text-xs text-gray-400 mt-1.5">Upload file or paste URL from Imgur, Google Drive, etc.</p>
-                        </div>
+                        <p className="text-xs text-gray-400 font-medium">Upload employee photo (optional)</p>
                     </div>
 
                     {/* Personal Information */}
