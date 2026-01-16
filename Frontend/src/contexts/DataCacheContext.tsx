@@ -91,6 +91,7 @@ export function useCachedFetch<T>(
     isLoading: boolean;
     isRefreshing: boolean;
     refresh: () => Promise<void>;
+    setData: (data: T) => void;
     error: Error | null;
 } {
     const { getCache, setCache } = useDataCache();
@@ -150,5 +151,10 @@ export function useCachedFetch<T>(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, ...deps]);
 
-    return { data: localData, isLoading, isRefreshing, refresh, error };
+    const setData = useCallback((data: T) => {
+        setCache<T>(key, data);
+        setLocalData(data);
+    }, [key, setCache]);
+
+    return { data: localData, isLoading, isRefreshing, refresh, setData, error };
 }

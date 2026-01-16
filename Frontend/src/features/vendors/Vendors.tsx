@@ -14,7 +14,7 @@ export const Vendors: React.FC = () => {
         return Array.isArray(data) ? data : [];
     }, []);
 
-    const { data: vendors, isLoading: loading, refresh: loadVendors } = useCachedFetch<Vendor[]>(
+    const { data: vendors, isLoading: loading, refresh: loadVendors, setData: setVendors } = useCachedFetch<Vendor[]>(
         'vendors',
         fetchVendors
     );
@@ -84,17 +84,24 @@ export const Vendors: React.FC = () => {
         if (!deletingVendor || !deletingVendor._id) return;
 
         const vendorToDelete = deletingVendor;
+
+        // 1. Optimistic Update: Immediately remove from UI
+        const updatedList = (vendors || []).filter(v => v._id !== vendorToDelete._id);
+        setVendors(updatedList);
+
+        // 2. Close Modal Immediately
         setShowDeleteConfirm(false);
         setDeletingVendor(null);
 
-        // API call then refresh
+        // 3. API Call in Background
         try {
             await deleteVendor(vendorToDelete._id);
-            await loadVendors();
+            // No need to refetch if successful, as we already updated UI
         } catch (err) {
             console.error("Failed to delete", err);
-            alert('Failed to delete vendor. Please try again.');
-            await loadVendors(); // Rollback on failure
+            alert('Failed to delete vendor. refreshing data...');
+            // Rollback on failure
+            await loadVendors();
         }
     };
 
