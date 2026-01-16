@@ -175,9 +175,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             mobile_number: mobile,
             role: 'STAFF' as const,
 
-            // Personal
+            // Personal - only send if filled
             profile_picture: profilePicture || undefined,
-            date_of_birth: birthday,
+            date_of_birth: birthday || undefined, // FIX: Send undefined if empty
             address: address || undefined,
 
             // Shift & Pay
