@@ -350,7 +350,7 @@ export const Inventory: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
-                                    <th className="pb-3 pl-2 min-w-[280px]">Product</th>
+                                    <th className="pb-3 pl-2 min-w-[300px] pr-8">Product</th>
                                     <th className="pb-3 text-left min-w-[200px]">Vendor</th>
                                     <th className="pb-3 text-left min-w-[140px]">Category</th>
                                     <th className="pb-3 text-left whitespace-nowrap">IN USE</th>
@@ -361,7 +361,7 @@ export const Inventory: React.FC = () => {
                             <tbody className="divide-y divide-gray-50">
                                 {filteredItems.map((item) => (
                                     <tr key={item._id} className="group hover:bg-white transition-colors">
-                                        <td className="py-4 pl-2">
+                                        <td className="py-4 pl-2 pr-8">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-lg bg-white border border-gray-100 flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                     {item.image_url ? (
