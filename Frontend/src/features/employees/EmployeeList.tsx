@@ -92,7 +92,7 @@ export const EmployeeList: React.FC = () => {
         return mapEmployees(data);
     }, []);
 
-    const { data: employees, isLoading: loading, refresh: loadData } = useCachedFetch<UIEmployee[]>(
+    const { data: employees, isLoading: loading, refresh: loadData, setData: setEmployees } = useCachedFetch<UIEmployee[]>(
         'employees',
         fetchEmployees
     );
@@ -114,6 +114,7 @@ export const EmployeeList: React.FC = () => {
     // Delete Modal State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Form Handlers
     const handleFormSubmit = async (data: any) => {
@@ -183,20 +184,29 @@ export const EmployeeList: React.FC = () => {
     };
 
     const handleDeleteEmployee = async () => {
-        if (!deletingEmployee) return;
+        if (!deletingEmployee || isDeleting) return;
 
+        setIsDeleting(true);
         const employeeToDelete = deletingEmployee;
-        setShowDeleteConfirm(false);
-        setDeletingEmployee(null);
-        showToast('Employee deleted.', 'success');
 
-        // API call then refresh
         try {
             await deleteEmployee(employeeToDelete.id);
-            await loadData(); // Refresh from cache
-        } catch {
-            showToast('Delete failed.', 'error');
-            await loadData(); // Refresh to restore state
+
+            // OPTIMISTIC UPDATE: Remove from local state immediately
+            if (employees) {
+                const updatedList = employees.filter(e => e.id !== employeeToDelete.id);
+                setEmployees(updatedList);
+            }
+
+            showToast('Employee deleted successfully.', 'success');
+            setShowDeleteConfirm(false);
+            setDeletingEmployee(null);
+        } catch (err) {
+            console.error('Delete failed', err);
+            showToast('Failed to delete employee.', 'error');
+            // Keep modal open so user can retry
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -438,16 +448,25 @@ export const EmployeeList: React.FC = () => {
                                 </p>
                                 <div className="flex gap-3">
                                     <button
-                                        onClick={() => { setShowDeleteConfirm(false); setDeletingEmployee(null); }}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                        onClick={() => { if (!isDeleting) { setShowDeleteConfirm(false); setDeletingEmployee(null); } }}
+                                        disabled={isDeleting}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={handleDeleteEmployee}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                        disabled={isDeleting}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-200"
                                     >
-                                        Delete
+                                        {isDeleting ? (
+                                            <>
+                                                <Icons.Refresh className="w-4 h-4 animate-spin" />
+                                                Deleting...
+                                            </>
+                                        ) : (
+                                            'Delete'
+                                        )}
                                     </button>
                                 </div>
                             </div>
