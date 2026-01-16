@@ -24,7 +24,6 @@ export const Vendors: React.FC = () => {
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
     const [activeVendorId, setActiveVendorId] = useState<number | null>(null); // Replaced boolean/menu state with explicit activeVendorId
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
 
     // Delete Modal State
@@ -139,21 +138,6 @@ export const Vendors: React.FC = () => {
                             />
                         </div>
                     </div>
-
-                    <div className="flex bg-gray-50 p-1 rounded-xl">
-                        <button
-                            onClick={() => setViewMode('list')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                        >
-                            <Icons.List />
-                        </button>
-                        <button
-                            onClick={() => setViewMode('grid')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                        >
-                            <Icons.Grid />
-                        </button>
-                    </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 bg-gray-50/30">
                     {loading ? (
@@ -168,7 +152,7 @@ export const Vendors: React.FC = () => {
                                 <p className="text-gray-500 mt-1">Add a new vendor to get started.</p>
                             )}
                         </div>
-                    ) : viewMode === 'list' ? (
+                    ) : (
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
@@ -215,49 +199,6 @@ export const Vendors: React.FC = () => {
                                 ))}
                             </tbody>
                         </table>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {filteredVendors.map(vendor => (
-                                <div key={vendor.id} className="relative bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-all group">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <h3 className="font-bold text-lg text-gray-900 pr-8">{vendor.name}</h3>
-
-                                        {/* 3-Dot Menu */}
-                                        <div className="absolute top-4 right-4">
-                                            <button
-                                                onClick={(e) => toggleMenu(e, vendor.id)}
-                                                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors opacity-0 group-hover:opacity-100"
-                                            >
-                                                <Icons.MoreVertical width={16} height={16} />
-                                            </button>
-
-                                            {activeVendorId === vendor.id && (
-                                                <div className="absolute right-0 top-8 w-32 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-in fade-in zoom-in duration-200">
-                                                    <button onClick={(e) => { e.stopPropagation(); handleEdit(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-                                                        <Icons.Edit width={14} height={14} /> Edit
-                                                    </button>
-                                                    <button onClick={(e) => { e.stopPropagation(); handleDeleteClick(vendor); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
-                                                        <Icons.Trash width={14} height={14} /> Delete
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2 text-sm text-gray-600">
-                                        <div className="flex items-center gap-2"><Icons.Users className="w-4 h-4 text-gray-400" /> {vendor.contact_person || 'N/A'}</div>
-                                        <div className="flex items-center gap-2"><Icons.Phone className="w-4 h-4 text-gray-400" /> {vendor.phone || 'N/A'}</div>
-                                        <div className="truncate">{vendor.email}</div>
-                                        {vendor.tax_id && (
-                                            <div className="flex items-center gap-2 pt-2 border-t border-gray-100 mt-2">
-                                                <span className="text-xs font-bold bg-blue-50 text-blue-600 px-2 py-1 rounded">GST: {vendor.tax_id}</span>
-                                            </div>
-                                        )}
-                                        {vendor.address && <div className="text-xs text-gray-400 mt-1 line-clamp-2">{vendor.address}</div>}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
                     )}
                 </div>
             </GlassCard>
