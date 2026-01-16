@@ -85,6 +85,16 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                                 src={employee.profile_picture}
                                 alt={employee.name}
                                 className="w-full h-full object-cover"
+                                onError={(e) => {
+                                    // Fallback to initials if image fails to load
+                                    const target = e.currentTarget;
+                                    target.style.display = 'none';
+                                    const parent = target.parentElement;
+                                    if (parent) {
+                                        parent.classList.add('bg-gray-100', 'text-gray-500');
+                                        parent.textContent = getInitials(employee.name);
+                                    }
+                                }}
                             />
                         ) : (
                             getInitials(employee.name)

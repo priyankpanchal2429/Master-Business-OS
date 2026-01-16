@@ -89,10 +89,13 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setFirstName(initialData.first_name || '');
             setLastName(initialData.last_name || '');
             setMobile(initialData.mobile_number || '');
-            setBirthday(initialData.date_of_birth || '');
+            // FIX: Extract YYYY-MM-DD from ISO date (handles formats like "2000-01-15T00:00:00.000Z")
+            setBirthday(initialData.date_of_birth ? initialData.date_of_birth.split('T')[0] : '');
             setAddress(initialData.address || '');
-            setProfilePicture(initialData.profile_picture || '');
-            setPhotoPreview(initialData.profile_picture || '');
+            // FIX: Set both states for image preview
+            const imageUrl = initialData.profile_picture || '';
+            setProfilePicture(imageUrl);
+            setPhotoPreview(imageUrl);
             setShiftStart(initialData.shift_start_time || '09:00');
             setShiftEnd(initialData.shift_end_time || '18:00');
             setBreakTime(initialData.break_time || 60);
@@ -119,20 +122,10 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
     if (!isOpen) return null;
 
-    const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            // Create preview URL
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setPhotoPreview(reader.result as string);
-            };
-            reader.readAsDataURL(file);
-
-            // In production, you'd upload to cloud storage and get URL
-            // For now, we'll store the data URL (not recommended for production)
-            setProfilePicture(file.name);
-        }
+    const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const url = e.target.value;
+        setProfilePicture(url);
+        setPhotoPreview(url);
     };
 
     const formatDuration = (minutes: number): string => {
@@ -229,22 +222,33 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 {/* Body - Scrollable Form */}
                 <form onSubmit={handleSubmit} className="p-8 overflow-y-auto flex-1 space-y-8">
 
-                    {/* Photo Upload */}
+                    {/* Photo URL */}
                     <div className="flex flex-col items-center gap-4 pb-6 border-b border-gray-100">
                         <div className="relative">
                             {photoPreview ? (
-                                <img src={photoPreview} alt="Preview" className="w-24 h-24 rounded-2xl object-cover border-4 border-blue-100" />
+                                <img
+                                    src={photoPreview}
+                                    alt="Preview"
+                                    className="w-24 h-24 rounded-2xl object-cover border-4 border-blue-100"
+                                    onError={() => setPhotoPreview('')}
+                                />
                             ) : (
                                 <div className="w-24 h-24 rounded-2xl bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
                                     <Icons.Users className="w-10 h-10 text-gray-400" />
                                 </div>
                             )}
-                            <label className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors shadow-lg">
-                                <Icons.Upload className="w-4 h-4 text-white" />
-                                <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
-                            </label>
                         </div>
-                        <p className="text-xs text-gray-400 font-medium">Upload employee photo (optional)</p>
+                        <div className="w-full max-w-sm">
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Photo URL (Optional)</label>
+                            <input
+                                type="url"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                placeholder="https://example.com/photo.jpg"
+                                value={profilePicture}
+                                onChange={handleImageUrlChange}
+                            />
+                            <p className="text-xs text-gray-400 mt-1.5">Paste image URL from Imgur, Google Drive, etc.</p>
+                        </div>
                     </div>
 
                     {/* Personal Information */}
@@ -305,6 +309,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                     value={birthday}
                                     onChange={e => setBirthday(e.target.value)}
+                                    max={new Date().toISOString().split('T')[0]}
+                                    required
                                 />
                             </div>
                         </div>
