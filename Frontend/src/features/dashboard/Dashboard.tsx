@@ -47,29 +47,53 @@ interface DashboardStats {
     employees: number;
 }
 
+import { SkeletonDashboard } from './SkeletonDashboard';
+
 export const Dashboard: React.FC = () => {
-    // const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://master-business-os.onrender.com';
-    const [stats, setStats] = React.useState<DashboardStats | null>(null);
-    const [loading, setLoading] = React.useState(true);
-    const { payday } = useBankStatus(); // Use shared hook for Hero Card logic
+    // 1. Initialize from Cache for Instant Load
+    const [stats, setStats] = React.useState<DashboardStats | null>(() => {
+        try {
+            const cached = localStorage.getItem('dashboard_stats');
+            return cached ? JSON.parse(cached) : null;
+        } catch (e) {
+            return null;
+        }
+    });
+
+    // 2. Loading state is only true if we have NO data (blocking load)
+    const [loading, setLoading] = React.useState(!stats);
+    // Background refreshing state (optional, for UI spinners if needed)
+    const [refreshing, setRefreshing] = React.useState(false);
+
+    const { payday } = useBankStatus();
 
     React.useEffect(() => {
         loadStats();
     }, []);
 
     const loadStats = async () => {
+        if (stats) setRefreshing(true); // If we have data, we are refreshing
+
         try {
+            const start = Date.now();
             const data = await getDashboardStats();
+
+            // Artificial delay for testing skeleton if needed, remove in prod
+            // await new Promise(r => setTimeout(r, 1000));
+
             setStats(data);
+            // Update Cache
+            localStorage.setItem('dashboard_stats', JSON.stringify(data));
         } catch (err) {
             console.error('Failed to fetch dashboard stats', err);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     };
 
-
-    if (loading) return <div className="p-10 text-center text-gray-400 animate-pulse">Loading amazing things...</div>;
+    // 3. Show Skeleton only on "Cold Start" (No Cache)
+    if (loading) return <SkeletonDashboard />;
 
     return (
         <div className="min-h-full">

@@ -6,7 +6,14 @@ import { DataCacheProvider } from '../contexts/DataCacheContext';
 import { AppRoutes } from './routes';
 
 
+import api from '../services/api';
+
 const App: React.FC = () => {
+    // Warm up backend immediately on app load
+    React.useEffect(() => {
+        api.get('/health').catch(() => null);
+    }, []);
+
     return (
         <BrowserRouter>
             <ToastProvider>
