@@ -57,15 +57,31 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        // 1. Validation
+        if (!formData.name?.trim()) {
+            showToast('Product name is required', 'error');
+            return;
+        }
+
         setIsSubmitting(true);
         try {
-            await onSubmit(formData);
-            // Form is closed by parent, so we don't need to reset state explicitly if unmounted, 
-            // but if parent doesn't unmount, we might need to. 
-            // Assuming parent closes modal (unmounts).
+            // 2. Prepare Payload
+            const payload: Partial<InventoryItem> = {
+                ...formData,
+                unit_price: formData.unit_price || 0,
+                reorder_level: formData.reorder_level || 5,
+                // Ensure empty strings are treated as undefined/null if backend logic prefers, 
+                // but Mongoose usually handles empty strings okay unless unique.
+                // SKU is unique, so if empty, we should not send it or send as undefined.
+                // Current backend service checks `if (!sku) generateSku()`, so empty string is falsy. Good.
+            };
+
+            await onSubmit(payload);
+            // Success handled by parent (closing modal)
         } catch (error) {
             console.error(error);
-            showToast('Failed to save product', 'error');
+            showToast('Failed to save product. Please try again.', 'error');
         } finally {
             setIsSubmitting(false);
         }

@@ -20,7 +20,7 @@ export const Inventory: React.FC = () => {
         return Array.isArray(data) ? data : [];
     }, []);
 
-    const { data: items, isLoading: loading, refresh: loadInventory } = useCachedFetch<InventoryItem[]>(
+    const { data: items, isLoading: loading, refresh: loadInventory, setData: setInventory } = useCachedFetch<InventoryItem[]>(
         'inventory',
         fetchInventory
     );
@@ -60,17 +60,30 @@ export const Inventory: React.FC = () => {
 
     const handleSaveItem = async (data: Partial<InventoryItem>) => {
         try {
-            if (editingItem) {
-                await updateItem(editingItem.id, data);
+            let updatedList = [...(items || [])];
+            let result: InventoryItem;
+
+            if (editingItem && editingItem.id) {
+                // Optimistic Update can be tricky for edits without full data, 
+                // so we await the API then update local state instantly without refetching
+                result = await updateItem(editingItem.id, data);
+                updatedList = updatedList.map(item => item.id === editingItem.id ? result : item);
             } else {
-                await createItem(data);
+                result = await createItem(data);
+                updatedList = [result, ...updatedList];
             }
-            await loadInventory();
+
+            // Update UI immediately
+            setInventory(updatedList);
             setShowModal(false);
             setEditingItem(null);
+
+            // Background refresh optional, but good for consistency
+            loadInventory();
+
         } catch (err) {
             console.error("Error saving item:", err);
-            // Toast handled by form
+            throw err; // Re-throw so the Form knows it failed
         }
     };
 
@@ -82,14 +95,20 @@ export const Inventory: React.FC = () => {
         if (!itemToDelete) return;
 
         const itemToRemove = itemToDelete;
+
+        // 1. Optimistic Update: Immediately remove from UI
+        const updatedList = (items || []).filter(i => i.id !== itemToRemove.id);
+        setInventory(updatedList);
+
+        // 2. Close Modal
         setItemToDelete(null);
 
-        // API call then refresh
+        // 3. API Call
         try {
             await deleteItem(itemToRemove.id);
-            await loadInventory();
         } catch {
-            await loadInventory(); // Rollback on failure
+            // Rollback on failure
+            await loadInventory();
         }
     };
 
