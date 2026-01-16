@@ -79,7 +79,8 @@ export const Inventory: React.FC = () => {
                 item.name.toLowerCase().includes(query) ||
                 (item.vendor_name && item.vendor_name.toLowerCase().includes(query)) ||
                 (item.category && item.category.toLowerCase().includes(query)) ||
-                (item.sku && item.sku.toLowerCase().includes(query))
+                (item.sku && item.sku.toLowerCase().includes(query)) ||
+                (item.in_use && item.in_use.toLowerCase().includes(query))
             );
         }
 
@@ -255,7 +256,7 @@ export const Inventory: React.FC = () => {
                             </div>
                             <input
                                 type="text"
-                                placeholder="Search by name, vendor, category, SKU..."
+                                placeholder="Search by name, vendor, category, SKU, in use..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder-gray-400"
