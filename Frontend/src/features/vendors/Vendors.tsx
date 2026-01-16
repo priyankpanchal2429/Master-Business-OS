@@ -65,6 +65,11 @@ export const Vendors: React.FC = () => {
     };
 
     const handleDeleteClick = (vendor: Vendor) => {
+        console.log('Delete clicked for vendor:', vendor);
+        if (!vendor || !vendor.id) {
+            console.error('Invalid vendor ID for delete action');
+            return;
+        }
         setDeletingVendor(vendor);
         setShowDeleteConfirm(true);
         setActiveVendorId(null);
@@ -88,6 +93,11 @@ export const Vendors: React.FC = () => {
     };
 
     const handleEdit = (vendor: Vendor) => {
+        console.log('Edit clicked for vendor:', vendor);
+        if (!vendor || !vendor.id) {
+            console.error('Invalid vendor ID for edit action');
+            return;
+        }
         setEditingVendor(vendor);
         setShowModal(true);
         setActiveVendorId(null);
@@ -99,6 +109,7 @@ export const Vendors: React.FC = () => {
     };
 
     const toggleMenu = (e: React.MouseEvent, id?: number) => {
+        e.preventDefault();
         e.stopPropagation();
         if (!id) return; // Prevent opening if ID is missing (fixes "all open" bug)
         setActiveVendorId(prev => prev === id ? null : id);
@@ -180,18 +191,26 @@ export const Vendors: React.FC = () => {
                                         <td className="py-2 text-right pr-4">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); handleEdit(vendor); }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        e.preventDefault();
+                                                        handleEdit(vendor);
+                                                    }}
                                                     className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold transition-all"
                                                     title="Edit Vendor"
                                                 >
-                                                    <Icons.Edit width={14} height={14} /> Edit
+                                                    <Icons.Edit width={14} height={14} className="pointer-events-none" /> Edit
                                                 </button>
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); handleDeleteClick(vendor); }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        e.preventDefault();
+                                                        handleDeleteClick(vendor);
+                                                    }}
                                                     className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition-all"
                                                     title="Delete Vendor"
                                                 >
-                                                    <Icons.Trash width={14} height={14} /> Delete
+                                                    <Icons.Trash width={14} height={14} className="pointer-events-none" /> Delete
                                                 </button>
                                             </div>
                                         </td>
@@ -204,7 +223,7 @@ export const Vendors: React.FC = () => {
             </GlassCard>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
                     <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
                         <h3 className="text-xl font-black text-gray-900 mb-6">{editingVendor ? 'Edit Vendor' : 'Add New Vendor'}</h3>
                         <VendorForm
@@ -218,7 +237,7 @@ export const Vendors: React.FC = () => {
 
             {/* Delete Confirmation Modal */}
             {showDeleteConfirm && deletingVendor && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
                     <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
                         <div className="text-center">
                             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
