@@ -350,10 +350,10 @@ export const Inventory: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
-                                    <th className="pb-3 pl-2">Product</th>
-                                    <th className="pb-3 text-left">Vendor</th>
-                                    <th className="pb-3 text-left">Category</th>
-                                    <th className="pb-3 text-left">IN USE</th>
+                                    <th className="pb-3 pl-2 min-w-[280px]">Product</th>
+                                    <th className="pb-3 text-left min-w-[200px]">Vendor</th>
+                                    <th className="pb-3 text-left min-w-[140px]">Category</th>
+                                    <th className="pb-3 text-left whitespace-nowrap">IN USE</th>
                                     <th className="pb-3 w-full"></th> {/* Spacer to pack columns left */}
                                     <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
                                 </tr>
