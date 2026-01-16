@@ -113,11 +113,11 @@ export const Inventory: React.FC = () => {
             let updatedList = [...(items || [])];
             let result: InventoryItem;
 
-            if (editingItem && editingItem.id) {
+            if (editingItem && editingItem._id) {
                 // Optimistic Update can be tricky for edits without full data, 
                 // so we await the API then update local state instantly without refetching
-                result = await updateItem(editingItem.id, data);
-                updatedList = updatedList.map(item => item.id === editingItem.id ? result : item);
+                result = await updateItem(editingItem._id, data);
+                updatedList = updatedList.map(item => item._id === editingItem._id ? result : item);
             } else {
                 result = await createItem(data);
                 updatedList = [result, ...updatedList];
@@ -147,7 +147,7 @@ export const Inventory: React.FC = () => {
         const itemToRemove = itemToDelete;
 
         // 1. Optimistic Update: Immediately remove from UI
-        const updatedList = (items || []).filter(i => i.id !== itemToRemove.id);
+        const updatedList = (items || []).filter(i => i._id !== itemToRemove._id);
         setInventory(updatedList);
 
         // 2. Close Modal
@@ -155,7 +155,7 @@ export const Inventory: React.FC = () => {
 
         // 3. API Call
         try {
-            await deleteItem(itemToRemove.id);
+            await deleteItem(itemToRemove._id);
         } catch {
             // Rollback on failure
             await loadInventory();
@@ -358,7 +358,7 @@ export const Inventory: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {filteredItems.map((item) => (
-                                    <tr key={item.id} className="group hover:bg-white transition-colors">
+                                    <tr key={item._id} className="group hover:bg-white transition-colors">
                                         <td className="py-4 pl-2">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-lg bg-white border border-gray-100 flex items-center justify-center overflow-hidden shrink-0 p-1">
@@ -407,7 +407,7 @@ export const Inventory: React.FC = () => {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                             {filteredItems.map(item => (
-                                <div key={item.id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-blue-100 transition-all duration-300 flex flex-row h-40 relative overflow-visible">
+                                <div key={item._id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-blue-100 transition-all duration-300 flex flex-row h-40 relative overflow-visible">
 
                                     {/* Left: Image Area (Click to Zoom) */}
                                     <div
@@ -439,14 +439,14 @@ export const Inventory: React.FC = () => {
 
                                             {/* 3-Dot Menu Button */}
                                             <button
-                                                onClick={(e) => toggleMenu(e, item.id)}
+                                                onClick={(e) => toggleMenu(e, item._id)}
                                                 className="p-1 -mt-1 -mr-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors flex-shrink-0"
                                             >
                                                 <Icons.MoreVertical className="w-5 h-5" />
                                             </button>
 
                                             {/* Dropdown Menu */}
-                                            {activeMenuId === item.id && (
+                                            {activeMenuId === item._id && (
                                                 <div className="absolute right-4 top-8 w-32 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
                                                     <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                                         <Icons.Edit className="w-3.5 h-3.5" /> Edit

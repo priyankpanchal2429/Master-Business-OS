@@ -1,7 +1,8 @@
 import api from '../../services/api';
 
 export interface InventoryItem {
-    id: string | number;
+    _id: string;
+    id: string; // Mapped from _id for UI compatibility
     sku?: string;
     name: string;
     current_stock?: number;
@@ -25,24 +26,28 @@ export interface StockMovement {
     created_at: string;
 }
 
+// Helper to map _id to id
+const mapItem = (item: any): InventoryItem => ({ ...item, id: item._id });
+
 export const getInventoryItems = async () => {
     const response = await api.get('/inventory/items');
-    return response.data.data; // Backend returns { success: true, data: [...] }
+    // Backend returns { success: true, data: [...] }
+    return response.data.data.map(mapItem);
 };
 
 export const getInventoryItemById = async (id: string) => {
     const response = await api.get(`/inventory/items/${id}`);
-    return response.data.data;
+    return mapItem(response.data.data);
 };
 
 export const createItem = async (data: Partial<InventoryItem>) => {
     const response = await api.post('/inventory/items', data);
-    return response.data.data;
+    return mapItem(response.data.data);
 };
 
 export const updateItem = async (id: string | number, data: Partial<InventoryItem>) => {
     const response = await api.put(`/inventory/items/${id}`, data);
-    return response.data.data;
+    return mapItem(response.data.data);
 };
 
 export const deleteItem = async (id: string | number) => {
