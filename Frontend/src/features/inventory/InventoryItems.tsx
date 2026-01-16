@@ -27,6 +27,7 @@ export const InventoryItems: React.FC = () => {
                 columns={[
                     { header: 'SKU', accessor: 'sku', className: 'font-mono text-gray-500' },
                     { header: 'Name', accessor: 'name', className: 'font-medium' },
+                    { header: 'Vendor', accessor: 'vendor_name', className: 'text-gray-600' },
                     {
                         header: 'Stock', accessor: (i) => (
                             <span className={(i.current_stock || 0) <= (i.reorder_level || 0) ? 'text-red-600 font-bold' : ''}>

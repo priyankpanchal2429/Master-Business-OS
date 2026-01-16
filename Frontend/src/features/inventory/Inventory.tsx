@@ -351,6 +351,7 @@ export const Inventory: React.FC = () => {
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
                                     <th className="pb-3 pl-2">Product</th>
+                                    <th className="pb-3">Vendor</th>
                                     <th className="pb-3">Category</th>
                                     <th className="pb-3">IN USE</th>
                                     <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
@@ -370,9 +371,11 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                                 <div>
                                                     <div className="font-bold text-gray-800">{item.name}</div>
-                                                    <div className="text-xs text-gray-400">{item.vendor_name}</div>
                                                 </div>
                                             </div>
+                                        </td>
+                                        <td className="py-4 text-sm font-medium text-gray-600">
+                                            {item.vendor_name || <span className="text-gray-300 italic">No Vendor</span>}
                                         </td>
                                         <td className="py-4 text-sm text-gray-500">
                                             <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">{item.category}</span>
