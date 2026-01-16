@@ -351,9 +351,10 @@ export const Inventory: React.FC = () => {
                             <thead>
                                 <tr className="text-gray-400 text-xs font-bold uppercase border-b border-gray-100">
                                     <th className="pb-3 pl-2">Product</th>
-                                    <th className="pb-3">Vendor</th>
-                                    <th className="pb-3">Category</th>
-                                    <th className="pb-3">IN USE</th>
+                                    <th className="pb-3 text-left">Vendor</th>
+                                    <th className="pb-3 text-left">Category</th>
+                                    <th className="pb-3 text-left">IN USE</th>
+                                    <th className="pb-3 w-full"></th> {/* Spacer to pack columns left */}
                                     <th className="pb-3 text-center w-[1%] whitespace-nowrap">ACTION</th>
                                 </tr>
                             </thead>
@@ -380,14 +381,15 @@ export const Inventory: React.FC = () => {
                                         <td className="py-4 text-sm text-gray-500">
                                             <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">{item.category}</span>
                                         </td>
-                                        <td className="py-4">
+                                        <td className="py-4 whitespace-nowrap">
                                             {item.in_use ? (
                                                 <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">{item.in_use}</span>
                                             ) : (
                                                 <span className="text-xs text-gray-400">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4 text-center">
+                                        <td className="py-4"></td> {/* Spacer Data */}
+                                        <td className="py-4 text-center whitespace-nowrap">
                                             <div className="flex justify-center gap-2">
                                                 <button
                                                     onClick={() => openEdit(item)}
