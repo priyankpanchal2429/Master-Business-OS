@@ -68,7 +68,6 @@ export const MainLayout: React.FC = () => {
                             </div>
                             <div className="overflow-hidden">
                                 <p className="text-sm font-bold truncate text-gray-800">{user.email}</p>
-                                <p className="text-[10px] text-gray-500 font-medium uppercase">{user.role?.toLowerCase()}</p>
                             </div>
                         </div>
                     )}

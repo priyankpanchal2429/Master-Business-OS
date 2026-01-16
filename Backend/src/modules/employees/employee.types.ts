@@ -21,7 +21,6 @@ export interface Employee {
 export interface CreateEmployeeDTO {
     // Email removed (Auto-generated)
     password: string; // Linked User initial password
-    role: 'OWNER' | 'ADMIN' | 'STAFF';
     first_name: string;
     last_name: string;
     job_title?: string;

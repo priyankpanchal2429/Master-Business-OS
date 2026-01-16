@@ -14,6 +14,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.InventoryService = void 0;
 const Inventory_1 = require("../../models/Inventory");
+const Vendor_1 = __importDefault(require("../../models/Vendor")); // Default Import
 const AuditLog_1 = __importDefault(require("../../models/AuditLog"));
 class InventoryService {
     /**
@@ -26,6 +27,12 @@ class InventoryService {
                 if (!sku) {
                     sku = yield this.generateSku();
                 }
+                // Sync vendor name if ID provided
+                if (data.vendor_id && !data.vendor_name) {
+                    const vendor = yield Vendor_1.default.findById(data.vendor_id);
+                    if (vendor)
+                        data.vendor_name = vendor.name;
+                }
                 const item = yield Inventory_1.InventoryItem.create({
                     sku,
                     name: data.name,
@@ -34,6 +41,7 @@ class InventoryService {
                     reorder_level: data.reorder_level || 5,
                     image_url: data.image_url,
                     category: data.category,
+                    vendor_id: data.vendor_id,
                     vendor_name: data.vendor_name,
                     hsn_code: data.hsn_code,
                     in_use: data.in_use,
@@ -114,6 +122,13 @@ class InventoryService {
                 const oldItem = yield Inventory_1.InventoryItem.findById(id);
                 if (!oldItem)
                     throw new Error('Item not found');
+                // If vendor_id is updated, sync vendor_name
+                if (data.vendor_id) {
+                    const vendor = yield Vendor_1.default.findById(data.vendor_id);
+                    if (vendor) {
+                        data.vendor_name = vendor.name;
+                    }
+                }
                 const item = yield Inventory_1.InventoryItem.findByIdAndUpdate(id, data, { new: true });
                 if (!item)
                     throw new Error('Item not found');

@@ -183,7 +183,7 @@ class PayrollService {
             const records = yield Payroll_1.PayrollRecord.find({ payroll_period_id: periodId })
                 .populate({
                 path: 'employee_id',
-                populate: { path: 'user_id', select: 'email role status' }
+                populate: { path: 'user_id', select: 'email status' }
             })
                 .sort({ 'employee_id.first_name': 1 }); // Sorting by joined field is complex in standard driver; manual sort might be needed or ignored
             // Transform to flat structure for frontend

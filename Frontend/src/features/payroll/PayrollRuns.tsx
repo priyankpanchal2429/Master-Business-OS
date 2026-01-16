@@ -15,11 +15,7 @@ export const PayrollRuns: React.FC = () => {
         }).catch(console.error);
     }, []);
 
-    // RBAC: Staff shouldn't see this Page actually. 
-    // But if they land here, show empty or unauthorized.
-    if (user?.role === 'STAFF') {
-        return <div className="p-8 text-center">You do not have access to Payroll Runs.</div>;
-    }
+
 
     return (
         <div className="space-y-4">

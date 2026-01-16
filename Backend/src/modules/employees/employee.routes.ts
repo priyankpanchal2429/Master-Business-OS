@@ -6,7 +6,7 @@ import {
     updateEmployee,
     deleteEmployee
 } from './employee.controller';
-import { protect, authorize } from '../../middlewares/auth.middleware';
+import { protect } from '../../middlewares/auth.middleware';
 
 const router = Router();
 
@@ -14,11 +14,11 @@ const router = Router();
 router.use(protect);
 
 // Routes
-router.post('/', authorize('OWNER', 'ADMIN'), createEmployee);
+router.post('/', createEmployee);
 router.get('/', getEmployees); // Controller handles filtering
 router.get('/:id', getEmployeeById);
 
-router.put('/:id', authorize('OWNER', 'ADMIN'), updateEmployee);
-router.delete('/:id', authorize('OWNER', 'ADMIN'), deleteEmployee);
+router.put('/:id', updateEmployee);
+router.delete('/:id', deleteEmployee);
 
 export default router;

@@ -8,7 +8,6 @@ declare global {
         interface Request {
             user?: {
                 id: string;
-                role: string;
                 email: string;
             };
         }
@@ -37,21 +36,3 @@ export const protect = (req: Request, res: Response, next: NextFunction) => {
     }
 };
 
-/**
- * RBAC Guard
- */
-export const authorize = (...roles: string[]) => {
-    return (req: Request, res: Response, next: NextFunction) => {
-        if (!req.user) {
-            return res.status(401).json({ error: 'User context missing' });
-        }
-
-        if (!roles.includes(req.user.role)) {
-            return res.status(403).json({
-                error: `Forbidden: Role ${req.user.role} is not authorized`
-            });
-        }
-
-        next();
-    };
-};

@@ -3,7 +3,6 @@ import api from '../../services/api';
 export interface User {
     id: string;
     email: string;
-    role: 'OWNER' | 'ADMIN' | 'STAFF';
     first_name: string;
 }
 

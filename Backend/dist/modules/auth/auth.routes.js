@@ -15,7 +15,7 @@ router.post('/google', auth_controller_1.googleLogin);
 router.post('/logout', auth_middleware_1.protect, auth_controller_1.logout);
 router.get('/me', auth_middleware_1.protect, auth_controller_1.getMe);
 // Admin Test
-router.get('/admin-only', auth_middleware_1.protect, (0, auth_middleware_1.authorize)('OWNER', 'ADMIN'), (req, res) => {
-    res.json({ message: 'Welcome Admin' });
+router.get('/admin-only', auth_middleware_1.protect, (req, res) => {
+    res.json({ message: 'Welcome User' });
 });
 exports.default = router;

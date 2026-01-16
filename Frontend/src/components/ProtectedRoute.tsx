@@ -2,11 +2,7 @@ import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import useAuth from '../features/auth/useAuth';
 
-interface Props {
-    allowedRoles?: string[];
-}
-
-export const ProtectedRoute: React.FC<Props> = ({ allowedRoles }) => {
+export const ProtectedRoute: React.FC = () => {
     const { isAuthenticated, isLoading, user } = useAuth();
 
     if (isLoading) {
@@ -27,9 +23,7 @@ export const ProtectedRoute: React.FC<Props> = ({ allowedRoles }) => {
         return <Navigate to="/login" replace />;
     }
 
-    // 2. Authenticated but User Data Parsing Failed needed for Role Warning?
-    // If we have token (isAuthenticated) but no user, we are in a 'partial' state (likely network error on init).
-    // Instead of redirecting to login (Auto-Logout), show a 'Network Retry' screen.
+    // 2. Authenticated but User Data Parsing Failed
     if (!user) {
         return (
             <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6 text-center">
@@ -48,17 +42,6 @@ export const ProtectedRoute: React.FC<Props> = ({ allowedRoles }) => {
                 >
                     Retry Connection
                 </button>
-            </div>
-        );
-    }
-
-    // 3. RBAC Check (Only if we have User)
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6 text-center">
-                <h1 className="text-4xl font-black text-gray-900 mb-2">403</h1>
-                <p className="text-xl font-bold text-gray-800 mb-2">Access Denied</p>
-                <p className="text-gray-500">You do not have permission to access this resource.</p>
             </div>
         );
     }

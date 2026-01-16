@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
-import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from './employee.service';
+import { getEmployees, updateEmployee, deleteEmployee } from './employee.service';
 import { HireEmployeeModal } from './HireEmployeeModal';
 import { EmployeeCard } from './EmployeeCard';
 
@@ -162,7 +162,7 @@ export const EmployeeList: React.FC = () => {
             }
         };
 
-        setEditingEmployee(formCompatibleData as any);
+        setEditingEmployee(formCompatibleData as unknown as UIEmployee);
         setShowEditModal(true);
     };
 

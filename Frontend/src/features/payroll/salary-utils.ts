@@ -67,7 +67,7 @@ export const calculateDailyStats = (
         };
     }
 
-    let start = timeToDecimal(startTime);
+    const start = timeToDecimal(startTime);
     let end = timeToDecimal(endTime);
 
     // Handle crossing midnight (e.g., 18:00 to 02:00 -> 18.0 to 26.0)
@@ -89,7 +89,7 @@ export const calculateDailyStats = (
     }
 
     // Calculate Duration
-    let grossDuration = end - start;
+    const grossDuration = end - start;
 
     // Deduct Breaks
     let totalBreakHours = breakMinutes / 60;
@@ -97,7 +97,7 @@ export const calculateDailyStats = (
         totalBreakHours += 1;
     }
 
-    let payableDuration = Math.max(0, grossDuration - totalBreakHours);
+    const payableDuration = Math.max(0, grossDuration - totalBreakHours);
 
     // Split into Normal vs OT
     // "Shifts are typically 8:15 AM–6:00 PM"
@@ -212,7 +212,7 @@ export const calculatePayrollTotals = (
 
 export const generateDateRange = (startDate: string, endDate: string) => {
     const dates = [];
-    let curr = new Date(startDate);
+    const curr = new Date(startDate);
     const end = new Date(endDate);
 
     while (curr <= end) {

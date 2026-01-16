@@ -35,7 +35,7 @@ export class ReportService {
 
         const total = await Employee.countDocuments(query);
         const employees = await Employee.find(query)
-            .populate('user_id', 'email status role')
+            .populate('user_id', 'email status')
             .sort({ last_name: 1 })
             .skip(skip)
             .limit(limit);
@@ -47,8 +47,7 @@ export class ReportService {
             job_title: e.job_title,
             department: e.department,
             email: e.user_id?.email,
-            status: e.user_id?.status,
-            role: e.user_id?.role
+            status: e.user_id?.status
         }));
 
         return {

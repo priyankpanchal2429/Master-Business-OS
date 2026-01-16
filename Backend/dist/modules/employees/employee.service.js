@@ -40,7 +40,6 @@ class EmployeeService {
                         existingUser.status = 'ACTIVE';
                         existingUser.password_hash = hash;
                         existingUser.name = `${data.first_name} ${data.last_name}`;
-                        existingUser.role = data.role;
                         yield existingUser.save();
                         userId = existingUser._id;
                     }
@@ -56,7 +55,6 @@ class EmployeeService {
                     const user = yield User_1.default.create({
                         email: email,
                         password_hash: hash,
-                        role: data.role,
                         name: `${data.first_name} ${data.last_name}`,
                         status: 'ACTIVE'
                     });
@@ -137,13 +135,12 @@ class EmployeeService {
         return __awaiter(this, void 0, void 0, function* () {
             // Populate user details to flatten structure slightly if needed or just return nested
             const employees = yield Employee_1.default.find({ deleted_at: null })
-                .populate('user_id', 'email role status')
+                .populate('user_id', 'email status')
                 .sort({ createdAt: -1 });
             // Transform to match previous structure key expectations if frontend relies on flat object
-            // Previous SQL: SELECT e.*, u.email, u.role, u.status 
             return employees.map((emp) => {
-                var _a, _b, _c;
-                return (Object.assign(Object.assign({}, emp.toObject()), { email: (_a = emp.user_id) === null || _a === void 0 ? void 0 : _a.email, role: (_b = emp.user_id) === null || _b === void 0 ? void 0 : _b.role, status: (_c = emp.user_id) === null || _c === void 0 ? void 0 : _c.status }));
+                var _a, _b;
+                return (Object.assign(Object.assign({}, emp.toObject()), { email: (_a = emp.user_id) === null || _a === void 0 ? void 0 : _a.email, status: (_b = emp.user_id) === null || _b === void 0 ? void 0 : _b.status }));
             });
         });
     }
@@ -152,12 +149,12 @@ class EmployeeService {
      */
     static getEmployeeById(id) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
+            var _a, _b;
             const emp = yield Employee_1.default.findOne({ _id: id, deleted_at: null })
-                .populate('user_id', 'email role status');
+                .populate('user_id', 'email status');
             if (!emp)
                 return null;
-            return Object.assign(Object.assign({}, emp.toObject()), { email: (_a = emp.user_id) === null || _a === void 0 ? void 0 : _a.email, role: (_b = emp.user_id) === null || _b === void 0 ? void 0 : _b.role, status: (_c = emp.user_id) === null || _c === void 0 ? void 0 : _c.status });
+            return Object.assign(Object.assign({}, emp.toObject()), { email: (_a = emp.user_id) === null || _a === void 0 ? void 0 : _a.email, status: (_b = emp.user_id) === null || _b === void 0 ? void 0 : _b.status });
         });
     }
     /**

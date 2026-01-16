@@ -173,7 +173,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             first_name: firstName,
             last_name: lastName,
             mobile_number: mobile,
-            role: 'STAFF' as const,
 
             // Personal - only send if filled
             profile_picture: profilePicture || undefined,
@@ -204,7 +203,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 const optimisticEmployee = {
                     id: initialData.id,
                     name: `${firstName} ${lastName}`,
-                    role: 'STAFF',
                     status: 'Active' as const,
                     department: 'General',
                     email: initialData.email || '',

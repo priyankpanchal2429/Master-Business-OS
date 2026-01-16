@@ -41,12 +41,12 @@ class ReportService {
             }
             const total = yield Employee_1.default.countDocuments(query);
             const employees = yield Employee_1.default.find(query)
-                .populate('user_id', 'email status role')
+                .populate('user_id', 'email status')
                 .sort({ last_name: 1 })
                 .skip(skip)
                 .limit(limit);
             const data = employees.map((e) => {
-                var _a, _b, _c;
+                var _a, _b;
                 return ({
                     id: e._id,
                     first_name: e.first_name,
@@ -54,8 +54,7 @@ class ReportService {
                     job_title: e.job_title,
                     department: e.department,
                     email: (_a = e.user_id) === null || _a === void 0 ? void 0 : _a.email,
-                    status: (_b = e.user_id) === null || _b === void 0 ? void 0 : _b.status,
-                    role: (_c = e.user_id) === null || _c === void 0 ? void 0 : _c.role
+                    status: (_b = e.user_id) === null || _b === void 0 ? void 0 : _b.status
                 });
             });
             return {

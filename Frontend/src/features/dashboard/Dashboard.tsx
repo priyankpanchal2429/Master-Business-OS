@@ -55,27 +55,18 @@ export const Dashboard: React.FC = () => {
         try {
             const cached = localStorage.getItem('dashboard_stats');
             return cached ? JSON.parse(cached) : null;
-        } catch (e) {
+        } catch {
             return null;
         }
     });
 
     // 2. Loading state is only true if we have NO data (blocking load)
     const [loading, setLoading] = React.useState(!stats);
-    // Background refreshing state (optional, for UI spinners if needed)
-    const [refreshing, setRefreshing] = React.useState(false);
 
     const { payday } = useBankStatus();
 
-    React.useEffect(() => {
-        loadStats();
-    }, []);
-
-    const loadStats = async () => {
-        if (stats) setRefreshing(true); // If we have data, we are refreshing
-
+    const loadStats = React.useCallback(async () => {
         try {
-            const start = Date.now();
             const data = await getDashboardStats();
 
             // Artificial delay for testing skeleton if needed, remove in prod
@@ -88,9 +79,12 @@ export const Dashboard: React.FC = () => {
             console.error('Failed to fetch dashboard stats', err);
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
-    };
+    }, []);
+
+    React.useEffect(() => {
+        loadStats();
+    }, [loadStats]);
 
     // 3. Show Skeleton only on "Cold Start" (No Cache)
     if (loading) return <SkeletonDashboard />;

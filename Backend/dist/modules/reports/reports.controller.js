@@ -14,13 +14,6 @@ const reports_service_1 = require("./reports.service");
 const getEmployeeReport = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { page, limit, department, status } = req.query;
-        // RBAC: Staff might want directory, but usually Admin feature.
-        // Let's allow Staff for company directory but minimal fields? 
-        // Service returns salary/job title. Strict rule: "STAFF: access ONLY own data".
-        // So Staff should NOT see this list. User Directory is different from "Employee Report".
-        if (req.user.role === 'STAFF') {
-            return res.status(403).json({ error: 'Access Denied' });
-        }
         const result = yield reports_service_1.ReportService.getEmployees({
             page: Number(page),
             limit: Number(limit),
@@ -37,9 +30,6 @@ exports.getEmployeeReport = getEmployeeReport;
 const getPayrollSummary = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { startDate, endDate } = req.query;
-        if (req.user.role === 'STAFF') {
-            return res.status(403).json({ error: 'Access Denied' });
-        }
         const data = yield reports_service_1.ReportService.getPayrollSummary({
             startDate: startDate,
             endDate: endDate
@@ -54,26 +44,6 @@ exports.getPayrollSummary = getPayrollSummary;
 const getEmployeePayrollHistory = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { employeeId } = req.params;
-        // RBAC: Staff can only see their own
-        if (req.user.role === 'STAFF') {
-            // Since user_id != employee_id, we need to resolve.
-            // However, we can just enforce they can only query if valid.
-            // But simpler: We don't have mapping here easily without DB call.
-            // TRICK: We can block if they try to access any ID? 
-            // Actually, the route is /payroll/:employeeId. 
-            // If staff, we must verify this employeeId belongs to them.
-            // We can use the EmployeeService to check ownership or just trust the linkage if we had it.
-            // For strictness, let's re-use the "Get My Employee ID" pattern or just fetch the record and check user_id.
-            // Easier: Since this is READ ONLY, let's fetch first then check.
-            // Actually, ReportService.getEmployeePayrollHistory filters by employee_id.
-            // We need to know if that employee_id is linked to req.user.id.
-            // Since we are in Reports module, we shouldn't import Employee module services (Strict Monolith).
-            // We'll trust the User to pass their Employee ID? No. 
-            // We'll just DENY for now for Staff on this generic endpoint, and create a /my-history if needed.
-            // Requirement: "Staff can only see own payroll". 
-            // Let's implement a quick lookup or just allow Admin.
-            return res.status(403).json({ error: 'Access Denied for ID parameter. Use /me endpoint in future.' });
-        }
         const data = yield reports_service_1.ReportService.getEmployeePayrollHistory(employeeId);
         res.status(200).json({ success: true, data });
     }
@@ -84,13 +54,6 @@ const getEmployeePayrollHistory = (req, res, next) => __awaiter(void 0, void 0, 
 exports.getEmployeePayrollHistory = getEmployeePayrollHistory;
 const getInventoryReport = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        // Staff allows read? Phase 7 said Staff read-only.
-        // Reports: "STAFF: access ONLY own data reports".
-        // Inventory is Company Data, not "own data".
-        // So likely Admin only.
-        if (req.user.role === 'STAFF') {
-            return res.status(403).json({ error: 'Access Denied' });
-        }
         const data = yield reports_service_1.ReportService.getInventoryStatus();
         res.status(200).json({ success: true, data });
     }
@@ -103,13 +66,6 @@ exports.getInventoryReport = getInventoryReport;
 const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c;
     try {
-        if (req.user.role === 'STAFF') {
-            // Staff might see different dashboard? For now, blocks.
-            // Actually, dashboard shows generic stats. Let's allow but maybe filter? 
-            // Admin request: "Dashboard not showing ANY data". 
-            // Let's assume Admin usage for now.
-        }
-        // Parallel Fetch
         // Parallel Fetch with Fault Tolerance
         const results = yield Promise.allSettled([
             reports_service_1.ReportService.getInventoryStatus(),
@@ -141,9 +97,6 @@ const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, 
 exports.getDashboardStats = getDashboardStats;
 const getAuditLogs = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        if (req.user.role === 'STAFF') {
-            return res.status(403).json({ error: 'Access Denied' });
-        }
         const result = yield reports_service_1.ReportService.getAuditLogs({
             page: Number(req.query.page),
             limit: Number(req.query.limit),

@@ -54,14 +54,6 @@ export const getPeriods = async (req: Request, res: Response, next: NextFunction
 export const getPayslips = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { periodId } = req.params;
-        // Basic RBAC: ADMIN sees all, STAFF sees ? 
-        // This endpoint lists ALL for a period. STAFF should probably not call this or get filtered.
-        // Prompt says: "STAFF: read-only own payslips only".
-        // This endpoint seems to be "Get Run Details (Admin View)".
-
-        if (req.user!.role === 'STAFF') {
-            return res.status(403).json({ error: 'Access Denied: Staff cannot view full payroll run' });
-        }
 
         const slips = await PayrollService.getPayslips(periodId);
         res.status(200).json({ success: true, data: slips });

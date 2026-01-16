@@ -38,7 +38,6 @@ const UserSchema = new mongoose_1.Schema({
     email: { type: String, required: true, unique: true },
     password_hash: { type: String, required: true },
     name: { type: String, required: true },
-    role: { type: String, enum: ['OWNER', 'ADMIN', 'STAFF'], default: 'STAFF' },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE', 'SUSPENDED'], default: 'ACTIVE' },
     last_login: { type: Date },
     reset_token: { type: String },

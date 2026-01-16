@@ -30,7 +30,6 @@ export class EmployeeService {
                     existingUser.status = 'ACTIVE';
                     existingUser.password_hash = hash;
                     existingUser.name = `${data.first_name} ${data.last_name}`;
-                    existingUser.role = data.role;
                     await existingUser.save();
 
                     userId = existingUser._id;
@@ -46,7 +45,6 @@ export class EmployeeService {
                 const user = await User.create({
                     email: email,
                     password_hash: hash,
-                    role: data.role,
                     name: `${data.first_name} ${data.last_name}`,
                     status: 'ACTIVE'
                 });
@@ -131,15 +129,13 @@ export class EmployeeService {
     static async getAllEmployees() {
         // Populate user details to flatten structure slightly if needed or just return nested
         const employees = await Employee.find({ deleted_at: null })
-            .populate('user_id', 'email role status')
+            .populate('user_id', 'email status')
             .sort({ createdAt: -1 });
 
         // Transform to match previous structure key expectations if frontend relies on flat object
-        // Previous SQL: SELECT e.*, u.email, u.role, u.status 
         return employees.map((emp: any) => ({
             ...emp.toObject(),
             email: emp.user_id?.email,
-            role: emp.user_id?.role,
             status: emp.user_id?.status
         }));
     }
@@ -149,14 +145,13 @@ export class EmployeeService {
      */
     static async getEmployeeById(id: string) {
         const emp: any = await Employee.findOne({ _id: id, deleted_at: null })
-            .populate('user_id', 'email role status');
+            .populate('user_id', 'email status');
 
         if (!emp) return null;
 
         return {
             ...emp.toObject(),
             email: emp.user_id?.email,
-            role: emp.user_id?.role,
             status: emp.user_id?.status
         };
     }

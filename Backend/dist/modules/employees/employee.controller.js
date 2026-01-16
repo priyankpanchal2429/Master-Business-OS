@@ -15,7 +15,7 @@ const createEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
     try {
         const data = req.body;
         // Basic validation
-        if (!data.first_name || !data.last_name || !data.role) {
+        if (!data.first_name || !data.last_name) {
             return res.status(400).json({ error: 'Missing required fields' });
         }
         const employee = yield employee_service_1.EmployeeService.createEmployee(req.user.id, data);
@@ -31,16 +31,6 @@ const createEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
 exports.createEmployee = createEmployee;
 const getEmployees = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        // RBAC: STAFF can only see themselves (or nothing? Prompt says "STAFF: read self only").
-        // If STAFF calls list, we might return only their record or 403.
-        // Standard pattern: Admin lists all, Staff lists self (array of 1).
-        if (req.user.role === 'STAFF') {
-            const all = yield employee_service_1.EmployeeService.getAllEmployees(); // Inefficent but keeping service simple
-            // Filter in memory for now OR strictly implement getMyEmployee
-            // Better:
-            const myEmp = all.filter(e => e.user_id === req.user.id);
-            return res.status(200).json({ success: true, data: myEmp });
-        }
         const employees = yield employee_service_1.EmployeeService.getAllEmployees();
         res.status(200).json({ success: true, data: employees });
     }
@@ -56,12 +46,6 @@ const getEmployeeById = (req, res, next) => __awaiter(void 0, void 0, void 0, fu
         if (!employee) {
             return res.status(404).json({ error: 'Employee not found' });
         }
-        // RBAC: STAFF can only read OWN record
-        if (req.user.role === 'STAFF') {
-            if (employee.user_id !== req.user.id) {
-                return res.status(403).json({ error: 'Access denied' });
-            }
-        }
         res.status(200).json({ success: true, data: employee });
     }
     catch (error) {
@@ -73,9 +57,6 @@ const updateEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
     try {
         const { id } = req.params;
         const data = req.body;
-        // RBAC: Only ADMIN/OWNER can update? Or Staff can update self? 
-        // Usually HR updates profile. Let's assume ADMIN/OWNER only for now as per "STAFF: read self only".
-        // Prompt says: "STAFF: read self only". Meaning NO WRITE.
         const updated = yield employee_service_1.EmployeeService.updateEmployee(req.user.id, id, data);
         res.status(200).json({ success: true, data: updated });
     }

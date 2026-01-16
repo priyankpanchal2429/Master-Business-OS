@@ -10,7 +10,7 @@ export class AuthService {
     // Helper: Generate JWT
     private static generateToken(user: any) {
         return jwt.sign(
-            { id: user._id, role: user.role, email: user.email },
+            { id: user._id, email: user.email },
             config.jwt.secret,
             { expiresIn: config.jwt.expiresIn as any }
         );
@@ -80,7 +80,6 @@ export class AuthService {
                 user: {
                     id: user._id,
                     email: user.email,
-                    role: user.role,
                     first_name: user.name || 'User',
                     last_name: ''
                 }
@@ -102,16 +101,11 @@ export class AuthService {
         // Hash Password
         const password_hash = await bcrypt.hash(password, 10);
 
-        // Check compatibility: First user should be OWNER
-        const userCount = await User.countDocuments();
-        const role = userCount === 0 ? 'OWNER' : 'STAFF';
-
         // Create User
         const user = await User.create({
             email,
             password_hash,
             name,
-            role,
             status: 'ACTIVE'
         });
 
@@ -125,7 +119,6 @@ export class AuthService {
             user: {
                 id: user._id,
                 email: user.email,
-                role: user.role,
                 first_name: user.name,
                 last_name: ''
             }
@@ -155,7 +148,6 @@ export class AuthService {
                 user: {
                     id: user._id,
                     email: user.email,
-                    role: user.role,
                     first_name: user.name || 'User',
                     last_name: ''
                 }

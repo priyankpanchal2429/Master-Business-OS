@@ -23,7 +23,7 @@ const AuditLog_1 = __importDefault(require("../../models/AuditLog"));
 class AuthService {
     // Helper: Generate JWT
     static generateToken(user) {
-        return jsonwebtoken_1.default.sign({ id: user._id, role: user.role, email: user.email }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.expiresIn });
+        return jsonwebtoken_1.default.sign({ id: user._id, email: user.email }, env_1.config.jwt.secret, { expiresIn: env_1.config.jwt.expiresIn });
     }
     // Helper: Generate Refresh Token
     static generateRefreshToken(user) {
@@ -77,7 +77,6 @@ class AuthService {
                     user: {
                         id: user._id,
                         email: user.email,
-                        role: user.role,
                         first_name: user.name || 'User',
                         last_name: ''
                     }
@@ -98,15 +97,11 @@ class AuthService {
             }
             // Hash Password
             const password_hash = yield bcryptjs_1.default.hash(password, 10);
-            // Check compatibility: First user should be OWNER
-            const userCount = yield User_1.default.countDocuments();
-            const role = userCount === 0 ? 'OWNER' : 'STAFF';
             // Create User
             const user = yield User_1.default.create({
                 email,
                 password_hash,
                 name,
-                role,
                 status: 'ACTIVE'
             });
             // Generate Tokens (Auto Login)
@@ -118,7 +113,6 @@ class AuthService {
                 user: {
                     id: user._id,
                     email: user.email,
-                    role: user.role,
                     first_name: user.name,
                     last_name: ''
                 }
@@ -146,7 +140,6 @@ class AuthService {
                     user: {
                         id: user._id,
                         email: user.email,
-                        role: user.role,
                         first_name: user.name || 'User',
                         last_name: ''
                     }

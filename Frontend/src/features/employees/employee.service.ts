@@ -5,7 +5,6 @@ export interface Employee {
     first_name: string;
     last_name: string;
     email: string;
-    role: 'OWNER' | 'ADMIN' | 'STAFF';
     job_title?: string;
     department?: string;
     date_of_joining: string;
