@@ -173,32 +173,6 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     <div className="w-[420px] bg-white border-l border-gray-200 flex flex-col h-full overflow-y-auto custom-scrollbar shadow-xl z-10">
                         <div className="p-8 space-y-8">
 
-                            {/* Summary Widget */}
-                            <div className="p-1 rounded-2xl bg-gradient-to-b from-blue-50 to-white border border-blue-100">
-                                <div className="bg-white/60 p-6 rounded-xl backdrop-blur-sm">
-                                    <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-4">Earnings Breakdown</h4>
-                                    <div className="space-y-3">
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-gray-500">Basic Salary</span>
-                                            <span className="font-bold text-gray-900">₹{totals.totalBasicPay.toLocaleString()}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-gray-500">Overtime Pay</span>
-                                            <span className="font-bold text-gray-900">₹{totals.totalOTPay.toLocaleString()}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-gray-500">Attendance Bonus</span>
-                                            <span className="font-bold text-green-600">+₹{totals.attendanceBonus.toLocaleString()}</span>
-                                        </div>
-                                        <div className="h-px bg-gray-100 my-2"></div>
-                                        <div className="flex justify-between items-center text-base">
-                                            <span className="font-bold text-gray-700">Gross Earnings</span>
-                                            <span className="font-black text-gray-900">₹{totals.grossPay.toLocaleString()}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
                             {/* Deductions Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
@@ -334,8 +308,35 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 )}
                             </div>
 
+                            {/* Summary Widget - Moved After Loans */}
+                            <div className="p-1 rounded-2xl bg-gradient-to-b from-blue-50 to-white border border-blue-100">
+                                <div className="bg-white/60 p-6 rounded-xl backdrop-blur-sm">
+                                    <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-4">Earnings Breakdown</h4>
+                                    <div className="space-y-3">
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-500">Basic Salary</span>
+                                            <span className="font-bold text-gray-900">₹{totals.totalBasicPay.toLocaleString()}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-500">Overtime Pay</span>
+                                            <span className="font-bold text-gray-900">₹{totals.totalOTPay.toLocaleString()}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-500">Attendance Bonus</span>
+                                            <span className="font-bold text-green-600">+₹{totals.attendanceBonus.toLocaleString()}</span>
+                                        </div>
+                                        <div className="h-px bg-gray-100 my-2"></div>
+                                        <div className="flex justify-between items-center text-base">
+                                            <span className="font-bold text-gray-700">Gross Earnings</span>
+                                            <span className="font-black text-gray-900">₹{totals.grossPay.toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
+
 
                 </div>
             </div>
