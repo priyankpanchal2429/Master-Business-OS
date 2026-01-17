@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import useAuth from './useAuth';
-import loginIllustration from '../../assets/login-illustration-v2.png';
 import { LoginMascot } from './LoginMascot';
 
 export const Login: React.FC = () => {
@@ -16,8 +15,8 @@ export const Login: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
     const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+    const [hasLoginError, setHasLoginError] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
-    const formContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         emailRef.current?.focus();
@@ -30,6 +29,7 @@ export const Login: React.FC = () => {
         e.preventDefault();
         setLoading(true);
         setError(null);
+        setHasLoginError(false);
 
         try {
             await login(email, password);
@@ -37,6 +37,9 @@ export const Login: React.FC = () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
             setError(err.response?.data?.error || err.response?.data?.message || 'Login failed. Please check your credentials.');
+            setHasLoginError(true);
+            // Reset error state after animation
+            setTimeout(() => setHasLoginError(false), 1000);
         } finally {
             setLoading(false);
         }
@@ -51,18 +54,11 @@ export const Login: React.FC = () => {
                 <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-blue-500 opacity-20 blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-purple-500 opacity-20 blur-3xl"></div>
 
-                <div className="relative z-10 w-full max-w-lg">
-                    <img
-                        src={loginIllustration}
-                        alt="Workspace Collaboration"
-                        className="w-full h-auto drop-shadow-2xl animate-float"
+                <div className="relative z-10 w-full max-w-lg flex flex-col items-center justify-center">
+                    <LoginMascot
+                        isPasswordFocused={isPasswordFocused}
+                        hasError={hasLoginError}
                     />
-                    <div className="mt-12 text-center text-white">
-                        <h2 className="text-3xl font-bold mb-4">Let's Build Together</h2>
-                        <p className="text-blue-100 text-lg opacity-90">
-                            Streamline your business operations with our comprehensive management dashboard.
-                        </p>
-                    </div>
                 </div>
             </div>
 
@@ -76,14 +72,7 @@ export const Login: React.FC = () => {
                     <span className="text-xl font-bold text-gray-900 tracking-tight">Master Business OS</span>
                 </div>
 
-                <div className="w-full max-w-md mx-auto" ref={formContainerRef}>
-                    {/* Interactive Mascot */}
-                    <LoginMascot
-                        isPasswordFocused={isPasswordFocused}
-                        hasError={!!error}
-                        containerRef={formContainerRef}
-                    />
-
+                <div className="w-full max-w-md mx-auto">
                     <h1 className="text-3xl font-bold text-gray-900 mb-2 text-center">Welcome back!</h1>
                     <p className="text-gray-500 mb-8 text-center">How would you like to Sign in?</p>
 

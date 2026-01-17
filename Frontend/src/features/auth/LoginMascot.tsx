@@ -1,236 +1,203 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface LoginMascotProps {
     isPasswordFocused: boolean;
     hasError: boolean;
-    containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const LoginMascot: React.FC<LoginMascotProps> = ({
     isPasswordFocused,
-    hasError,
-    containerRef
+    hasError
 }) => {
-    const mascotRef = useRef<SVGSVGElement>(null);
     const [eyePosition, setEyePosition] = useState({ x: 0, y: 0 });
-    const [isBlinking, setIsBlinking] = useState(false);
+    const [isShaking, setIsShaking] = useState(false);
+    const mascotRef = useRef<SVGSVGElement>(null);
+
+    // Shake animation on error
+    useEffect(() => {
+        if (hasError) {
+            setIsShaking(true);
+            const timer = setTimeout(() => setIsShaking(false), 600);
+            return () => clearTimeout(timer);
+        }
+    }, [hasError]);
 
     // Mouse tracking for eyes
     useEffect(() => {
         const handleMouseMove = (e: MouseEvent) => {
             if (!mascotRef.current || isPasswordFocused) return;
 
-            const mascotRect = mascotRef.current.getBoundingClientRect();
-            const mascotCenterX = mascotRect.left + mascotRect.width / 2;
-            const mascotCenterY = mascotRect.top + mascotRect.height / 2;
+            const rect = mascotRef.current.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
 
-            // Calculate angle and distance
-            const deltaX = e.clientX - mascotCenterX;
-            const deltaY = e.clientY - mascotCenterY;
+            // Calculate direction from center to mouse
+            const deltaX = e.clientX - centerX;
+            const deltaY = e.clientY - centerY;
 
-            // Limit eye movement
-            const maxMove = 6;
+            // Normalize and limit movement (max 8px)
             const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-            const normalizedX = distance > 0 ? (deltaX / distance) * Math.min(maxMove, distance / 30) : 0;
-            const normalizedY = distance > 0 ? (deltaY / distance) * Math.min(maxMove, distance / 30) : 0;
+            const maxMove = 8;
+            const normalizedX = distance > 0 ? (deltaX / distance) * Math.min(distance / 50, 1) * maxMove : 0;
+            const normalizedY = distance > 0 ? (deltaY / distance) * Math.min(distance / 50, 1) * maxMove : 0;
 
             setEyePosition({ x: normalizedX, y: normalizedY });
         };
 
-        const container = containerRef?.current || document;
-        container.addEventListener('mousemove', handleMouseMove as EventListener);
-        return () => container.removeEventListener('mousemove', handleMouseMove as EventListener);
-    }, [isPasswordFocused, containerRef]);
+        window.addEventListener('mousemove', handleMouseMove);
+        return () => window.removeEventListener('mousemove', handleMouseMove);
+    }, [isPasswordFocused]);
 
-    // Random blinking
+    // Reset eyes when password focused
     useEffect(() => {
-        const blinkInterval = setInterval(() => {
-            if (Math.random() > 0.7 && !isPasswordFocused && !hasError) {
-                setIsBlinking(true);
-                setTimeout(() => setIsBlinking(false), 150);
-            }
-        }, 2000);
-        return () => clearInterval(blinkInterval);
-    }, [isPasswordFocused, hasError]);
-
-    // Get expression based on state
-    const getExpression = () => {
-        if (hasError) return 'error';
-        if (isPasswordFocused) return 'hidden';
-        return 'normal';
-    };
-
-    const expression = getExpression();
+        if (isPasswordFocused) {
+            setEyePosition({ x: 0, y: 0 });
+        }
+    }, [isPasswordFocused]);
 
     return (
-        <div className="flex justify-center mb-6">
+        <div className={`relative ${isShaking ? 'animate-shake' : ''}`}>
+            {/* Mascot SVG - A friendly robot/character */}
             <svg
                 ref={mascotRef}
-                width="120"
-                height="120"
-                viewBox="0 0 120 120"
-                className="transition-transform duration-300"
-                style={{ transform: hasError ? 'rotate(-5deg)' : 'rotate(0deg)' }}
+                viewBox="0 0 200 200"
+                className="w-64 h-64 mx-auto drop-shadow-2xl"
+                style={{ filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.3))' }}
             >
-                {/* Face background */}
-                <circle
-                    cx="60"
-                    cy="60"
-                    r="50"
-                    fill="#4F46E5"
-                    className="transition-all duration-300"
-                />
+                {/* Background glow */}
+                <defs>
+                    <radialGradient id="bodyGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id="bodyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#f0f9ff" />
+                        <stop offset="100%" stopColor="#e0f2fe" />
+                    </linearGradient>
+                    <linearGradient id="faceGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#fef3c7" />
+                        <stop offset="100%" stopColor="#fde68a" />
+                    </linearGradient>
+                </defs>
 
-                {/* Blush circles */}
-                <circle cx="25" cy="70" r="8" fill="#FF6B9D" opacity="0.4" />
-                <circle cx="95" cy="70" r="8" fill="#FF6B9D" opacity="0.4" />
+                {/* Glow effect */}
+                <circle cx="100" cy="100" r="90" fill="url(#bodyGlow)" />
 
-                {/* Eye whites */}
-                <ellipse
-                    cx="40"
-                    cy="55"
-                    rx="14"
-                    ry={isBlinking ? 2 : 16}
-                    fill="white"
-                    className="transition-all duration-100"
-                />
-                <ellipse
-                    cx="80"
-                    cy="55"
-                    rx="14"
-                    ry={isBlinking ? 2 : 16}
-                    fill="white"
-                    className="transition-all duration-100"
-                />
+                {/* Body */}
+                <ellipse cx="100" cy="130" rx="50" ry="45" fill="url(#bodyGradient)" stroke="#bfdbfe" strokeWidth="2" />
 
-                {/* Pupils - hidden when covering eyes */}
-                {expression !== 'hidden' && !isBlinking && (
+                {/* Face/Head */}
+                <circle cx="100" cy="80" r="55" fill="url(#faceGradient)" stroke="#fcd34d" strokeWidth="2" />
+
+                {/* Ears */}
+                <circle cx="45" cy="70" r="12" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" />
+                <circle cx="155" cy="70" r="12" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" />
+
+                {/* Eyes - White part */}
+                <ellipse cx="75" cy="75" rx="18" ry="20" fill="white" stroke="#e5e7eb" strokeWidth="1" />
+                <ellipse cx="125" cy="75" rx="18" ry="20" fill="white" stroke="#e5e7eb" strokeWidth="1" />
+
+                {/* Eyes - Pupils (these move!) */}
+                {!isPasswordFocused ? (
                     <>
                         <circle
-                            cx={40 + eyePosition.x}
-                            cy={55 + eyePosition.y}
-                            r="7"
-                            fill="#1E1B4B"
-                            className="transition-all duration-75"
+                            cx={75 + eyePosition.x}
+                            cy={75 + eyePosition.y}
+                            r="8"
+                            fill="#1e3a5f"
                         />
                         <circle
-                            cx={80 + eyePosition.x}
-                            cy={55 + eyePosition.y}
-                            r="7"
-                            fill="#1E1B4B"
-                            className="transition-all duration-75"
+                            cx={75 + eyePosition.x + 2}
+                            cy={75 + eyePosition.y - 2}
+                            r="3"
+                            fill="white"
+                            opacity="0.8"
                         />
-                        {/* Eye shine */}
-                        <circle cx={37 + eyePosition.x} cy={52 + eyePosition.y} r="2" fill="white" />
-                        <circle cx={77 + eyePosition.x} cy={52 + eyePosition.y} r="2" fill="white" />
+                        <circle
+                            cx={125 + eyePosition.x}
+                            cy={75 + eyePosition.y}
+                            r="8"
+                            fill="#1e3a5f"
+                        />
+                        <circle
+                            cx={125 + eyePosition.x + 2}
+                            cy={75 + eyePosition.y - 2}
+                            r="3"
+                            fill="white"
+                            opacity="0.8"
+                        />
                     </>
-                )}
-
-                {/* Hands covering eyes when password focused */}
-                {expression === 'hidden' && (
-                    <>
-                        <ellipse
-                            cx="40"
-                            cy="55"
-                            rx="18"
-                            ry="12"
-                            fill="#6366F1"
-                            className="animate-pulse"
-                        />
-                        <ellipse
-                            cx="80"
-                            cy="55"
-                            rx="18"
-                            ry="12"
-                            fill="#6366F1"
-                            className="animate-pulse"
-                        />
-                        {/* Fingers */}
-                        <circle cx="30" cy="52" r="4" fill="#6366F1" />
-                        <circle cx="35" cy="48" r="4" fill="#6366F1" />
-                        <circle cx="45" cy="48" r="4" fill="#6366F1" />
-                        <circle cx="50" cy="52" r="4" fill="#6366F1" />
-                        <circle cx="70" cy="52" r="4" fill="#6366F1" />
-                        <circle cx="75" cy="48" r="4" fill="#6366F1" />
-                        <circle cx="85" cy="48" r="4" fill="#6366F1" />
-                        <circle cx="90" cy="52" r="4" fill="#6366F1" />
-                    </>
-                )}
-
-                {/* Mouth */}
-                {expression === 'error' ? (
-                    // Sad wavy mouth
-                    <path
-                        d="M 40 90 Q 50 80 60 90 Q 70 80 80 90"
-                        stroke="white"
-                        strokeWidth="4"
-                        fill="none"
-                        strokeLinecap="round"
-                        className="animate-pulse"
-                    />
-                ) : expression === 'hidden' ? (
-                    // Small worried mouth
-                    <ellipse cx="60" cy="88" rx="6" ry="3" fill="white" opacity="0.8" />
                 ) : (
-                    // Happy smile
-                    <path
-                        d="M 40 82 Q 60 98 80 82"
-                        stroke="white"
-                        strokeWidth="4"
-                        fill="none"
-                        strokeLinecap="round"
-                    />
-                )}
-
-                {/* Error tears */}
-                {expression === 'error' && (
+                    /* Covering eyes with hands when password focused */
                     <>
-                        <ellipse cx="35" cy="72" rx="3" ry="5" fill="#60A5FA" opacity="0.8">
-                            <animate
-                                attributeName="cy"
-                                values="72;82;72"
-                                dur="1s"
-                                repeatCount="indefinite"
-                            />
-                            <animate
-                                attributeName="opacity"
-                                values="0.8;0.3;0.8"
-                                dur="1s"
-                                repeatCount="indefinite"
-                            />
-                        </ellipse>
-                        <ellipse cx="85" cy="72" rx="3" ry="5" fill="#60A5FA" opacity="0.8">
-                            <animate
-                                attributeName="cy"
-                                values="72;82;72"
-                                dur="1s"
-                                repeatCount="indefinite"
-                            />
-                            <animate
-                                attributeName="opacity"
-                                values="0.8;0.3;0.8"
-                                dur="1s"
-                                repeatCount="indefinite"
-                            />
-                        </ellipse>
+                        {/* Closed eyes (lines) */}
+                        <path d="M60 75 Q75 85 90 75" stroke="#1e3a5f" strokeWidth="3" fill="none" strokeLinecap="round" />
+                        <path d="M110 75 Q125 85 140 75" stroke="#1e3a5f" strokeWidth="3" fill="none" strokeLinecap="round" />
+                        {/* Hands covering */}
+                        <ellipse cx="75" cy="75" rx="22" ry="18" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" opacity="0.9" />
+                        <ellipse cx="125" cy="75" rx="22" ry="18" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" opacity="0.9" />
+                        {/* Finger lines */}
+                        <path d="M60 70 L90 70" stroke="#fcd34d" strokeWidth="1" />
+                        <path d="M60 75 L90 75" stroke="#fcd34d" strokeWidth="1" />
+                        <path d="M60 80 L90 80" stroke="#fcd34d" strokeWidth="1" />
+                        <path d="M110 70 L140 70" stroke="#fcd34d" strokeWidth="1" />
+                        <path d="M110 75 L140 75" stroke="#fcd34d" strokeWidth="1" />
+                        <path d="M110 80 L140 80" stroke="#fcd34d" strokeWidth="1" />
                     </>
                 )}
 
                 {/* Eyebrows */}
-                {expression === 'error' ? (
-                    // Sad eyebrows
+                {hasError ? (
+                    /* Worried eyebrows when error */
                     <>
-                        <line x1="28" y1="38" x2="48" y2="32" stroke="white" strokeWidth="3" strokeLinecap="round" />
-                        <line x1="72" y1="32" x2="92" y2="38" stroke="white" strokeWidth="3" strokeLinecap="round" />
+                        <path d="M55 55 L85 60" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
+                        <path d="M145 55 L115 60" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
                     </>
                 ) : (
-                    // Normal eyebrows
+                    /* Normal happy eyebrows */
                     <>
-                        <line x1="28" y1="35" x2="52" y2="35" stroke="white" strokeWidth="3" strokeLinecap="round" />
-                        <line x1="68" y1="35" x2="92" y2="35" stroke="white" strokeWidth="3" strokeLinecap="round" />
+                        <path d="M55 58 L85 55" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
+                        <path d="M145 58 L115 55" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
                     </>
                 )}
+
+                {/* Nose */}
+                <ellipse cx="100" cy="95" rx="5" ry="3" fill="#fbbf24" />
+
+                {/* Mouth */}
+                {hasError ? (
+                    /* Sad/surprised mouth when error */
+                    <ellipse cx="100" cy="115" rx="12" ry="10" fill="#f87171" stroke="#ef4444" strokeWidth="1" />
+                ) : isPasswordFocused ? (
+                    /* Focused/zipped mouth */
+                    <path d="M85 112 L115 112" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
+                ) : (
+                    /* Happy smile */
+                    <path d="M80 108 Q100 130 120 108" stroke="#92400e" strokeWidth="3" fill="none" strokeLinecap="round" />
+                )}
+
+                {/* Blush */}
+                <ellipse cx="55" cy="95" rx="10" ry="6" fill="#fca5a5" opacity="0.5" />
+                <ellipse cx="145" cy="95" rx="10" ry="6" fill="#fca5a5" opacity="0.5" />
+
+                {/* Arms */}
+                <ellipse cx="50" cy="140" rx="12" ry="8" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" />
+                <ellipse cx="150" cy="140" rx="12" ry="8" fill="#fde68a" stroke="#fcd34d" strokeWidth="2" />
             </svg>
+
+            {/* Status text */}
+            <div className="mt-8 text-center text-white">
+                <h2 className="text-2xl font-bold mb-3">
+                    {hasError ? '😵 Oops!' : isPasswordFocused ? '🙈 I won\'t peek!' : '👋 Welcome!'}
+                </h2>
+                <p className="text-blue-100 text-base opacity-90">
+                    {hasError
+                        ? 'That doesn\'t seem right. Try again?'
+                        : isPasswordFocused
+                            ? 'Your secret is safe with me'
+                            : 'I\'m watching you... type your credentials!'}
+                </p>
+            </div>
         </div>
     );
 };
