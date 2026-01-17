@@ -122,11 +122,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
     if (!isOpen) return null;
 
-    const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const url = e.target.value;
-        setProfilePicture(url);
-        setPhotoPreview(url);
-    };
+
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];

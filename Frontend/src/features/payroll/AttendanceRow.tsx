@@ -88,7 +88,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                     <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
                     <div className="text-sm font-bold text-gray-900">
                         {(() => {
-                            const [y, m, d] = rec.date.split('-');
+                            const [, m, d] = rec.date.split('-');
                             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                             return `${d}.${months[parseInt(m) - 1]}`;
                         })()}

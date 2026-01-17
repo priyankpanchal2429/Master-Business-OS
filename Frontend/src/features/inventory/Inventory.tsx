@@ -25,7 +25,7 @@ export const Inventory: React.FC = () => {
         fetchInventory
     );
 
-    const { data: vendors, error: vendorsError } = useCachedFetch<Vendor[]>(
+    const { data: vendors } = useCachedFetch<Vendor[]>(
         'vendors',
         fetchVendors
     );

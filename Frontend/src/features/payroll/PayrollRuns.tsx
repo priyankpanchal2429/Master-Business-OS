@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 
 export const PayrollRuns: React.FC = () => {
     const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
-    const { user } = useAuth();
+    // const { user } = useAuth();
 
     useEffect(() => {
         getPayrollPeriods().then((data) => {

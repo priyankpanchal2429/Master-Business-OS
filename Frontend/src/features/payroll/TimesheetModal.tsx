@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { useToast } from '../../components/ui/Toast';
+// import { useToast } from '../../components/ui/Toast';
 import { AttendanceRow } from './AttendanceRow';
 import { DailyWorkRecord, PayslipTotals } from './salary-utils';
-import { StatWidget } from '../../components/ui/StatWidget';
+// import { StatWidget } from '../../components/ui/StatWidget';
 
 interface UIEmployee {
     id: string;
@@ -66,7 +66,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
     // Loan internal state
     const [newLoanAmount, setNewLoanAmount] = useState<number>(0);
-    const [newLoanDeduction, setNewLoanDeduction] = useState<number>(500);
+    const newLoanDeduction = 500; // Fixed default deduction
     const [newLoanDate] = useState(new Date().toISOString().split('T')[0]);
 
     return (

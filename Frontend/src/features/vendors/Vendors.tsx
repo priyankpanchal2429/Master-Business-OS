@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
@@ -23,7 +23,7 @@ export const Vendors: React.FC = () => {
 
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
-    const [activeVendorId, setActiveVendorId] = useState<string | null>(null); // Updated to string for _id
+    // const [activeVendorId, setActiveVendorId] = useState<string | null>(null); // Removed unused
     const [searchQuery, setSearchQuery] = useState('');
 
     // Delete Modal State
@@ -31,7 +31,7 @@ export const Vendors: React.FC = () => {
     const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
 
     useEffect(() => {
-        const handleClickOutside = () => setActiveVendorId(null);
+        const handleClickOutside = () => { }; // setActiveVendorId(null);
         document.addEventListener('click', handleClickOutside);
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
@@ -77,7 +77,8 @@ export const Vendors: React.FC = () => {
 
         setDeletingVendor(vendor);
         setShowDeleteConfirm(true);
-        setActiveVendorId(null);
+        setShowDeleteConfirm(true);
+        // setActiveVendorId(null);
     };
 
     const handleDeleteConfirm = async () => {
@@ -117,7 +118,9 @@ export const Vendors: React.FC = () => {
 
         setEditingVendor(vendor);
         setShowModal(true);
-        setActiveVendorId(null);
+        setEditingVendor(vendor);
+        setShowModal(true);
+        // setActiveVendorId(null);
     };
 
     const closeModal = () => {
