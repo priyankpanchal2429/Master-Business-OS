@@ -91,7 +91,7 @@ export const Login: React.FC = () => {
                     )}
 
                     {/* Magic Link Button (Mock) */}
-                    <button className="w-full py-3.5 px-4 mb-8 bg-blue-50 text-blue-700 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors border border-blue-100 flex items-center justify-center gap-2">
+                    <button className="w-full py-4 px-4 mb-10 bg-[#eff6ff] text-blue-600 rounded-xl text-sm font-semibold hover:bg-blue-50 transition-colors border border-transparent flex items-center justify-center gap-2">
                         <Icons.Mail className="w-4 h-4" />
                         Send me a link to login
                     </button>
@@ -142,16 +142,16 @@ export const Login: React.FC = () => {
                         </button>
                     </form>
 
-                    <div className="mt-8 relative">
+                    <div className="mt-10 relative">
                         <div className="absolute inset-0 flex items-center">
-                            <div className="w-full border-t border-gray-200"></div>
+                            <div className="w-full border-t border-gray-100"></div>
                         </div>
                         <div className="relative flex justify-center text-sm">
                             <span className="px-4 bg-white text-gray-400 font-medium">OR</span>
                         </div>
                     </div>
 
-                    <button className="w-full mt-8 py-3.5 px-4 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all flex items-center justify-center gap-3">
+                    <button className="w-full mt-8 py-4 px-4 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all flex items-center justify-center gap-3">
                         <svg className="w-5 h-5" viewBox="0 0 24 24">
                             <path
                                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
