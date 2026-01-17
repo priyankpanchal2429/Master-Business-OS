@@ -91,20 +91,20 @@ export const Login: React.FC = () => {
                     )}
 
                     {/* Magic Link Button (Mock) */}
-                    <button className="w-full py-3 px-4 mb-8 bg-blue-50 text-blue-700 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors border border-blue-100 flex items-center justify-center gap-2">
+                    <button className="w-full py-3.5 px-4 mb-8 bg-blue-50 text-blue-700 rounded-xl text-sm font-semibold hover:bg-blue-100 transition-colors border border-blue-100 flex items-center justify-center gap-2">
                         <Icons.Mail className="w-4 h-4" />
                         Send me a link to login
                     </button>
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="space-y-1">
-                            <label className="block text-sm font-semibold text-gray-700">Email</label>
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-semibold text-gray-700 ml-1">Email</label>
                             <div className="relative">
                                 <input
                                     ref={emailRef}
                                     type="email"
                                     required
-                                    className="w-full pl-4 pr-10 py-3 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    className="w-full pl-4 pr-10 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all shadow-sm"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="Enter your email"
@@ -113,30 +113,30 @@ export const Login: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="space-y-1">
-                            <label className="block text-sm font-semibold text-gray-700">Password</label>
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-semibold text-gray-700 ml-1">Password</label>
                             <input
                                 type="password"
                                 required
-                                className="w-full px-4 py-3 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                className="w-full px-4 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all shadow-sm"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="Enter your password"
                             />
                         </div>
 
-                        <div className="flex items-center justify-between pt-1">
-                            <label className="flex items-center gap-2 cursor-pointer">
+                        <div className="flex items-center justify-between pt-2">
+                            <label className="flex items-center gap-2 cursor-pointer select-none">
                                 <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                                <span className="text-sm text-gray-500">Remember me</span>
+                                <span className="text-sm text-gray-500 font-medium">Remember me</span>
                             </label>
-                            <Link to="/forgot-password" className="text-sm font-semibold text-blue-600 hover:text-blue-500">Forgot your password?</Link>
+                            <Link to="/forgot-password" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Forgot your password?</Link>
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5 disabled:opacity-70 disabled:hover:translate-y-0"
+                            className="w-full py-4 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0"
                         >
                             {loading ? 'Signing in...' : 'LOGIN'}
                         </button>
