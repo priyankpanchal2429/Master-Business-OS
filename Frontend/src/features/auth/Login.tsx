@@ -66,7 +66,7 @@ export const Login: React.FC = () => {
             {/* Right Section - Login Form (Now Second) */}
             <div className="flex flex-col justify-center px-4 sm:px-12 lg:px-20 xl:px-32 py-12 relative">
                 {/* Logo Area */}
-                <div className="flex items-center gap-3 mb-10">
+                <div className="flex items-center justify-center gap-3 mb-10">
                     <div className="p-2 bg-blue-600 rounded-lg text-white">
                         <Icons.Logo className="w-6 h-6" />
                     </div>
@@ -74,8 +74,8 @@ export const Login: React.FC = () => {
                 </div>
 
                 <div className="w-full max-w-md mx-auto">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back!</h1>
-                    <p className="text-gray-500 mb-8">How would you like to Sign in?</p>
+                    <h1 className="text-3xl font-bold text-gray-900 mb-2 text-center">Welcome back!</h1>
+                    <p className="text-gray-500 mb-8 text-center">How would you like to Sign in?</p>
 
                     {/* Session/Error Messages */}
                     {sessionExpired && (
