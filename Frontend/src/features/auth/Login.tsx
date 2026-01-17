@@ -41,7 +41,29 @@ export const Login: React.FC = () => {
 
     return (
         <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white">
-            {/* Left Section - Login Form */}
+            {/* Left Section - Illustration (Now First) */}
+            <div className="hidden lg:flex relative bg-blue-600 items-center justify-center p-12 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-800 opacity-90"></div>
+                {/* Decorative circles */}
+                <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-blue-500 opacity-20 blur-3xl"></div>
+                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-purple-500 opacity-20 blur-3xl"></div>
+
+                <div className="relative z-10 w-full max-w-lg">
+                    <img
+                        src={loginIllustration}
+                        alt="Workspace Collaboration"
+                        className="w-full h-auto drop-shadow-2xl rounded-2xl animate-float"
+                    />
+                    <div className="mt-12 text-center text-white">
+                        <h2 className="text-3xl font-bold mb-4">Let's Build Together</h2>
+                        <p className="text-blue-100 text-lg opacity-90">
+                            Streamline your business operations with our comprehensive management dashboard.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Right Section - Login Form (Now Second) */}
             <div className="flex flex-col justify-center px-4 sm:px-12 lg:px-20 xl:px-32 py-12 relative">
                 {/* Logo Area */}
                 <div className="flex items-center gap-3 mb-10">
@@ -77,15 +99,18 @@ export const Login: React.FC = () => {
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-1">
                             <label className="block text-sm font-semibold text-gray-700">Email</label>
-                            <input
-                                ref={emailRef}
-                                type="email"
-                                required
-                                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Enter your email"
-                            />
+                            <div className="relative">
+                                <input
+                                    ref={emailRef}
+                                    type="email"
+                                    required
+                                    className="w-full pl-4 pr-10 py-3 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="Enter your email"
+                                />
+                                {/* Optional: Add icon if needed, but simplistic input for now */}
+                            </div>
                         </div>
 
                         <div className="space-y-1">
@@ -93,7 +118,7 @@ export const Login: React.FC = () => {
                             <input
                                 type="password"
                                 required
-                                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                className="w-full px-4 py-3 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="Enter your password"
@@ -150,28 +175,6 @@ export const Login: React.FC = () => {
 
                     <div className="mt-12 text-center text-xs text-gray-400">
                         <a href="#" className="underline hover:text-gray-500">Privacy Policy</a>
-                    </div>
-                </div>
-            </div>
-
-            {/* Right Section - Illustration */}
-            <div className="hidden lg:flex relative bg-blue-600 items-center justify-center p-12 overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-800 opacity-90"></div>
-                {/* Decorative circles */}
-                <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-blue-500 opacity-20 blur-3xl"></div>
-                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-purple-500 opacity-20 blur-3xl"></div>
-
-                <div className="relative z-10 w-full max-w-lg">
-                    <img
-                        src={loginIllustration}
-                        alt="Workspace Collaboration"
-                        className="w-full h-auto drop-shadow-2xl rounded-2xl"
-                    />
-                    <div className="mt-12 text-center text-white">
-                        <h2 className="text-3xl font-bold mb-4">Let's Build Together</h2>
-                        <p className="text-blue-100 text-lg opacity-90">
-                            Streamline your business operations with our comprehensive management dashboard.
-                        </p>
                     </div>
                 </div>
             </div>
