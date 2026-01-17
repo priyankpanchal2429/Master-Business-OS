@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import useAuth from './useAuth';
-import loginIllustration from '../../assets/login-illustration.png';
+import loginIllustration from '../../assets/login-illustration-v2.png';
 
 export const Login: React.FC = () => {
     const { login } = useAuth();
