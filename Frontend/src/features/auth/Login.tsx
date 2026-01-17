@@ -52,7 +52,7 @@ export const Login: React.FC = () => {
                     <img
                         src={loginIllustration}
                         alt="Workspace Collaboration"
-                        className="w-full h-auto drop-shadow-2xl rounded-2xl animate-float"
+                        className="w-full h-auto drop-shadow-2xl animate-float"
                     />
                     <div className="mt-12 text-center text-white">
                         <h2 className="text-3xl font-bold mb-4">Let's Build Together</h2>
