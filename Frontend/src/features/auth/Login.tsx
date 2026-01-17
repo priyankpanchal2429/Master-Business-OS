@@ -3,6 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import useAuth from './useAuth';
 import loginIllustration from '../../assets/login-illustration-v2.png';
+import { LoginMascot } from './LoginMascot';
 
 export const Login: React.FC = () => {
     const { login } = useAuth();
@@ -14,7 +15,9 @@ export const Login: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
+    const [isPasswordFocused, setIsPasswordFocused] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
+    const formContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         emailRef.current?.focus();
@@ -73,7 +76,14 @@ export const Login: React.FC = () => {
                     <span className="text-xl font-bold text-gray-900 tracking-tight">Master Business OS</span>
                 </div>
 
-                <div className="w-full max-w-md mx-auto">
+                <div className="w-full max-w-md mx-auto" ref={formContainerRef}>
+                    {/* Interactive Mascot */}
+                    <LoginMascot
+                        isPasswordFocused={isPasswordFocused}
+                        hasError={!!error}
+                        containerRef={formContainerRef}
+                    />
+
                     <h1 className="text-3xl font-bold text-gray-900 mb-2 text-center">Welcome back!</h1>
                     <p className="text-gray-500 mb-8 text-center">How would you like to Sign in?</p>
 
@@ -121,6 +131,8 @@ export const Login: React.FC = () => {
                                 className="w-full px-4 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all shadow-sm"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
+                                onFocus={() => setIsPasswordFocused(true)}
+                                onBlur={() => setIsPasswordFocused(false)}
                                 placeholder="Enter your password"
                             />
                         </div>
