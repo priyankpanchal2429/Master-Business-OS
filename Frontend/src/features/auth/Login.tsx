@@ -98,7 +98,7 @@ export const Login: React.FC = () => {
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="space-y-1.5">
-                            <label className="block text-sm font-semibold text-gray-700 ml-1">Email</label>
+                            <label className="block text-sm font-semibold text-gray-700">Email</label>
                             <div className="relative">
                                 <input
                                     ref={emailRef}
@@ -114,7 +114,7 @@ export const Login: React.FC = () => {
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="block text-sm font-semibold text-gray-700 ml-1">Password</label>
+                            <label className="block text-sm font-semibold text-gray-700">Password</label>
                             <input
                                 type="password"
                                 required
