@@ -66,8 +66,8 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     return (
         <div
             className={`
-                group relative bg-[#1e293b]/50 border-b border-white/5 last:border-b-0
-                hover:bg-[#1e293b] transition-colors
+                group relative border-b border-white/5 last:border-b-0
+                hover:bg-[#1e293b]/50 transition-colors
                 ${isResignedView ? 'opacity-60 grayscale' : ''}
             `}
         >
