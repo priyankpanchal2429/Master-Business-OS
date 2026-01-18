@@ -137,48 +137,33 @@ export const Dashboard: React.FC = () => {
 
                         {/* Dropdown Menu */}
                         {showProfileDropdown && (
-                            <div className="absolute right-0 mt-2 w-56 bg-[#1a2332] rounded-2xl border border-white/10 shadow-xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                            <div className="absolute right-0 mt-2 w-80 bg-[#1a2332] rounded-2xl border border-white/10 shadow-xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                                 {/* User Info Section */}
-                                <div className="p-4 border-b border-white/10 bg-[#0f1824]/50">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                            <span className="text-blue-400 font-bold">
+                                <div className="p-6 border-b border-white/10 bg-[#0f1824]/50">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
+                                            <span className="text-blue-400 font-bold text-2xl">
                                                 {user?.first_name?.[0] || user?.email?.[0] || 'U'}
                                             </span>
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-bold text-white truncate">
-                                                {user?.first_name || user?.email?.split('@')[0] || 'User'}
+                                            <p className="text-base font-bold text-white truncate">
+                                                {user?.email || 'admin@example.com'}
                                             </p>
-                                            <p className="text-xs text-slate-400 truncate">{user?.email || 'admin@example.com'}</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Menu Items */}
-                                <div className="p-2">
-                                    <button
-                                        onClick={() => {
-                                            setShowProfileDropdown(false);
-                                            // Navigate to settings - you can implement this
-                                            window.location.href = '/settings';
-                                        }}
-                                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-sm"
-                                    >
-                                        <Icons.Users className="w-4 h-4" />
-                                        <span>Profile Settings</span>
-                                    </button>
-
-                                    <div className="my-1 border-t border-white/5"></div>
-
+                                {/* Sign Out Button */}
+                                <div className="p-4">
                                     <button
                                         onClick={() => {
                                             logout();
                                         }}
-                                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-sm font-medium"
+                                        className="w-full flex items-center justify-center gap-3 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-colors font-bold shadow-lg shadow-blue-600/20"
                                     >
-                                        <Icons.LogOut className="w-4 h-4" />
-                                        <span>Logout</span>
+                                        <Icons.LogOut className="w-5 h-5" />
+                                        <span>Sign Out</span>
                                     </button>
                                 </div>
                             </div>
