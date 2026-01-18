@@ -233,7 +233,7 @@ export const Dashboard: React.FC = () => {
                             {/* Middle: Content */}
                             <div>
                                 <div className="flex items-baseline gap-2">
-                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                    <h3 className="text-6xl font-black text-white tracking-tight">
                                         ₹{(payrollCost || 0).toLocaleString()}
                                     </h3>
                                 </div>
