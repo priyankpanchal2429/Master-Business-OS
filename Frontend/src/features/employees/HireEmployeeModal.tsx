@@ -392,7 +392,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             <div className="grid grid-cols-3 gap-4">
                                 <div>
                                     <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                                        <Icons.Clock className="w-3 h-3" /> Shift Start
+                                        <Icons.Clock className="w-3.5 h-3.5 text-blue-400" /> Shift Start
                                     </label>
                                     <input
                                         type="time"
@@ -403,7 +403,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 </div>
                                 <div>
                                     <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                                        <Icons.Clock className="w-3 h-3" /> Shift End
+                                        <Icons.Clock className="w-3.5 h-3.5 text-blue-400" /> Shift End
                                     </label>
                                     <input
                                         type="time"
