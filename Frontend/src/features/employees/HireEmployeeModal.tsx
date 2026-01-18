@@ -521,7 +521,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                     </div>
 
                     {/* Footer */}
-                    <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+                    <div className="p-6 border-t border-white/10 bg-[#151e32] flex justify-end gap-3">
                         <button
                             type="button"
                             onClick={onClose}
