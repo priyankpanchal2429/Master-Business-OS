@@ -146,7 +146,8 @@ export const Dashboard: React.FC = () => {
         } catch { return null; }
     });
     const [loading, setLoading] = React.useState(!stats);
-    const { payday } = useBankStatus();
+    const bankStatus = useBankStatus();
+    const { payday, isOpen: bankIsOpen, statusText: bankStatusText } = bankStatus;
 
     const loadStats = React.useCallback(async () => {
         try {
@@ -185,7 +186,7 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Hero Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
                 <MetricCard
                     title="Total Inventory"
                     value={stats?.inventory_count || 0}
@@ -221,6 +222,13 @@ export const Dashboard: React.FC = () => {
                     color="green"
                     trend="up"
                     trendValue="+8%"
+                />
+                <MetricCard
+                    title="Bank Status"
+                    value={bankIsOpen ? "Open" : "Closed"}
+                    subtitle={bankStatusText}
+                    icon={Icons.Payroll}
+                    color={bankIsOpen ? "green" : "red"}
                 />
             </div>
 
