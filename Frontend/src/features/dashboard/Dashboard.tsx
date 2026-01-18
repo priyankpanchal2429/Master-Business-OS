@@ -4,7 +4,6 @@ import { GlassCard } from '../../components/ui/GlassCard';
 import { getDashboardStats } from '../reports/reports.service';
 import { useBankStatus } from '../../hooks/useBankStatus';
 import { SkeletonDashboard } from './SkeletonDashboard';
-import { useAuth } from '../auth/AuthContext';
 
 interface DashboardStats {
     inventory_count: number;
@@ -70,11 +69,6 @@ export const Dashboard: React.FC = () => {
     });
     const [loading, setLoading] = React.useState(!stats);
     const { payday } = useBankStatus();
-    const { user, logout } = useAuth();
-
-    // Profile dropdown state
-    const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
-    const dropdownRef = React.useRef<HTMLDivElement>(null);
 
     const loadStats = React.useCallback(async () => {
         try {
@@ -85,23 +79,6 @@ export const Dashboard: React.FC = () => {
     }, []);
 
     React.useEffect(() => { loadStats(); }, [loadStats]);
-
-    // Close dropdown when clicking outside
-    React.useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setShowProfileDropdown(false);
-            }
-        };
-
-        if (showProfileDropdown) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [showProfileDropdown]);
 
     if (loading) return <SkeletonDashboard />;
 
@@ -116,58 +93,6 @@ export const Dashboard: React.FC = () => {
                             <Icons.Dashboard className="w-5 h-5 text-white" />
                         </div>
                         <span className="font-bold text-sm tracking-widest uppercase text-slate-400">Dashboard</span>
-                    </div>
-
-                    {/* Profile Dropdown */}
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                            className="px-4 py-2 bg-[#1e2a3a]/60 rounded-full border border-white/10 flex items-center gap-2 hover:bg-[#1e2a3a] transition-colors"
-                        >
-                            <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                <span className="text-blue-400 font-bold text-sm">
-                                    {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                </span>
-                            </div>
-                            <span className="text-xs font-medium text-slate-300">
-                                {user?.first_name || user?.email?.split('@')[0] || 'User'}
-                            </span>
-                            <Icons.ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showProfileDropdown ? 'rotate-180' : ''}`} />
-                        </button>
-
-                        {/* Dropdown Menu */}
-                        {showProfileDropdown && (
-                            <div className="absolute right-0 mt-2 w-80 bg-[#1a2332] rounded-2xl border border-white/10 shadow-xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
-                                {/* User Info Section */}
-                                <div className="p-6 border-b border-white/10 bg-[#0f1824]/50">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                            <span className="text-blue-400 font-bold text-2xl">
-                                                {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                            </span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-base font-bold text-white truncate">
-                                                {user?.email || 'admin@example.com'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Sign Out Button */}
-                                <div className="p-4">
-                                    <button
-                                        onClick={() => {
-                                            logout();
-                                        }}
-                                        className="w-full flex items-center justify-center gap-3 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-colors font-bold shadow-lg shadow-blue-600/20"
-                                    >
-                                        <Icons.LogOut className="w-5 h-5" />
-                                        <span>Sign Out</span>
-                                    </button>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
 
