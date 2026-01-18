@@ -80,8 +80,26 @@ export default async function getCroppedImg(
     // paste generated rotate image at the top left corner
     ctx.putImageData(data, 0, 0);
 
+    // Resize if too big (Max 800x800) to save bandwidth/storage
+    const MAX_SIZE = 800;
+    if (canvas.width > MAX_SIZE || canvas.height > MAX_SIZE) {
+        const tempCanvas = document.createElement('canvas');
+        const ratio = Math.min(MAX_SIZE / canvas.width, MAX_SIZE / canvas.height);
+        tempCanvas.width = canvas.width * ratio;
+        tempCanvas.height = canvas.height * ratio;
+        const tempCtx = tempCanvas.getContext('2d');
+
+        if (tempCtx) {
+            // Use high quality image smoothing
+            tempCtx.imageSmoothingEnabled = true;
+            tempCtx.imageSmoothingQuality = 'high';
+            tempCtx.drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
+            return tempCanvas.toDataURL('image/jpeg', 0.8);
+        }
+    }
+
     // As Data URL
-    return canvas.toDataURL('image/jpeg', 0.95);
+    return canvas.toDataURL('image/jpeg', 0.8);
 
     // As Blob (Alternative)
     // return new Promise((resolve, reject) => {

@@ -78,12 +78,13 @@ export class EmployeeService {
                 employee = existingEmployee;
 
                 // Log Reactivation
+                const { profile_picture, ...auditData } = data;
                 await AuditLog.create({
                     actor_user_id: actorId,
                     target_collection: 'employees',
                     target_record_id: employee._id.toString(),
                     action_type: 'REACTIVATE',
-                    new_values: data
+                    new_values: auditData
                 });
 
             } else {
@@ -108,12 +109,13 @@ export class EmployeeService {
                 });
 
                 // Audit Log
+                const { profile_picture, ...auditData } = data;
                 await AuditLog.create({
                     actor_user_id: actorId,
                     target_collection: 'employees',
                     target_record_id: employee._id.toString(),
                     action_type: 'CREATE',
-                    new_values: data
+                    new_values: auditData
                 });
             }
 
@@ -176,13 +178,16 @@ export class EmployeeService {
             if (!employee) throw new Error('Employee not found'); // Should not happen
 
             // 3. Audit Log
+            const { profile_picture: oldPic, ...oldAudit } = oldEmployee.toObject();
+            const { profile_picture: newPic, ...newAudit } = employee.toObject();
+
             await AuditLog.create({
                 actor_user_id: actorId,
                 target_collection: 'employees',
                 target_record_id: id,
                 action_type: 'UPDATE',
-                old_values: oldEmployee,
-                new_values: employee
+                old_values: oldAudit,
+                new_values: newAudit
             });
 
             return employee;
