@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 import { User } from '../auth/auth.service';
 
@@ -63,108 +64,103 @@ export const Dashboard: React.FC = () => {
         <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
             {/* 1. Header & Hero Section */}
             <div className="flex flex-col gap-8">
-                {/* Header Line */}
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                        <div className="p-2 bg-blue-500/10 border border-blue-400/20 rounded-full">
-                            <Icons.Dashboard className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="font-bold text-sm tracking-widest uppercase text-slate-400">Dashboard</span>
-                    </div>
-
-                    {/* Profile Dropdown */}
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                            className="px-4 py-2 bg-[#1e2a3a]/60 rounded-full border border-white/10 flex items-center gap-2 hover:bg-[#1e2a3a] transition-colors"
-                        >
-                            <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                <span className="text-blue-400 font-bold text-sm">
-                                    {user?.first_name?.[0] || user?.email?.[0] || 'U'}
+                <PageHeader
+                    title="Dashboard"
+                    subtitle="Overview & Statistics"
+                    actions={
+                        <div className="relative" ref={dropdownRef}>
+                            <button
+                                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                                className="px-4 py-2 bg-[#1e2a3a]/60 rounded-full border border-white/10 flex items-center gap-2 hover:bg-[#1e2a3a] transition-colors"
+                            >
+                                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
+                                    <span className="text-blue-400 font-bold text-sm">
+                                        {user?.first_name?.[0] || user?.email?.[0] || 'U'}
+                                    </span>
+                                </div>
+                                <span className="text-xs font-medium text-slate-300">
+                                    {user?.first_name || user?.email?.split('@')[0] || 'User'}
                                 </span>
-                            </div>
-                            <span className="text-xs font-medium text-slate-300">
-                                {user?.first_name || user?.email?.split('@')[0] || 'User'}
-                            </span>
-                            <Icons.ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showProfileDropdown ? 'rotate-180' : ''}`} />
-                        </button>
+                                <Icons.ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showProfileDropdown ? 'rotate-180' : ''}`} />
+                            </button>
 
-                        {/* Dropdown Menu */}
-                        {showProfileDropdown && (
-                            <div className="absolute right-0 mt-2 w-64 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
-                                {/* Header: User Info */}
-                                <div className="p-3 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-sm">
-                                            {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-white font-bold truncate text-sm">
-                                                {user?.first_name || 'System Admin'}
-                                            </p>
-                                            <p className="text-[10px] text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
+                            {/* Dropdown Menu */}
+                            {showProfileDropdown && (
+                                <div className="absolute right-0 mt-2 w-64 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                                    {/* Header: User Info */}
+                                    <div className="p-3 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-sm">
+                                                {user?.first_name?.[0] || user?.email?.[0] || 'U'}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-white font-bold truncate text-sm">
+                                                    {user?.first_name || 'System Admin'}
+                                                </p>
+                                                <p className="text-[10px] text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
+                                            </div>
                                         </div>
                                     </div>
+
+                                    {/* Menu Options */}
+                                    <div className="p-2 space-y-1">
+                                        <button
+                                            onClick={() => navigate('/settings')}
+                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
+                                        >
+                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                                <Icons.Users className="w-4 h-4" />
+                                            </div>
+                                            <div className="text-left">
+                                                <span className="block text-sm font-medium">My Profile</span>
+                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">Account details & preferences</span>
+                                            </div>
+                                        </button>
+
+                                        <button
+                                            onClick={() => navigate('/settings')}
+                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
+                                        >
+                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                                <Icons.Settings className="w-4 h-4" />
+                                            </div>
+                                            <div className="text-left">
+                                                <span className="block text-sm font-medium">Settings</span>
+                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">System configuration</span>
+                                            </div>
+                                        </button>
+
+                                        <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
+                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                                <Icons.Info className="w-4 h-4" />
+                                            </div>
+                                            <div className="text-left">
+                                                <span className="block text-sm font-medium">Help & Support</span>
+                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">FAQs and documentation</span>
+                                            </div>
+                                        </button>
+                                    </div>
+
+                                    {/* Divider */}
+                                    <div className="h-px bg-white/5 mx-4 my-1"></div>
+
+                                    {/* Footer: Sign Out */}
+                                    <div className="p-2">
+                                        <button
+                                            onClick={() => logout()}
+                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group"
+                                        >
+                                            <div className="p-2 rounded-lg bg-red-500/10 text-red-400 group-hover:bg-red-500/20 transition-colors">
+                                                <Icons.LogOut className="w-4 h-4" />
+                                            </div>
+                                            <span className="text-sm font-bold">Sign Out</span>
+                                        </button>
+                                    </div>
                                 </div>
-
-                                {/* Menu Options */}
-                                <div className="p-2 space-y-1">
-                                    <button
-                                        onClick={() => navigate('/settings')}
-                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
-                                    >
-                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                            <Icons.Users className="w-4 h-4" />
-                                        </div>
-                                        <div className="text-left">
-                                            <span className="block text-sm font-medium">My Profile</span>
-                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">Account details & preferences</span>
-                                        </div>
-                                    </button>
-
-                                    <button
-                                        onClick={() => navigate('/settings')}
-                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
-                                    >
-                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                            <Icons.Settings className="w-4 h-4" />
-                                        </div>
-                                        <div className="text-left">
-                                            <span className="block text-sm font-medium">Settings</span>
-                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">System configuration</span>
-                                        </div>
-                                    </button>
-
-                                    <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
-                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                            <Icons.Info className="w-4 h-4" />
-                                        </div>
-                                        <div className="text-left">
-                                            <span className="block text-sm font-medium">Help & Support</span>
-                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">FAQs and documentation</span>
-                                        </div>
-                                    </button>
-                                </div>
-
-                                {/* Divider */}
-                                <div className="h-px bg-white/5 mx-4 my-1"></div>
-
-                                {/* Footer: Sign Out */}
-                                <div className="p-2">
-                                    <button
-                                        onClick={() => logout()}
-                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group"
-                                    >
-                                        <div className="p-2 rounded-lg bg-red-500/10 text-red-400 group-hover:bg-red-500/20 transition-colors">
-                                            <Icons.LogOut className="w-4 h-4" />
-                                        </div>
-                                        <span className="text-sm font-bold">Sign Out</span>
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+                            )}
+                        </div>
+                    }
+                />
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
