@@ -216,7 +216,7 @@ export const Dashboard: React.FC = () => {
                 />
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                     {/* Est. Payroll Cost Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between">
                         {/* Background Glow */}
