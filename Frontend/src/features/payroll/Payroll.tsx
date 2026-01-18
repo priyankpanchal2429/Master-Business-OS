@@ -191,7 +191,7 @@ export const Payroll: React.FC = () => {
             }
         };
         loadEmployees();
-    }, []);
+    }, [showToast]);
 
     // Initialize Payroll Data for ALL employees
     useEffect(() => {
@@ -207,12 +207,8 @@ export const Payroll: React.FC = () => {
                 const existing = next[emp.id];
                 if (!existing || (existing.records.length > 0 && existing.records[0].date !== dates[0])) {
                     const rate = getHourlyRate(emp);
-                    const defaultStart = '';
-                    const defaultEnd = '';
-                    const defaultBreak = 0;
-
                     const records = dates.map(date => {
-                        return calculateDailyStats(date, defaultStart, defaultEnd, defaultBreak, false, rate);
+                        return calculateDailyStats(date, '', '', 0, false, rate);
                     });
 
                     next[emp.id] = {
@@ -223,7 +219,7 @@ export const Payroll: React.FC = () => {
             });
             return next;
         });
-    }, [employees, period.startStr]);
+    }, [employees, period]);
 
     const getHourlyRate = (emp: UIEmployee) => {
         if (emp.per_day_salary) {
@@ -234,7 +230,7 @@ export const Payroll: React.FC = () => {
         return 0;
     };
 
-    const updateRecord = (empId: string, index: number, field: keyof DailyWorkRecord, value: any) => {
+    const updateRecord = (empId: string, index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => {
         setPayrollData(prev => {
             const empData = prev[empId];
             if (!empData) return prev;
@@ -267,7 +263,7 @@ export const Payroll: React.FC = () => {
     };
 
     const handleUpdateAdvances = (empId: string, getNewAdvances: (prev: AdvanceEntry[]) => AdvanceEntry[]) => {
-        setPayrollData(prev => {
+        setPayrollData(prev => { // prev is inferred correct type
             const empData = prev[empId];
             if (!empData) return prev;
 
@@ -611,24 +607,40 @@ export const Payroll: React.FC = () => {
                     0
                 );
 
-                const mockRecord: any = {
+                const mockRecord: {
+                    id: string;
+                    employee_id: string;
+                    first_name: string;
+                    last_name: string;
+                    email?: string;
+                    job_title?: string;
+                    department?: string;
+                    employee_status?: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+                    period_start: string;
+                    period_end: string;
+                    base_salary: number;
+                    total_additions: number;
+                    total_deductions: number;
+                    net_pay: number;
+                    status: 'PAID' | 'DRAFT';
+                    payment_date?: string;
+                } = {
                     id: 'preview',
-                    employee_id: Number(emp.id),
+                    employee_id: emp.id,
                     first_name: emp.first_name,
                     last_name: emp.last_name,
+                    email: '', // Mock or fetch if available
+                    job_title: emp.role,
+                    employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
                     department: emp.department,
-                    role: emp.role,
+
                     period_start: period.startStr,
                     period_end: period.endStr,
-                    base_salary: totals.grossPay, // Map Gross -> Base for display or map correctly? 
-                    // Ideally: Base = totals.totalBasicPay, Additions = totals.totalOTPay + totals.attendanceBonus
-                    // But PayslipModal logic: totalEarnings = base_salary + total_additions
-                    // So let's map:
-                    // base_salary = totals.totalBasicPay
-                    // total_additions = totals.totalOTPay + totals.attendanceBonus
+                    base_salary: totals.grossPay,
+                    total_additions: totals.totalOTPay + totals.attendanceBonus,
                     total_deductions: totals.advanceDeduction + totals.loanDeduction,
                     net_pay: totals.netPay,
-                    status: isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT',
+                    status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
                     payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
                 };
 

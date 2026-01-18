@@ -47,7 +47,8 @@ export const Inventory: React.FC = () => {
     const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
     // Use fallback for null data
-    const itemList = items || [];
+    // Use fallback for null data
+    const itemList = useMemo(() => items || [], [items]);
     const vendorList = vendors || [];
 
     // Debounce search input for performance
@@ -269,7 +270,7 @@ export const Inventory: React.FC = () => {
                             <div className="relative shrink-0">
                                 <select
                                     value={sortBy}
-                                    onChange={(e) => setSortBy(e.target.value as any)}
+                                    onChange={(e) => setSortBy(e.target.value as 'name_asc' | 'name_desc')}
                                     className="appearance-none bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 pr-8 text-sm font-medium text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer hover:bg-white/5 transition-colors shadow-sm"
                                 >
                                     <option value="name_asc">Name (A-Z)</option>
@@ -282,7 +283,7 @@ export const Inventory: React.FC = () => {
                             <div className="relative shrink-0">
                                 <select
                                     value={filterStatus}
-                                    onChange={(e) => setFilterStatus(e.target.value as any)}
+                                    onChange={(e) => setFilterStatus(e.target.value as 'all' | 'in_use' | 'unused')}
                                     className="appearance-none bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 pr-8 text-sm font-medium text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer hover:bg-white/5 transition-colors shadow-sm"
                                 >
                                     <option value="all">All Status</option>

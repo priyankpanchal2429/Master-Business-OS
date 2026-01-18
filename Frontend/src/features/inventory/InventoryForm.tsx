@@ -11,21 +11,21 @@ interface InventoryFormProps {
     onCancel: () => void;
 }
 
+// Default initial state
+const defaultState: Partial<InventoryItem> = {
+    name: '',
+    category: 'General',
+    in_use: '',
+    hsn_code: '',
+    vendor_id: '',
+    vendor_name: '',
+    description: '',
+    image_url: ''
+};
+
 export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, onSubmit, onCancel }) => {
     const { showToast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
-
-    // Default initial state
-    const defaultState: Partial<InventoryItem> = {
-        name: '',
-        category: 'General',
-        in_use: '',
-        hsn_code: '',
-        vendor_id: '',
-        vendor_name: '',
-        description: '',
-        image_url: ''
-    };
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);

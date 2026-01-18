@@ -32,7 +32,7 @@ export interface AdvanceEntry {
 interface TimesheetModalProps {
     employee: UIEmployee;
     dailyRecords: DailyWorkRecord[];
-    updateRecord: (index: number, field: keyof DailyWorkRecord, value: any) => void;
+    updateRecord: (index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => void;
     advanceEntries: AdvanceEntry[];
     setAdvanceEntries: React.Dispatch<React.SetStateAction<AdvanceEntry[]>>;
     totals: PayslipTotals;

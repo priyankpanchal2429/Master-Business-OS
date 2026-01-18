@@ -1,10 +1,29 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-import { PayrollRecord } from './payroll.service';
+// import { PayrollRecord } from './payroll.service'; // Start removing this dependency or update it
 import { DailyWorkRecord } from './salary-utils';
 
+interface PayslipRecord {
+    id: string;
+    employee_id: string;
+    first_name: string;
+    last_name: string;
+    email?: string;
+    job_title?: string;
+    department?: string;
+    employee_status?: string;
+    period_start: string;
+    period_end: string;
+    base_salary: number;
+    total_additions: number;
+    total_deductions: number;
+    net_pay: number;
+    status: 'PAID' | 'DRAFT';
+    payment_date?: string;
+}
+
 interface PayslipModalProps {
-    record: PayrollRecord;
+    record: PayslipRecord;
     dailyRecords: DailyWorkRecord[];
     periodLabel: string;
     onClose: () => void;

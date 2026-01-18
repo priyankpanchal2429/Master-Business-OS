@@ -70,6 +70,7 @@ export const DataCacheProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 };
 
 // Hook to access cache
+// eslint-disable-next-line react-refresh/only-export-components
 export const useDataCache = () => {
     const context = useContext(DataCacheContext);
     if (!context) {
@@ -82,6 +83,7 @@ export const useDataCache = () => {
  * Stale-While-Revalidate fetch hook
  * Returns cached data immediately, fetches fresh data in background
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function useCachedFetch<T>(
     key: string,
     fetchFn: () => Promise<T>,

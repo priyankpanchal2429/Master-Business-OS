@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
 import { useToast } from '../../components/ui/Toast';
+import { Employee } from '../employees/employee.service';
 
 // Inline Icons for specific visual indicators
 const MoonIcon = ({ className }: { className?: string }) => (
@@ -18,10 +19,10 @@ const PlaneIcon = ({ className }: { className?: string }) => (
 );
 
 interface BiWeeklyPayslipModalProps {
-    employee: any; // Using any for flexibility with backend/frontend types
+    employee: Employee | null;
     isOpen: boolean;
     onClose: () => void;
-    onSave?: (data: any) => void;
+    onSave?: (data: PayslipTotals) => void;
 }
 
 export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ employee, isOpen, onClose, onSave }) => {
@@ -102,7 +103,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
     }, [startDate, endDate, employee]);
 
     // -- Handlers --
-    const updateRecord = (index: number, field: keyof DailyWorkRecord, value: any) => {
+    const updateRecord = (index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => {
         setDailyRecords(prev => {
             const updated = [...prev];
             const old = updated[index];
@@ -111,9 +112,9 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             // Re-calculate stats
             // Need hourly rate again
             let rate = 0;
-            if (employee.per_day_salary) {
+            if (employee?.per_day_salary) {
                 rate = Number(employee.per_day_salary) / 9;
-            } else if (employee.base_salary) {
+            } else if (employee?.base_salary) {
                 rate = (Number(employee.base_salary) / 26) / 9;
             }
 

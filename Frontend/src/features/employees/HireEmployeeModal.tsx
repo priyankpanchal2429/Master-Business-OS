@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
-import { createEmployee, updateEmployee } from './employee.service';
+import { createEmployee, updateEmployee, Employee } from './employee.service';
 
 interface HireEmployeeModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSuccess: (employee: any) => void;
-    initialData?: any;
+    onSuccess: (employee: Employee | Partial<Employee>) => void;
+    initialData?: Partial<Employee>;
 }
 
 export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, onClose, onSuccess, initialData }) => {
@@ -90,7 +90,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setLastName(initialData.last_name || '');
             setMobile(initialData.mobile_number || '');
             // FIX: Extract YYYY-MM-DD from ISO date (handles formats like "2000-01-15T00:00:00.000Z")
-            setBirthday(initialData.date_of_birth ? initialData.date_of_birth.split('T')[0] : '');
+            setBirthday(initialData.date_of_birth ? initialData.date_of_birth?.split('T')[0] : '');
             setAddress(initialData.address || '');
             // FIX: Set both states for image preview
             const imageUrl = initialData.profile_picture || '';
@@ -204,7 +204,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                     id: result.id || result._id || initialData.id,
                     name: `${result.first_name} ${result.last_name}`,
                     role: result.role || 'Staff',
-                    status: (result.status === 'ACTIVE' ? 'Active' : (result.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
+                    status: (result.status || 'ACTIVE') as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
                     department: result.department || 'General',
                     email: result.email,
                     profile_picture: result.profile_picture,
@@ -217,9 +217,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                     per_day_salary: result.per_day_salary?.toString(),
                     emergency_contact_name: result.emergency_contact?.name,
                     emergency_contact_phone: result.emergency_contact?.phone,
-                    loan_active: (result as any).loan_active || false,
-                    loan_total_amount: (result as any).loan_total_amount?.toString(),
-                    loan_balance_amount: (result as any).loan_balance_amount?.toString()
+                    loan_active: (result as Partial<Employee>).loan_active || false,
+                    loan_total_amount: Number((result as Partial<Employee>).loan_total_amount) || 0,
+                    loan_balance_amount: Number((result as Partial<Employee>).loan_balance_amount) || 0
                 };
 
                 // Update UI and close modal
@@ -232,9 +232,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 onSuccess(result);
                 onClose();
             }
-        } catch (err: any) {
+        } catch (err) {
             console.error('Save employee error:', err);
-            const msg = err.response?.data?.error || err.message || 'Failed to save employee';
+            const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || (err as Error).message || 'Failed to save employee';
             showToast(msg, 'error');
         } finally {
             setIsSubmitting(false);

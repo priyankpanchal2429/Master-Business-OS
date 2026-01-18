@@ -27,7 +27,7 @@ export interface StockMovement {
 }
 
 // Helper to map _id to id
-const mapItem = (item: any): InventoryItem => ({ ...item, id: item._id });
+const mapItem = (item: { _id: string } & Partial<InventoryItem>): InventoryItem => ({ ...item, id: item._id } as InventoryItem);
 
 export const getInventoryItems = async () => {
     const response = await api.get('/inventory/items');

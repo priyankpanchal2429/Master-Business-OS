@@ -34,7 +34,7 @@ interface AttendanceRowProps {
     record: DailyWorkRecord;
     index: number;
     globalIndex: number;
-    updateRecord: (index: number, field: keyof DailyWorkRecord, value: any) => void;
+    updateRecord: (index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => void;
     isFinalized: boolean;
 }
 
