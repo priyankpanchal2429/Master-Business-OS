@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
-import { getEmployees, updateEmployee, deleteEmployee } from './employee.service';
+import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
 import { HireEmployeeModal } from './HireEmployeeModal';
 import { EmployeeCard } from './EmployeeCard';
 
@@ -100,7 +100,7 @@ export const EmployeeList: React.FC = () => {
     const [search, setSearch] = useState('');
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
-    const [editingEmployee, setEditingEmployee] = useState<UIEmployee | null>(null);
+    const [editingEmployee, setEditingEmployee] = useState<Partial<Employee> | null>(null);
 
 
     // Tabs
@@ -118,19 +118,8 @@ export const EmployeeList: React.FC = () => {
     const [isDeleting, setIsDeleting] = useState(false);
 
     // --- NEW HANDLER: Simple Success Callback ---
-    const handleSaveSuccess = (savedEmployee: UIEmployee) => {
-        if (editingEmployee) {
-            // Update
-            if (employees) {
-                setEmployees(employees.map(e => e.id === savedEmployee.id ? savedEmployee : e));
-            }
-        } else {
-            // Add
-            if (employees) {
-                setEmployees([savedEmployee, ...employees]);
-            }
-        }
-        // Force refresh just in case
+    const handleSaveSuccess = (_savedEmployee: Employee | Partial<Employee>) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+        // We reload data from server to ensure fresh state and proper type mapping
         loadData();
     };
 
@@ -145,7 +134,7 @@ export const EmployeeList: React.FC = () => {
             first_name,
             last_name,
             role: emp.role,
-            status: emp.status,
+            status: emp.status === 'Active' ? 'ACTIVE' : (emp.status === 'Resigned' ? 'RESIGNED' : 'INACTIVE'),
             department: emp.department,
             email: emp.email,
             profile_picture: emp.profile_picture,
@@ -162,7 +151,7 @@ export const EmployeeList: React.FC = () => {
             }
         };
 
-        setEditingEmployee(formCompatibleData as unknown as UIEmployee);
+        setEditingEmployee(formCompatibleData as unknown as Partial<Employee>);
         setShowEditModal(true);
     };
 
@@ -411,7 +400,7 @@ export const EmployeeList: React.FC = () => {
                         setEditingEmployee(null);
                     }}
                     onSuccess={handleSaveSuccess}
-                    initialData={editingEmployee}
+                    initialData={editingEmployee || undefined}
                 />
             )}
 

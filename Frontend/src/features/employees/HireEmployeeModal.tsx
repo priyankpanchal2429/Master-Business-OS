@@ -223,13 +223,15 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 };
 
                 // Update UI and close modal
-                onSuccess(updatedEmployee);
+                // onSuccess(updatedEmployee); 
+                // Fix: Pass the raw result to match type (Employee)
+                onSuccess(result as Employee);
                 onClose();
             } else {
                 // For new employees, wait for server response to get ID
                 result = await createEmployee(payload);
                 showToast('New employee hired successfully!', 'success');
-                onSuccess(result);
+                onSuccess(result as Employee);
                 onClose();
             }
         } catch (err) {

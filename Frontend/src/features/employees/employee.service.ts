@@ -10,6 +10,7 @@ export interface Employee {
     date_of_joining: string;
     base_salary: number;
     status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+    role?: string;
     // Extended properties
     profile_picture?: string;
     mobile_number?: string;
