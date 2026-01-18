@@ -418,8 +418,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         type="number"
                                         value={breakTime}
                                         onChange={e => setBreakTime(Number(e.target.value))}
-                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
-                                        style={{ MozAppearance: 'textfield' }}
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all accent-white"
                                     />
                                 </div>
                             </div>
@@ -442,8 +441,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         value={perDayAmount}
                                         onChange={e => setPerDayAmount(e.target.value)}
                                         placeholder="1200"
-                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
-                                        style={{ MozAppearance: 'textfield' }}
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all accent-white"
                                     />
                                 </div>
                             </div>

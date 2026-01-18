@@ -48,6 +48,13 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+/* Style number input spinners for dark theme */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    opacity: 1;
+    filter: invert(1);
+}
+
 /* Animation */
 @keyframes float {
     0% {
