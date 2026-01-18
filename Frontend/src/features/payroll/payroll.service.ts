@@ -54,3 +54,8 @@ export const saveTimesheet = async (recordId: string, timesheet: any[], stats: a
     const response = await api.post(`/payroll/payslip/${recordId}/timesheet`, { timesheet, stats });
     return response.data;
 };
+
+export const ensurePayrollRecord = async (periodId: string, employeeId: string) => {
+    const response = await api.post('/payroll/record/ensure', { periodId, employeeId });
+    return response.data;
+};

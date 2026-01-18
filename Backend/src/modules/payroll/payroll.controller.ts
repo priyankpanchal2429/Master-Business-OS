@@ -32,6 +32,16 @@ export const updatePayslip = async (req: Request, res: Response, next: NextFunct
     }
 };
 
+export const ensureRecord = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { periodId, employeeId } = req.body;
+        const record = await PayrollService.ensureRecord(req.user!.id, periodId, employeeId);
+        res.status(200).json({ success: true, data: record });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const saveTimesheet = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;

@@ -7,7 +7,8 @@ import {
     saveTimesheet,
     updatePayslip,
     getDraft,
-    getPeriods
+    getPeriods,
+    ensureRecord
 } from './payroll.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -24,6 +25,7 @@ router.post('/runs/calculate', calculateRun);
 router.post('/runs/:id/finalize', finalizeRun);
 router.get('/runs/:periodId', getPayslips);
 
+router.post('/record/ensure', ensureRecord);
 router.put('/payslip/:id', updatePayslip);
 router.post('/payslip/:id/timesheet', saveTimesheet);
 

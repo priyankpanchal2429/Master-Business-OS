@@ -173,6 +173,36 @@ export class PayrollService {
 
 
     /**
+     * Ensure Record Exists (Fast, Single Employee)
+     */
+    static async ensureRecord(actorId: string, periodId: string, employeeId: string) {
+        try {
+            // Find existing
+            let record = await PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
+            if (record) return record;
+
+            // Create if missing
+            const emp = await Employee.findById(employeeId);
+            if (!emp) throw new Error('Employee not found');
+
+            record = await PayrollRecord.create({
+                payroll_period_id: periodId,
+                employee_id: employeeId,
+                base_salary: emp.base_salary || 0,
+                total_additions: 0,
+                total_deductions: 0,
+                net_pay: emp.base_salary || 0,
+                status: 'DRAFT',
+                timesheet: []
+            });
+
+            return record;
+        } catch (error) {
+            throw error;
+        }
+    }
+
+    /**
      * Finalize Payroll Run
      * - Sets Period to PAID
      * - Sets all Records to PAID

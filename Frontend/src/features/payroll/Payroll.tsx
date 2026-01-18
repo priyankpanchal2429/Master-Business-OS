@@ -10,7 +10,8 @@ import {
     createPayrollPeriod,
     calculateRun,
     getPayrollPeriodById,
-    saveTimesheet
+    saveTimesheet,
+    ensurePayrollRecord
 } from './payroll.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
@@ -385,23 +386,21 @@ export const Payroll: React.FC = () => {
 
             if (!currentPeriodId) throw new Error("Could not initialize payroll period");
 
-            // 2. Ensure Record Exists
+            // 2. Ensure Record Exists (Fast Method)
             let currentRecordId = empRecordMap[empId];
             console.log("Current Record ID:", currentRecordId);
 
             if (!currentRecordId) {
-                console.log("Record ID missing, calculating run...");
-                // Ensure run is calculated (idempotent)
-                await calculateRun(currentPeriodId);
-
-                // Fetch payslips to get the ID
-                const slipsRes = await getPayrollPeriodById(currentPeriodId);
+                console.log("Record missing, calling ensurePayrollRecord...");
+                // Call optimized backend endpoint
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const slip = (slipsRes.data || []).find((s: any) => s.employee_id === empId);
-                if (slip) {
-                    currentRecordId = slip._id;
-                    setEmpRecordMap(prev => ({ ...prev, [empId]: slip._id }));
-                    console.log("Generated/Found Record ID:", currentRecordId);
+                const recordRes: any = await ensurePayrollRecord(currentPeriodId, empId);
+                const record = recordRes.data || recordRes;
+
+                if (record && record._id) {
+                    currentRecordId = record._id;
+                    setEmpRecordMap(prev => ({ ...prev, [empId]: record._id }));
+                    console.log("Ensured Record ID:", currentRecordId);
                 } else {
                     throw new Error("Could not generate payroll record");
                 }
