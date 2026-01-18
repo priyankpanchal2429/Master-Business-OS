@@ -89,14 +89,24 @@ export const Dashboard: React.FC = () => {
                 const periods = periodsRes.data || [];
 
                 // 2. Find Current Period (based on today)
-                const today = new Date().toISOString().split('T')[0];
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const today = `${year}-${month}-${day}`;
+
+                console.log("Dashboard: Checking payroll for date:", today);
+
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const currentPeriod = periods.find((p: any) => p.start_date.split('T')[0] <= today && p.end_date.split('T')[0] >= today);
+
+                console.log("Dashboard: Found period:", currentPeriod);
 
                 if (currentPeriod) {
                     // 3. Get Records (Payslips) for this period
                     const runRes = await getPayrollPeriodById(currentPeriod._id);
                     const records = runRes.data || [];
+                    console.log("Dashboard: Found records:", records.length);
 
                     // 4. Sum Net Pay of Unpaid Records (or all, user said 'need to pay')
                     // Usually 'need to pay' = Unpaid.
@@ -104,9 +114,11 @@ export const Dashboard: React.FC = () => {
                     // The user previously said 630.
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const total = records.reduce((sum: number, r: any) => sum + (r.net_pay || 0), 0);
+                    console.log("Dashboard: Calculated Total:", total);
 
                     setPayrollCost(Math.round(total));
                 } else {
+                    console.log("Dashboard: No current period found");
                     setPayrollCost(0);
                 }
             } catch (error) {
