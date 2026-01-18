@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-import { useNavigate } from 'react-router-dom';
+import { GlassCard } from '../../components/ui/GlassCard';
 import { getDashboardStats } from '../reports/reports.service';
 import { useBankStatus } from '../../hooks/useBankStatus';
 import { SkeletonDashboard } from './SkeletonDashboard';
@@ -11,8 +11,56 @@ interface DashboardStats {
     employees: number;
 }
 
+// Custom specialized components for the new layout
+
+// 1. Pill Filter Component
+const FilterPill = ({ icon: Icon, label, active = false }: { icon: React.ElementType, label: string, active?: boolean }) => (
+    <button className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200 ${active ? 'bg-blue-500/20 border-blue-400/50 text-blue-400' : 'bg-[#1e2a3a]/80 border-white/10 text-slate-400 hover:bg-[#1e2a3a] hover:text-white'}`}>
+        <Icon className="w-4 h-4" />
+        <span className="text-xs font-bold uppercase tracking-wide">{label}</span>
+    </button>
+);
+
+// 2. Tab Component (Vertical Left Line)
+const VerticalTab = ({ label, active = false }: { label: string, active?: boolean }) => (
+    <div className={`relative pl-4 py-3 cursor-pointer group transition-all duration-300 ${active ? 'opacity-100' : 'opacity-40 hover:opacity-70'}`}>
+        {/* Active Line Indicator */}
+        <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-r-full transition-all duration-300 ${active ? 'bg-gradient-to-b from-blue-400 to-purple-500' : 'bg-slate-700 group-hover:bg-slate-600'}`}></div>
+        <span className={`text-sm font-bold ${active ? 'text-white' : 'text-slate-300'}`}>{label}</span>
+    </div>
+);
+
+interface AssetRowProps {
+    icon: React.ElementType;
+    name: string;
+    sub: string;
+    value: string;
+    subValue: string;
+    theme: string;
+}
+
+// 3. Asset Row Item
+const AssetRow = ({ icon: Icon, name, sub, value, subValue, theme }: AssetRowProps) => (
+    <div className="flex items-center justify-between p-4 bg-[#1a2332]/50 rounded-2xl border border-white/10 hover:bg-[#1a2332]/80 transition-colors group cursor-pointer">
+        <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${theme === 'orange' ? 'bg-orange-500/20 text-orange-400' : theme === 'red' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                <Icon className="w-6 h-6" />
+            </div>
+            <div>
+                <h4 className="text-white font-bold">{name}</h4>
+                <p className="text-xs text-slate-400">{sub}</p>
+            </div>
+        </div>
+        <div className="text-right">
+            <h4 className="text-white font-bold">{value}</h4>
+            <p className="text-xs text-slate-500 font-mono">{subValue}</p>
+        </div>
+    </div>
+);
+
+
 export const Dashboard: React.FC = () => {
-    const navigate = useNavigate();
+    // State & Data Loading (Reused logic)
     const [stats, setStats] = React.useState<DashboardStats | null>(() => {
         try {
             const cached = localStorage.getItem('dashboard_stats');
@@ -20,277 +68,179 @@ export const Dashboard: React.FC = () => {
         } catch { return null; }
     });
     const [loading, setLoading] = React.useState(!stats);
-    const bankStatus = useBankStatus();
-    const { payday, isOpen: bankIsOpen, statusText: bankStatusText } = bankStatus;
+    const { payday } = useBankStatus();
 
     const loadStats = React.useCallback(async () => {
         try {
             const data = await getDashboardStats();
             setStats(data);
             localStorage.setItem('dashboard_stats', JSON.stringify(data));
-        } catch (err) {
-            console.error('Failed to fetch dashboard stats', err);
-        } finally {
-            setLoading(false);
-        }
+        } catch (err) { console.error('Failed to fetch dashboard stats', err); } finally { setLoading(false); }
     }, []);
 
-    React.useEffect(() => {
-        loadStats();
-    }, [loadStats]);
+    React.useEffect(() => { loadStats(); }, [loadStats]);
 
     if (loading) return <SkeletonDashboard />;
 
-    const inventoryValue = stats?.inventory_count ? stats.inventory_count * 1250 : 48126;
-
     return (
-        <div className="min-h-full bg-gray-50 font-['Inter']">
-            {/* Header */}
-            <div className="bg-white border-b border-gray-200 p-6 mb-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-                        <p className="text-sm text-gray-500 mt-1">An easy way to manage business with care and precision.</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700">
-                            <Icons.Calendar className="w-4 h-4" />
-                            <span>{new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+        <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
+            {/* 1. Header & Hero Section */}
+            <div className="flex flex-col gap-8">
+                {/* Header Line */}
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <div className="p-2 bg-blue-500/10 border border-blue-400/20 rounded-full">
+                            <Icons.Dashboard className="w-5 h-5 text-white" />
                         </div>
-                        <button
-                            onClick={loadStats}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                            <Icons.Refresh className="w-5 h-5 text-gray-600" />
-                        </button>
+                        <span className="font-bold text-sm tracking-widest uppercase text-slate-400">Dashboard</span>
+                    </div>
+                    {/* User Pill (Mock) */}
+                    <div className="px-4 py-2 bg-[#1e2a3a]/60 rounded-full border border-white/10 flex items-center gap-2">
+                        <Icons.Users className="w-4 h-4 text-slate-400" />
+                        <span className="text-xs font-mono text-slate-400">sys_admin...verified</span>
+                    </div>
+                </div>
+
+                {/* Big Metric + Pills */}
+                <div>
+                    <div className="flex flex-col md:flex-row md:items-end gap-6 mb-6">
+                        <div>
+                            <h1 className="text-7xl font-black text-white tracking-tighter drop-shadow-2xl">
+                                {stats?.inventory_count ? stats.inventory_count * 1250 : '48,126'}<span className="text-3xl text-slate-400 opacity-50">.00</span>
+                            </h1>
+                        </div>
+                        <div className="flex gap-4 mb-3">
+                            <div className="px-4 py-2 bg-[#1e2a3a]/50 rounded-lg border border-white/10">
+                                <span className="text-xs text-slate-400 block">Total Items</span>
+                                <span className="text-sm font-bold text-white">{stats?.inventory_count || 14}</span>
+                            </div>
+                            <div className="px-4 py-2 bg-slate-700/30 rounded-lg border border-white/5">
+                                <span className="text-xs text-slate-400 block">Low Stock</span>
+                                <span className="text-sm font-bold text-white">{stats?.low_stock_count || 14542}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Active Networks (Filters) */}
+                    <div className="flex flex-wrap gap-3">
+                        <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
+                        <FilterPill icon={Icons.Inventory} label="Inventory" active />
+                        <FilterPill icon={Icons.Payroll} label="Payroll" />
+                        <FilterPill icon={Icons.Users} label="Employees" />
+                        <FilterPill icon={Icons.Reports} label="Reports" />
                     </div>
                 </div>
             </div>
 
-            <div className="px-6 space-y-6">
-                {/* Top Metrics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {/* Featured Update Card - Blue */}
-                    <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-6 text-white shadow-lg">
-                        <div className="flex items-start justify-between mb-4">
-                            <div className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
-                                Update
-                            </div>
-                            <Icons.AlertTriangle className="w-5 h-5" />
+            {/* 2. Main Split Content */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+                {/* LEFT PANEL: Quick Actions / Tabs (Width 7/12) */}
+                <div className="lg:col-span-8">
+                    {/* Tab Header */}
+                    <div className="flex gap-1 mb-0 relative z-10">
+                        <div className="px-6 py-3 bg-[#1a2332]/90 rounded-t-2xl border-t border-x border-white/10 text-white font-bold text-sm">
+                            Quick Operations
                         </div>
-                        <div className="space-y-2">
-                            <p className="text-sm opacity-90">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-                            <h3 className="text-xl font-bold">
-                                {stats?.low_stock_count && stats.low_stock_count > 0
-                                    ? `${stats.low_stock_count} items running low`
-                                    : 'Inventory levels healthy'}
-                            </h3>
-                            <button
-                                onClick={() => navigate('/inventory')}
-                                className="inline-flex items-center text-sm font-medium hover:underline"
-                            >
-                                See Details <Icons.ChevronRight className="w-4 h-4 ml-1" />
-                            </button>
+                        <div className="px-6 py-3 bg-transparent text-slate-500 font-bold text-sm hover:text-slate-300 cursor-pointer">
+                            Manage Data
                         </div>
                     </div>
 
-                    {/* Net Income Card */}
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-                        <div className="flex items-start justify-between mb-4">
-                            <h4 className="text-sm text-gray-600">Inventory Value</h4>
-                            <Icons.DollarSign className="w-5 h-5 text-gray-400" />
-                        </div>
-                        <div className="space-y-2">
-                            <h2 className="text-3xl font-bold text-gray-900">₹{inventoryValue.toLocaleString()}</h2>
-                            <div className="flex items-center gap-1 text-sm text-green-600">
-                                <span className="font-medium">↑ +8%</span>
-                                <span className="text-gray-500">from last month</span>
+                    {/* Panel Body */}
+                    <GlassCard className="p-8 min-h-[500px] !rounded-tl-none !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
+                        <div className="grid grid-cols-12 gap-8 h-full">
+                            {/* Inner Vertical Tabs */}
+                            <div className="col-span-12 md:col-span-3 border-r border-white/5 pr-4 flex flex-col gap-6">
+                                <div className="space-y-4">
+                                    <VerticalTab label="Add Inventory" active />
+                                    <VerticalTab label="New Invoice" />
+                                    <VerticalTab label="Add Vendor" />
+                                </div>
+                                <div className="space-y-4 pt-8">
+                                    <VerticalTab label="Hire Employee" />
+                                    <VerticalTab label="Process Payroll" />
+                                </div>
                             </div>
-                        </div>
-                    </div>
 
-                    {/* Bank Status Card */}
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-                        <div className="flex items-start justify-between mb-4">
-                            <h4 className="text-sm text-gray-600">Bank Status</h4>
-                            <Icons.Payroll className="w-5 h-5 text-gray-400" />
-                        </div>
-                        <div className="space-y-2">
-                            <h2 className="text-3xl font-bold text-gray-900">{bankIsOpen ? 'Open' : 'Closed'}</h2>
-                            <div className="flex items-center gap-1 text-sm">
-                                <span className={`inline-block w-2 h-2 rounded-full ${bankIsOpen ? 'bg-green-500' : 'bg-red-500'}`}></span>
-                                <span className="text-gray-600">{bankStatusText}</span>
+                            {/* Inner Content Area */}
+                            <div className="col-span-12 md:col-span-9 pl-0 md:pl-4">
+                                <div className="bg-[#0a0f1a]/50 rounded-2xl p-6 border border-white/10 h-full flex flex-col justify-center items-center text-center space-y-4">
+                                    <div className="w-16 h-16 bg-blue-600/20 rounded-full flex items-center justify-center text-blue-400 mb-2">
+                                        <Icons.Plus className="w-8 h-8" />
+                                    </div>
+                                    <h3 className="text-xl font-bold text-white">Select Action</h3>
+                                    <p className="text-slate-400 max-w-sm">
+                                        Choose an operation from the left menu to start a new task.
+                                    </p>
+                                    <button className="mt-4 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-600/20">
+                                        Open Wizard
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </GlassCard>
                 </div>
 
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Left Column - 2/3 width */}
-                    <div className="lg:col-span-2 space-y-6">
-                        {/* Quick Actions */}
-                        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
-                            <div className="p-6 border-b border-gray-200">
-                                <h3 className="text-lg font-bold text-gray-900">Quick Actions</h3>
-                            </div>
-                            <div className="p-6 grid grid-cols-2 gap-4">
-                                <button
-                                    onClick={() => navigate('/inventory')}
-                                    className="flex items-center gap-3 p-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors text-left group"
-                                >
-                                    <div className="p-2 bg-blue-600 rounded-lg">
-                                        <Icons.Box className="w-5 h-5 text-white" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-bold text-gray-900 group-hover:text-blue-600">Add Inventory</h4>
-                                        <p className="text-xs text-gray-500">Register products</p>
-                                    </div>
-                                </button>
-
-                                <button
-                                    onClick={() => navigate('/employees')}
-                                    className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-xl transition-colors text-left group"
-                                >
-                                    <div className="p-2 bg-purple-600 rounded-lg">
-                                        <Icons.UserPlus className="w-5 h-5 text-white" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-bold text-gray-900 group-hover:text-purple-600">Hire Employee</h4>
-                                        <p className="text-xs text-gray-500">Onboard staff</p>
-                                    </div>
-                                </button>
-
-                                <button
-                                    onClick={() => navigate('/payroll')}
-                                    className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-xl transition-colors text-left group"
-                                >
-                                    <div className="p-2 bg-green-600 rounded-lg">
-                                        <Icons.DollarSign className="w-5 h-5 text-white" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-bold text-gray-900 group-hover:text-green-600">Process Payroll</h4>
-                                        <p className="text-xs text-gray-500">Generate payslips</p>
-                                    </div>
-                                </button>
-
-                                <button
-                                    onClick={() => navigate('/vendors')}
-                                    className="flex items-center gap-3 p-4 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors text-left group"
-                                >
-                                    <div className="p-2 bg-orange-600 rounded-lg">
-                                        <Icons.List className="w-5 h-5 text-white" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-bold text-gray-900 group-hover:text-orange-600">Add Vendor</h4>
-                                        <p className="text-xs text-gray-500">Register suppliers</p>
-                                    </div>
-                                </button>
-                            </div>
+                {/* RIGHT PANEL: Stats / Assets (Width 5/12) */}
+                <div className="lg:col-span-4 flex flex-col gap-6">
+                    {/* Small Header Pills for Right Panel */}
+                    <div className="flex gap-2">
+                        <div className="px-6 py-3 bg-[#1a2332]/90 rounded-2xl border border-white/10 text-white font-bold text-sm w-full text-center">
+                            Recent Alerts
                         </div>
-
-                        {/* Revenue Chart */}
-                        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-                            <div className="flex items-start justify-between mb-6">
-                                <div>
-                                    <h3 className="text-lg font-bold text-gray-900">Business Overview</h3>
-                                    <p className="text-sm text-gray-500 mt-1">Key metrics at a glance</p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 rounded-lg">
-                                        <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
-                                        <span className="text-xs font-medium text-gray-700">Active</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="text-center p-4 bg-gray-50 rounded-xl">
-                                    <p className="text-xs text-gray-600 mb-1">Total Items</p>
-                                    <p className="text-2xl font-bold text-gray-900">{stats?.inventory_count || 0}</p>
-                                </div>
-                                <div className="text-center p-4 bg-gray-50 rounded-xl">
-                                    <p className="text-xs text-gray-600 mb-1">Employees</p>
-                                    <p className="text-2xl font-bold text-gray-900">{stats?.employees || 0}</p>
-                                </div>
-                                <div className="text-center p-4 bg-gray-50 rounded-xl">
-                                    <p className="text-xs text-gray-600 mb-1">Low Stock</p>
-                                    <p className="text-2xl font-bold text-orange-600">{stats?.low_stock_count || 0}</p>
-                                </div>
-                            </div>
+                        <div className="px-6 py-3 bg-transparent text-slate-500 font-bold text-sm w-full text-center">
+                            History
                         </div>
                     </div>
 
-                    {/* Right Column - 1/3 width */}
-                    <div className="space-y-6">
-                        {/* Stats Card */}
-                        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-                            <h3 className="text-lg font-bold text-gray-900 mb-4">Performance</h3>
+                    {/* Assets List Card */}
+                    <GlassCard className="flex-1 p-6 !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
+                        <div className="flex justify-between items-center mb-6">
+                            <span className="text-3xl font-bold text-white">{stats?.low_stock_count || 14} <span className="text-sm font-normal text-slate-400">Alerts</span></span>
+                            <span className="text-xs text-slate-500">Updated Now</span>
+                        </div>
 
-                            <div className="space-y-4">
-                                <div>
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-sm text-gray-600">Inventory</span>
-                                        <span className="text-sm font-bold text-gray-900">{stats?.inventory_count || 0}</span>
-                                    </div>
-                                    <div className="w-full bg-gray-100 rounded-full h-2">
-                                        <div className="bg-blue-600 h-2 rounded-full" style={{ width: '68%' }}></div>
-                                    </div>
-                                </div>
+                        <div className="space-y-4">
+                            <AssetRow
+                                icon={Icons.Alert}
+                                name="Low Stock"
+                                sub="Inventory Warning"
+                                value="High Priority"
+                                subValue="Action Needed"
+                                theme="red"
+                            />
+                            <AssetRow
+                                icon={Icons.Users}
+                                name="Staff"
+                                sub="Attendance"
+                                value="98%"
+                                subValue="On Time"
+                                theme="orange"
+                            />
+                            <AssetRow
+                                icon={Icons.Payroll}
+                                name="Payroll"
+                                sub="Next Cycle"
+                                value={payday.daysLeft}
+                                subValue={payday.date}
+                                theme="yellow"
+                            />
+                        </div>
 
-                                <div>
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-sm text-gray-600">Employees</span>
-                                        <span className="text-sm font-bold text-gray-900">{stats?.employees || 0}</span>
-                                    </div>
-                                    <div className="w-full bg-gray-100 rounded-full h-2">
-                                        <div className="bg-green-600 h-2 rounded-full" style={{ width: '23%' }}></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-sm text-gray-600">Low Stock</span>
-                                        <span className="text-sm font-bold text-gray-900">{stats?.low_stock_count || 0}</span>
-                                    </div>
-                                    <div className="w-full bg-gray-100 rounded-full h-2">
-                                        <div className="bg-orange-600 h-2 rounded-full" style={{ width: '16%' }}></div>
-                                    </div>
+                        {/* Special Card at Bottom */}
+                        <div className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-purple-900/50 to-pink-900/50 border border-white/10 relative overflow-hidden group">
+                            <div className="relative z-10">
+                                <h4 className="font-bold text-white text-lg">System Health</h4>
+                                <div className="flex justify-between items-end mt-2">
+                                    <span className="text-slate-300 text-sm">All Systems Operational</span>
+                                    <span className="text-emerald-400 font-mono text-sm">100%</span>
                                 </div>
                             </div>
                         </div>
-
-                        {/* Next Payroll */}
-                        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-                            <h3 className="text-lg font-bold text-gray-900 mb-4">Next Payroll</h3>
-                            <div className="text-center py-6">
-                                <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-3">
-                                    <Icons.Calendar className="w-8 h-8 text-blue-600" />
-                                </div>
-                                <p className="text-2xl font-bold text-gray-900 mb-1">{payday.daysLeft}</p>
-                                <p className="text-sm text-gray-600">{payday.date}</p>
-                            </div>
-                            <button
-                                onClick={() => navigate('/payroll')}
-                                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors"
-                            >
-                                View Payroll
-                            </button>
-                        </div>
-
-                        {/* Quick Links */}
-                        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-100 p-6">
-                            <h4 className="text-sm font-bold text-gray-900 mb-2">Need Help?</h4>
-                            <p className="text-xs text-gray-600 mb-4">View detailed business reports and analytics</p>
-                            <button
-                                onClick={() => navigate('/reports')}
-                                className="w-full py-2 bg-white hover:bg-gray-50 text-blue-600 font-medium rounded-lg transition-colors text-sm shadow-sm"
-                            >
-                                View Reports
-                            </button>
-                        </div>
-                    </div>
+                    </GlassCard>
                 </div>
+
             </div>
         </div>
     );
