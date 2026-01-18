@@ -43,9 +43,9 @@ export const Login: React.FC = () => {
     return (
         <div className="min-h-screen w-full bg-[#1e40af] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-['Inter']">
             {/* Main Card Container */}
-            <div className="w-full max-w-6xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col lg:flex-row min-h-[650px]">
+            <div className="w-full max-w-6xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col lg:flex-row min-h-[650px]">
 
-                {/* Left Side - Illustration (Blue Theme) */}
+                {/* Left Side - Illustration (Blue Theme) - Keeping light bg for contrast with image */}
                 <div className="hidden lg:flex w-full lg:w-1/2 bg-[#eff6ff] items-center justify-center p-12 relative overflow-hidden">
                     {/* Abstract Background Shapes */}
                     <div className="absolute top-10 left-10 w-20 h-20 bg-blue-200 rounded-full blur-2xl opacity-50"></div>
@@ -54,18 +54,18 @@ export const Login: React.FC = () => {
                     <img
                         src={loginIllustration}
                         alt="Team Collaboration"
-                        className="w-full h-auto max-w-md object-contain z-10 relative drop-shadow-xl animate-float"
+                        className="w-full h-auto max-w-md object-contain z-10 relative drop-shadow-xl"
                     />
                 </div>
 
-                {/* Right Side - Login Form */}
-                <div className="w-full lg:w-1/2 bg-white p-8 lg:p-16 flex flex-col justify-center">
+                {/* Right Side - Login Form - Dark/Transparent to show global blue */}
+                <div className="w-full lg:w-1/2 p-8 lg:p-16 flex flex-col justify-center bg-[#1e40af]">
 
                     <div className="w-full max-w-md mx-auto">
                         {/* Header */}
                         <div className="mb-10 text-center lg:text-left">
-                            <h1 className="text-4xl font-bold text-gray-900 mb-2">Hello,</h1>
-                            <h1 className="text-4xl font-bold text-gray-900">Welcome back</h1>
+                            <h1 className="text-4xl font-bold text-white mb-2">Hello,</h1>
+                            <h1 className="text-4xl font-bold text-white">Welcome back</h1>
                         </div>
 
                         {/* Error Messages */}
@@ -77,7 +77,7 @@ export const Login: React.FC = () => {
                         )}
 
                         {error && (
-                            <div className="bg-red-50 text-red-700 p-4 rounded-xl text-sm mb-6 flex items-center gap-2 border border-red-100 animate-shake">
+                            <div className="bg-red-50 text-red-700 p-4 rounded-xl text-sm mb-6 flex items-center gap-2 border border-red-100">
                                 <Icons.Alert className="w-5 h-5 flex-shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -91,7 +91,7 @@ export const Login: React.FC = () => {
                                         ref={emailRef}
                                         type="email"
                                         required
-                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 transition-colors text-base"
+                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-blue-300/30 text-white placeholder-blue-200 focus:outline-none focus:border-white transition-colors text-base"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="Username or email"
@@ -102,7 +102,7 @@ export const Login: React.FC = () => {
                                     <input
                                         type="password"
                                         required
-                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 transition-colors text-base"
+                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-blue-300/30 text-white placeholder-blue-200 focus:outline-none focus:border-white transition-colors text-base"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Password"
@@ -119,13 +119,13 @@ export const Login: React.FC = () => {
                                             checked={rememberMe}
                                             onChange={(e) => setRememberMe(e.target.checked)}
                                         />
-                                        <div className={`w-5 h-5 border-2 rounded ${rememberMe ? 'bg-blue-600 border-blue-600' : 'border-gray-300 group-hover:border-blue-400'} flex items-center justify-center transition-colors`}>
+                                        <div className={`w-5 h-5 border-2 rounded ${rememberMe ? 'bg-blue-600 border-blue-600' : 'border-blue-300 group-hover:border-white'} flex items-center justify-center transition-colors`}>
                                             {rememberMe && <Icons.Check className="w-3 h-3 text-white" />}
                                         </div>
                                     </div>
-                                    <span className="ml-2 text-sm text-gray-500 group-hover:text-blue-600 transition-colors">Remember me</span>
+                                    <span className="ml-2 text-sm text-blue-100 group-hover:text-white transition-colors">Remember me</span>
                                 </label>
-                                <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors">
+                                <Link to="/forgot-password" className="text-sm font-medium text-white hover:text-blue-200 transition-colors">
                                     Forgot password?
                                 </Link>
                             </div>
@@ -133,7 +133,7 @@ export const Login: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full py-4 px-6 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg text-base font-semibold shadow-xl shadow-blue-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 flex justify-center items-center gap-2"
+                                className="w-full py-4 px-6 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg text-base font-semibold shadow-xl shadow-blue-900/20 disabled:opacity-70 flex justify-center items-center gap-2 transition-colors"
                             >
                                 {loading ? 'Signing in...' : 'Login'}
                             </button>
@@ -141,32 +141,10 @@ export const Login: React.FC = () => {
 
                         {/* Footer Link */}
                         <div className="mt-8 text-center">
-                            <span className="text-gray-500 text-sm">Don't have an account? </span>
-                            <Link to="/signup" className="text-blue-600 font-bold text-sm hover:underline">
+                            <span className="text-blue-200 text-sm">Don't have an account? </span>
+                            <Link to="/signup" className="text-white font-bold text-sm hover:underline">
                                 Click here
                             </Link>
-                        </div>
-
-                        {/* App Store Badges (Placeholders matching design) */}
-                        <div className="mt-12 flex justify-center gap-4">
-                            <button className="flex items-center gap-3 bg-black text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors">
-                                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
-                                    <path d="M17.6 15.6c-.6 1.1-1.4 2.1-2.4 3.1-.9 1-1.7 1.2-2.3 1.2s-1.5-.4-2.4-.8c-.9-.4-2.2-.4-3-.1-.9.4-1.5.8-2.4.8-.9 0-1.8-.4-2.7-1.4C1 16.9-1 10.9 2.5 8.6c1.1-1.5 2.5-2.2 4-2.2 1.1 0 2.2.5 2.8.9.6.4 1.5.4 2.2 0 .8-.5 2.1-1.1 3.5-1 1 .1 2.3.4 3.3 1.1-2.9 1.7-2.3 6.1.6 7.2zM12 6.5c-.1 1.6-1.5 3.3-3.2 3.3-.3 0-.6 0-.8-.1.1-1.7 1.6-3.4 3-3.4.4.1.7.1 1 .2z" />
-                                </svg>
-                                <div className="text-left leading-tight">
-                                    <div className="text-[0.6rem]">Download on the</div>
-                                    <div className="text-sm font-bold">App Store</div>
-                                </div>
-                            </button>
-                            <button className="flex items-center gap-3 bg-black text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors">
-                                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
-                                    <path d="M4.5 2.8l-.5.4v17.6l.5.4 9.1-9-9.1-9.4zm10.7 9.4l4.9 4.9-1.8 2.2-12.2-6.9 9.1-0.2zm0-2.8l-9.1-0.2 12.2-6.9 1.8 2.2-4.9 4.9zm5.9 1.4c.5.3.5.7 0 1l-2.4 1.4-2.7-2.7 2.7-2.7 2.4 3z" />
-                                </svg>
-                                <div className="text-left leading-tight">
-                                    <div className="text-[0.6rem]">GET IT ON</div>
-                                    <div className="text-sm font-bold">Google Play</div>
-                                </div>
-                            </button>
                         </div>
                     </div>
                 </div>
