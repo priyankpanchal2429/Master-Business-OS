@@ -244,296 +244,300 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
     };
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200">
-            <div className="bg-[#151e32] w-full max-w-2xl rounded-2xl shadow-2xl border border-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
+            <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] w-full max-w-2xl rounded-3xl shadow-2xl shadow-black/50 border border-white/10 flex flex-col max-h-[90vh] overflow-hidden">
 
                 {/* Header */}
-                <div className="p-6 border-b border-white/10 flex justify-between items-center bg-gradient-to-r from-blue-500/10 to-transparent">
-                    <div>
-                        <h2 className="text-2xl font-black text-white">{initialData ? 'Edit Employee' : 'Hire New Employee'}</h2>
-                        <p className="text-sm text-slate-400">Complete all required fields to get started</p>
+                <div className="relative p-6 border-b border-white/10">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-purple-600/5 to-transparent"></div>
+                    <div className="relative flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                                <Icons.Users className="w-6 h-6 text-white" />
+                            </div>
+                            <div>
+                                <h2 className="text-2xl font-black text-white tracking-tight">
+                                    {initialData ? 'Edit Employee' : 'New Hire'}
+                                </h2>
+                                <p className="text-sm text-slate-400">Fill in the employee details below</p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={onClose}
+                            className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all hover:scale-105"
+                        >
+                            <Icons.X className="w-5 h-5 text-slate-400" />
+                        </button>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                        <Icons.X className="w-5 h-5 text-slate-400" />
-                    </button>
                 </div>
 
                 {/* Body - Scrollable Form */}
-                <form onSubmit={handleSubmit} className="p-8 overflow-y-auto flex-1 space-y-8 bg-[#0f172a]/30">
+                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                    <div className="p-6 space-y-6">
 
-                    {/* Photo Upload */}
-                    <div className="flex flex-col items-center gap-4 pb-6 border-b border-white/10">
-                        <div className="relative">
-                            {photoPreview ? (
-                                <img
-                                    src={photoPreview}
-                                    alt="Preview"
-                                    className="w-24 h-24 rounded-2xl object-cover border-4 border-blue-500/30"
-                                    onError={() => setPhotoPreview('')}
-                                />
-                            ) : (
-                                <div className="w-24 h-24 rounded-2xl bg-[#1e293b] flex items-center justify-center border-2 border-dashed border-white/20">
-                                    <Icons.Users className="w-10 h-10 text-slate-500" />
+                        {/* Photo Upload - Centered */}
+                        <div className="flex justify-center">
+                            <div className="relative group">
+                                {photoPreview ? (
+                                    <img
+                                        src={photoPreview}
+                                        alt="Preview"
+                                        className="w-24 h-24 rounded-2xl object-cover border-2 border-blue-500/50 shadow-lg shadow-blue-500/20"
+                                        onError={() => setPhotoPreview('')}
+                                    />
+                                ) : (
+                                    <div className="w-24 h-24 rounded-2xl bg-[#1e293b] flex items-center justify-center border-2 border-dashed border-white/20 group-hover:border-blue-500/50 transition-colors">
+                                        <Icons.Users className="w-10 h-10 text-slate-600" />
+                                    </div>
+                                )}
+                                <label className="absolute -bottom-2 -right-2 w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-lg shadow-blue-500/40">
+                                    <Icons.Upload className="w-4 h-4 text-white" />
+                                    <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* Personal Information Section */}
+                        <div className="bg-[#1e293b]/50 rounded-2xl p-5 border border-white/5 space-y-5">
+                            <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                    <Icons.Users className="w-4 h-4 text-blue-400" />
                                 </div>
-                            )}
-                            <label className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors shadow-lg">
-                                <Icons.Upload className="w-4 h-4 text-white" />
-                                <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
-                            </label>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium">Upload employee photo (optional)</p>
-                    </div>
+                                <h3 className="font-bold text-white">Personal Information</h3>
+                            </div>
 
-                    {/* Personal Information */}
-                    <div className="space-y-6">
-                        <div className="flex items-center gap-2 mb-4">
-                            <Icons.Users className="w-5 h-5 text-blue-400" />
-                            <h3 className="font-bold text-white">Personal Information</h3>
-                        </div>
-
-                        {/* Name Row */}
-                        <div className="grid grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                                    First Name <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    autoFocus
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    placeholder="e.g. Priyank"
-                                    value={firstName}
-                                    onChange={e => setFirstName(e.target.value)}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                                    Last Name <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    placeholder="e.g. Panchal"
-                                    value={lastName}
-                                    onChange={e => setLastName(e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Contact Number, Birthday, Age - Side by Side */}
-                        <div className="grid grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                                    Contact Number <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="tel"
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    placeholder="9876543210"
-                                    value={mobile}
-                                    onChange={e => setMobile(e.target.value.replace(/\D/g, ''))}
-                                    maxLength={10}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                                    Birthday
-                                </label>
-                                <input
-                                    type="date"
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    value={birthday}
-                                    onChange={e => setBirthday(e.target.value)}
-                                    max={new Date().toISOString().split('T')[0]}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Age</label>
-                                <input
-                                    type="text"
-                                    className="w-full bg-[#1e293b] border border-gray-200 rounded-xl px-4 py-3 font-bold text-slate-400 cursor-not-allowed"
-                                    value={age ? `${age} years` : '-'}
-                                    readOnly
-                                />
-                            </div>
-                        </div>
-
-                        {/* Full Address */}
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Full Address</label>
-                            <textarea
-                                className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-medium text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all resize-none"
-                                placeholder="Enter full address (optional)"
-                                rows={3}
-                                value={address}
-                                onChange={e => setAddress(e.target.value)}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Salary & Shift Section */}
-                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50/30 p-6 rounded-2xl border border-blue-100 space-y-6">
-                        <div className="flex items-center gap-2 mb-2">
-                            <Icons.Rupee className="w-5 h-5 text-blue-400" />
-                            <h3 className="font-bold text-blue-900">Salary & Shift Rules</h3>
-                        </div>
-
-                        {/* Shift Times */}
-                        <div className="grid grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Shift Start</label>
-                                <input
-                                    type="time"
-                                    value={shiftStart}
-                                    onChange={e => setShiftStart(e.target.value)}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Shift End</label>
-                                <input
-                                    type="time"
-                                    value={shiftEnd}
-                                    onChange={e => setShiftEnd(e.target.value)}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Break (mins)</label>
-                                <input
-                                    type="number"
-                                    value={breakTime}
-                                    onChange={e => setBreakTime(Number(e.target.value))}
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Total Duration & Per Day Amount - Side by Side */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Total Duration</label>
-                                <input
-                                    type="text"
-                                    value={formatDuration(totalDuration)}
-                                    readOnly
-                                    className="w-full bg-blue-100/50 border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-700 cursor-not-allowed"
-                                />
-                                <p className="text-xs text-gray-500 mt-1">Auto-calculated</p>
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">
-                                    Per Day Amount (₹) <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={perDayAmount}
-                                    onChange={e => setPerDayAmount(e.target.value)}
-                                    placeholder="1200"
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Billable Hours & Per Hour Rate */}
-                        <div className="space-y-4">
+                            {/* Name Row */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Billable Hours</label>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        First Name <span className="text-red-400">*</span>
+                                    </label>
                                     <input
-                                        type="text"
-                                        value={`${billableHours} hrs`}
-                                        readOnly
-                                        className="w-full bg-blue-100/50 border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-700 cursor-not-allowed"
+                                        autoFocus
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        placeholder="Priyank"
+                                        value={firstName}
+                                        onChange={e => setFirstName(e.target.value)}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Per Hour Rate (₹)</label>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        Last Name <span className="text-red-400">*</span>
+                                    </label>
                                     <input
-                                        type="text"
-                                        value={`₹${perHourRate}`}
-                                        readOnly
-                                        className="w-full bg-blue-100/50 border border-blue-200 rounded-lg px-3 py-2 text-sm font-bold text-gray-700 cursor-not-allowed"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        placeholder="Panchal"
+                                        value={lastName}
+                                        onChange={e => setLastName(e.target.value)}
                                     />
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Monthly Amount (Read-only) */}
-                        <div className="bg-white/60 p-4 rounded-xl border border-blue-200">
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Monthly Salary</label>
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-3xl font-black text-blue-900">₹{(perShiftAmount * 26).toLocaleString()}</span>
-                                <span className="text-sm text-gray-500">per month</span>
+                            {/* Contact, Birthday, Age */}
+                            <div className="grid grid-cols-3 gap-4">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        Phone <span className="text-red-400">*</span>
+                                    </label>
+                                    <input
+                                        type="tel"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        placeholder="9876543210"
+                                        value={mobile}
+                                        onChange={e => setMobile(e.target.value.replace(/\D/g, ''))}
+                                        maxLength={10}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Birthday</label>
+                                    <input
+                                        type="date"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        value={birthday}
+                                        onChange={e => setBirthday(e.target.value)}
+                                        max={new Date().toISOString().split('T')[0]}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Age</label>
+                                    <div className="w-full bg-[#0f172a]/50 border border-white/5 rounded-xl px-4 py-3 text-slate-400 font-bold">
+                                        {age ? `${age} yrs` : '-'}
+                                    </div>
+                                </div>
                             </div>
-                            <p className="text-xs text-gray-500 mt-2">
-                                Calculation: ₹{perShiftAmount} × 26 days = ₹{(perShiftAmount * 26).toLocaleString()}
-                            </p>
-                            <p className="text-xs text-slate-400 mt-1">
-                                Per Hour: ₹{perHourRate} (rounded) | Per Day: ₹{perShiftAmount}
-                            </p>
-                        </div>
 
-                        {/* Pay Type Toggle */}
-                        <div className="flex items-center gap-3 pt-2">
-                            <input
-                                type="checkbox"
-                                id="payByHours"
-                                checked={payByHours}
-                                onChange={e => setPayByHours(e.target.checked)}
-                                className="w-4 h-4 text-blue-400 rounded focus:ring-2 focus:ring-blue-500/20"
-                            />
-                            <label htmlFor="payByHours" className="text-sm font-bold text-gray-700">
-                                Pay by hours (hourly rate calculation)
-                            </label>
-                        </div>
-                    </div>
-
-                    {/* Emergency Contact */}
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                            <Icons.Phone className="w-5 h-5 text-red-600" />
-                            <h3 className="font-bold text-white">Emergency Contact</h3>
-                            <span className="text-xs text-slate-500">(Optional)</span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-6">
+                            {/* Address */}
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Contact Name</label>
-                                <input
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-medium text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    placeholder="e.g. John Doe"
-                                    value={emergencyName}
-                                    onChange={e => setEmergencyName(e.target.value)}
+                                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Address</label>
+                                <textarea
+                                    className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all resize-none"
+                                    placeholder="Full address (optional)"
+                                    rows={2}
+                                    value={address}
+                                    onChange={e => setAddress(e.target.value)}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Contact Phone</label>
+                        </div>
+
+                        {/* Salary & Shift Section */}
+                        <div className="bg-gradient-to-br from-blue-500/10 via-[#1e293b]/50 to-purple-500/5 rounded-2xl p-5 border border-blue-500/20 space-y-5">
+                            <div className="flex items-center gap-3 pb-3 border-b border-white/10">
+                                <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                                    <Icons.Rupee className="w-4 h-4 text-blue-400" />
+                                </div>
+                                <h3 className="font-bold text-white">Salary & Shift</h3>
+                            </div>
+
+                            {/* Shift Times */}
+                            <div className="grid grid-cols-3 gap-4">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Shift Start</label>
+                                    <input
+                                        type="time"
+                                        value={shiftStart}
+                                        onChange={e => setShiftStart(e.target.value)}
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Shift End</label>
+                                    <input
+                                        type="time"
+                                        value={shiftEnd}
+                                        onChange={e => setShiftEnd(e.target.value)}
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Break (min)</label>
+                                    <input
+                                        type="number"
+                                        value={breakTime}
+                                        onChange={e => setBreakTime(Number(e.target.value))}
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Duration & Per Day */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Duration</label>
+                                    <div className="w-full bg-[#0f172a]/50 border border-white/5 rounded-lg px-3 py-2.5 text-emerald-400 font-bold">
+                                        {formatDuration(totalDuration)}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        Per Day (₹) <span className="text-red-400">*</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={perDayAmount}
+                                        onChange={e => setPerDayAmount(e.target.value)}
+                                        placeholder="1200"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Billable & Hourly */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Billable Hrs</label>
+                                    <div className="w-full bg-[#0f172a]/50 border border-white/5 rounded-lg px-3 py-2.5 text-slate-300 font-medium">
+                                        {billableHours} hrs
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Hourly Rate</label>
+                                    <div className="w-full bg-[#0f172a]/50 border border-white/5 rounded-lg px-3 py-2.5 text-slate-300 font-medium">
+                                        ₹{perHourRate}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Monthly Salary Display */}
+                            <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 p-4 rounded-xl border border-white/10">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Monthly Salary</p>
+                                        <p className="text-3xl font-black text-white mt-1">
+                                            ₹{(perShiftAmount * 26).toLocaleString()}
+                                        </p>
+                                    </div>
+                                    <div className="text-right text-xs text-slate-500 space-y-0.5">
+                                        <p>₹{perShiftAmount} × 26 days</p>
+                                        <p>₹{perHourRate}/hr</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Pay Type Toggle */}
+                            <div className="flex items-center gap-3">
                                 <input
-                                    type="tel"
-                                    className="w-full bg-[#1e293b] border border-white/10 rounded-xl px-4 py-3 font-medium text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
-                                    placeholder="9876543210"
-                                    value={emergencyPhone}
-                                    onChange={e => setEmergencyPhone(e.target.value.replace(/\D/g, ''))}
-                                    maxLength={10}
+                                    type="checkbox"
+                                    id="payByHours"
+                                    checked={payByHours}
+                                    onChange={e => setPayByHours(e.target.checked)}
+                                    className="w-4 h-4 rounded bg-[#0f172a] border-white/20 text-blue-500 focus:ring-blue-500/30"
                                 />
+                                <label htmlFor="payByHours" className="text-sm font-medium text-slate-400">
+                                    Pay by hours (hourly calculation)
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* Emergency Contact Section */}
+                        <div className="bg-[#1e293b]/50 rounded-2xl p-5 border border-white/5 space-y-4">
+                            <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+                                <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                                    <Icons.Phone className="w-4 h-4 text-red-400" />
+                                </div>
+                                <h3 className="font-bold text-white">Emergency Contact</h3>
+                                <span className="text-[10px] text-slate-600 uppercase font-bold">(Optional)</span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Name</label>
+                                    <input
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        placeholder="John Doe"
+                                        value={emergencyName}
+                                        onChange={e => setEmergencyName(e.target.value)}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Phone</label>
+                                    <input
+                                        type="tel"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/50 transition-all"
+                                        placeholder="9876543210"
+                                        value={emergencyPhone}
+                                        onChange={e => setEmergencyPhone(e.target.value.replace(/\D/g, ''))}
+                                        maxLength={10}
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Footer */}
-                    <div className="p-6 border-t border-white/10 bg-[#151e32] flex justify-end gap-3">
+                    <div className="sticky bottom-0 p-5 border-t border-white/10 bg-[#0f172a]/95 backdrop-blur-sm flex justify-end gap-3">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="px-6 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/10 transition-colors disabled:opacity-50"
+                            className="px-6 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-all disabled:opacity-50"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-8 py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                            className="px-8 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed hover:scale-[1.02] active:scale-[0.98]"
                         >
                             {isSubmitting ? (
                                 <>
