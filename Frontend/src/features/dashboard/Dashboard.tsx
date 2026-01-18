@@ -404,7 +404,7 @@ export const Dashboard: React.FC = () => {
                             {/* Header */}
                             <div>
                                 <h3 className="text-lg font-bold text-white">Bank Status</h3>
-                                <p className="text-cyan-400 font-medium">BOB Madhi</p>
+                                <p className="text-cyan-400 font-medium">Bank of Baroda Madhi</p>
                                 <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">IFSC: BARB0MADHIX</p>
                             </div>
 
