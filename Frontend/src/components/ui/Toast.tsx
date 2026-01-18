@@ -1,3 +1,4 @@
+// eslint-disable-next-line react-refresh/only-export-components
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { Icons } from '../Icons';
 

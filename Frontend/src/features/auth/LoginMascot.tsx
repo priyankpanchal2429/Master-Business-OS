@@ -16,9 +16,13 @@ export const LoginMascot: React.FC<LoginMascotProps> = ({
     // Shake animation on error
     useEffect(() => {
         if (hasError) {
-            setIsShaking(true);
-            const timer = setTimeout(() => setIsShaking(false), 600);
-            return () => clearTimeout(timer);
+            // Use setTimeout to avoid synchronous state update during render phase
+            const startTimer = setTimeout(() => setIsShaking(true), 0);
+            const endTimer = setTimeout(() => setIsShaking(false), 600);
+            return () => {
+                clearTimeout(startTimer);
+                clearTimeout(endTimer);
+            };
         }
     }, [hasError]);
 
@@ -46,13 +50,6 @@ export const LoginMascot: React.FC<LoginMascotProps> = ({
 
         window.addEventListener('mousemove', handleMouseMove);
         return () => window.removeEventListener('mousemove', handleMouseMove);
-    }, [isPasswordFocused]);
-
-    // Reset eyes when password focused
-    useEffect(() => {
-        if (isPasswordFocused) {
-            setEyePosition({ x: 0, y: 0 });
-        }
     }, [isPasswordFocused]);
 
     return (

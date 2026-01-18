@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
-import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals, timeToDecimal } from './salary-utils';
+import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
 import { useToast } from '../../components/ui/Toast';
 
 // Inline Icons for specific visual indicators
@@ -487,7 +487,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                             <button
                                 onClick={() => {
                                     showToast('Payslip generated and saved.', 'success');
-                                    onSave && onSave(totals);
+                                    if (onSave) onSave(totals);
                                     onClose();
                                 }}
                                 className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2"

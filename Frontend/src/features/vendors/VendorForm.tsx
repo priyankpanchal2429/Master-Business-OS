@@ -38,9 +38,9 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">GST Number</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">GST Number</label>
                 <input
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
+                    className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 font-mono text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all uppercase placeholder-slate-600"
                     placeholder="e.g. 29ABCDE1234F1Z5"
                     maxLength={15}
                     value={formData.tax_id || ''}
@@ -49,19 +49,19 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
             </div>
 
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor Name <span className="text-red-500">*</span></label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Vendor Name <span className="text-red-500">*</span></label>
                 <input
                     required
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                    className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all placeholder-slate-600"
                     value={formData.name || ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                 />
             </div>
 
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Person</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Contact Person</label>
                 <input
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                    className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all placeholder-slate-600"
                     value={formData.contact_person || ''}
                     onChange={e => setFormData({ ...formData, contact_person: e.target.value })}
                 />
@@ -69,17 +69,17 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
 
             <div className="grid grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Phone</label>
+                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Phone</label>
                     <input
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                        className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all placeholder-slate-600"
                         value={formData.phone || ''}
                         onChange={e => setFormData({ ...formData, phone: e.target.value })}
                     />
                 </div>
                 <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email</label>
+                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Email</label>
                     <input
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                        className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all placeholder-slate-600"
                         value={formData.email || ''}
                         onChange={e => setFormData({ ...formData, email: e.target.value })}
                     />
@@ -87,10 +87,10 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
             </div>
 
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Address</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Address</label>
                 <textarea
                     rows={2}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none"
+                    className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all resize-none placeholder-slate-600"
                     value={formData.address || ''}
                     onChange={e => setFormData({ ...formData, address: e.target.value })}
                 />
@@ -100,7 +100,7 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+                    className="px-6 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-colors"
                     disabled={isSubmitting}
                 >
                     Cancel
@@ -108,7 +108,7 @@ export const VendorForm: React.FC<VendorFormProps> = ({ initialData, onSubmit, o
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all transform hover:scale-105 disabled:opacity-70 disabled:scale-100 disabled:cursor-wait flex items-center gap-2"
+                    className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-500/30 transition-all transform hover:scale-105 disabled:opacity-70 disabled:scale-100 disabled:cursor-wait flex items-center gap-2"
                 >
                     {isSubmitting ? (
                         <>

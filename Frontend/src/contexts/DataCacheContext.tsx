@@ -1,3 +1,4 @@
+// eslint-disable-next-line react-refresh/only-export-components
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 
 // Generic cache entry type

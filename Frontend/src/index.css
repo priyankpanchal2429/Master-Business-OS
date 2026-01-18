@@ -3,14 +3,15 @@
 @tailwind utilities;
 
 :root {
-    /* Brand Colors */
-    --primary: #2563EB;
-    --primary-hover: #1D4ED8;
-    --bg-app: #F3F4F6;
-    --bg-card: #FFFFFF;
-    --text-main: #111827;
-    --text-muted: #6B7280;
-    --border: #E5E7EB;
+    /* Brand Colors (Dark Mode Optimized) */
+    --primary: #3B82F6;
+    --primary-hover: #2563EB;
+    --bg-app: #0f172a;
+    --bg-card: #1e293b;
+    --bg-glass: rgba(30, 41, 59, 0.7);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --border: rgba(255, 255, 255, 0.1);
     --danger: #EF4444;
     --success: #10B981;
     --warning: #F59E0B;
@@ -20,7 +21,7 @@
     --space-6: 1.5rem;
 
     /* Radius */
-    --radius: 8px;
+    --radius: 12px;
 
     /* Note: font-family is set on body, not :root */
 }

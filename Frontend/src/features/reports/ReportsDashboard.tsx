@@ -26,21 +26,21 @@ export const ReportsDashboard: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Inventory Card */}
-                <div className="bg-white p-6 rounded-lg border shadow-sm">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase">Inventory Value</h3>
-                    <div className="mt-2 text-3xl font-bold">
+                <div className="bg-[#1e293b]/50 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-lg">
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Inventory Value</h3>
+                    <div className="mt-3 text-3xl font-black text-white">
                         {invStats ? `$${invStats.totalValue.toLocaleString()}` : 'Loading...'}
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-slate-500 mt-1 font-medium">
                         {invStats ? `${invStats.totalItems} Items in stock` : '...'}
                     </p>
                 </div>
 
                 {/* Placeholder Cards */}
-                <div className="bg-white p-6 rounded-lg border shadow-sm opacity-50">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase">Total Payroll (YTD)</h3>
-                    <div className="mt-2 text-3xl font-bold">$0.00</div>
-                    <p className="text-sm text-gray-500 mt-1">Select period to view details</p>
+                <div className="bg-[#1e293b]/30 backdrop-blur-sm p-6 rounded-2xl border border-white/5 shadow-none opacity-60">
+                    <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Payroll (YTD)</h3>
+                    <div className="mt-3 text-3xl font-black text-slate-700">$0.00</div>
+                    <p className="text-sm text-slate-600 mt-1 font-medium">Select period to view details</p>
                 </div>
 
             </div>

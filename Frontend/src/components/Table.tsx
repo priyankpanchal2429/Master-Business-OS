@@ -15,34 +15,34 @@ interface TableProps<T> {
 
 export function Table<T extends { id: string | number }>({ data, columns, onRowClick, isLoading }: TableProps<T>) {
     if (isLoading) {
-        return <div className="p-8 text-center text-gray-500">Loading data...</div>;
+        return <div className="p-8 text-center text-slate-500 animate-pulse">Loading data...</div>;
     }
 
     if (!data || data.length === 0) {
-        return <div className="p-8 text-center text-gray-500">No records found.</div>;
+        return <div className="p-8 text-center text-slate-500">No records found.</div>;
     }
 
     return (
-        <div className="overflow-x-auto border rounded-md">
+        <div className="overflow-x-auto border border-white/10 rounded-2xl bg-slate-900/20 backdrop-blur-sm">
             <table className="w-full text-left text-sm">
-                <thead className="bg-gray-100 border-b">
+                <thead className="bg-slate-800/50 border-b border-white/10">
                     <tr>
                         {columns.map((col, idx) => (
-                            <th key={idx} className={`px-4 py-3 font-medium text-gray-700 ${col.className || ''}`}>
+                            <th key={idx} className={`px-4 py-4 font-bold text-slate-300 uppercase tracking-wider text-xs ${col.className || ''}`}>
                                 {col.header}
                             </th>
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-white/5">
                     {data.map((item) => (
                         <tr
                             key={item.id}
                             onClick={() => onRowClick && onRowClick(item)}
-                            className={onRowClick ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}
+                            className={onRowClick ? 'cursor-pointer hover:bg-white/5 transition-colors duration-200' : ''}
                         >
                             {columns.map((col, idx) => (
-                                <td key={idx} className="px-4 py-3 text-gray-800">
+                                <td key={idx} className="px-4 py-4 text-slate-200 font-medium">
                                     {typeof col.accessor === 'function' ? col.accessor(item) : (item[col.accessor] as React.ReactNode)}
                                 </td>
                             ))}

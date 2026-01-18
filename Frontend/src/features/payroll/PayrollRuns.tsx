@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getPayrollPeriods } from './payroll.service';
 import type { PayrollPeriod } from './payroll.service';
 import { Table } from '../../components/Table';
-import { useAuth } from '../auth/AuthContext';
+
 
 export const PayrollRuns: React.FC = () => {
     const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
