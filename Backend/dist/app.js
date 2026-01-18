@@ -25,8 +25,8 @@ const limiter = (0, express_rate_limit_1.default)({
 });
 // Middleware
 app.use(limiter);
-app.use(express_1.default.json());
-app.use(express_1.default.urlencoded({ extended: true }));
+app.use(express_1.default.json({ limit: '50mb' }));
+app.use(express_1.default.urlencoded({ extended: true, limit: '50mb' }));
 // Helper for Network Range (must be defined before CORS middleware uses it)
 const isLocalNetworkOrigin = (origin) => {
     // Regex for 192.168.x.x or 10.x.x.x or 172.16.x.x
