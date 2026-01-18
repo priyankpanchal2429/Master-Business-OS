@@ -63,7 +63,7 @@ const AssetRow = ({ icon: Icon, name, sub, value, subValue, theme }: AssetRowPro
 
 
 // 4. Bank Card Component
-const BankCard = ({ user }: { user: User | null }) => (
+const BankCard = () => (
     <div className="relative w-full aspect-[1.586] rounded-2xl overflow-hidden p-6 text-white shadow-2xl transition-transform hover:scale-[1.02] duration-300 group">
         {/* Background Gradients */}
         <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-[#0f172a] to-slate-900 border border-white/10"></div>
@@ -97,11 +97,8 @@ const BankCard = ({ user }: { user: User | null }) => (
 
             <div>
                 <p className="font-mono text-lg tracking-widest text-slate-300 mb-4">**** **** **** 8824</p>
-                <div className="flex justify-between items-end">
-                    <div>
-                        <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Card Holder</p>
-                        <p className="font-bold text-sm tracking-wide uppercase">{user?.first_name || 'System Admin'}</p>
-                    </div>
+                <div className="flex justify-end items-end">
+
                     <div className="text-right">
                         <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Expires</p>
                         <p className="font-bold text-sm tracking-wide">12/28</p>
@@ -341,15 +338,7 @@ export const Dashboard: React.FC = () => {
 
                 {/* LEFT PANEL: Quick Actions / Tabs (Width 8/12 - Changed from 7 to match spacing) */}
                 <div className="lg:col-span-8">
-                    {/* Tab Header */}
-                    <div className="flex gap-1 mb-0 relative z-10">
-                        <div className="px-6 py-3 bg-[#1a2332]/90 rounded-t-2xl border-t border-x border-white/10 text-white font-bold text-sm">
-                            Quick Operations
-                        </div>
-                        <div className="px-6 py-3 bg-transparent text-slate-500 font-bold text-sm hover:text-slate-300 cursor-pointer">
-                            Manage Data
-                        </div>
-                    </div>
+
 
                     {/* Panel Body */}
                     <GlassCard className="p-8 min-h-[500px] !rounded-tl-none !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
@@ -390,14 +379,9 @@ export const Dashboard: React.FC = () => {
                 <div className="lg:col-span-4 flex flex-col gap-6">
 
                     {/* NEW: Bank Card */}
-                    <BankCard user={user} />
+                    <BankCard />
 
-                    {/* Recent Alerts Header */}
-                    <div className="flex gap-2">
-                        <div className="px-6 py-3 bg-[#1a2332]/90 rounded-2xl border border-white/10 text-white font-bold text-sm w-full text-center">
-                            Recent Alerts
-                        </div>
-                    </div>
+
 
                     {/* Assets List Card */}
                     <GlassCard className="flex-1 p-6 !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
