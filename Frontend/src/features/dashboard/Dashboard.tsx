@@ -469,14 +469,6 @@ export const Dashboard: React.FC = () => {
 
                 </div>
 
-                {/* Quick Filters */}
-                <div className="flex flex-wrap gap-3">
-                    <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
-                    <FilterPill icon={Icons.Inventory} label="Inventory" active />
-                    <FilterPill icon={Icons.Payroll} label="Payroll" />
-                    <FilterPill icon={Icons.Users} label="Employees" />
-                    <FilterPill icon={Icons.Reports} label="Reports" />
-                </div>
             </div>
         </div>
     );
