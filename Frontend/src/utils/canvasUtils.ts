@@ -81,7 +81,7 @@ export default async function getCroppedImg(
     ctx.putImageData(data, 0, 0);
 
     // Resize if too big (Max 800x800) to save bandwidth/storage
-    const MAX_SIZE = 800;
+    const MAX_SIZE = 400;
     if (canvas.width > MAX_SIZE || canvas.height > MAX_SIZE) {
         const tempCanvas = document.createElement('canvas');
         const ratio = Math.min(MAX_SIZE / canvas.width, MAX_SIZE / canvas.height);
