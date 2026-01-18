@@ -21,13 +21,7 @@ const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: React.Elemen
 );
 
 export const MainLayout: React.FC = () => {
-    const { logout, user } = useAuth();
-    const navigate = useNavigate();
 
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
-    };
 
     return (
         <div className="flex h-screen bg-[#0f172a] text-white font-['Inter']">

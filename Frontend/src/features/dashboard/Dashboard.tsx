@@ -137,33 +137,78 @@ export const Dashboard: React.FC = () => {
 
                         {/* Dropdown Menu */}
                         {showProfileDropdown && (
-                            <div className="absolute right-0 mt-2 w-80 bg-[#1a2332] rounded-2xl border border-white/10 shadow-xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
-                                {/* User Info Section */}
-                                <div className="p-6 border-b border-white/10 bg-[#0f1824]/50">
+                            <div className="absolute right-0 mt-3 w-72 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                                {/* Header: User Info */}
+                                <div className="p-5 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                            <span className="text-blue-400 font-bold text-2xl">
-                                                {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                            </span>
+                                        <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-lg">
+                                            {user?.first_name?.[0] || user?.email?.[0] || 'U'}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-base font-bold text-white truncate">
-                                                {user?.email || 'admin@example.com'}
+                                            <p className="text-white font-bold truncate">
+                                                {user?.first_name || 'System Admin'}
                                             </p>
+                                            <p className="text-xs text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
+                                            <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                                                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Online</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Sign Out Button */}
-                                <div className="p-4">
+                                {/* Menu Options */}
+                                <div className="p-2 space-y-1">
                                     <button
-                                        onClick={() => {
-                                            logout();
-                                        }}
-                                        className="w-full flex items-center justify-center gap-3 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-colors font-bold shadow-lg shadow-blue-600/20"
+                                        onClick={() => window.location.href = '/settings'}
+                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
                                     >
-                                        <Icons.LogOut className="w-5 h-5" />
-                                        <span>Sign Out</span>
+                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                            <Icons.Users className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-left">
+                                            <span className="block text-sm font-medium">My Profile</span>
+                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">Account details & preferences</span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        onClick={() => window.location.href = '/settings'}
+                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
+                                    >
+                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                            <Icons.Settings className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-left">
+                                            <span className="block text-sm font-medium">Settings</span>
+                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">System configuration</span>
+                                        </div>
+                                    </button>
+
+                                    <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
+                                        <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
+                                            <Icons.Info className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-left">
+                                            <span className="block text-sm font-medium">Help & Support</span>
+                                            <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">FAQs and documentation</span>
+                                        </div>
+                                    </button>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="h-px bg-white/5 mx-4 my-1"></div>
+
+                                {/* Footer: Sign Out */}
+                                <div className="p-2">
+                                    <button
+                                        onClick={() => logout()}
+                                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group"
+                                    >
+                                        <div className="p-2 rounded-lg bg-red-500/10 text-red-400 group-hover:bg-red-500/20 transition-colors">
+                                            <Icons.LogOut className="w-4 h-4" />
+                                        </div>
+                                        <span className="text-sm font-bold">Sign Out</span>
                                     </button>
                                 </div>
                             </div>
