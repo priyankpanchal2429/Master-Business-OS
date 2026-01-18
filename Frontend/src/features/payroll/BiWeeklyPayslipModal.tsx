@@ -356,6 +356,20 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                             <div className="space-y-4">
                                 <h3 className="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">Adjustments</h3>
 
+                                {/* 0. Overtime (Calculated) */}
+                                {totals.totalOTPay > 0 && (
+                                    <div className="mb-2">
+                                        <label className="text-xs font-bold text-amber-600 uppercase mb-1 block flex justify-between items-center">
+                                            Overtime Earnings
+                                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[10px]">{totals.totalOTHours.toFixed(2)} Hrs</span>
+                                        </label>
+                                        <div className="w-full px-3 py-2 bg-amber-50/50 border border-amber-200/60 rounded-lg text-sm font-bold text-gray-900 flex justify-between items-center">
+                                            <span className="text-amber-600/80 text-xs">1.5x Rate</span>
+                                            <span>+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {/* 1. Bonus */}
                                 <div>
                                     <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Bonus</label>
