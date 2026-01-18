@@ -81,30 +81,34 @@ export const Dashboard: React.FC = () => {
     React.useEffect(() => {
         const fetchPayrollData = async () => {
             try {
-                // Dynamically import to avoid circular dependency issues
-                const { getEmployees } = await import('../employees/employee.service');
-                const employees = await getEmployees();
+                // Dynamically import payroll service
+                const { getPayrollPeriods, getPayrollPeriodById } = await import('../payroll/payroll.service');
 
-                const total = employees
-                    .filter((e: Employee) => (e.status as string).toUpperCase() === 'ACTIVE') // Handle case sensitivity safe
-                    .reduce((sum: number, e: Employee) => {
-                        let dailyRate = 0;
-                        if (e.per_day_salary) {
-                            dailyRate = Number(e.per_day_salary);
-                        } else if (e.base_salary) {
-                            dailyRate = Number(e.base_salary) / 26; // Standard 26 working days
-                        }
+                // 1. Get Periods
+                const periodsRes = await getPayrollPeriods();
+                const periods = periodsRes.data || [];
 
-                        // Estimate for bi-weekly period (approx 13 days)
-                        // Or if user prefers strictly half-month, maybe base/2.
-                        // Given 'Bi-weekly' usually means 14 days, minus 1-2 Sundays = ~12-13 days.
-                        // Let's use 13 days as a safe estimate for cost.
-                        const periodCost = dailyRate * 13;
+                // 2. Find Current Period (based on today)
+                const today = new Date().toISOString().split('T')[0];
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const currentPeriod = periods.find((p: any) => p.start_date.split('T')[0] <= today && p.end_date.split('T')[0] >= today);
 
-                        return sum + periodCost;
-                    }, 0);
+                if (currentPeriod) {
+                    // 3. Get Records (Payslips) for this period
+                    const runRes = await getPayrollPeriodById(currentPeriod._id);
+                    const records = runRes.data || [];
 
-                setPayrollCost(Math.round(total));
+                    // 4. Sum Net Pay of Unpaid Records (or all, user said 'need to pay')
+                    // Usually 'need to pay' = Unpaid.
+                    // Let's sum all 'net_pay' for now as that represents the total bill for the period so far.
+                    // The user previously said 630.
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    const total = records.reduce((sum: number, r: any) => sum + (r.net_pay || 0), 0);
+
+                    setPayrollCost(Math.round(total));
+                } else {
+                    setPayrollCost(0);
+                }
             } catch (error) {
                 console.error("Failed to calculate payroll cost", error);
             }
@@ -239,7 +243,7 @@ export const Dashboard: React.FC = () => {
                                     </h3>
                                 </div>
                                 <p className="text-sm text-emerald-400 font-semibold mt-4">
-                                    Total for active employees
+                                    Current generated payroll
                                 </p>
                             </div>
                         </div>
