@@ -137,22 +137,18 @@ export const Dashboard: React.FC = () => {
 
                         {/* Dropdown Menu */}
                         {showProfileDropdown && (
-                            <div className="absolute right-0 mt-3 w-72 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                            <div className="absolute right-0 mt-2 w-64 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                                 {/* Header: User Info */}
-                                <div className="p-5 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-lg">
+                                <div className="p-3 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-sm">
                                             {user?.first_name?.[0] || user?.email?.[0] || 'U'}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-white font-bold truncate">
+                                            <p className="text-white font-bold truncate text-sm">
                                                 {user?.first_name || 'System Admin'}
                                             </p>
-                                            <p className="text-xs text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
-                                            <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                                                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Online</span>
-                                            </div>
+                                            <p className="text-[10px] text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
                                         </div>
                                     </div>
                                 </div>

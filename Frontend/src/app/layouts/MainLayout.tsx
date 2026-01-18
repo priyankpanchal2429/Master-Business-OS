@@ -1,7 +1,6 @@
 import React from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
-import { useAuth } from '../../features/auth/AuthContext';
 
 const SidebarItem = ({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) => (
     <NavLink
@@ -53,9 +52,9 @@ export const MainLayout: React.FC = () => {
                     <SidebarItem to="/utility-hub" icon={Icons.Tools} label="Utility Hub" />
                 </nav>
 
-                <div className="p-4 m-4">
+                {/* <div className="p-4 m-4">
                     <SidebarItem to="/settings" icon={Icons.Settings} label="Settings" />
-                </div>
+                </div> */}
             </aside>
 
             {/* Main Content Wrapper */}
