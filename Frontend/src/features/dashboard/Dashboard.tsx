@@ -297,6 +297,39 @@ export const Dashboard: React.FC = () => {
                             <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
+
+                    {/* Bonus Program Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            {/* Top: Header & Badge */}
+                            <div className="flex justify-between items-start mb-1">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Bonus Program</p>
+                                <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-bold border border-purple-500/20">
+                                    Annual
+                                </span>
+                            </div>
+
+                            {/* Middle: Content */}
+                            <div>
+                                <div className="flex items-baseline gap-2">
+                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                        ₹0
+                                    </h3>
+                                </div>
+                                <p className="text-sm text-purple-400 font-semibold mt-4">
+                                    ANNUAL BONUS
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Bottom Right: Icon */}
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                            <Icons.Wallet className="w-6 h-6" />
+                        </div>
+                    </GlassCard>
                 </div>
 
                 {/* Quick Filters */}
