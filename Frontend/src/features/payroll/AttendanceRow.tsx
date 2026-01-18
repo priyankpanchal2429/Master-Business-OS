@@ -9,6 +9,9 @@ interface AttendanceRowProps {
     globalIndex: number;
     updateRecord: (index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => void;
     isFinalized: boolean;
+    defaultStartTime?: string;
+    defaultEndTime?: string;
+    defaultBreakMinutes?: number;
 }
 
 const formatDisplayDuration = (hours: number): string => {
@@ -22,7 +25,10 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     record: rec,
     globalIndex: idx,
     updateRecord,
-    isFinalized
+    isFinalized,
+    defaultStartTime,
+    defaultEndTime,
+    defaultBreakMinutes
 }) => {
     const isSunday = rec.dayName === 'SUN';
 
@@ -37,9 +43,9 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     }
 
     const handleQuickFill = () => {
-        updateRecord(idx, 'startTime', '09:00');
-        updateRecord(idx, 'endTime', '18:00');
-        updateRecord(idx, 'breakMinutes', 60);
+        updateRecord(idx, 'startTime', defaultStartTime || '09:00');
+        updateRecord(idx, 'endTime', defaultEndTime || '18:00');
+        updateRecord(idx, 'breakMinutes', defaultBreakMinutes ?? 60);
     };
 
     const handleReset = () => {
@@ -131,8 +137,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
                         disabled={isFinalized}
                         className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 border ${rec.isTravel
-                                ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
-                                : 'bg-slate-800/50 text-slate-500 border-white/5 hover:bg-white/5 hover:text-slate-300'
+                            ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                            : 'bg-slate-800/50 text-slate-500 border-white/5 hover:bg-white/5 hover:text-slate-300'
                             }`}
                     >
                         {rec.isTravel && <Icons.Plane className="w-3 h-3" />}

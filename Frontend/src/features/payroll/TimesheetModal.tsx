@@ -18,6 +18,9 @@ interface UIEmployee {
     loan_weekly_deduction?: number;
     loan_total_amount?: number;
     loan_balance_amount?: number;
+    shift_start_time?: string;
+    shift_end_time?: string;
+    break_time?: number;
 }
 
 export interface AdvanceEntry {
@@ -160,6 +163,9 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             updateRecord={updateRecord}
                                             isFinalized={isFinalized}
                                             date={rec.date}
+                                            defaultStartTime={employee.shift_start_time}
+                                            defaultEndTime={employee.shift_end_time}
+                                            defaultBreakMinutes={employee.break_time}
                                         />
                                     ))}
                                 </div>
