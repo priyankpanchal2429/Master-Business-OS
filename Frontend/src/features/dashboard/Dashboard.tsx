@@ -86,6 +86,32 @@ export const Dashboard: React.FC = () => {
         return quotes[dayOfYear % quotes.length];
     };
 
+    // Calculate Estimated Payroll
+    const [payrollCost, setPayrollCost] = React.useState<number>(0);
+
+    React.useEffect(() => {
+        const fetchPayrollData = async () => {
+            try {
+                // We need to fetch employees to interpret the total cost
+                // Since getDashboardStats might not have this specific aggregate, we'll calculate it or fetch if available.
+                // For now, let's assume we import the service to fetch all employees or a specific stats endpoint.
+                // However, to keep it efficient, if we don't have a direct endpoint, we might default to a placeholder 
+                // or fetch from the employee service if we add the import.
+
+                // Let's dynamically import to avoid top-level issues if not cleaned up yet
+                const { getEmployees } = await import('../employees/employee.service');
+                const employees = await getEmployees();
+                const total = employees
+                    .filter((e: any) => e.status === 'ACTIVE')
+                    .reduce((sum: number, e: any) => sum + (Number(e.base_salary) || 0), 0);
+                setPayrollCost(total);
+            } catch (error) {
+                console.error("Failed to calculate payroll cost", error);
+            }
+        };
+        fetchPayrollData();
+    }, []);
+
     return (
         <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
             {/* 1. Header & Hero Section */}
@@ -190,6 +216,39 @@ export const Dashboard: React.FC = () => {
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Est. Payroll Cost Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            {/* Top: Header & Badge */}
+                            <div className="flex justify-between items-start mb-1">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Est. Cost</p>
+                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                                    Next Payday
+                                </span>
+                            </div>
+
+                            {/* Middle: Content */}
+                            <div>
+                                <div className="flex items-baseline gap-2">
+                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                        ₹{(payrollCost || 0).toLocaleString()}
+                                    </h3>
+                                </div>
+                                <p className="text-sm text-emerald-400 font-semibold mt-4">
+                                    Total for active employees
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Bottom Right: Icon */}
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <Icons.Money className="w-6 h-6" />
+                        </div>
+                    </GlassCard>
+
                     {/* Custom Payday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between">
                         {/* Background Glow */}
