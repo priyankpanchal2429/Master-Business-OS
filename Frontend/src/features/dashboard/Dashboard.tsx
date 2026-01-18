@@ -60,13 +60,39 @@ export const Dashboard: React.FC = () => {
 
 
 
+    // Dynamic Greeting & Quotes
+    const getGreeting = () => {
+        const hour = new Date().getHours();
+        if (hour < 12) return 'Good Morning';
+        if (hour < 18) return 'Good Afternoon';
+        return 'Good Evening';
+    };
+
+    const getDailyQuote = () => {
+        const quotes = [
+            "Success is not final, failure is not fatal: It is the courage to continue that counts.",
+            "The only way to do great work is to love what you do.",
+            "Believe you can and you're halfway there.",
+            "Your limitation—it's only your imagination.",
+            "Push yourself, because no one else is going to do it for you.",
+            "Great things never come from comfort zones.",
+            "Dream it. Wish it. Do it.",
+            "Success doesn’t just find you. You have to go out and get it.",
+            "The harder you work for something, the greater you’ll feel when you achieve it.",
+            "Dream bigger. Do bigger."
+        ];
+        // Use day of year to rotate quotes daily
+        const dayOfYear = Math.floor((new Date().getTime() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 1000 / 60 / 60 / 24);
+        return quotes[dayOfYear % quotes.length];
+    };
+
     return (
         <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
             {/* 1. Header & Hero Section */}
             <div className="flex flex-col gap-8">
                 <PageHeader
-                    title="Dashboard"
-                    subtitle="Overview & Statistics"
+                    title={getGreeting()}
+                    subtitle={`"${getDailyQuote()}"`}
                     actions={
                         <div className="relative" ref={dropdownRef}>
                             <button
