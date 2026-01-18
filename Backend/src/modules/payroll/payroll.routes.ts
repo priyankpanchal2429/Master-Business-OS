@@ -4,6 +4,7 @@ import {
     calculateRun,
     finalizeRun,
     getPayslips,
+    saveTimesheet,
     updatePayslip,
     getDraft,
     getPeriods
@@ -24,5 +25,6 @@ router.post('/runs/:id/finalize', finalizeRun);
 router.get('/runs/:periodId', getPayslips);
 
 router.put('/payslip/:id', updatePayslip);
+router.post('/payslip/:id/timesheet', saveTimesheet);
 
 export default router;

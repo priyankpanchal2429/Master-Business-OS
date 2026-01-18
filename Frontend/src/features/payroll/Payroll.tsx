@@ -5,6 +5,13 @@ import { GlassCard } from '../../components/ui/GlassCard';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { useToast } from '../../components/ui/Toast';
 import { getEmployees, updateEmployee } from '../employees/employee.service';
+import {
+    getPayrollPeriods,
+    createPayrollPeriod,
+    calculateRun,
+    getPayrollPeriodById,
+    saveTimesheet
+} from './payroll.service';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
@@ -114,6 +121,9 @@ export const Payroll: React.FC = () => {
     const [periodOffset, setPeriodOffset] = useState(0);
     const period = useMemo(() => getBiWeeklyPeriod(periodOffset), [periodOffset]);
 
+    const [backendPeriodId, setBackendPeriodId] = useState<string | null>(null);
+    const [empRecordMap, setEmpRecordMap] = useState<Record<string, string>>({}); // employeeId -> recordId
+
     const [employees, setEmployees] = useState<UIEmployee[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFinalized] = useState(false);
@@ -193,32 +203,78 @@ export const Payroll: React.FC = () => {
         loadEmployees();
     }, [showToast]);
 
-    // Initialize Payroll Data for ALL employees
+    // Initialize Payroll Data (Sync with Backend)
     useEffect(() => {
         if (employees.length === 0 || !period) return;
 
-        setPayrollData(prev => {
-            const next = { ...prev };
+        const initData = async () => {
             const dates = generateDateRange(period.startStr, period.endStr);
+            const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
+            const nextRecordMap: Record<string, string> = {};
 
+            // 1. Generate Defaults (Client Side)
             employees.forEach(emp => {
-                // Check if we need to initialize for this employee
-                // We re-initialize if records don't match current period start
-                const existing = next[emp.id];
-                if (!existing || (existing.records.length > 0 && existing.records[0].date !== dates[0])) {
-                    const rate = getHourlyRate(emp);
-                    const records = dates.map(date => {
-                        return calculateDailyStats(date, '', '', 0, false, rate);
-                    });
-
-                    next[emp.id] = {
-                        records,
-                        advanceEntries: []
-                    };
-                }
+                const rate = getHourlyRate(emp);
+                const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
+                nextData[emp.id] = { records, advanceEntries: [] };
             });
-            return next;
-        });
+
+            // 2. Fetch Backend Data
+            try {
+                const periodsRes = await getPayrollPeriods();
+                const periods = periodsRes.data || [];
+                // Match period by start date
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const match = periods.find((p: any) => p.start_date.split('T')[0] === period.startStr);
+
+                if (match) {
+                    setBackendPeriodId(match._id);
+                    const runRes = await getPayrollPeriodById(match._id);
+                    const payslips = runRes.data || [];
+
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    payslips.forEach((slip: any) => {
+                        // Store Backend Record ID
+                        nextRecordMap[slip.employee_id] = slip._id;
+
+                        // Restore Timesheet if exists
+                        if (slip.timesheet && slip.timesheet.length > 0 && nextData[slip.employee_id]) {
+                            const emp = employees.find(e => e.id === slip.employee_id);
+                            const rate = emp ? getHourlyRate(emp) : 0;
+
+                            // Map backend timesheet to UI records
+                            // We merge into the default dates to ensure we have a full array even if backend is partial
+                            const mergedRecords = nextData[slip.employee_id].records.map(defRec => {
+                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                const saved = slip.timesheet.find((t: any) => t.date === defRec.date);
+                                if (saved) {
+                                    return calculateDailyStats(
+                                        saved.date,
+                                        saved.startTime || '',
+                                        saved.endTime || '',
+                                        saved.breakMinutes ?? 0, // Handle 0 correctly
+                                        saved.isTravel || false,
+                                        rate
+                                    );
+                                }
+                                return defRec;
+                            });
+                            nextData[slip.employee_id].records = mergedRecords;
+                        }
+                    });
+                    setEmpRecordMap(nextRecordMap);
+                } else {
+                    setBackendPeriodId(null);
+                    setEmpRecordMap({});
+                }
+            } catch (err) {
+                console.error("Failed to sync with backend payroll", err);
+            }
+
+            setPayrollData(nextData);
+        };
+
+        initData();
     }, [employees, period]);
 
     const getHourlyRate = (emp: UIEmployee) => {
@@ -279,6 +335,87 @@ export const Payroll: React.FC = () => {
 
     // We no longer calculate single 'totals' here via useMemo.
     // Instead, we calculate aggregates for the Dashboard Cards below.
+
+    // Save Timesheet Handler
+    const handleSaveTimesheet = async (empId: string) => {
+        const data = payrollData[empId];
+        const emp = employees.find(e => e.id === empId);
+        if (!data || !emp) return;
+
+        let currentPeriodId = backendPeriodId;
+
+        try {
+            // 1. Ensure Period Exists
+            if (!currentPeriodId) {
+                try {
+                    // Try create
+                    const newPeriod = await createPayrollPeriod(period.startStr, period.endStr);
+                    currentPeriodId = newPeriod.data._id;
+                    setBackendPeriodId(currentPeriodId);
+                } catch (e: unknown) {
+                    // If conflict (409), try fetching periods again to find the match
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    if ((e as any).response?.status === 409 || (e as any).message?.includes('duplicate')) {
+                        const periodsRes = await getPayrollPeriods();
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const match = (periodsRes.data || []).find((p: any) => p.start_date.split('T')[0] === period.startStr);
+                        if (match) currentPeriodId = match._id;
+                    } else {
+                        console.error("Failed to create/find period", e);
+                        throw e;
+                    }
+                }
+            }
+
+            if (!currentPeriodId) throw new Error("Could not initialize payroll period");
+
+            // 2. Ensure Record Exists
+            // Always try to fetch/find the record ID again if missing
+            let currentRecordId = empRecordMap[empId];
+            if (!currentRecordId) {
+                // Ensure run is calculated (idempotent)
+                await calculateRun(currentPeriodId);
+
+                // Fetch payslips to get the ID
+                const slipsRes = await getPayrollPeriodById(currentPeriodId);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const slip = (slipsRes.data || []).find((s: any) => s.employee_id === empId);
+                if (slip) {
+                    currentRecordId = slip._id;
+                    setEmpRecordMap(prev => ({ ...prev, [empId]: slip._id }));
+                } else {
+                    throw new Error("Could not generate payroll record");
+                }
+            }
+
+            // 3. Prepare Stats
+            const rate = getHourlyRate(emp);
+            const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
+            const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+            const totals = calculatePayrollTotals(
+                data.records,
+                rate,
+                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                loanDeduction,
+                currentLoanBalance,
+                0
+            );
+
+            // 4. Save
+            await saveTimesheet(currentRecordId, data.records, {
+                base: totals.totalBasicPay,
+                additions: totals.totalOTPay + totals.attendanceBonus,
+                deductions: totals.advanceDeduction + totals.loanDeduction,
+                net: totals.netPay
+            });
+
+            showToast("Timesheet saved successfully", "success");
+
+        } catch (error) {
+            console.error(error);
+            showToast("Failed to save timesheet", "error");
+        }
+    };
 
     /*
     const handleFinalize = () => {
@@ -583,6 +720,7 @@ export const Payroll: React.FC = () => {
                     totals={editingEmployeeTotals}
                     isFinalized={isFinalized}
                     onClose={() => setEditingEmployeeId(null)}
+                    onSave={() => handleSaveTimesheet(editingEmployee.id)}
                     currentLoanBalance={editingEmployee.loan_active ? (editingEmployee.loan_balance_amount || 0) : 0}
                     showLoanForm={showLoanForm}
                     setShowLoanForm={setShowLoanForm}

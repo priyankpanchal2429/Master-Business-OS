@@ -32,6 +32,17 @@ export const updatePayslip = async (req: Request, res: Response, next: NextFunct
     }
 };
 
+export const saveTimesheet = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+        const { timesheet, stats } = req.body;
+        const updated = await PayrollService.saveTimesheet(req.user!.id, id, { timesheet, stats });
+        res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const finalizeRun = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params; // Period ID

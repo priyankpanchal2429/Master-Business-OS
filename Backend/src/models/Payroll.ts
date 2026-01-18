@@ -23,6 +23,16 @@ export interface IPayrollRecord extends Document {
     total_additions: number;
     total_deductions: number;
     net_pay: number;
+    timesheet: {
+        date: string;
+        startTime: string;
+        endTime: string;
+        breakMinutes: number;
+        isTravel: boolean;
+        normalHours: number;
+        otHours: number;
+        dailyEarnings: number;
+    }[];
     status: 'DRAFT' | 'APPROVED' | 'PAID';
     createdAt: Date;
     updatedAt: Date;
@@ -35,6 +45,16 @@ const PayrollRecordSchema: Schema = new Schema({
     total_additions: { type: Number, default: 0 },
     total_deductions: { type: Number, default: 0 },
     net_pay: { type: Number, required: true },
+    timesheet: [{
+        date: String,
+        startTime: String,
+        endTime: String,
+        breakMinutes: Number,
+        isTravel: Boolean,
+        normalHours: Number,
+        otHours: Number,
+        dailyEarnings: Number
+    }],
     status: { type: String, enum: ['DRAFT', 'APPROVED', 'PAID'], default: 'DRAFT' }
 }, {
     timestamps: true

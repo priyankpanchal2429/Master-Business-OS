@@ -43,6 +43,7 @@ interface TimesheetModalProps {
     showLoanForm: boolean;
     setShowLoanForm: (show: boolean) => void;
     handleCreateLoan: (amount: number, deduction: number, date: string) => void;
+    onSave?: () => void;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -57,7 +58,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     currentLoanBalance,
     showLoanForm,
     setShowLoanForm,
-    handleCreateLoan
+    handleCreateLoan,
+    onSave
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -106,6 +108,15 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Net Payable</div>
                             <div className="text-3xl font-black text-white leading-none tracking-tight">₹{totals.netPay.toLocaleString()}</div>
                         </div>
+                        {onSave && (
+                            <button
+                                onClick={onSave}
+                                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs shadow-lg shadow-blue-500/20 transition-all border border-blue-500/50 flex items-center gap-2"
+                            >
+                                <Icons.Save className="w-4 h-4" />
+                                <span>Save</span>
+                            </button>
+                        )}
                         <button
                             onClick={onClose}
                             className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-slate-400 hover:text-white border border-white/5"
