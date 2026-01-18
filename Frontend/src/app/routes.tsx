@@ -12,6 +12,7 @@ import { Inventory } from '../features/inventory/Inventory'; // Using my version
 import { ReportsDashboard } from '../features/reports/ReportsDashboard';
 import { Payslip } from '../features/payroll/Payslip';
 import { UtilityHub } from '../features/utility/UtilityHub';
+import { Settings } from '../features/settings/Settings';
 
 import { Signup } from '../features/auth/Signup';
 import { ForgotPassword } from '../features/auth/ForgotPassword';
@@ -38,6 +39,7 @@ export const AppRoutes: React.FC = () => {
                     <Route path="/vendors" element={<Vendors />} />
                     <Route path="/reports" element={<ReportsDashboard />} />
                     <Route path="/utility-hub" element={<UtilityHub />} />
+                    <Route path="/settings" element={<Settings />} />
 
                     {/* Staff Routes */}
                     <Route path="/my-payslip" element={<Payslip />} />

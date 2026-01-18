@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { getDashboardStats } from '../reports/reports.service';
@@ -69,6 +70,7 @@ export const Dashboard: React.FC = () => {
         } catch { return null; }
     });
     const [loading, setLoading] = React.useState(!stats);
+    const navigate = useNavigate();
     const { payday } = useBankStatus();
     const { user, logout } = useAuth();
 
@@ -156,7 +158,7 @@ export const Dashboard: React.FC = () => {
                                 {/* Menu Options */}
                                 <div className="p-2 space-y-1">
                                     <button
-                                        onClick={() => window.location.href = '/settings'}
+                                        onClick={() => navigate('/settings')}
                                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
                                     >
                                         <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
@@ -169,7 +171,7 @@ export const Dashboard: React.FC = () => {
                                     </button>
 
                                     <button
-                                        onClick={() => window.location.href = '/settings'}
+                                        onClick={() => navigate('/settings')}
                                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
                                     >
                                         <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">

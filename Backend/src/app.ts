@@ -63,7 +63,7 @@ app.use(cookieParser());
 app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
 
 // Health Check
-app.get('/health', (req: Request, res: Response) => {
+app.get('/api/health', (req: Request, res: Response) => {
     res.status(200).json({
         status: 'UP',
         timestamp: new Date().toISOString(),
