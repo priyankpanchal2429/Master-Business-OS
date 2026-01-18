@@ -2,17 +2,13 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { getDashboardStats } from '../reports/reports.service';
+
 import { User } from '../auth/auth.service';
 
-import { SkeletonDashboard } from './SkeletonDashboard';
+
 import { useAuth } from '../auth/AuthContext';
 
-interface DashboardStats {
-    inventory_count: number;
-    low_stock_count: number;
-    employees: number;
-}
+
 
 // Custom specialized components for the new layout
 
@@ -54,13 +50,6 @@ const InfoCard = ({ title, value, sub, trend, trendUp, icon: Icon, color }: { ti
 
 export const Dashboard: React.FC = () => {
     // State & Data Loading (Reused logic)
-    const [stats, setStats] = React.useState<DashboardStats | null>(() => {
-        try {
-            const cached = localStorage.getItem('dashboard_stats');
-            return cached ? JSON.parse(cached) : null;
-        } catch { return null; }
-    });
-    const [loading, setLoading] = React.useState(!stats);
     const navigate = useNavigate();
 
     const { user, logout } = useAuth();
@@ -68,16 +57,6 @@ export const Dashboard: React.FC = () => {
     // Profile dropdown state
     const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
     const dropdownRef = React.useRef<HTMLDivElement>(null);
-
-    const loadStats = React.useCallback(async () => {
-        try {
-            const data = await getDashboardStats();
-            setStats(data);
-            localStorage.setItem('dashboard_stats', JSON.stringify(data));
-        } catch (err) { console.error('Failed to fetch dashboard stats', err); } finally { setLoading(false); }
-    }, []);
-
-    React.useEffect(() => { loadStats(); }, [loadStats]);
 
     // Close dropdown when clicking outside
     React.useEffect(() => {
@@ -96,7 +75,7 @@ export const Dashboard: React.FC = () => {
         };
     }, [showProfileDropdown]);
 
-    if (loading) return <SkeletonDashboard />;
+
 
     return (
         <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
@@ -208,40 +187,18 @@ export const Dashboard: React.FC = () => {
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <InfoCard
-                        title="Inventory Value"
-                        value={`₹${(stats?.inventory_count ? stats.inventory_count * 1250 : 48126).toLocaleString()} `}
-                        sub="Total Stock Assets"
-                        trend="12.5%"
+                        title="Next Payday"
+                        value={`${(() => {
+                            const now = new Date();
+                            const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                            const diff = Math.ceil((nextMonth.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                            return diff;
+                        })()} Days`}
+                        sub="1st of Next Month"
+                        trend="Upcoming"
                         trendUp={true}
-                        icon={Icons.Inventory}
+                        icon={Icons.Calendar}
                         color="blue"
-                    />
-                    <InfoCard
-                        title="Total Employees"
-                        value={stats?.employees?.toString() || '12'}
-                        sub="Active Workforce"
-                        trend="2 New"
-                        trendUp={true}
-                        icon={Icons.Users}
-                        color="purple"
-                    />
-                    <InfoCard
-                        title="Low Stock Items"
-                        value={stats?.low_stock_count?.toString() || '4'}
-                        sub="Requires Attention"
-                        trend="5 Items"
-                        trendUp={false}
-                        icon={Icons.Alert}
-                        color="orange"
-                    />
-                    <InfoCard
-                        title="Monthly Revenue"
-                        value="₹24.5L"
-                        sub="Current Month"
-                        trend="8.2%"
-                        trendUp={true}
-                        icon={Icons.Money}
-                        color="emerald"
                     />
                 </div>
 
