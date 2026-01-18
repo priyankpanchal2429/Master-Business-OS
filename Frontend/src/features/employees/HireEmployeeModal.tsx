@@ -391,7 +391,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             {/* Shift Times */}
                             <div className="grid grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Shift Start</label>
+                                    <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        <Icons.Clock className="w-3 h-3" /> Shift Start
+                                    </label>
                                     <input
                                         type="time"
                                         value={shiftStart}
@@ -400,7 +402,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Shift End</label>
+                                    <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                        <Icons.Clock className="w-3 h-3" /> Shift End
+                                    </label>
                                     <input
                                         type="time"
                                         value={shiftEnd}
@@ -414,7 +418,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         type="number"
                                         value={breakTime}
                                         onChange={e => setBreakTime(Number(e.target.value))}
-                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                                        style={{ MozAppearance: 'textfield' }}
                                     />
                                 </div>
                             </div>
@@ -437,7 +442,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         value={perDayAmount}
                                         onChange={e => setPerDayAmount(e.target.value)}
                                         placeholder="1200"
-                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                        className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2.5 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                                        style={{ MozAppearance: 'textfield' }}
                                     />
                                 </div>
                             </div>
