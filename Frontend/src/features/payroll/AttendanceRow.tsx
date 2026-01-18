@@ -1,33 +1,6 @@
 import React from 'react';
 import { DailyWorkRecord } from './salary-utils';
-
-// Local Icons to avoid dependency issues if lucide-react isn't fully set up
-const MoonIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-    </svg>
-);
-
-const PlaneIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="M22 2L11 13"></path>
-        <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
-    </svg>
-);
-
-const ZapIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-    </svg>
-);
-
-// Clean X icon for reset
-const XIcon = ({ className }: { className?: string }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="M18 6L6 18"></path>
-        <path d="M6 6l12 12"></path>
-    </svg>
-);
+import { Icons } from '../../components/Icons';
 
 interface AttendanceRowProps {
     date: string;
@@ -54,13 +27,13 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     const isSunday = rec.dayName === 'SUN';
 
     // Background Logic: Travel > OT > Sunday > Default
-    let bgClass = 'bg-white border-gray-200';
+    let bgClass = 'bg-[#1e293b]/30 border-white/5 hover:bg-[#1e293b]/50';
     if (rec.isTravel) {
-        bgClass = 'bg-blue-50 border-blue-200';
+        bgClass = 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20';
     } else if (rec.otHours > 0) {
-        bgClass = 'bg-yellow-50 border-yellow-200';
+        bgClass = 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20';
     } else if (isSunday) {
-        bgClass = 'bg-red-50 border-red-200';
+        bgClass = 'bg-red-500/10 border-red-500/20 hover:bg-red-500/20';
     }
 
     const handleQuickFill = () => {
@@ -72,21 +45,16 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     const handleReset = () => {
         updateRecord(idx, 'startTime', '');
         updateRecord(idx, 'endTime', '');
-        updateRecord(idx, 'breakMinutes', 60); // Default break? Or 0? Usually 60.
+        updateRecord(idx, 'breakMinutes', 60);
     };
 
     return (
-        <div
-            className={`
-                rounded-lg border px-3 py-2 transition-all group
-                ${bgClass}
-            `}
-        >
-            <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-1 items-center w-full">
+        <div className={`rounded-xl border px-3 py-2.5 transition-all group ${bgClass}`}>
+            <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 items-center w-full">
                 {/* Date - Left aligned */}
                 <div className="text-left pl-1">
-                    <div className="text-[10px] font-bold text-gray-400 uppercase">{rec.dayName}</div>
-                    <div className="text-sm font-bold text-gray-900">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{rec.dayName}</div>
+                    <div className="text-sm font-bold text-slate-200">
                         {(() => {
                             const [, m, d] = rec.date.split('-');
                             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -96,59 +64,61 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 </div>
 
                 {/* In Time - Left */}
-                <div className="flex justify-start pl-1">
-                    <input
-                        type="time"
-                        list="time-options"
-                        value={rec.startTime}
-                        onChange={e => updateRecord(idx, 'startTime', e.target.value)}
-                        disabled={isFinalized}
-                        className="max-w-[85px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 text-center focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
-                    />
+                <div className="flex justify-start">
+                    <div className="relative w-full">
+                        <input
+                            type="time"
+                            value={rec.startTime}
+                            onChange={e => updateRecord(idx, 'startTime', e.target.value)}
+                            disabled={isFinalized}
+                            className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:dark]"
+                        />
+                    </div>
                 </div>
 
                 {/* Out Time - Left */}
-                <div className="flex justify-start pl-1">
-                    <input
-                        type="time"
-                        list="time-options"
-                        value={rec.endTime}
-                        onChange={e => updateRecord(idx, 'endTime', e.target.value)}
-                        disabled={isFinalized}
-                        className="max-w-[85px] bg-white/50 border border-gray-200 rounded-md px-1 py-1 text-xs text-gray-900 text-center focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50 [color-scheme:light]"
-                    />
+                <div className="flex justify-start">
+                    <div className="relative w-full">
+                        <input
+                            type="time"
+                            value={rec.endTime}
+                            onChange={e => updateRecord(idx, 'endTime', e.target.value)}
+                            disabled={isFinalized}
+                            className="w-full bg-[#0f172a] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:dark]"
+                        />
+                    </div>
                 </div>
 
                 {/* Break - Left */}
-                <div className="flex justify-start pl-1">
+                <div className="flex justify-start">
                     <input
                         type="number"
                         value={rec.breakMinutes}
                         onChange={e => updateRecord(idx, 'breakMinutes', Number(e.target.value))}
                         disabled={isFinalized}
-                        className="max-w-[50px] bg-white/50 border border-gray-200 rounded-md text-center text-xs text-gray-900 py-1 focus:ring-2 focus:ring-blue-100 focus:bg-white disabled:opacity-50"
+                        className="w-12 bg-[#0f172a] border border-white/10 rounded-lg text-center text-xs text-slate-300 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 appearance-none m-0"
                     />
                 </div>
 
                 {/* Actions (Visible) - Left */}
-                <div className="flex justify-start gap-2 pl-1">
+                <div className="flex justify-start gap-1">
                     {!isFinalized && (
                         <>
                             <button
                                 type="button"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleQuickFill(); }}
                                 title="Quick Fill (9-6)"
-                                className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer"
                             >
-                                <ZapIcon className="w-4 h-4" />
+                                <Icons.Zap className="w-3.5 h-3.5" />
                             </button>
                             <button
                                 type="button"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleReset(); }}
                                 title="Reset"
-                                className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
                             >
-                                <XIcon className="w-4 h-4" />
+                                <Icons.RotateCcw className="w-3.5 h-3.5" />
                             </button>
                         </>
                     )}
@@ -160,29 +130,32 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         type="button"
                         onClick={() => updateRecord(idx, 'isTravel', !rec.isTravel)}
                         disabled={isFinalized}
-                        className={`max-w-[80px] px-2 py-1 rounded-lg text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 ${rec.isTravel ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600' : 'bg-white/50 text-gray-400 hover:bg-white ring-1 ring-gray-200'}`}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 border ${rec.isTravel
+                                ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                                : 'bg-slate-800/50 text-slate-500 border-white/5 hover:bg-white/5 hover:text-slate-300'
+                            }`}
                     >
-                        <PlaneIcon className="w-3 h-3" />
-                        {rec.isTravel ? 'Travel' : 'Normal'}
+                        {rec.isTravel && <Icons.Plane className="w-3 h-3" />}
+                        {rec.isTravel ? 'Travel' : 'Regular'}
                     </button>
                 </div>
 
                 {/* Calculated Values */}
                 <div className="text-center">
-                    <div className="text-sm font-bold text-gray-700">{formatDisplayDuration(rec.normalHours)}</div>
+                    <div className="text-xs font-bold text-slate-300">{formatDisplayDuration(rec.normalHours)}</div>
                 </div>
                 <div className="text-center">
                     {rec.otHours > 0 ? (
-                        <div className="text-sm font-bold text-amber-700 flex items-center justify-center gap-0.5">
+                        <div className="text-xs font-bold text-amber-400 flex items-center justify-center gap-1">
                             {formatDisplayDuration(rec.otHours)}
-                            <MoonIcon className="w-3 h-3 text-amber-500 ml-1" />
+                            <Icons.Moon className="w-3 h-3" />
                         </div>
                     ) : (
-                        <div className="text-xs text-gray-300">-</div>
+                        <div className="text-xs text-slate-600 font-medium">-</div>
                     )}
                 </div>
-                <div className="text-right pr-3">
-                    <div className="text-sm font-bold text-gray-900">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
+                <div className="text-right pr-2">
+                    <div className="text-sm font-bold text-white tracking-tight">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
                 </div>
             </div>
         </div>
