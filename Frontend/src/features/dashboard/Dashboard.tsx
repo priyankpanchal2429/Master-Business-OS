@@ -4,7 +4,7 @@ import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { getDashboardStats } from '../reports/reports.service';
 import { User } from '../auth/auth.service';
-import { useBankStatus } from '../../hooks/useBankStatus';
+
 import { SkeletonDashboard } from './SkeletonDashboard';
 import { useAuth } from '../auth/AuthContext';
 
@@ -33,81 +33,10 @@ const VerticalTab = ({ label, active = false }: { label: string, active?: boolea
     </div>
 );
 
-interface AssetRowProps {
-    icon: React.ElementType;
-    name: string;
-    sub: string;
-    value: string;
-    subValue: string;
-    theme: string;
-}
-
-// 3. Asset Row Item
-const AssetRow = ({ icon: Icon, name, sub, value, subValue, theme }: AssetRowProps) => (
-    <div className="flex items-center justify-between p-4 bg-[#1a2332]/50 rounded-2xl border border-white/10 hover:bg-[#1a2332]/80 transition-colors group cursor-pointer">
-        <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${theme === 'orange' ? 'bg-orange-500/20 text-orange-400' : theme === 'red' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
-                <Icon className="w-6 h-6" />
-            </div>
-            <div>
-                <h4 className="text-white font-bold">{name}</h4>
-                <p className="text-xs text-slate-400">{sub}</p>
-            </div>
-        </div>
-        <div className="text-right">
-            <h4 className="text-white font-bold">{value}</h4>
-            <p className="text-xs text-slate-500 font-mono">{subValue}</p>
-        </div>
-    </div>
-);
 
 
-// 4. Bank Card Component
-const BankCard = () => (
-    <div className="relative w-full aspect-[1.586] rounded-2xl overflow-hidden p-6 text-white shadow-2xl transition-transform hover:scale-[1.02] duration-300 group">
-        {/* Background Gradients */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-[#0f172a] to-slate-900 border border-white/10"></div>
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-purple-600/20 to-pink-600/20 opacity-60"></div>
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/30 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-purple-500/30 rounded-full blur-3xl"></div>
 
-        {/* Glass Effect */}
-        <div className="absolute inset-0 backdrop-blur-sm"></div>
 
-        {/* Content */}
-        <div className="relative z-10 flex flex-col justify-between h-full">
-            <div className="flex justify-between items-start">
-                <div>
-                    <p className="text-xs text-slate-300 font-medium tracking-wider uppercase">Current Balance</p>
-                    <h3 className="text-2xl font-bold mt-1 tracking-tight">$4,250,500.00</h3>
-                </div>
-                <div className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center bg-white/5 backdrop-blur-md">
-                    <Icons.Wallet className="w-6 h-6 text-blue-300" />
-                </div>
-            </div>
-
-            <div className="flex items-center gap-4 my-2">
-                {/* Chip */}
-                <div className="w-10 h-8 rounded bg-gradient-to-br from-yellow-200 to-yellow-500 shadow-sm border border-yellow-600/50 relative overflow-hidden">
-                    <div className="absolute top-1/2 left-0 w-full h-[1px] bg-yellow-600/50"></div>
-                    <div className="absolute top-0 left-1/2 h-full w-[1px] bg-yellow-600/50"></div>
-                </div>
-                <Icons.Wifi className="w-6 h-6 text-slate-400 rotate-90" />
-            </div>
-
-            <div>
-                <p className="font-mono text-lg tracking-widest text-slate-300 mb-4">**** **** **** 8824</p>
-                <div className="flex justify-end items-end">
-
-                    <div className="text-right">
-                        <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Expires</p>
-                        <p className="font-bold text-sm tracking-wide">12/28</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-);
 
 // 5. Info Card Component
 const InfoCard = ({ title, value, sub, trend, trendUp, icon: Icon, color }: { title: string, value: string, sub: string, trend: string, trendUp: boolean, icon: React.ElementType, color: string }) => (
@@ -140,7 +69,7 @@ export const Dashboard: React.FC = () => {
     });
     const [loading, setLoading] = React.useState(!stats);
     const navigate = useNavigate();
-    const { payday } = useBankStatus();
+
     const { user, logout } = useAuth();
 
     // Profile dropdown state
@@ -287,7 +216,7 @@ export const Dashboard: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <InfoCard
                         title="Inventory Value"
-                        value={`₹${(stats?.inventory_count ? stats.inventory_count * 1250 : 48126).toLocaleString()}`}
+                        value={`₹${(stats?.inventory_count ? stats.inventory_count * 1250 : 48126).toLocaleString()} `}
                         sub="Total Stock Assets"
                         trend="12.5%"
                         trendUp={true}
@@ -337,7 +266,7 @@ export const Dashboard: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
                 {/* LEFT PANEL: Quick Actions / Tabs (Width 8/12 - Changed from 7 to match spacing) */}
-                <div className="lg:col-span-8">
+                <div className="lg:col-span-12">
 
 
                     {/* Panel Body */}
@@ -375,44 +304,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
                 </div>
 
-                {/* RIGHT PANEL: Stats / Assets (Width 4/12) */}
-                <div className="lg:col-span-4 flex flex-col gap-6">
 
-                    {/* NEW: Bank Card */}
-                    <BankCard />
-
-
-
-                    {/* Assets List Card */}
-                    <GlassCard className="flex-1 p-6 !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
-                        <div className="space-y-4">
-                            <AssetRow
-                                icon={Icons.Alert}
-                                name="Low Stock"
-                                sub="Inventory Warning"
-                                value="High Priority"
-                                subValue="Action Needed"
-                                theme="red"
-                            />
-                            <AssetRow
-                                icon={Icons.Users}
-                                name="Staff"
-                                sub="Attendance"
-                                value="98%"
-                                subValue="On Time"
-                                theme="orange"
-                            />
-                            <AssetRow
-                                icon={Icons.Payroll}
-                                name="Payroll"
-                                sub="Next Cycle"
-                                value={payday.daysLeft}
-                                subValue={payday.date}
-                                theme="yellow"
-                            />
-                        </div>
-                    </GlassCard>
-                </div>
             </div>
         </div>
     );
