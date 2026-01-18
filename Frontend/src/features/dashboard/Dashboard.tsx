@@ -397,17 +397,90 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
                 </div>
 
-                {/* Quick Filters */}
-                <div className="flex flex-wrap gap-3">
-                    <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
-                    <FilterPill icon={Icons.Inventory} label="Inventory" active />
-                    <FilterPill icon={Icons.Payroll} label="Payroll" />
-                    <FilterPill icon={Icons.Users} label="Employees" />
-                    <FilterPill icon={Icons.Reports} label="Reports" />
+                {/* Bank Status Card (Full Width on Mobile, Auto Height) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-auto col-span-1 lg:col-span-1">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
+
+                        <div className="relative z-10 space-y-4">
+                            {/* Header */}
+                            <div>
+                                <h3 className="text-lg font-bold text-white">Bank Status</h3>
+                                <p className="text-cyan-400 font-medium">BOB Madhi</p>
+                                <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">IFSC: BARB0MADHIX</p>
+                            </div>
+
+                            {/* Today */}
+                            <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/10">
+                                <div className="flex justify-between items-center mb-1">
+                                    <span className="text-xs font-bold text-slate-400 uppercase">
+                                        TODAY, {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase()}
+                                    </span>
+                                    {/* Simple Logic: Check if Sunday or Work Hours */}
+                                    {(() => {
+                                        const now = new Date();
+                                        const isSun = now.getDay() === 0;
+                                        const hour = now.getHours();
+                                        const isOpen = !isSun && hour >= 10 && hour < 16;
+                                        return (
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
+                                                {isOpen ? 'Open' : 'Closed'}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
+                                <p className="text-sm font-semibold text-white">
+                                    {(() => {
+                                        const now = new Date();
+                                        const isSun = now.getDay() === 0;
+                                        const hour = now.getHours();
+                                        if (isSun) return 'Closed (Sunday)';
+                                        if (hour < 10) return '10:00 AM Opens';
+                                        if (hour >= 16) return 'Closed';
+                                        return '10:00 AM - 04:00 PM';
+                                    })()}
+                                </p>
+                            </div>
+
+                            {/* Tomorrow */}
+                            <div className="p-3 rounded-xl bg-slate-800/30 border border-white/5">
+                                <div className="flex justify-between items-center mb-1">
+                                    <span className="text-xs font-bold text-slate-400 uppercase">
+                                        Tomorrow, {(() => {
+                                            const d = new Date();
+                                            d.setDate(d.getDate() + 1);
+                                            return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                                        })()}
+                                    </span>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                                        {new Date(new Date().setDate(new Date().getDate() + 1)).getDay() === 0 ? 'Closed' : 'Open'}
+                                    </span>
+                                </div>
+                                <p className="text-sm font-medium text-slate-300">
+                                    {new Date(new Date().setDate(new Date().getDate() + 1)).getDay() === 0 ? 'Closed' : '10:00 AM - 04:00 PM'}
+                                </p>
+                            </div>
+
+                            {/* Footer Location */}
+                            <div className="flex items-center gap-2 text-xs text-slate-500 mt-2">
+                                <Icons.Wifi className="w-3 h-3" />
+                                <span>Madhi, Dist Surat</span>
+                            </div>
+                        </div>
+                    </GlassCard>
+
+                    {/* Quick Filters */}
+                    <div className="flex flex-wrap gap-3">
+                        <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
+                        <FilterPill icon={Icons.Inventory} label="Inventory" active />
+                        <FilterPill icon={Icons.Payroll} label="Payroll" />
+                        <FilterPill icon={Icons.Users} label="Employees" />
+                        <FilterPill icon={Icons.Reports} label="Reports" />
+                    </div>
                 </div>
+
+
             </div>
-
-
-        </div>
-    );
+            );
 };
