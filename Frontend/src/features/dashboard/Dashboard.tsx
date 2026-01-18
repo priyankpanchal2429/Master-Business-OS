@@ -119,6 +119,7 @@ export const Dashboard: React.FC = () => {
                 <PageHeader
                     title={getGreeting()}
                     subtitle={`"${getDailyQuote()}"`}
+                    date={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                     actions={
                         <div className="relative" ref={dropdownRef}>
                             <button
@@ -328,6 +329,70 @@ export const Dashboard: React.FC = () => {
                         {/* Bottom Right: Icon */}
                         <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
                             <Icons.Wallet className="w-6 h-6" />
+                        </div>
+                    </GlassCard>
+
+                    {/* Next Holiday Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            {/* Top: Header & Badge */}
+                            <div className="flex justify-between items-start mb-1">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Public Holiday</p>
+                                <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
+                                    Upcoming
+                                </span>
+                            </div>
+
+                            {/* Middle: Content */}
+                            <div>
+                                <div className="flex items-baseline gap-2">
+                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                        {(() => {
+                                            const holidays = [
+                                                { date: '2026-01-26', name: 'Republic Day' },
+                                                { date: '2026-03-04', name: 'Holi' },
+                                                { date: '2026-04-03', name: 'Good Friday' },
+                                                { date: '2026-04-14', name: 'Ambedkar Jayanti' },
+                                                { date: '2026-08-15', name: 'Independence Day' },
+                                                { date: '2026-10-02', name: 'Gandhi Jayanti' },
+                                                { date: '2026-11-08', name: 'Diwali' },
+                                                { date: '2026-12-25', name: 'Christmas' }
+                                            ];
+                                            const today = new Date();
+                                            today.setHours(0, 0, 0, 0);
+                                            const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
+                                            const d = new Date(nextHoliday.date);
+                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
+                                        })()}
+                                    </h3>
+                                </div>
+                                <p className="text-sm text-amber-400 font-semibold mt-4">
+                                    {(() => {
+                                        const holidays = [
+                                            { date: '2026-01-26', name: 'Republic Day' },
+                                            { date: '2026-03-04', name: 'Holi' },
+                                            { date: '2026-04-03', name: 'Good Friday' },
+                                            { date: '2026-04-14', name: 'Ambedkar Jayanti' },
+                                            { date: '2026-08-15', name: 'Independence Day' },
+                                            { date: '2026-10-02', name: 'Gandhi Jayanti' },
+                                            { date: '2026-11-08', name: 'Diwali' },
+                                            { date: '2026-12-25', name: 'Christmas' }
+                                        ];
+                                        const today = new Date();
+                                        today.setHours(0, 0, 0, 0);
+                                        const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
+                                        return nextHoliday.name; // Sentence case as requested
+                                    })()}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Bottom Right: Icon */}
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
                 </div>
