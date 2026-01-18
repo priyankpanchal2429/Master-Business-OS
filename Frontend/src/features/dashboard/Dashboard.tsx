@@ -237,7 +237,7 @@ export const Dashboard: React.FC = () => {
                                         ₹{(payrollCost || 0).toLocaleString()}
                                     </h3>
                                 </div>
-                                <p className="text-sm text-emerald-400 font-semibold mt-4 uppercase tracking-wide">
+                                <p className="text-sm text-emerald-400 font-semibold mt-4">
                                     Total for active employees
                                 </p>
                             </div>
@@ -277,7 +277,7 @@ export const Dashboard: React.FC = () => {
                                     </h3>
                                     <span className="text-xl text-slate-500 font-bold">Days Left</span>
                                 </div>
-                                <p className="text-sm text-blue-400 font-semibold mt-4 uppercase tracking-wide">
+                                <p className="text-sm text-blue-400 font-semibold mt-4">
                                     {(() => {
                                         const now = new Date();
                                         // Last day of current month
@@ -319,8 +319,8 @@ export const Dashboard: React.FC = () => {
                                         ₹0
                                     </h3>
                                 </div>
-                                <p className="text-sm text-purple-400 font-semibold mt-4 uppercase tracking-wide">
-                                    Annual Bonus
+                                <p className="text-sm text-purple-400 font-semibold mt-4">
+                                    Annual bonus
                                 </p>
                             </div>
                         </div>
