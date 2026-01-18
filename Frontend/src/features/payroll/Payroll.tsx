@@ -472,6 +472,7 @@ export const Payroll: React.FC = () => {
     // Calculate Dashboard Stats
     const dashboardStats = React.useMemo(() => {
         let totalUnpaid = 0;
+        let totalPaid = 0;
         let totalAdvance = 0;
         let activeEmployees = 0;
 
@@ -493,12 +494,19 @@ export const Payroll: React.FC = () => {
                 0
             );
 
-            totalUnpaid += empTotals.netPay;
+            const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
+
+            if (isPaid) {
+                totalPaid += empTotals.netPay;
+            } else {
+                totalUnpaid += empTotals.netPay;
+            }
+
             totalAdvance += empTotals.advanceDeduction;
         });
 
-        return { totalUnpaid, totalAdvance, activeEmployees };
-    }, [employees, payrollData]);
+        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
+    }, [employees, payrollData, paidEmployeeIds, isFinalized]);
 
     // Editing Employee Logic
     const editingEmployee = editingEmployeeId ? employees.find(e => e.id === editingEmployeeId) : null;
@@ -567,7 +575,7 @@ export const Payroll: React.FC = () => {
                         />
                         <StatWidget
                             label="Paid This Period"
-                            value="₹0"
+                            value={`₹${dashboardStats.totalPaid.toLocaleString()}`}
                             subtext="Successfully Disbursed"
                             icon={Icons.Check}
                             theme="emerald"
