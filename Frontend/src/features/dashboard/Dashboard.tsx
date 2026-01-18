@@ -479,8 +479,7 @@ export const Dashboard: React.FC = () => {
                         <FilterPill icon={Icons.Reports} label="Reports" />
                     </div>
                 </div>
-
-
             </div>
-            );
+        </div>
+    );
 };
