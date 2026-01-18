@@ -24,14 +24,7 @@ const FilterPill = ({ icon: Icon, label, active = false }: { icon: React.Element
     </button>
 );
 
-// 2. Tab Component (Vertical Left Line)
-const VerticalTab = ({ label, active = false }: { label: string, active?: boolean }) => (
-    <div className={`relative pl-4 py-3 cursor-pointer group transition-all duration-300 ${active ? 'opacity-100' : 'opacity-40 hover:opacity-70'}`}>
-        {/* Active Line Indicator */}
-        <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-r-full transition-all duration-300 ${active ? 'bg-gradient-to-b from-blue-400 to-purple-500' : 'bg-slate-700 group-hover:bg-slate-600'}`}></div>
-        <span className={`text-sm font-bold ${active ? 'text-white' : 'text-slate-300'}`}>{label}</span>
-    </div>
-);
+
 
 
 
@@ -262,50 +255,7 @@ export const Dashboard: React.FC = () => {
                 </div>
             </div>
 
-            {/* 3. Main Split Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-                {/* LEFT PANEL: Quick Actions / Tabs (Width 8/12 - Changed from 7 to match spacing) */}
-                <div className="lg:col-span-12">
-
-
-                    {/* Panel Body */}
-                    <GlassCard className="p-8 min-h-[500px] !rounded-tl-none !bg-[#0f1824]/90 backdrop-blur-xl !border-white/10">
-                        <div className="grid grid-cols-12 gap-8 h-full">
-                            {/* Inner Vertical Tabs */}
-                            <div className="col-span-12 md:col-span-3 border-r border-white/5 pr-4 flex flex-col gap-6">
-                                <div className="space-y-4">
-                                    <VerticalTab label="Add Inventory" active />
-                                    <VerticalTab label="New Invoice" />
-                                    <VerticalTab label="Add Vendor" />
-                                </div>
-                                <div className="space-y-4 pt-8">
-                                    <VerticalTab label="Hire Employee" />
-                                    <VerticalTab label="Process Payroll" />
-                                </div>
-                            </div>
-
-                            {/* Inner Content Area */}
-                            <div className="col-span-12 md:col-span-9 pl-0 md:pl-4">
-                                <div className="bg-[#0a0f1a]/50 rounded-2xl p-6 border border-white/10 h-full flex flex-col justify-center items-center text-center space-y-4">
-                                    <div className="w-16 h-16 bg-blue-600/20 rounded-full flex items-center justify-center text-blue-400 mb-2">
-                                        <Icons.Plus className="w-8 h-8" />
-                                    </div>
-                                    <h3 className="text-xl font-bold text-white">Select Action</h3>
-                                    <p className="text-slate-400 max-w-sm">
-                                        Choose an operation from the left menu to start a new task.
-                                    </p>
-                                    <button className="mt-4 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-600/20">
-                                        Open Wizard
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </GlassCard>
-                </div>
-
-
-            </div>
         </div>
     );
 };
