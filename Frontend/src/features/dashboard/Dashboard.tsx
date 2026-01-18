@@ -169,13 +169,13 @@ export const Dashboard: React.FC = () => {
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {/* Custom Payday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 min-h-[180px] flex flex-col justify-between">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
 
                         <div className="relative z-10">
                             {/* Top: Header & Badge */}
-                            <div className="flex justify-between items-start mb-2">
+                            <div className="flex justify-between items-start mb-1">
                                 <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Next Payday</p>
                                 <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-bold border border-blue-500/20">
                                     Upcoming
@@ -185,7 +185,7 @@ export const Dashboard: React.FC = () => {
                             {/* Middle: Content */}
                             <div>
                                 <div className="flex items-baseline gap-2">
-                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                    <h3 className="text-6xl font-black text-white tracking-tight">
                                         {(() => {
                                             const now = new Date();
                                             const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -193,10 +193,9 @@ export const Dashboard: React.FC = () => {
                                             return diff;
                                         })()}
                                     </h3>
-                                    <span className="text-lg text-slate-500 font-bold">Days Left</span>
+                                    <span className="text-xl text-slate-500 font-bold">Days Left</span>
                                 </div>
-                                <p className="text-sm text-blue-400 font-semibold mt-1 flex items-center gap-2">
-                                    <Icons.Clock className="w-4 h-4" />
+                                <p className="text-base text-blue-400 font-semibold mt-4">
                                     {(() => {
                                         const now = new Date();
                                         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -207,7 +206,7 @@ export const Dashboard: React.FC = () => {
                         </div>
 
                         {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-4 right-4 p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
                             <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
