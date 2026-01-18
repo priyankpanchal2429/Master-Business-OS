@@ -232,7 +232,7 @@ export const Dashboard: React.FC = () => {
                             </div>
 
                             {/* Middle: Content */}
-                            <div>
+                            <div className="mt-3">
                                 <div className="flex items-baseline gap-2">
                                     <h3 className="text-4xl font-black text-white tracking-tight">
                                         ₹{(payrollCost || 0).toLocaleString()}
@@ -314,7 +314,7 @@ export const Dashboard: React.FC = () => {
                             </div>
 
                             {/* Middle: Content */}
-                            <div>
+                            <div className="mt-3">
                                 <div className="flex items-baseline gap-2">
                                     <h3 className="text-4xl font-black text-white tracking-tight">
                                         ₹0
@@ -347,7 +347,7 @@ export const Dashboard: React.FC = () => {
                             </div>
 
                             {/* Middle: Content */}
-                            <div>
+                            <div className="mt-3">
                                 <div className="flex items-baseline gap-2">
                                     <h3 className="text-4xl font-black text-white tracking-tight">
                                         {(() => {
