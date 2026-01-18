@@ -223,9 +223,9 @@ export const Payroll: React.FC = () => {
 
     const getHourlyRate = (emp: UIEmployee) => {
         if (emp.per_day_salary) {
-            return Number(emp.per_day_salary) / 9;
+            return Number(emp.per_day_salary) / 8;
         } else if (emp.base_salary) {
-            return (Number(emp.base_salary) / 26) / 9;
+            return (Number(emp.base_salary) / 26) / 8;
         }
         return 0;
     };

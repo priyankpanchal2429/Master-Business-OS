@@ -306,6 +306,28 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                     <button onClick={() => setShowLoanForm(false)} className="flex-1 py-2 text-xs font-bold text-slate-400 hover:bg-white/5 rounded-lg">Cancel</button>
                                                     <button onClick={() => handleCreateLoan(newLoanAmount, newLoanDeduction, newLoanDate)} className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-blue-500/20">Confirm Loan</button>
                                                 </div>
+
+                                                {/* Attendance Bonus Section */}
+                                                <div className="pt-4 border-t border-white/5">
+                                                    <div className="flex items-center justify-between mb-4">
+                                                        <h3 className="font-bold text-white">Attendance Bonus</h3>
+                                                        {totals.attendanceBonus > 0 && (
+                                                            <span className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Applied</span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="p-5 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 rounded-2xl border border-emerald-500/20">
+                                                        <div className="flex justify-between items-start mb-4">
+                                                            <span className="text-xs font-bold text-emerald-500/80 uppercase tracking-wider">Total Bonus</span>
+                                                            <Icons.Zap className="w-5 h-5 text-emerald-500" />
+                                                        </div>
+                                                        <div className="text-3xl font-black text-white mb-1">₹{totals.attendanceBonus.toLocaleString()}</div>
+                                                        <div className="text-xs text-emerald-400/80 font-medium mb-0">
+                                                            ₹35 per active day × {totals.presentDays} days
+                                                        </div>
+                                                    </div>
+                                                </div>
+
                                             </div>
                                         </div>
                                     )
