@@ -166,12 +166,18 @@ export const Payroll: React.FC = () => {
         });
     };
 
-    // Load Employees
+    // Load Initial Data (Parallel)
     useEffect(() => {
-        const loadEmployees = async () => {
+        const loadInitialData = async () => {
+            setLoading(true);
             try {
-                const res = await getEmployees();
-                const list = Array.isArray(res) ? res : (res.data || []);
+                const [empRes, periodsRes] = await Promise.all([
+                    getEmployees(),
+                    getPayrollPeriods()
+                ]);
+
+                // 1. Process Employees
+                const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const mapped = list.map((e: any) => ({
                     id: String(e._id || e.id),
@@ -191,92 +197,114 @@ export const Payroll: React.FC = () => {
                     loan_total_amount: e.loan_total_amount,
                     loan_balance_amount: e.loan_balance_amount,
                     loan_weekly_deduction: e.loan_weekly_deduction
-                })).filter((e: UIEmployee) => e.status === 'ACTIVE' || e.status === 'active');
+                })).filter((e: UIEmployee) => (e.status as string).toUpperCase() === 'ACTIVE');
+
                 setEmployees(mapped);
-                // No selected employee logic needed here anymore
-            } catch (err) {
-                console.error(err);
-                showToast('Failed to load employees', 'error');
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadEmployees();
-    }, [showToast]);
 
-    // Initialize Payroll Data (Sync with Backend)
-    useEffect(() => {
-        if (employees.length === 0 || !period) return;
-
-        const initData = async () => {
-            const dates = generateDateRange(period.startStr, period.endStr);
-            const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
-            const nextRecordMap: Record<string, string> = {};
-
-            // 1. Generate Defaults (Client Side)
-            employees.forEach(emp => {
-                const rate = getHourlyRate(emp);
-                const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
-                nextData[emp.id] = { records, advanceEntries: [] };
-            });
-
-            // 2. Fetch Backend Data
-            try {
-                const periodsRes = await getPayrollPeriods();
+                // 2. Process Periods (for initial sync)
                 const periods = periodsRes.data || [];
-                // Match period by start date
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const match = periods.find((p: any) => p.start_date.split('T')[0] === period.startStr);
 
                 if (match) {
                     setBackendPeriodId(match._id);
+                    // Fetch real payroll data for this period immediately
                     const runRes = await getPayrollPeriodById(match._id);
                     const payslips = runRes.data || [];
 
+                    const nextRecordMap: Record<string, string> = {};
+                    const nextTimesheets: Record<string, any> = {};
+
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     payslips.forEach((slip: any) => {
-                        // Store Backend Record ID
                         nextRecordMap[slip.employee_id] = slip._id;
+                        if (slip.timesheet && slip.timesheet.length > 0) {
+                            nextTimesheets[slip.employee_id] = slip.timesheet;
+                        }
+                    });
 
-                        // Restore Timesheet if exists
-                        if (slip.timesheet && slip.timesheet.length > 0 && nextData[slip.employee_id]) {
-                            const emp = employees.find(e => e.id === slip.employee_id);
-                            const rate = emp ? getHourlyRate(emp) : 0;
+                    setEmpRecordMap(nextRecordMap);
 
-                            // Map backend timesheet to UI records
-                            // We merge into the default dates to ensure we have a full array even if backend is partial
-                            const mergedRecords = nextData[slip.employee_id].records.map(defRec => {
+                    const dates = generateDateRange(period.startStr, period.endStr);
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
+
+                    mapped.forEach((emp: UIEmployee) => {
+                        const rate = getHourlyRate(emp);
+                        const savedTimesheet = nextTimesheets[emp.id];
+
+                        let records;
+                        if (savedTimesheet) {
+                            records = dates.map(date => {
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const saved = slip.timesheet.find((t: any) => t.date === defRec.date);
+                                const saved = savedTimesheet.find((t: any) => t.date === date);
                                 if (saved) {
                                     return calculateDailyStats(
                                         saved.date,
                                         saved.startTime || '',
                                         saved.endTime || '',
-                                        saved.breakMinutes ?? 0, // Handle 0 correctly
+                                        saved.breakMinutes ?? 0,
                                         saved.isTravel || false,
                                         rate
                                     );
                                 }
-                                return defRec;
+                                return calculateDailyStats(date, '', '', 0, false, rate);
                             });
-                            nextData[slip.employee_id].records = mergedRecords;
+                        } else {
+                            records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
                         }
+
+                        nextData[emp.id] = { records, advanceEntries: [] };
                     });
-                    setEmpRecordMap(nextRecordMap);
+                    setPayrollData(nextData);
+
                 } else {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
+                    // Initialize empty data
+                    const dates = generateDateRange(period.startStr, period.endStr);
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
+                    mapped.forEach((emp: UIEmployee) => {
+                        const rate = getHourlyRate(emp);
+                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
+                        nextData[emp.id] = { records, advanceEntries: [] };
+                    });
+                    setPayrollData(nextData);
                 }
+
             } catch (err) {
-                console.error("Failed to sync with backend payroll", err);
+                console.error(err);
+                showToast('Failed to load initial data', 'error');
+            } finally {
+                setLoading(false);
             }
-
-            setPayrollData(nextData);
         };
+        loadInitialData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [period.startStr, showToast]); // Only run when period changes (or mount)
 
-        initData();
-    }, [employees, period]);
+    // Memoize Table Rows
+    const tableRows = useMemo(() => {
+        return employees.map(emp => {
+            const data = payrollData[emp.id];
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            if (!data) return { emp, totals: null, isPaid: false } as any;
+
+            const rate = getHourlyRate(emp);
+            const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
+            const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+
+            const totals = calculatePayrollTotals(
+                data.records,
+                rate,
+                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                loanDeduction,
+                currentLoanBalance,
+                0
+            );
+
+            return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
+        });
+    }, [employees, payrollData, isFinalized, paidEmployeeIds]);
 
     const getHourlyRate = (emp: UIEmployee) => {
         if (emp.per_day_salary) {
@@ -616,9 +644,21 @@ export const Payroll: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
-                            {employees.map(emp => {
-                                const data = payrollData[emp.id];
-                                if (!data) {
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500 animate-pulse">
+                                        Loading employees and payroll data...
+                                    </td>
+                                </tr>
+                            ) : tableRows.map((row) => {
+                                if (!row) {
+                                    // Fallback for loading state of individual rows if needed, though 'loading' covers mostly.
+                                    return null;
+                                }
+                                const { emp, totals, isPaid } = row;
+
+                                if (!totals) {
+                                    // Should handle data loading per row if logic allows, but currently we block on global loading
                                     return (
                                         <tr key={emp.id}>
                                             <td colSpan={6} className="px-6 py-4 text-center text-slate-500 text-xs animate-pulse">
@@ -627,19 +667,6 @@ export const Payroll: React.FC = () => {
                                         </tr>
                                     );
                                 }
-
-                                const rate = getHourlyRate(emp);
-                                const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-                                const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
-
-                                const totals = calculatePayrollTotals(
-                                    data.records,
-                                    rate,
-                                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                                    loanDeduction,
-                                    currentLoanBalance,
-                                    0
-                                );
 
                                 return (
                                     <tr key={emp.id} className="hover:bg-white/5 transition-colors group">
@@ -673,7 +700,7 @@ export const Payroll: React.FC = () => {
                                             <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
                                         <td className="px-6 py-4 text-center">
-                                            {isFinalized || paidEmployeeIds.has(emp.id) ? (
+                                            {isPaid ? (
                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
                                                     Paid
                                                 </span>
@@ -699,7 +726,7 @@ export const Payroll: React.FC = () => {
                                                 >
                                                     <Icons.Eye className="w-4 h-4" />
                                                 </button>
-                                                {!isFinalized && !paidEmployeeIds.has(emp.id) ? (
+                                                {!isPaid ? (
                                                     <button
                                                         onClick={() => togglePaidStatus(emp.id)}
                                                         className="p-2 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
