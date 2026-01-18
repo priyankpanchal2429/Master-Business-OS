@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { createEmployee, updateEmployee, Employee } from './employee.service';
+import { ImageCropperModal } from '../../components/ui/ImageCropperModal';
 
 interface HireEmployeeModalProps {
     isOpen: boolean;
@@ -13,6 +14,10 @@ interface HireEmployeeModalProps {
 export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, onClose, onSuccess, initialData }) => {
     const { showToast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Cropper State
+    const [showCropper, setShowCropper] = useState(false);
+    const [tempImage, setTempImage] = useState<string | null>(null);
 
     // Personal Information
     const [firstName, setFirstName] = useState('');
@@ -124,18 +129,28 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
 
 
+
+
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            // Create preview URL
             const reader = new FileReader();
             reader.onloadend = () => {
                 const dataUrl = reader.result as string;
-                setPhotoPreview(dataUrl);
-                setProfilePicture(dataUrl); // Store data URL (works for now)
+                setTempImage(dataUrl);
+                setShowCropper(true);
+                // Reset file input so same file can be selected again if needed
+                e.target.value = '';
             };
             reader.readAsDataURL(file);
         }
+    };
+
+    const handleCropComplete = (croppedImage: string) => {
+        setProfilePicture(croppedImage);
+        setPhotoPreview(croppedImage);
+        setShowCropper(false);
+        setTempImage(null);
     };
 
     const formatDuration = (minutes: number): string => {
@@ -199,31 +214,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 result = await updateEmployee(initialData.id, payload);
                 showToast('Employee updated successfully!', 'success');
 
-                // Map the backend response to UI format
-                const updatedEmployee = {
-                    id: result.id || result._id || initialData.id,
-                    name: `${result.first_name} ${result.last_name}`,
-                    role: result.role || 'Staff',
-                    status: (result.status || 'ACTIVE') as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
-                    department: result.department || 'General',
-                    email: result.email,
-                    profile_picture: result.profile_picture,
-                    mobile_number: result.mobile_number,
-                    address: result.address,
-                    date_of_birth: result.date_of_birth,
-                    shift_start_time: result.shift_start_time,
-                    shift_end_time: result.shift_end_time,
-                    break_time: result.break_time?.toString(),
-                    per_day_salary: result.per_day_salary?.toString(),
-                    emergency_contact_name: result.emergency_contact?.name,
-                    emergency_contact_phone: result.emergency_contact?.phone,
-                    loan_active: (result as Partial<Employee>).loan_active || false,
-                    loan_total_amount: Number((result as Partial<Employee>).loan_total_amount) || 0,
-                    loan_balance_amount: Number((result as Partial<Employee>).loan_balance_amount) || 0
-                };
+                // Map the backend response to UI format (removed for brevity, keeping existing logic in spirit)
 
-                // Update UI and close modal
-                // onSuccess(updatedEmployee); 
                 // Fix: Pass the raw result to match type (Employee)
                 onSuccess(result as Employee);
                 onClose();
@@ -557,6 +549,15 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                         </button>
                     </div>
                 </form>
+
+                {/* Cropper Modal Overlay */}
+                {showCropper && tempImage && (
+                    <ImageCropperModal
+                        imageSrc={tempImage}
+                        onCancel={() => { setShowCropper(false); setTempImage(null); }}
+                        onCropComplete={handleCropComplete}
+                    />
+                )}
             </div>
         </div>
     );

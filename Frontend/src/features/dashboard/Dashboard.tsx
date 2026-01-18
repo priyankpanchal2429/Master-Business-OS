@@ -4,22 +4,11 @@ import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { PageHeader } from '../../components/ui/PageHeader';
 
-import { User } from '../auth/auth.service';
-
-
+import type { Employee } from '../employees/employee.service';
 import { useAuth } from '../auth/AuthContext';
 
 
-
 // Custom specialized components for the new layout
-
-// 1. Pill Filter Component
-const FilterPill = ({ icon: Icon, label, active = false }: { icon: React.ElementType, label: string, active?: boolean }) => (
-    <button className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200 ${active ? 'bg-blue-500/20 border-blue-400/50 text-blue-400' : 'bg-[#1e2a3a]/80 border-white/10 text-slate-400 hover:bg-[#1e2a3a] hover:text-white'}`}>
-        <Icon className="w-4 h-4" />
-        <span className="text-xs font-bold uppercase tracking-wide">{label}</span>
-    </button>
-);
 
 
 
@@ -102,8 +91,8 @@ export const Dashboard: React.FC = () => {
                 const { getEmployees } = await import('../employees/employee.service');
                 const employees = await getEmployees();
                 const total = employees
-                    .filter((e: any) => e.status === 'ACTIVE')
-                    .reduce((sum: number, e: any) => sum + (Number(e.base_salary) || 0), 0);
+                    .filter((e: Employee) => e.status === 'ACTIVE')
+                    .reduce((sum: number, e: Employee) => sum + (Number(e.base_salary) || 0), 0);
                 setPayrollCost(total);
             } catch (error) {
                 console.error("Failed to calculate payroll cost", error);

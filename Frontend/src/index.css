@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+    color-scheme: dark;
+    /* Force browser to use dark mode controls */
+
     /* Brand Colors (Dark Mode Optimized) */
     --primary: #3B82F6;
     --primary-hover: #2563EB;
@@ -24,6 +27,15 @@
     --radius: 12px;
 
     /* Note: font-family is set on body, not :root */
+}
+
+/* Force specific inputs to use dark color scheme */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="number"] {
+    color-scheme: dark;
 }
 
 /* Force Autofill to respect theme colors */
@@ -48,11 +60,26 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* Style number input spinners for dark theme */
+/* Dark Theme Input Icons (Chrome/Safari/Edge) */
+::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(100%);
+    opacity: 0.8;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+/* Number Input Spinners/Arrows */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
     opacity: 1;
-    filter: invert(1);
+    filter: invert(1) brightness(100%);
+    cursor: pointer;
+    height: auto;
+    /* Fix for some browsers */
 }
 
 /* Animation */

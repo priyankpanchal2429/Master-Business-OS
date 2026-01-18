@@ -2,9 +2,6 @@ import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { Input } from '../../components/ui/Input';
-import { Button } from '../../components/ui/Button';
-import { Label } from '../../components/ui/Label';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
@@ -517,28 +514,29 @@ export const EmployeeList: React.FC = () => {
             {/* Delete Confirmation Modal */}
             {
                 showDeleteConfirm && deletingEmployee && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
+                        <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-sm shadow-2xl shadow-black/50 border border-white/10 p-6">
                             <div className="text-center">
-                                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Icons.Trash className="w-8 h-8 text-red-600" />
+                                <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-red-500/20">
+                                    <Icons.Trash className="w-8 h-8 text-red-500" />
                                 </div>
-                                <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Employee?</h3>
-                                <p className="text-gray-500 text-sm mb-6">
-                                    Are you sure you want to delete <strong>{deletingEmployee.name}</strong>? This action cannot be undone.
+                                <h3 className="text-2xl font-black text-white tracking-tight mb-2">Delete Employee?</h3>
+                                <p className="text-slate-400 text-sm mb-8 leading-relaxed">
+                                    Are you sure you want to delete <strong className="text-white">{deletingEmployee.name}</strong>?<br />
+                                    This action cannot be undone.
                                 </p>
                                 <div className="flex gap-3">
                                     <button
                                         onClick={() => { if (!isDeleting) { setShowDeleteConfirm(false); setDeletingEmployee(null); } }}
                                         disabled={isDeleting}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-all disabled:opacity-50"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={handleDeleteEmployee}
                                         disabled={isDeleting}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-200"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 shadow-lg shadow-red-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.02] active:scale-[0.98]"
                                     >
                                         {isDeleting ? (
                                             <>
@@ -559,53 +557,68 @@ export const EmployeeList: React.FC = () => {
             {/* Resignation Modal */}
             {
                 showResignModal && resigningEmployee && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 p-6 animate-in fade-in zoom-in">
-                            <div className="flex items-center justify-between mb-6">
-                                <div>
-                                    <h3 className="text-xl font-bold text-gray-900">Mark as Resigned</h3>
-                                    <p className="text-sm text-gray-500">{resigningEmployee.name}</p>
-                                </div>
-                                <button
-                                    onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                    className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
-                                >
-                                    &times;
-                                </button>
-                            </div>
-                            <form onSubmit={handleResignEmployee} className="space-y-4">
-                                <div>
-                                    <Label htmlFor="resignDate">Resignation Date</Label>
-                                    <Input
-                                        id="resignDate"
-                                        type="date"
-                                        value={resignationDate}
-                                        onChange={(e) => setResignationDate(e.target.value)}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <Label htmlFor="lastWorkingDay">Last Working Day</Label>
-                                    <Input
-                                        id="lastWorkingDay"
-                                        type="date"
-                                        value={lastWorkingDay}
-                                        onChange={(e) => setLastWorkingDay(e.target.value)}
-                                        required
-                                    />
-                                </div>
-                                <div className="flex gap-3 pt-2">
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
+                        <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-md shadow-2xl shadow-black/50 border border-white/10 p-0 overflow-hidden">
+                            {/* Header */}
+                            <div className="relative p-6 border-b border-white/10">
+                                <div className="absolute inset-0 bg-gradient-to-r from-amber-600/10 via-orange-600/5 to-transparent"></div>
+                                <div className="relative flex justify-between items-center">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+                                            <Icons.LogOut className="w-6 h-6 text-white" />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-xl font-black text-white tracking-tight">Mark as Resigned</h2>
+                                            <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{resigningEmployee.name}</p>
+                                        </div>
+                                    </div>
+                                    <button
                                         onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                        className="flex-1"
+                                        className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all hover:scale-105"
+                                    >
+                                        <Icons.X className="w-5 h-5 text-slate-400" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form onSubmit={handleResignEmployee} className="p-6 space-y-6">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Resignation Date</label>
+                                        <input
+                                            type="date"
+                                            value={resignationDate}
+                                            onChange={(e) => setResignationDate(e.target.value)}
+                                            required
+                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:dark]"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Last Working Day</label>
+                                        <input
+                                            type="date"
+                                            value={lastWorkingDay}
+                                            onChange={(e) => setLastWorkingDay(e.target.value)}
+                                            required
+                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:dark]"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-all"
                                     >
                                         Cancel
-                                    </Button>
-                                    <Button type="submit" variant="primary" className="flex-1 bg-amber-600 hover:bg-amber-700">
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                    >
                                         Confirm Resignation
-                                    </Button>
+                                    </button>
                                 </div>
                             </form>
                         </div>
