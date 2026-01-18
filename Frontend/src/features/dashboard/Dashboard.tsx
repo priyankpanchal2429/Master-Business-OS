@@ -245,7 +245,7 @@ export const Dashboard: React.FC = () => {
 
                         {/* Bottom Right: Icon */}
                         <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <Icons.Money className="w-6 h-6" />
+                            <Icons.Rupee className="w-6 h-6" />
                         </div>
                     </GlassCard>
 
