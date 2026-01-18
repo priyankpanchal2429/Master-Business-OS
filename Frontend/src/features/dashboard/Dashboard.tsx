@@ -197,9 +197,12 @@ export const Dashboard: React.FC = () => {
                                 </div>
                                 <p className="text-base text-blue-400 font-semibold mt-4">
                                     {(() => {
-                                        const now = new Date();
                                         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-                                        return nextMonth.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+                                        const day = nextMonth.toLocaleDateString('en-GB', { day: '2-digit' });
+                                        const month = nextMonth.toLocaleDateString('en-GB', { month: 'short' });
+                                        const year = nextMonth.toLocaleDateString('en-GB', { year: '2-digit' });
+                                        const weekday = nextMonth.toLocaleDateString('en-GB', { weekday: 'short' });
+                                        return `${day} ${month} ${year}. (${weekday})`;
                                     })()}
                                 </p>
                             </div>
