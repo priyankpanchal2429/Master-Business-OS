@@ -263,53 +263,69 @@ export const EmployeeList: React.FC = () => {
             {/* Main Card Container */}
             <GlassCard className="flex-1 flex flex-col min-h-0 !bg-[#151e32]/80 backdrop-blur-2xl !border-white/5">
                 {/* Header Bar */}
-                <div className="p-5 border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    {/* Tabs */}
-                    <div className="flex items-center gap-1 bg-[#0f172a]/50 p-1 rounded-xl border border-white/5">
-                        <button
-                            onClick={() => setActiveTab('active')}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
-                                ? 'bg-[#1e293b] text-white shadow-lg border border-white/10'
-                                : 'text-slate-500 hover:text-slate-300'
-                                }`}
-                        >
-                            <Icons.Users className="w-4 h-4" />
-                            Active Team
-                            <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${activeTab === 'active' ? 'bg-white/10 text-white' : 'bg-slate-800 text-slate-500'}`}>{activeCount}</span>
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('resigned')}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
-                                ? 'bg-[#1e293b] text-red-400 shadow-lg border border-white/10'
-                                : 'text-slate-500 hover:text-slate-300'
-                                }`}
-                        >
-                            <Icons.LogOut className="w-4 h-4" />
-                            Ex-Employees
-                            <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${activeTab === 'resigned' ? 'bg-red-500/20 text-red-400' : 'bg-slate-800 text-slate-500'}`}>{resignedCount}</span>
-                        </button>
+                <div className="p-6 border-b border-white/5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+
+                    {/* Left: Title, Search, Tabs */}
+                    <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
+                        <h3 className="font-bold text-white text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
+                            <Icons.Users className="text-blue-400" />
+                            Team Directory
+                        </h3>
+
+                        {/* Search Bar */}
+                        <div className="relative w-full sm:w-96 lg:w-[500px]">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <Icons.Search className="text-slate-400 w-4 h-4" />
+                            </div>
+                            <input
+                                type="text"
+                                placeholder="Search by name, role, email, phone..."
+                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all font-medium placeholder-slate-500"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                            {search && (
+                                <button
+                                    onClick={() => setSearch('')}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                                >
+                                    <Icons.X className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Tabs */}
+                        <div className="flex items-center gap-1 bg-[#0f172a]/50 p-1 rounded-xl border border-white/5 shrink-0">
+                            <button
+                                onClick={() => setActiveTab('active')}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
+                                    ? 'bg-blue-600/20 text-blue-400 shadow-lg border border-blue-500/20'
+                                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+                                    }`}
+                            >
+                                <Icons.Users className="w-4 h-4" />
+                                Active
+                                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-black ${activeTab === 'active' ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-800 text-slate-500'}`}>{activeCount}</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('resigned')}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
+                                    ? 'bg-red-500/20 text-red-400 shadow-lg border border-red-500/20'
+                                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+                                    }`}
+                            >
+                                <Icons.LogOut className="w-4 h-4" />
+                                Resigned
+                                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-black ${activeTab === 'resigned' ? 'bg-red-500/20 text-red-400' : 'bg-slate-800 text-slate-500'}`}>{resignedCount}</span>
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Search */}
-                    <div className="relative w-full md:w-80">
-                        <input
-                            type="text"
-                            placeholder="Search by name, role, email..."
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all font-medium placeholder-slate-500"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
-                            <Icons.Search className="w-4 h-4" />
+                    {/* Right: Count */}
+                    <div className="flex items-center gap-4 shrink-0 border-l border-white/5 pl-4">
+                        <span className="text-sm font-bold text-slate-500 uppercase flex items-center gap-2">
+                            Total: <span className="text-white text-xl font-black">{String(filteredEmployees.length).padStart(2, '0')}</span>
                         </span>
-                        {search && (
-                            <button
-                                onClick={() => setSearch('')}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
-                            >
-                                <Icons.X className="w-4 h-4" />
-                            </button>
-                        )}
                     </div>
                 </div>
 
