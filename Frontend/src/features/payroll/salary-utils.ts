@@ -62,7 +62,12 @@ export const calculateDailyStats = (
 
     if (!startTime || !endTime) {
         return {
-            date, dayName, startTime: '', endTime: '', breakMinutes: 0, isTravel: false,
+            date,
+            dayName,
+            startTime: startTime || '',
+            endTime: endTime || '',
+            breakMinutes,
+            isTravel,
             normalHours: 0, otHours: 0, dailyEarnings: 0, hasLightNightBreak: false
         };
     }
