@@ -63,6 +63,15 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
 
     const statusStyles = getStatusStyles(employee.status);
 
+    const formatTo12Hour = (time: string) => {
+        if (!time) return '';
+        const [hours, minutes] = time.split(':');
+        const h = parseInt(hours, 10);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 || 12;
+        return `${h12}:${minutes} ${ampm}`;
+    };
+
     return (
         <div
             className={`
@@ -119,7 +128,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
                                 <Icons.Clock className="w-4 h-4 text-slate-500" />
-                                <span className="truncate">{employee.shift_start_time} - {employee.shift_end_time}</span>
+                                <span className="truncate">{formatTo12Hour(employee.shift_start_time)} - {formatTo12Hour(employee.shift_end_time)}</span>
                             </div>
                             <span className="text-[10px] text-slate-500 pl-6 uppercase tracking-wide font-bold">Daily Shift</span>
                         </div>
