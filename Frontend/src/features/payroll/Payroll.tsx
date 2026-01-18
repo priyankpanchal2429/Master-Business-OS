@@ -338,28 +338,44 @@ export const Payroll: React.FC = () => {
 
     // Save Timesheet Handler
     const handleSaveTimesheet = async (empId: string) => {
+        console.log("Saving timesheet for:", empId);
+        showToast("Saving...", "info");
+
         const data = payrollData[empId];
         const emp = employees.find(e => e.id === empId);
-        if (!data || !emp) return;
+        if (!data || !emp) {
+            console.error("Missing data or emp", { data, emp });
+            showToast("Missing Employee Data", "error");
+            return;
+        }
 
         let currentPeriodId = backendPeriodId;
+        console.log("Current Backend Period ID:", currentPeriodId);
 
         try {
             // 1. Ensure Period Exists
             if (!currentPeriodId) {
+                console.log("Period ID missing, attempting creation...");
                 try {
                     // Try create
                     const newPeriod = await createPayrollPeriod(period.startStr, period.endStr);
-                    currentPeriodId = newPeriod.data._id;
+                    console.log("Create Period Response:", newPeriod);
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    currentPeriodId = (newPeriod as any).data?._id || (newPeriod as any)._id;
                     setBackendPeriodId(currentPeriodId);
                 } catch (e: unknown) {
+                    console.error("Create Period Failed:", e);
                     // If conflict (409), try fetching periods again to find the match
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     if ((e as any).response?.status === 409 || (e as any).message?.includes('duplicate')) {
+                        console.log("Duplicate period, fetching existing...");
                         const periodsRes = await getPayrollPeriods();
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const match = (periodsRes.data || []).find((p: any) => p.start_date.split('T')[0] === period.startStr);
-                        if (match) currentPeriodId = match._id;
+                        if (match) {
+                            currentPeriodId = match._id;
+                            console.log("Found matching period:", currentPeriodId);
+                        }
                     } else {
                         console.error("Failed to create/find period", e);
                         throw e;
@@ -370,9 +386,11 @@ export const Payroll: React.FC = () => {
             if (!currentPeriodId) throw new Error("Could not initialize payroll period");
 
             // 2. Ensure Record Exists
-            // Always try to fetch/find the record ID again if missing
             let currentRecordId = empRecordMap[empId];
+            console.log("Current Record ID:", currentRecordId);
+
             if (!currentRecordId) {
+                console.log("Record ID missing, calculating run...");
                 // Ensure run is calculated (idempotent)
                 await calculateRun(currentPeriodId);
 
@@ -383,6 +401,7 @@ export const Payroll: React.FC = () => {
                 if (slip) {
                     currentRecordId = slip._id;
                     setEmpRecordMap(prev => ({ ...prev, [empId]: slip._id }));
+                    console.log("Generated/Found Record ID:", currentRecordId);
                 } else {
                     throw new Error("Could not generate payroll record");
                 }
@@ -402,6 +421,7 @@ export const Payroll: React.FC = () => {
             );
 
             // 4. Save
+            console.log("Sending save request...", { currentRecordId, totals, records: data.records });
             await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
@@ -409,11 +429,13 @@ export const Payroll: React.FC = () => {
                 net: totals.netPay
             });
 
+            console.log("Save successful!");
             showToast("Timesheet saved successfully", "success");
 
         } catch (error) {
-            console.error(error);
-            showToast("Failed to save timesheet", "error");
+            console.error("Save transaction failed:", error);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            showToast("Failed to save: " + ((error as any).message || "Unknown error"), "error");
         }
     };
 
