@@ -59,25 +59,8 @@ export const MainLayout: React.FC = () => {
                     <SidebarItem to="/utility-hub" icon={Icons.Tools} label="Utility Hub" />
                 </nav>
 
-                <div className="p-4 m-4 bg-white/5 rounded-2xl border border-white/5">
-                    {/* User Info */}
-                    {user && (
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="w-10 h-10 rounded-full bg-slate-700 border border-white/10 flex items-center justify-center font-bold text-white text-sm shadow-sm">
-                                {user.email ? user.email[0].toUpperCase() : 'U'}
-                            </div>
-                            <div className="overflow-hidden">
-                                <p className="text-sm font-bold truncate text-slate-200">{user.email}</p>
-                            </div>
-                        </div>
-                    )}
-
-                    <button
-                        onClick={handleLogout}
-                        className="flex items-center justify-center gap-2 w-full py-2.5 text-white bg-blue-600 rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-900/20"
-                    >
-                        <Icons.LogOut className="w-4 h-4" /> <span>Sign Out</span>
-                    </button>
+                <div className="p-4 m-4">
+                    <SidebarItem to="/settings" icon={Icons.Settings} label="Settings" />
                 </div>
             </aside>
 
