@@ -41,15 +41,15 @@ export const Login: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#5b21b6] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-['Inter']">
+        <div className="min-h-screen w-full bg-[#1e40af] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-['Inter']">
             {/* Main Card Container */}
             <div className="w-full max-w-6xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col lg:flex-row min-h-[650px]">
 
-                {/* Left Side - Illustration (Purple Theme) */}
-                <div className="hidden lg:flex w-full lg:w-1/2 bg-[#f3f0ff] items-center justify-center p-12 relative overflow-hidden">
+                {/* Left Side - Illustration (Blue Theme) */}
+                <div className="hidden lg:flex w-full lg:w-1/2 bg-[#eff6ff] items-center justify-center p-12 relative overflow-hidden">
                     {/* Abstract Background Shapes */}
-                    <div className="absolute top-10 left-10 w-20 h-20 bg-purple-200 rounded-full blur-2xl opacity-50"></div>
-                    <div className="absolute bottom-10 right-10 w-32 h-32 bg-indigo-200 rounded-full blur-3xl opacity-50"></div>
+                    <div className="absolute top-10 left-10 w-20 h-20 bg-blue-200 rounded-full blur-2xl opacity-50"></div>
+                    <div className="absolute bottom-10 right-10 w-32 h-32 bg-blue-300 rounded-full blur-3xl opacity-50"></div>
 
                     <img
                         src={loginIllustration}
@@ -91,7 +91,7 @@ export const Login: React.FC = () => {
                                         ref={emailRef}
                                         type="email"
                                         required
-                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-purple-600 transition-colors text-base"
+                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 transition-colors text-base"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="Username or email"
@@ -102,7 +102,7 @@ export const Login: React.FC = () => {
                                     <input
                                         type="password"
                                         required
-                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-purple-600 transition-colors text-base"
+                                        className="w-full px-0 py-3 bg-transparent border-b-2 border-gray-100 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 transition-colors text-base"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Password"
@@ -119,13 +119,13 @@ export const Login: React.FC = () => {
                                             checked={rememberMe}
                                             onChange={(e) => setRememberMe(e.target.checked)}
                                         />
-                                        <div className={`w-5 h-5 border-2 rounded ${rememberMe ? 'bg-purple-600 border-purple-600' : 'border-gray-300 group-hover:border-purple-400'} flex items-center justify-center transition-colors`}>
+                                        <div className={`w-5 h-5 border-2 rounded ${rememberMe ? 'bg-blue-600 border-blue-600' : 'border-gray-300 group-hover:border-blue-400'} flex items-center justify-center transition-colors`}>
                                             {rememberMe && <Icons.Check className="w-3 h-3 text-white" />}
                                         </div>
                                     </div>
-                                    <span className="ml-2 text-sm text-gray-500 group-hover:text-purple-600 transition-colors">Remember me</span>
+                                    <span className="ml-2 text-sm text-gray-500 group-hover:text-blue-600 transition-colors">Remember me</span>
                                 </label>
-                                <Link to="/forgot-password" className="text-sm font-medium text-purple-600 hover:text-purple-800 transition-colors">
+                                <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors">
                                     Forgot password?
                                 </Link>
                             </div>
@@ -133,7 +133,7 @@ export const Login: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full py-4 px-6 bg-[#5b4eff] hover:bg-[#4a3ecc] text-white rounded-lg text-base font-semibold shadow-xl shadow-purple-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 flex justify-center items-center gap-2"
+                                className="w-full py-4 px-6 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg text-base font-semibold shadow-xl shadow-blue-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 flex justify-center items-center gap-2"
                             >
                                 {loading ? 'Signing in...' : 'Login'}
                             </button>
@@ -142,7 +142,7 @@ export const Login: React.FC = () => {
                         {/* Footer Link */}
                         <div className="mt-8 text-center">
                             <span className="text-gray-500 text-sm">Don't have an account? </span>
-                            <Link to="/signup" className="text-purple-600 font-bold text-sm hover:underline">
+                            <Link to="/signup" className="text-blue-600 font-bold text-sm hover:underline">
                                 Click here
                             </Link>
                         </div>
