@@ -188,8 +188,9 @@ export const Dashboard: React.FC = () => {
                                     <h3 className="text-6xl font-black text-white tracking-tight">
                                         {(() => {
                                             const now = new Date();
-                                            const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-                                            const diff = Math.ceil((nextMonth.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                                            // Last day of current month
+                                            const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                                            const diff = Math.ceil((payday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                                             return diff;
                                         })()}
                                     </h3>
@@ -198,12 +199,13 @@ export const Dashboard: React.FC = () => {
                                 <p className="text-base text-blue-400 font-semibold mt-4">
                                     {(() => {
                                         const now = new Date();
-                                        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-                                        const day = nextMonth.toLocaleDateString('en-GB', { day: '2-digit' });
-                                        const month = nextMonth.toLocaleDateString('en-GB', { month: 'short' });
-                                        const year = nextMonth.toLocaleDateString('en-GB', { year: '2-digit' });
-                                        const weekday = nextMonth.toLocaleDateString('en-GB', { weekday: 'short' });
-                                        return `${day} ${month} ${year}. (${weekday})`;
+                                        // Last day of current month
+                                        const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                                        const day = payday.toLocaleDateString('en-GB', { day: '2-digit' });
+                                        const month = payday.toLocaleDateString('en-GB', { month: 'short' });
+                                        const year = payday.toLocaleDateString('en-GB', { year: '2-digit' });
+                                        const weekday = payday.toLocaleDateString('en-GB', { weekday: 'short' });
+                                        return `${day} ${month} ${year} (${weekday})`;
                                     })()}
                                 </p>
                             </div>
