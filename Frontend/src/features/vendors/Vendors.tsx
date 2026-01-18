@@ -141,26 +141,35 @@ export const Vendors: React.FC = () => {
             />
 
             <GlassCard className="flex-1 flex flex-col min-h-0 !bg-[#151e32]/80 backdrop-blur-2xl !border-white/5">
-                <div className="p-6 border-b border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div className="flex items-center gap-4 w-full sm:w-auto">
-                        <h3 className="font-bold text-white text-lg flex items-center gap-2 whitespace-nowrap">
-                            <Icons.Reports className="text-slate-400" />
+                <div className="p-6 border-b border-white/5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+
+                    {/* Left: Title, Search */}
+                    <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
+                        <h3 className="font-bold text-white text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
+                            <Icons.Reports className="text-blue-400" />
                             Vendor List
                         </h3>
 
                         {/* Search Bar */}
-                        <div className="relative flex-1 sm:w-80">
+                        <div className="relative w-full sm:w-96 lg:w-[500px]">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <Icons.Search className="text-slate-500 w-4 h-4" />
+                                <Icons.Search className="text-slate-400 w-4 h-4" />
                             </div>
                             <input
                                 type="text"
-                                placeholder="Search vendors..."
+                                placeholder="Search by name, contact, phone, email..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full sm:w-80 bg-[#0f172a]/50 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
+                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
                             />
                         </div>
+                    </div>
+
+                    {/* Right: Count */}
+                    <div className="flex items-center gap-4 shrink-0 border-l border-white/5 pl-4">
+                        <span className="text-sm font-bold text-slate-500 uppercase flex items-center gap-2">
+                            Total: <span className="text-white text-xl font-black">{String(filteredVendors.length).padStart(2, '0')}</span>
+                        </span>
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 bg-[#0f172a]/20">
