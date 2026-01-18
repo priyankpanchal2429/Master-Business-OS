@@ -81,19 +81,30 @@ export const Dashboard: React.FC = () => {
     React.useEffect(() => {
         const fetchPayrollData = async () => {
             try {
-                // We need to fetch employees to interpret the total cost
-                // Since getDashboardStats might not have this specific aggregate, we'll calculate it or fetch if available.
-                // For now, let's assume we import the service to fetch all employees or a specific stats endpoint.
-                // However, to keep it efficient, if we don't have a direct endpoint, we might default to a placeholder 
-                // or fetch from the employee service if we add the import.
-
-                // Let's dynamically import to avoid top-level issues if not cleaned up yet
+                // Dynamically import to avoid circular dependency issues
                 const { getEmployees } = await import('../employees/employee.service');
                 const employees = await getEmployees();
+
                 const total = employees
-                    .filter((e: Employee) => e.status === 'ACTIVE')
-                    .reduce((sum: number, e: Employee) => sum + (Number(e.base_salary) || 0), 0);
-                setPayrollCost(total);
+                    .filter((e: Employee) => (e.status as string).toUpperCase() === 'ACTIVE') // Handle case sensitivity safe
+                    .reduce((sum: number, e: Employee) => {
+                        let dailyRate = 0;
+                        if (e.per_day_salary) {
+                            dailyRate = Number(e.per_day_salary);
+                        } else if (e.base_salary) {
+                            dailyRate = Number(e.base_salary) / 26; // Standard 26 working days
+                        }
+
+                        // Estimate for bi-weekly period (approx 13 days)
+                        // Or if user prefers strictly half-month, maybe base/2.
+                        // Given 'Bi-weekly' usually means 14 days, minus 1-2 Sundays = ~12-13 days.
+                        // Let's use 13 days as a safe estimate for cost.
+                        const periodCost = dailyRate * 13;
+
+                        return sum + periodCost;
+                    }, 0);
+
+                setPayrollCost(Math.round(total));
             } catch (error) {
                 console.error("Failed to calculate payroll cost", error);
             }
