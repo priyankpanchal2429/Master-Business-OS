@@ -27,25 +27,7 @@ const FilterPill = ({ icon: Icon, label, active = false }: { icon: React.Element
 
 
 
-// 5. Info Card Component
-const InfoCard = ({ title, value, sub, trend, trendUp, icon: Icon, color }: { title: string, value: string, sub: string, trend: string, trendUp: boolean, icon: React.ElementType, color: string }) => (
-    <GlassCard className="p-5 flex flex-col justify-between group hover:bg-[#1a2332] transition-all">
-        <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-xl ${color === 'blue' ? 'bg-blue-500/10 text-blue-400' : color === 'emerald' ? 'bg-emerald-500/10 text-emerald-400' : color === 'purple' ? 'bg-purple-500/10 text-purple-400' : 'bg-orange-500/10 text-orange-400'}`}>
-                <Icon className="w-6 h-6" />
-            </div>
-            <div className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${trendUp ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
-                {trendUp ? <Icons.ArrowUpRight className="w-3 h-3" /> : <Icons.ArrowDownRight className="w-3 h-3" />}
-                {trend}
-            </div>
-        </div>
-        <div>
-            <h3 className="text-3xl font-black text-white tracking-tight mb-1">{value}</h3>
-            <p className="text-sm text-slate-400 font-medium">{title}</p>
-            <p className="text-xs text-slate-500 mt-2">{sub}</p>
-        </div>
-    </GlassCard>
-);
+
 
 
 export const Dashboard: React.FC = () => {
@@ -186,20 +168,45 @@ export const Dashboard: React.FC = () => {
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <InfoCard
-                        title="Next Payday"
-                        value={`${(() => {
-                            const now = new Date();
-                            const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-                            const diff = Math.ceil((nextMonth.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-                            return diff;
-                        })()} Days`}
-                        sub="1st of Next Month"
-                        trend="Upcoming"
-                        trendUp={true}
-                        icon={Icons.Calendar}
-                        color="blue"
-                    />
+                    {/* Custom Payday Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            <div className="flex justify-between items-start mb-4">
+                                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400">
+                                    <Icons.Calendar className="w-6 h-6" />
+                                </div>
+                                <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-bold border border-blue-500/20">
+                                    Upcoming
+                                </span>
+                            </div>
+
+                            <div className="space-y-1">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Next Payday</p>
+                                <div className="flex items-baseline gap-2">
+                                    <h3 className="text-4xl font-black text-white tracking-tight">
+                                        {(() => {
+                                            const now = new Date();
+                                            const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                                            const diff = Math.ceil((nextMonth.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                                            return diff;
+                                        })()}
+                                    </h3>
+                                    <span className="text-lg text-slate-500 font-bold">Days Left</span>
+                                </div>
+                                <p className="text-sm text-blue-400 font-semibold mt-2 flex items-center gap-2">
+                                    <Icons.Clock className="w-4 h-4" />
+                                    {(() => {
+                                        const now = new Date();
+                                        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                                        return nextMonth.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+                                    })()}
+                                </p>
+                            </div>
+                        </div>
+                    </GlassCard>
                 </div>
 
                 {/* Quick Filters */}
