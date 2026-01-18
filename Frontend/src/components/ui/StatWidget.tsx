@@ -74,40 +74,40 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
         <div
             onClick={onClick}
             className={`
-                group relative px-6 py-5 bg-white rounded-3xl border border-gray-200 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]
+                group relative px-6 py-5 bg-[#1e293b]/40 backdrop-blur-xl rounded-3xl border border-white/5 shadow-lg shadow-black/10
                 transition-all duration-300 ease-out
-                overflow-hidden
+                overflow-hidden hover:bg-[#1e293b]/60 hover:border-white/10
             `}
         >
             {/* Dynamic Glow Border on Hover */}
-            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ${styles.ring}`} />
+            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ring-[#2563eb]/20`} />
 
             <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 {/* Header: Label + Icon */}
                 <div className="flex justify-between items-start">
-                    <span className="text-gray-400 font-bold text-[11px] uppercase pt-2">
+                    <span className="text-slate-400 font-bold text-[11px] uppercase pt-2 tracking-wider">
                         {label}
                     </span>
                     <div className={`
-                        p-3 rounded-2xl ${styles.iconBg} bg-opacity-10 ${styles.iconColor} 
-                        group-hover:scale-110 group-hover:bg-opacity-20 transition-all duration-300
+                        p-3 rounded-2xl ${styles.iconBg} bg-opacity-20 ${styles.iconColor} 
+                        group-hover:scale-110 group-hover:bg-opacity-30 transition-all duration-300
                         shadow-sm
                     `}>
-                        <Icon className="w-5 h-5" strokeWidth={2.5} />
+                        <Icon className="w-5 h-5 drop-shadow-lg" strokeWidth={2.5} />
                     </div>
                 </div>
 
                 {/* Main Value */}
                 <div>
-                    <h3 className={`font-black text-gray-900 tracking-tighter leading-none ${valueClassName || 'text-4xl'}`}>
+                    <h3 className={`font-black text-white tracking-tighter leading-none ${valueClassName || 'text-4xl'}`}>
                         {value}
                     </h3>
-                    {subtext && <p className="text-xs text-gray-400 font-medium mt-2">{subtext}</p>}
+                    {subtext && <p className="text-xs text-slate-500 font-medium mt-2">{subtext}</p>}
                 </div>
             </div>
 
             {/* Subtle decorative blob */}
-            <div className={`absolute -bottom-10 -right-10 w-32 h-32 rounded-full ${styles.bg} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-500 blur-2xl`} />
+            <div className={`absolute -bottom-10 -right-10 w-32 h-32 rounded-full ${styles.bg} opacity-[0.05] group-hover:opacity-[0.15] transition-opacity duration-500 blur-2xl`} />
         </div>
     );
 };

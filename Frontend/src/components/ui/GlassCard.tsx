@@ -9,7 +9,7 @@ interface GlassCardProps {
 export const GlassCard: React.FC<GlassCardProps> = ({ children, className = "", onClick }) => (
     <div
         onClick={onClick}
-        className={`relative overflow-hidden bg-white border border-gray-200 rounded-3xl transition-all duration-300 hover:border-blue-200 hover:shadow-soft ${className}`}
+        className={`relative overflow-hidden bg-[#1e293b]/60 backdrop-blur-xl border border-white/10 rounded-3xl transition-all duration-300 hover:border-blue-500/30 hover:shadow-lg hover:shadow-blue-900/20 ${className}`}
     >
         {children}
     </div>
