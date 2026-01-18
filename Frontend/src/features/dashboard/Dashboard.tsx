@@ -365,7 +365,7 @@ export const Dashboard: React.FC = () => {
                                             today.setHours(0, 0, 0, 0);
                                             const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
                                             const d = new Date(nextHoliday.date);
-                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
+                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} (${d.toLocaleDateString('en-GB', { weekday: 'short' })})`;
                                         })()}
                                     </h3>
                                 </div>
