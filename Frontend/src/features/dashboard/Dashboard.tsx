@@ -395,10 +395,7 @@ export const Dashboard: React.FC = () => {
                             <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
-                </div>
-
-                {/* Bank Status Card (Full Width on Mobile, Auto Height) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Bank Status Card (Full Width on Mobile, Auto Height) */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-auto col-span-1 lg:col-span-1">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
@@ -470,14 +467,15 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Quick Filters */}
-                    <div className="flex flex-wrap gap-3">
-                        <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
-                        <FilterPill icon={Icons.Inventory} label="Inventory" active />
-                        <FilterPill icon={Icons.Payroll} label="Payroll" />
-                        <FilterPill icon={Icons.Users} label="Employees" />
-                        <FilterPill icon={Icons.Reports} label="Reports" />
-                    </div>
+                </div>
+
+                {/* Quick Filters */}
+                <div className="flex flex-wrap gap-3">
+                    <span className="text-sm text-slate-500 items-center flex mr-2">Quick Access:</span>
+                    <FilterPill icon={Icons.Inventory} label="Inventory" active />
+                    <FilterPill icon={Icons.Payroll} label="Payroll" />
+                    <FilterPill icon={Icons.Users} label="Employees" />
+                    <FilterPill icon={Icons.Reports} label="Reports" />
                 </div>
             </div>
         </div>
