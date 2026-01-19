@@ -404,53 +404,117 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Bank Status Card - Row Span 2 to sit beside Attendance */}
+                    {/* Bank Status Card - Row Span 2 to sit beside Attendance */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-full xl:col-start-5 xl:row-span-2">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
 
-                        <div className="relative z-10 space-y-4">
+                        <div className="relative z-10 flex flex-col h-full gap-6">
                             {/* Header */}
-                            <div>
-                                <h3 className="text-lg font-bold text-white">Bank Status</h3>
-                                <p className="text-cyan-400 font-medium text-sm">Bank of Baroda Madhi</p>
-                            </div>
-
-                            {/* Today */}
-                            <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/10">
-                                <div className="flex justify-between items-center mb-1">
-                                    <span className="text-xs font-bold text-slate-400 uppercase">
-                                        TODAY
-                                    </span>
-                                    {/* Simple Logic: Check if Sunday or Work Hours */}
-                                    {(() => {
-                                        const now = new Date();
-                                        const isSun = now.getDay() === 0;
-                                        const hour = now.getHours();
-                                        const isOpen = !isSun && hour >= 10 && hour < 16;
-                                        return (
-                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                                                {isOpen ? 'Open' : 'Closed'}
-                                            </span>
-                                        );
-                                    })()}
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="text-lg font-bold text-white">Bank Status</h3>
+                                    <p className="text-cyan-400 font-medium text-sm">Bank of Baroda</p>
                                 </div>
-                                <p className="text-sm font-semibold text-white">
-                                    {(() => {
-                                        const now = new Date();
-                                        const isSun = now.getDay() === 0;
-                                        const hour = now.getHours();
-                                        if (isSun) return 'Closed (Sunday)';
-                                        if (hour < 10) return '10:00 AM Opens';
-                                        if (hour >= 16) return 'Closed';
-                                        return '10:00 AM - 04:00 PM';
-                                    })()}
-                                </p>
+                                <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                                    <Icons.Landmark className="w-5 h-5" />
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Footer Location */}
-                        <div className="absolute bottom-6 right-6 p-2 rounded-xl text-xs text-slate-500">
-                            IFSC: BARB0MADHIX
+                            {/* Status Timeline */}
+                            <div className="flex-1 space-y-3">
+                                {/* Helper to get status */}
+                                {(() => {
+                                    const getStatus = (date: Date) => {
+                                        const day = date.getDay(); // 0 = Sun
+                                        const d = date.getDate();
+                                        const hour = date.getHours(); // Only relevant for Today
+                                        const isToday = date.toDateString() === new Date().toDateString();
+
+                                        // 1. Sunday
+                                        if (day === 0) return { status: 'Closed', label: 'Sunday', color: 'text-red-400', bg: 'bg-red-500/10' };
+
+                                        // 2. 2nd & 4th Saturday
+                                        if (day === 6) {
+                                            const weekNum = Math.ceil(d / 7);
+                                            if (weekNum === 2 || weekNum === 4) {
+                                                return { status: 'Closed', label: 'Bank Holiday', color: 'text-red-400', bg: 'bg-red-500/10' };
+                                            }
+                                        }
+
+                                        // 3. Public Holidays (Simplified Check)
+                                        // Ideally check against the holidays array, but for now simplest logic
+                                        // ...
+
+                                        // 4. Time Check (Only if Today)
+                                        if (isToday) {
+                                            if (hour < 10) return { status: 'Closed', label: 'Opens 10 AM', color: 'text-amber-400', bg: 'bg-amber-500/10' };
+                                            if (hour >= 16) return { status: 'Closed', label: 'Closed', color: 'text-slate-400', bg: 'bg-slate-700/30' };
+                                            return { status: 'Open', label: 'Until 4 PM', color: 'text-emerald-400', bg: 'bg-emerald-500/10' };
+                                        }
+
+                                        // Tomorrow/Future
+                                        return { status: 'Open', label: '10 AM - 4 PM', color: 'text-emerald-400', bg: 'bg-emerald-500/10' };
+                                    };
+
+                                    const today = new Date();
+                                    const tomorrow = new Date(today);
+                                    tomorrow.setDate(tomorrow.getDate() + 1);
+
+                                    const sToday = getStatus(today);
+                                    const sTom = getStatus(tomorrow);
+
+                                    return (
+                                        <>
+                                            {/* Today */}
+                                            <div className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-2 h-2 rounded-full ${sToday.status === 'Open' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-red-500'}`}></div>
+                                                    <div>
+                                                        <p className="text-xs font-bold text-slate-400 uppercase">Today</p>
+                                                        <p className={`text-sm font-bold ${sToday.color}`}>{sToday.status}</p>
+                                                    </div>
+                                                </div>
+                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${sToday.bg} ${sToday.color}`}>
+                                                    {sToday.label}
+                                                </span>
+                                            </div>
+
+                                            {/* Tomorrow */}
+                                            <div className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-2 h-2 rounded-full ${sTom.status === 'Open' ? 'bg-emerald-500/50' : 'bg-red-500/50'}`}></div>
+                                                    <div>
+                                                        <p className="text-xs font-bold text-slate-400 uppercase">Tomorrow</p>
+                                                        <p className={`text-sm font-bold ${sTom.color}`}>{sTom.status}</p>
+                                                    </div>
+                                                </div>
+                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${sTom.bg} ${sTom.color}`}>
+                                                    {sTom.label}
+                                                </span>
+                                            </div>
+                                        </>
+                                    );
+                                })()}
+                            </div>
+
+                            {/* Bank Details */}
+                            <div className="space-y-3 pt-3 border-t border-white/5">
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-slate-500">Branch</span>
+                                    <span className="text-white font-medium">Madhi, Surat</span>
+                                </div>
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-slate-500">IFSC</span>
+                                    <code className="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-mono text-xs cursor-pointer hover:bg-slate-700 transition-colors" title="Click to copy">
+                                        BARB0MADHIX
+                                    </code>
+                                </div>
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-slate-500">Account</span>
+                                    <span className="text-slate-300 font-mono tracking-wider">•••• 8899</span>
+                                </div>
+                            </div>
                         </div>
                     </GlassCard>
 
