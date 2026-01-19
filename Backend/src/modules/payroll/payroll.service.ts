@@ -297,7 +297,7 @@ export class PayrollService {
         return h + m / 60;
     }
 
-    private static calculateDailyEarnings(emp: any, dayRecord: any, hourlyRate: number) {
+    public static calculateDailyEarnings(emp: any, dayRecord: any, hourlyRate: number) {
         if (!dayRecord || !dayRecord.startTime || !dayRecord.endTime) {
             return { normalHours: 0, otHours: 0, earnings: 0 };
         }
@@ -483,11 +483,13 @@ export class PayrollService {
                         // Bonus Logic: Present Days
                         if (day.startTime && day.endTime) {
                             presentDays++;
-                        }
-                        // Cost Logic: Normal Hours Only (Base Earnings)
-                        // Ignore additions/OT/bonuses as per request
-                        if (r.status !== 'PAID') { // Only for unpaid obligations
-                            normalHours += (Number(day.normalHours) || 0);
+
+                            // Cost Logic: Recalculate on-the-fly to fix stale data
+                            // Use the stored time strings but re-run the logic
+                            if (r.status !== 'PAID') { // Only for unpaid obligations
+                                const stats = PayrollService.calculateDailyEarnings(emp, day, rate);
+                                normalHours += stats.normalHours;
+                            }
                         }
                     });
                 }
