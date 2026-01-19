@@ -232,12 +232,18 @@ export const Payroll: React.FC = () => {
                     const nextRecordMap: Record<string, string> = {};
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const nextTimesheets: Record<string, any> = {};
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    const nextAdvances: Record<string, AdvanceEntry[]> = {};
 
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (Array.isArray(payslips) ? payslips : []).forEach((slip: any) => {
                         nextRecordMap[slip.employee_id] = slip._id;
                         if (slip.timesheet && slip.timesheet.length > 0) {
                             nextTimesheets[slip.employee_id] = slip.timesheet;
+                        }
+                        // Load saved advance entries
+                        if (slip.advance_entries && slip.advance_entries.length > 0) {
+                            nextAdvances[slip.employee_id] = slip.advance_entries;
                         }
                     });
 
@@ -249,6 +255,7 @@ export const Payroll: React.FC = () => {
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const savedTimesheet = nextTimesheets[emp.id];
+                        const savedAdvances = nextAdvances[emp.id] || [];
 
                         let records;
                         if (savedTimesheet) {
@@ -271,7 +278,7 @@ export const Payroll: React.FC = () => {
                             records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
                         }
 
-                        nextData[emp.id] = { records, advanceEntries: [] };
+                        nextData[emp.id] = { records, advanceEntries: savedAdvances };
                     });
                     setPayrollData(nextData);
 
@@ -491,7 +498,7 @@ export const Payroll: React.FC = () => {
                 additions: totals.totalOTPay + totals.attendanceBonus,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
                 net: totals.netPay
-            });
+            }, data.advanceEntries);
 
             console.log("Save successful!");
             showToast("Timesheet saved successfully", "success");

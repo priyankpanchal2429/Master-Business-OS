@@ -33,6 +33,12 @@ export interface IPayrollRecord extends Document {
         otHours: number;
         dailyEarnings: number;
     }[];
+    advance_entries: {
+        id: string;
+        amount: number;
+        reason: string;
+        date: string;
+    }[];
     status: 'DRAFT' | 'APPROVED' | 'PAID';
     createdAt: Date;
     updatedAt: Date;
@@ -54,6 +60,12 @@ const PayrollRecordSchema: Schema = new Schema({
         normalHours: Number,
         otHours: Number,
         dailyEarnings: Number
+    }],
+    advance_entries: [{
+        id: String,
+        amount: Number,
+        reason: String,
+        date: String
     }],
     status: { type: String, enum: ['DRAFT', 'APPROVED', 'PAID'], default: 'DRAFT' }
 }, {

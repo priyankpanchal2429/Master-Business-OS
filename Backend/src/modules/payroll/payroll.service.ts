@@ -141,7 +141,7 @@ export class PayrollService {
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from frontend
      */
-    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], stats: any }) {
+    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], stats: any, advance_entries?: any[] }) {
         try {
             const record: any = await PayrollRecord.findById(recordId).populate('payroll_period_id');
             if (!record) throw new Error('Payslip not found');
@@ -154,6 +154,11 @@ export class PayrollService {
             record.total_additions = data.stats.additions;
             record.total_deductions = data.stats.deductions;
             record.net_pay = data.stats.net;
+
+            // Save advance entries if provided
+            if (data.advance_entries) {
+                record.advance_entries = data.advance_entries;
+            }
 
             await record.save();
 
