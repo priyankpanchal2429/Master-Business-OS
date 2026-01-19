@@ -200,6 +200,7 @@ export const Payroll: React.FC = () => {
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
+                setLoading(false);
 
                 // 2. Process Periods (for initial sync)
                 const periods = periodsRes.data || [];
@@ -274,7 +275,6 @@ export const Payroll: React.FC = () => {
             } catch (err) {
                 console.error(err);
                 showToast('Failed to load initial data', 'error');
-            } finally {
                 setLoading(false);
             }
         };
