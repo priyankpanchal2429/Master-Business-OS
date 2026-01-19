@@ -12,7 +12,7 @@ import {
     saveTimesheet,
     ensurePayrollRecord
 } from './payroll.service';
-import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals } from './salary-utils';
+import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
 
@@ -323,10 +323,24 @@ export const Payroll: React.FC = () => {
 
     // Helper function - MUST be defined before use in useMemo
     const getHourlyRate = (emp: UIEmployee) => {
+        let hoursPerDay = 8; // Default fallback
+
+        if (emp.shift_start_time && emp.shift_end_time) {
+            const start = timeToDecimal(emp.shift_start_time);
+            let end = timeToDecimal(emp.shift_end_time);
+            if (end < start) end += 24;
+
+            const grossDuration = end - start;
+            const breakHours = (emp.break_time || 60) / 60;
+            hoursPerDay = Math.max(0, grossDuration - breakHours);
+        }
+
+        if (hoursPerDay === 0) return 0;
+
         if (emp.per_day_salary) {
-            return Number(emp.per_day_salary) / 8;
+            return Number(emp.per_day_salary) / hoursPerDay;
         } else if (emp.base_salary) {
-            return (Number(emp.base_salary) / 26) / 8;
+            return (Number(emp.base_salary) / 26) / hoursPerDay;
         }
         return 0;
     };
