@@ -148,10 +148,31 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                 {/* Action Buttons */}
                 <div className="absolute top-4 right-4 print-hidden flex gap-2 z-20">
-                    <button onClick={() => window.print()} className="w-10 h-10 flex items-center justify-center bg-slate-900 text-white rounded-full shadow-lg hover:bg-slate-800 transition-all">
-                        <Icons.Printer className="w-4 h-4" />
+                    {/* WhatsApp Share */}
+                    <button
+                        onClick={() => {
+                            const text = `*PAYSLIP - ${record.first_name} ${record.last_name}*%0A%0A📅 Period: ${periodLabel}%0A💰 Basic: ${formatCurrency(basicSalary)}%0A⏰ OT: ${formatCurrency(otAmount)}%0A➖ Deductions: ${formatCurrency(totalDeductions)}%0A%0A✅ *Net Pay: ${formatCurrency(netPay)}*%0A%0ABonus: ${formatCurrency(attendanceBonus)} (${presentDays} days)`;
+                            window.open(`https://wa.me/?text=${text}`, '_blank');
+                        }}
+                        className="w-10 h-10 flex items-center justify-center bg-emerald-500 text-white rounded-full shadow-lg hover:bg-emerald-600 transition-all"
+                        title="Share on WhatsApp"
+                    >
+                        <Icons.Whatsapp className="w-4 h-4" />
                     </button>
-                    <button onClick={onClose} className="w-10 h-10 flex items-center justify-center bg-white text-slate-600 rounded-full shadow-lg border hover:bg-gray-50 transition-all">
+                    {/* Download/Print */}
+                    <button
+                        onClick={() => window.print()}
+                        className="w-10 h-10 flex items-center justify-center bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all"
+                        title="Download PDF"
+                    >
+                        <Icons.Download className="w-4 h-4" />
+                    </button>
+                    {/* Close */}
+                    <button
+                        onClick={onClose}
+                        className="w-10 h-10 flex items-center justify-center bg-white text-slate-600 rounded-full shadow-lg border hover:bg-gray-50 transition-all"
+                        title="Close"
+                    >
                         <Icons.X className="w-4 h-4" />
                     </button>
                 </div>
@@ -161,10 +182,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     {/* ============ HEADER ============ */}
                     <div className="flex justify-between items-start mb-6 pb-4 border-b-2 border-slate-900">
                         <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <div className="w-8 h-8 bg-slate-900 text-white flex items-center justify-center font-black rounded text-sm">M</div>
-                                <span className="font-bold text-slate-600 text-xs uppercase tracking-widest">MasterBusiness OS</span>
-                            </div>
                             <h1 className="text-3xl font-black text-slate-900 tracking-tight">2 WEEKS PAYSLIP</h1>
                             <p className="text-sm text-slate-500 mt-1">Week 1-2 Period</p>
                         </div>
@@ -387,7 +404,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                     {/* ============ FOOTER ============ */}
                     <div className="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center text-[9px] text-slate-400 uppercase tracking-wider">
-                        <div>MasterBusiness OS • System Generated</div>
+                        <div>System Generated Payslip</div>
                         <div>Generated: {today}</div>
                     </div>
                 </div>
