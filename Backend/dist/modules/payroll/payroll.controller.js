@@ -59,8 +59,8 @@ exports.ensureRecord = ensureRecord;
 const saveTimesheet = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.params;
-        const { timesheet, stats, advance_entries } = req.body;
-        const updated = yield payroll_service_1.PayrollService.saveTimesheet(req.user.id, id, { timesheet, stats, advance_entries });
+        const { timesheet, advance_entries } = req.body;
+        const updated = yield payroll_service_1.PayrollService.saveTimesheet(req.user.id, id, { timesheet, advance_entries });
         res.status(200).json({ success: true, data: updated });
     }
     catch (error) {

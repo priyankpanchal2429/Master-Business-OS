@@ -71,8 +71,6 @@ export const Dashboard: React.FC = () => {
     // Animated Values
     const animatedCost = useCountUp(payrollCost);
     const animatedBonus = useCountUp(bonusAmount);
-    const animatedPresent = useCountUp(attendanceStats.present);
-    const animatedAbsent = useCountUp(attendanceStats.absent);
 
     // Fetch Stats
     React.useEffect(() => {
@@ -100,11 +98,7 @@ export const Dashboard: React.FC = () => {
         return <h3 className="text-4xl font-black text-white tracking-tight">{value}</h3>;
     };
 
-    // For smaller text
-    const AnimatedSubNumber = ({ value }: { value: string | number }) => {
-        if (isLoading) return <div className="h-8 w-8 bg-slate-700/50 rounded animate-pulse"></div>;
-        return <span className="text-2xl font-bold text-white">{value}</span>;
-    };
+
 
 
     return (
@@ -244,45 +238,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Employee Attendance Summary Card - NEW */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-orange-500/30 flex flex-col justify-between h-52">
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-orange-500/10 rounded-full blur-2xl group-hover:bg-orange-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            <div className="flex justify-between items-start mb-4">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Attendance</p>
-                                <span className="px-3 py-1 rounded-full bg-orange-500/10 text-orange-400 text-xs font-bold border border-orange-500/20">
-                                    Today
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-8 mt-2">
-                                {/* Present Count */}
-                                <div className="flex flex-col">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <Icons.Check className="w-4 h-4 text-emerald-400" />
-                                        <span className="text-sm text-slate-400">Present</span>
-                                    </div>
-                                    <AnimatedSubNumber value={animatedPresent} />
-                                </div>
-
-                                <div className="w-px h-10 bg-white/10"></div>
-
-                                {/* Absent Count */}
-                                <div className="flex flex-col">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <Icons.X className="w-4 h-4 text-red-400" />
-                                        <span className="text-sm text-slate-400">Absent</span>
-                                    </div>
-                                    <AnimatedSubNumber value={animatedAbsent} />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20">
-                            <Icons.Users className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
+                    {/* Employee Attendance Summary Card - REMOVED */}
 
                     {/* Custom Payday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
@@ -509,70 +465,64 @@ export const Dashboard: React.FC = () => {
             <GlassCard className="p-6">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Icons.Users className="w-5 h-5 text-orange-400" /> Today's Attendance
+                        <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance
                     </h3>
-                    <div className="flex gap-4 text-sm font-medium text-slate-400">
-                        <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Present: {attendanceStats.present}
-                        </span>
-                        <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-slate-600"></span> Absent: {attendanceStats.absent}
-                        </span>
-                    </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-white/5 text-slate-400 text-xs uppercase tracking-wider border-b border-white/5">
-                                <th className="p-4 font-semibold">Employee</th>
-                                <th className="p-4 font-semibold">Status</th>
-                                <th className="p-4 font-semibold text-right">Shift Time</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5 text-sm">
-                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                            {(attendanceStats as any).details?.length > 0 ? (
-                                /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-                                (attendanceStats as any).details.map((emp: any) => (
-                                    <tr key={emp.id} className="group hover:bg-white/5 transition-colors">
-                                        <td className="p-4">
-                                            <div className="font-bold text-white">{emp.name}</div>
-                                            <div className="text-xs text-slate-500">{emp.role}</div>
-                                        </td>
-                                        <td className="p-4">
-                                            <span className={`px-2 py-1 rounded-md text-xs font-bold border ${emp.status === 'Present'
-                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                                : 'bg-slate-700/30 text-slate-400 border-slate-600/30'
-                                                }`}>
-                                                {emp.status}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                    {(attendanceStats as any).details?.length > 0 ? (
+                        /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+                        (attendanceStats as any).details.map((emp: any) => (
+                            <div key={emp.id} className="p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all group flex items-center gap-4 relative overflow-hidden">
+                                {/* Status Dot */}
+                                <div className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full ${emp.status === 'Present' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-red-500/20'
+                                    }`}></div>
+
+                                {/* Avatar */}
+                                <div className="w-12 h-12 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center border-2 border-white/10">
+                                    {emp.profile_picture ? (
+                                        <img src={emp.profile_picture} alt={emp.name} className="w-full h-full rounded-full object-cover" />
+                                    ) : (
+                                        <span className="text-sm font-bold text-slate-400">
+                                            {emp.name?.charAt(0)}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Info */}
+                                <div className="flex-1 min-w-0">
+                                    <h4 className="text-white font-bold truncate">{emp.name}</h4>
+
+                                    {/* Shift Time */}
+                                    {emp.status === 'Present' ? (
+                                        <div className="flex items-center gap-1.5 mt-1">
+                                            <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                                                {emp.punchIn}
                                             </span>
-                                        </td>
-                                        <td className="p-4 text-right text-slate-300 font-mono">
-                                            {emp.status === 'Present' ? (
-                                                <span className="flex items-center justify-end gap-2">
-                                                    <span className="text-emerald-400">{emp.punchIn}</span>
-                                                    <span className="text-slate-600">→</span>
-                                                    <span className="text-slate-400">{emp.punchOut || '...'}</span>
-                                                </span>
-                                            ) : (
-                                                <span className="text-slate-600">—</span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td colSpan={3} className="p-8 text-center text-slate-500">
-                                        No attendance data available for today yet.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                            <span className="text-[10px] text-slate-500">to</span>
+                                            <span className="text-xs font-mono text-slate-400 bg-slate-700/30 px-1.5 py-0.5 rounded">
+                                                {emp.punchOut || '...'}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="mt-1">
+                                            <span className="text-[10px] uppercase font-bold text-slate-500 bg-slate-700/20 px-2 py-0.5 rounded-full">
+                                                Absent
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="col-span-full p-8 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">
+                            No attendance data available for today yet.
+                        </div>
+                    )}
                 </div>
             </GlassCard>
 
-        </div>
+        </div >
     );
 };
