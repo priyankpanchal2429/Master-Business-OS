@@ -205,7 +205,7 @@ export const Dashboard: React.FC = () => {
                 />
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
                     {/* Est. Payroll Cost Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
@@ -237,8 +237,6 @@ export const Dashboard: React.FC = () => {
                             <Icons.Rupee className="w-6 h-6" />
                         </div>
                     </GlassCard>
-
-                    {/* Employee Attendance Summary Card - REMOVED */}
 
                     {/* Custom Payday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
@@ -405,9 +403,8 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Bank Status Card - Kept as requested by "existing design" rule but layout allows 6 cards wrapping */}
-                    {/* Actually, User said "Employee Attendance Section... Add a new section". I added it into the grid. */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-52 col-span-1">
+                    {/* Bank Status Card - Row Span 2 to sit beside Attendance */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-full xl:col-start-5 xl:row-span-2">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
 
@@ -457,72 +454,72 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
+                    {/* 3. Detailed Attendance Section - MOVED INSIDE GRID */}
+                    <GlassCard className="p-6 xl:col-span-4">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                                <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance
+                            </h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                            {(attendanceStats as any).details?.length > 0 ? (
+                                /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+                                (attendanceStats as any).details.map((emp: any) => (
+                                    <div key={emp.id} className="p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all group flex items-center gap-4 relative overflow-hidden">
+                                        {/* Status Dot */}
+                                        <div className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full ${emp.status === 'Present' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-red-500/20'
+                                            }`}></div>
+
+                                        {/* Avatar */}
+                                        <div className="w-12 h-12 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center border-2 border-white/10">
+                                            {emp.profile_picture ? (
+                                                <img src={emp.profile_picture} alt={emp.name} className="w-full h-full rounded-full object-cover" />
+                                            ) : (
+                                                <span className="text-sm font-bold text-slate-400">
+                                                    {emp.name?.charAt(0)}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="text-white font-bold truncate">{emp.name}</h4>
+
+                                            {/* Shift Time */}
+                                            {emp.status === 'Present' ? (
+                                                <div className="flex items-center gap-1.5 mt-1">
+                                                    <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                                                        {emp.punchIn}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500">to</span>
+                                                    <span className="text-xs font-mono text-slate-400 bg-slate-700/30 px-1.5 py-0.5 rounded">
+                                                        {emp.punchOut || '...'}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <div className="mt-1">
+                                                    <span className="text-[10px] uppercase font-bold text-slate-500 bg-slate-700/20 px-2 py-0.5 rounded-full">
+                                                        Absent
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="col-span-full p-8 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">
+                                    No attendance data available for today yet.
+                                </div>
+                            )}
+                        </div>
+                    </GlassCard>
+
                 </div>
 
             </div>
 
-            {/* 3. Detailed Attendance Section */}
-            <GlassCard className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                        <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance
-                    </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                    {(attendanceStats as any).details?.length > 0 ? (
-                        /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-                        (attendanceStats as any).details.map((emp: any) => (
-                            <div key={emp.id} className="p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all group flex items-center gap-4 relative overflow-hidden">
-                                {/* Status Dot */}
-                                <div className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full ${emp.status === 'Present' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-red-500/20'
-                                    }`}></div>
-
-                                {/* Avatar */}
-                                <div className="w-12 h-12 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center border-2 border-white/10">
-                                    {emp.profile_picture ? (
-                                        <img src={emp.profile_picture} alt={emp.name} className="w-full h-full rounded-full object-cover" />
-                                    ) : (
-                                        <span className="text-sm font-bold text-slate-400">
-                                            {emp.name?.charAt(0)}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Info */}
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="text-white font-bold truncate">{emp.name}</h4>
-
-                                    {/* Shift Time */}
-                                    {emp.status === 'Present' ? (
-                                        <div className="flex items-center gap-1.5 mt-1">
-                                            <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                                                {emp.punchIn}
-                                            </span>
-                                            <span className="text-[10px] text-slate-500">to</span>
-                                            <span className="text-xs font-mono text-slate-400 bg-slate-700/30 px-1.5 py-0.5 rounded">
-                                                {emp.punchOut || '...'}
-                                            </span>
-                                        </div>
-                                    ) : (
-                                        <div className="mt-1">
-                                            <span className="text-[10px] uppercase font-bold text-slate-500 bg-slate-700/20 px-2 py-0.5 rounded-full">
-                                                Absent
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="col-span-full p-8 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">
-                            No attendance data available for today yet.
-                        </div>
-                    )}
-                </div>
-            </GlassCard>
-
-        </div >
+        </div>
     );
 };

@@ -299,7 +299,7 @@ class PayrollService {
         return {
             normalHours,
             otHours,
-            earnings: normalPay + otPay
+            earnings: Number((normalPay + otPay).toFixed(2))
         };
     }
     /**
