@@ -166,19 +166,22 @@ export const Payroll: React.FC = () => {
         });
     };
 
-    // Load Initial Data (Parallel)
+    // Load Initial Data (Optimized Parallel Loading)
     useEffect(() => {
         const loadInitialData = async () => {
             setLoading(true);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            let mapped: any[] = [];
+
             try {
-                const empRes = await getEmployees();
+                // Fetch employees and periods in PARALLEL
+                const [empRes, periodsRes] = await Promise.all([
+                    getEmployees(),
+                    getPayrollPeriods()
+                ]);
 
                 // 1. Process Employees
                 const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                mapped = list.map((e: any) => ({
+                const mapped = list.map((e: any) => ({
                     id: String(e._id || e.id),
                     name: `${e.first_name} ${e.last_name}`,
                     first_name: e.first_name,
@@ -199,33 +202,24 @@ export const Payroll: React.FC = () => {
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
-                setLoading(false);
 
-            } catch (err) {
-                console.error("Failed to load employees", err);
-                showToast('Failed to load employees', 'error');
-                setLoading(false);
-                return;
-            }
-
-            try {
-                const periodsRes = await getPayrollPeriods();
-                // 2. Process Periods (for initial sync)
-                const periods = periodsRes.data || [];
+                // 2. Process Periods
+                const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const match = periods.find((p: any) => p.start_date.split('T')[0] === period.startStr);
+                const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
                 if (match) {
                     setBackendPeriodId(match._id);
-                    // Fetch real payroll data for this period immediately
+                    // Fetch payroll data for this period
                     const runRes = await getPayrollPeriodById(match._id);
-                    const payslips = runRes.data || [];
+                    const payslips = runRes.data || runRes || [];
 
                     const nextRecordMap: Record<string, string> = {};
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const nextTimesheets: Record<string, any> = {};
 
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    payslips.forEach((slip: any) => {
+                    (Array.isArray(payslips) ? payslips : []).forEach((slip: any) => {
                         nextRecordMap[slip.employee_id] = slip._id;
                         if (slip.timesheet && slip.timesheet.length > 0) {
                             nextTimesheets[slip.employee_id] = slip.timesheet;
@@ -269,7 +263,7 @@ export const Payroll: React.FC = () => {
                 } else {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
-                    // Initialize empty data
+                    // Initialize empty data for new period
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
                     mapped.forEach((emp: UIEmployee) => {
@@ -281,8 +275,9 @@ export const Payroll: React.FC = () => {
                 }
 
             } catch (err) {
-                console.error(err);
-                showToast('Failed to load initial data', 'error');
+                console.error("Failed to load payroll data", err);
+                showToast('Failed to load data', 'error');
+            } finally {
                 setLoading(false);
             }
         };
