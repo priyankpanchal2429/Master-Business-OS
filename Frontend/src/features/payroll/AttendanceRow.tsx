@@ -1,6 +1,7 @@
 import React from 'react';
 import { DailyWorkRecord } from './salary-utils';
 import { Icons } from '../../components/Icons';
+import { getHolidayName, isHoliday } from './holiday-utils';
 
 interface AttendanceRowProps {
     date: string;
@@ -31,13 +32,17 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     defaultBreakMinutes
 }) => {
     const isSunday = rec.dayName === 'SUN';
+    const holidayName = getHolidayName(rec.date);
+    const isHolidayDate = !!holidayName;
 
-    // Background Logic: Travel > OT > Sunday > Default
+    // Background Logic: Travel > OT > Holiday > Sunday > Default
     let bgClass = 'bg-[#1e293b]/30 border-white/5 hover:bg-[#1e293b]/50';
     if (rec.isTravel) {
         bgClass = 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20';
     } else if (rec.otHours > 0) {
         bgClass = 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20';
+    } else if (isHolidayDate) {
+        bgClass = 'bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20';
     } else if (isSunday) {
         bgClass = 'bg-red-500/10 border-red-500/20 hover:bg-red-500/20';
     }
@@ -59,7 +64,10 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
             <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 items-center w-full">
                 {/* Date - Left aligned */}
                 <div className="text-left pl-1">
-                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{rec.dayName}</div>
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex flex-col">
+                        <span className={isSunday || isHolidayDate ? 'text-red-400' : ''}>{rec.dayName}</span>
+                        {holidayName && <span className="text-[8px] text-emerald-400 font-extrabold normal-case tracking-normal">{holidayName}</span>}
+                    </div>
                     <div className="text-sm font-bold text-slate-200">
                         {(() => {
                             const [, m, d] = rec.date.split('-');

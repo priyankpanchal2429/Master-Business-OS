@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 import { DailyWorkRecord } from './salary-utils';
+import { getHolidayName, isHoliday } from './holiday-utils';
 
 interface PayslipRecord {
     id: string;
@@ -84,15 +85,20 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         window.open(`https://wa.me/?text=${text}`, '_blank');
     };
 
+
+
     // Render attendance row
     const renderRow = (day: DailyWorkRecord, i: number) => {
         const hasTime = day.startTime && day.endTime;
         const hasOT = day.otHours > 0;
         const isTravel = day.isTravel;
         const isSunday = day.dayName === 'Sun';
+        const holidayName = getHolidayName(day.date);
+        const isHolidayDate = !!holidayName;
 
         let bg = 'bg-white';
-        if (isSunday) bg = 'bg-red-50';
+        if (isHolidayDate) bg = 'bg-emerald-50';
+        else if (isSunday) bg = 'bg-red-50';
         else if (!hasTime) bg = 'bg-slate-50';
         else if (hasOT) bg = 'bg-amber-50';
         else if (isTravel) bg = 'bg-blue-50';
@@ -100,11 +106,14 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         return (
             <tr key={i} className={bg}>
                 <td className="px-2 py-1.5 border border-slate-300 text-xs">
-                    <div className="flex items-center gap-1">
-                        {hasOT && <Icons.Moon className="w-3 h-3 text-amber-500" />}
-                        {isTravel && <Icons.Plane className="w-3 h-3 text-blue-500" />}
-                        <span className={`font-bold ${isSunday ? 'text-red-600' : 'text-slate-800'}`}>{day.dayName}</span>
-                        <span className="text-slate-600 font-medium">{new Date(day.date).getDate()}</span>
+                    <div className="flex flex-col justify-center h-full">
+                        <div className="flex items-center gap-1">
+                            {hasOT && <Icons.Moon className="w-3 h-3 text-amber-500" />}
+                            {isTravel && <Icons.Plane className="w-3 h-3 text-blue-500" />}
+                            <span className={`font-bold ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-800'}`}>{day.dayName}</span>
+                            <span className="text-slate-600 font-medium">{new Date(day.date).getDate()}</span>
+                        </div>
+                        {holidayName && <div className="text-[9px] text-emerald-600 font-bold leading-tight">{holidayName}</div>}
                     </div>
                 </td>
                 <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime || '-'}</td>
