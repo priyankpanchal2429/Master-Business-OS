@@ -152,7 +152,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <div className="flex items-center justify-between mb-3">
                             <h2 className="text-sm font-black text-slate-700 uppercase tracking-wider">Daily Attendance</h2>
                             <div className="flex items-center gap-4 text-[10px] text-slate-500">
-                                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500"></span> Absent</span>
                                 <span className="flex items-center gap-1"><Icons.Moon className="w-3 h-3 text-amber-500" /> OT</span>
                                 <span className="flex items-center gap-1"><Icons.Plane className="w-3 h-3 text-blue-500" /> Travel</span>
                             </div>
@@ -186,9 +185,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                         <tr key={index} className={`border-t border-slate-100 ${rowBg}`}>
                                             <td className="px-2 py-1.5">
                                                 <div className="flex items-center gap-1">
-                                                    {isAbsent ? (
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                                    ) : hasOT ? (
+                                                    {hasOT ? (
                                                         <Icons.Moon className="w-3 h-3 text-amber-500" />
                                                     ) : isTravel ? (
                                                         <Icons.Plane className="w-3 h-3 text-blue-500" />
