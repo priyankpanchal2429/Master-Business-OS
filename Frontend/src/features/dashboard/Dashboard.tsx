@@ -88,37 +88,32 @@ export const Dashboard: React.FC = () => {
                 const periodsRes = await getPayrollPeriods();
                 const periods = periodsRes.data || [];
 
-                // 2. Find Current Period (based on today)
-                const now = new Date();
-                const year = now.getFullYear();
-                const month = String(now.getMonth() + 1).padStart(2, '0');
-                const day = String(now.getDate()).padStart(2, '0');
-                const today = `${year}-${month}-${day}`;
-
-                console.log("Dashboard: Checking payroll for date:", today);
-
+                // 2. Sort by date desc and take top 2 (Current + Previous) to catch unpaid bills
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const currentPeriod = periods.find((p: any) => p.start_date.split('T')[0] <= today && p.end_date.split('T')[0] >= today);
+                const sortedPeriods = periods.sort((a: any, b: any) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
+                const targetPeriods = sortedPeriods.slice(0, 2);
 
-                console.log("Dashboard: Found period:", currentPeriod);
+                console.log("Dashboard: Checking payroll for periods:", targetPeriods);
 
-                if (currentPeriod) {
-                    // 3. Get Records (Payslips) for this period
-                    const runRes = await getPayrollPeriodById(currentPeriod._id);
-                    const records = runRes.data || [];
-                    console.log("Dashboard: Found records:", records.length);
+                if (targetPeriods.length > 0) {
+                    // 3. Get Records for both periods
+                    const responses = await Promise.all(targetPeriods.map((p: any) => getPayrollPeriodById(p._id)));
+                    const allRecords = responses.flatMap(r => r.data || []);
 
-                    // 4. Sum Net Pay of Unpaid Records (or all, user said 'need to pay')
-                    // Usually 'need to pay' = Unpaid.
-                    // Let's sum all 'net_pay' for now as that represents the total bill for the period so far.
-                    // The user previously said 630.
+                    console.log("Dashboard: Found records:", allRecords.length);
+
+                    // 4. Sum Net Pay of Unpaid Records
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const total = records.reduce((sum: number, r: any) => sum + (r.net_pay || 0), 0);
-                    console.log("Dashboard: Calculated Total:", total);
+                    const total = allRecords.reduce((sum: number, r: any) => {
+                        if (r.status !== 'PAID') {
+                            return sum + (r.net_pay || 0);
+                        }
+                        return sum;
+                    }, 0);
 
+                    console.log("Dashboard: Calculated Total Unpaid:", total);
                     setPayrollCost(Math.round(total));
                 } else {
-                    console.log("Dashboard: No current period found");
                     setPayrollCost(0);
                 }
             } catch (error) {
