@@ -290,29 +290,36 @@ export const Payroll: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [period.startStr, showToast]); // Only run when period changes (or mount)
 
+    // Commenting out complex tableRows and dashboardStats for debugging
+    // const tableRows = useMemo(() => { ... });
+    // const dashboardStats = useMemo(() => { ... });
+
+    const tableRows: any[] = [];
+    const dashboardStats = { totalUnpaid: 0, totalPaid: 0, totalAdvance: 0, activeEmployees: 0 };
+
     // Memoize Table Rows
-    const tableRows = useMemo(() => {
-        return employees.map(emp => {
-            const data = payrollData[emp.id];
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            if (!data) return { emp, totals: null, isPaid: false } as any;
+    // const tableRows = useMemo(() => {
+    //     return employees.map(emp => {
+    //         const data = payrollData[emp.id];
+    //         // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    //         if (!data) return { emp, totals: null, isPaid: false } as any;
 
-            const rate = getHourlyRate(emp);
-            const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-            const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+    //         const rate = getHourlyRate(emp);
+    //         const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
+    //         const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
 
-            const totals = calculatePayrollTotals(
-                data.records,
-                rate,
-                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                loanDeduction,
-                currentLoanBalance,
-                0
-            );
+    //         const totals = calculatePayrollTotals(
+    //             data.records,
+    //             rate,
+    //             data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+    //             loanDeduction,
+    //             currentLoanBalance,
+    //             0
+    //         );
 
-            return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
-        });
-    }, [employees, payrollData, isFinalized, paidEmployeeIds]);
+    //         return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
+    //     });
+    // }, [employees, payrollData, isFinalized, paidEmployeeIds]);
 
     const getHourlyRate = (emp: UIEmployee) => {
         if (emp.per_day_salary) {
@@ -506,43 +513,43 @@ export const Payroll: React.FC = () => {
     };
 
     // Calculate Dashboard Stats
-    const dashboardStats = React.useMemo(() => {
-        let totalUnpaid = 0;
-        let totalPaid = 0;
-        let totalAdvance = 0;
-        let activeEmployees = 0;
+    // const dashboardStats = React.useMemo(() => {
+    //     let totalUnpaid = 0;
+    //     let totalPaid = 0;
+    //     let totalAdvance = 0;
+    //     let activeEmployees = 0;
 
-        employees.forEach(emp => {
-            const data = payrollData[emp.id];
-            if (!data) return;
+    //     employees.forEach(emp => {
+    //         const data = payrollData[emp.id];
+    //         if (!data) return;
 
-            activeEmployees++;
-            const rate = getHourlyRate(emp);
-            const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-            const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+    //         activeEmployees++;
+    //         const rate = getHourlyRate(emp);
+    //         const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
+    //         const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
 
-            const empTotals = calculatePayrollTotals(
-                data.records,
-                rate,
-                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                loanDeduction,
-                currentLoanBalance,
-                0
-            );
+    //         const empTotals = calculatePayrollTotals(
+    //             data.records,
+    //             rate,
+    //             data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+    //             loanDeduction,
+    //             currentLoanBalance,
+    //             0
+    //         );
 
-            const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
+    //         const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
 
-            if (isPaid) {
-                totalPaid += empTotals.netPay;
-            } else {
-                totalUnpaid += empTotals.netPay;
-            }
+    //         if (isPaid) {
+    //             totalPaid += empTotals.netPay;
+    //         } else {
+    //             totalUnpaid += empTotals.netPay;
+    //         }
 
-            totalAdvance += empTotals.advanceDeduction;
-        });
+    //         totalAdvance += empTotals.advanceDeduction;
+    //     });
 
-        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
-    }, [employees, payrollData, paidEmployeeIds, isFinalized]);
+    //     return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
+    // }, [employees, payrollData, paidEmployeeIds, isFinalized]);
 
     // Editing Employee Logic
     const editingEmployee = editingEmployeeId ? employees.find(e => e.id === editingEmployeeId) : null;
