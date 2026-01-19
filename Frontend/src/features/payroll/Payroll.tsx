@@ -682,13 +682,52 @@ export const Payroll: React.FC = () => {
                             icon={Icons.Clock}
                             theme="red"
                         />
-                        <StatWidget
-                            label="Paid This Period"
-                            value={`₹${dashboardStats.totalPaid.toLocaleString()}`}
-                            subtext="Successfully Disbursed"
-                            icon={Icons.Check}
-                            theme="emerald"
-                        />
+                        {/* Paid This Period - Custom Card with Profile Pics */}
+                        <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden">
+                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+                                <Icons.Check className="w-5 h-5 text-emerald-400" />
+                            </div>
+                            <div className="text-xs font-medium text-emerald-300/70 uppercase tracking-wide mb-1">Paid This Period</div>
+                            <div className="text-3xl font-black text-white mb-1">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</div>
+                            <div className="text-xs text-emerald-300/60 mb-3">Successfully Disbursed</div>
+
+                            {/* Apple Dock Style Profile Pics */}
+                            <div className="flex items-end gap-1 h-10">
+                                {employees
+                                    .filter(emp => paidEmployeeIds.has(emp.id))
+                                    .slice(0, 8)
+                                    .map((emp, idx) => (
+                                        <div
+                                            key={emp.id}
+                                            className="relative group cursor-pointer"
+                                            style={{ zIndex: 10 + idx }}
+                                        >
+                                            <div className="w-8 h-8 rounded-full bg-slate-700 border-2 border-emerald-500/50 overflow-hidden transition-all duration-200 ease-out group-hover:scale-[1.8] group-hover:-translate-y-3 group-hover:border-emerald-400 group-hover:shadow-lg group-hover:shadow-emerald-500/30">
+                                                {emp.profile_picture ? (
+                                                    <img src={emp.profile_picture} alt="" className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-br from-emerald-500 to-emerald-700">
+                                                        {emp.first_name?.charAt(0)}{emp.last_name?.charAt(0)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            {/* Tooltip */}
+                                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                                {emp.first_name} {emp.last_name}
+                                            </div>
+                                        </div>
+                                    ))
+                                }
+                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length > 8 && (
+                                    <div className="w-8 h-8 rounded-full bg-emerald-700/50 border-2 border-emerald-500/30 flex items-center justify-center text-[10px] font-bold text-emerald-300">
+                                        +{employees.filter(emp => paidEmployeeIds.has(emp.id)).length - 8}
+                                    </div>
+                                )}
+                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length === 0 && (
+                                    <div className="text-xs text-emerald-300/40 italic">No payments yet</div>
+                                )}
+                            </div>
+                        </div>
                         <StatWidget
                             label="Total Advance Salary"
                             value={`₹${dashboardStats.totalAdvance.toLocaleString()}`}

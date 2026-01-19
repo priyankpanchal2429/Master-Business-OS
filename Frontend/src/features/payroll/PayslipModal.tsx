@@ -164,7 +164,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     <div className="flex justify-between items-start mb-4 pb-3 border-b-2 border-slate-200">
                         <div className="flex items-center gap-3">
                             {/* Employee Photo */}
-                            <div className="w-12 h-12 rounded-lg bg-slate-200 flex items-center justify-center overflow-hidden border-2 border-slate-300">
+                            <div className="w-16 h-16 rounded-lg bg-slate-200 flex items-center justify-center overflow-hidden border-2 border-slate-300">
                                 {record.profile_picture ? (
                                     <img src={record.profile_picture} alt="" className="w-full h-full object-cover" />
                                 ) : (
