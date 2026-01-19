@@ -41,6 +41,7 @@ interface UIEmployee {
     loan_total_amount?: number;
     loan_balance_amount?: number;
     loan_weekly_deduction?: number;
+    loan_start_date?: string;
 }
 
 // Advance Entry interface for multiple advances
@@ -955,9 +956,12 @@ export const Payroll: React.FC = () => {
                         advanceDeduction={totals.advanceDeduction}
                         loanDeduction={totals.loanDeduction}
                         loanBalance={totals.loanBalanceForward}
+                        loanTotalAmount={emp.loan_total_amount || 0}
+                        loanStartDate={emp.loan_start_date}
                         hourlyRate={rate}
                         otHours={totals.totalOTHours}
                         otAmount={totals.totalOTPay}
+                        advanceEntries={data.advanceEntries}
                     />
                 );
             })()}
