@@ -120,17 +120,17 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4">
             <style>
                 {`@media print { 
-                    @page { size: A4; margin: 8mm; } 
+                    @page { size: A4 portrait; margin: 10mm; } 
                     body { print-color-adjust: exact; -webkit-print-color-adjust: exact; margin: 0; padding: 0; }
                     body * { visibility: hidden; }
                     #payslip-print-area, #payslip-print-area * { visibility: visible; }
-                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 0; }
+                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 0; display: block; }
                     .no-print { display: none !important; }
-                    #payslip-document { box-shadow: none !important; margin: 0 auto !important; }
+                    #payslip-document { box-shadow: none !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
                 }`}
             </style>
 
-            <div id="payslip-document" className="bg-white w-[210mm] min-h-[297mm] shadow-2xl relative text-xs">
+            <div id="payslip-document" className="bg-white w-full max-w-[800px] shadow-2xl relative text-xs">
 
                 {/* TOP BAR */}
                 <div className="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
