@@ -510,10 +510,6 @@ export const Dashboard: React.FC = () => {
                                         BARB0MADHIX
                                     </code>
                                 </div>
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="text-slate-500">Account</span>
-                                    <span className="text-slate-300 font-mono tracking-wider">•••• 8899</span>
-                                </div>
                             </div>
                         </div>
                     </GlassCard>

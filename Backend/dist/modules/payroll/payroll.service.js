@@ -252,7 +252,29 @@ class PayrollService {
     static timeToDecimal(time) {
         if (!time)
             return 0;
-        const [h, m] = time.split(':').map(Number);
+        // Normalize: remove space, lowercase
+        const clean = time.toLowerCase().trim();
+        let [hStr, mStr] = clean.split(':');
+        // Handle AM/PM
+        let offset = 0;
+        if (mStr && mStr.includes('pm')) {
+            offset = 12;
+            mStr = mStr.replace('pm', '');
+        }
+        else if (mStr && mStr.includes('am')) {
+            mStr = mStr.replace('am', '');
+        }
+        else if (hStr.includes('pm')) {
+            // Case like "6pm"
+            offset = 12;
+            hStr = hStr.replace('pm', '');
+        }
+        let h = Number(hStr);
+        const m = Number(mStr) || 0;
+        if (offset === 12 && h < 12)
+            h += 12;
+        if (clean.includes('am') && h === 12)
+            h = 0; // 12 AM is 0
         return h + m / 60;
     }
     static calculateDailyEarnings(emp, dayRecord, hourlyRate) {
@@ -455,7 +477,8 @@ class PayrollService {
                         role: emp.job_title,
                         status: isPresent ? 'Present' : 'Absent',
                         punchIn: isPresent ? dayEntry.startTime : '-',
-                        punchOut: isPresent ? dayEntry.endTime : '-'
+                        punchOut: isPresent ? dayEntry.endTime : '-',
+                        profile_picture: emp.profile_picture || '' // Add Profile Picture
                     };
                 }).sort((a, b) => (a.status === 'Present' ? -1 : 1)); // Show Present first
                 const absentCount = totalEmployees - presentCount;
