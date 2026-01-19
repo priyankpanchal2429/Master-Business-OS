@@ -480,6 +480,7 @@ export class PayrollService {
                 const emp = allEmployees.find(e => e._id.toString() === r.employee_id.toString());
                 const rate = emp ? PayrollService.getHourlyRate(emp) : 0;
 
+                let empTotal = 0;
                 let presentDays = 0;
                 let normalHours = 0;
 
@@ -494,13 +495,19 @@ export class PayrollService {
                             if (r.status !== 'PAID') { // Only for unpaid obligations
                                 const stats = PayrollService.calculateDailyEarnings(emp, day, rate);
                                 normalHours += stats.normalHours;
+                                empTotal += stats.earnings; // Use returned earnings directly to be sure
                             }
                         }
                     });
                 }
 
+
+
+                // Add to totals (using precise component accumulation)
+                totalBaseCost += empTotal; // accumulation using new calculated earnings
+
+
                 totalBonus += (presentDays * 35);
-                totalBaseCost += (normalHours * rate);
             });
 
             // 4. Calculate Attendance for TODAY (IST Timezone)
