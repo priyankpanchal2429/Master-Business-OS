@@ -117,23 +117,20 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4 print:p-0 print:bg-white print:block print:static">
+        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4">
             <style>
                 {`@media print { 
                     @page { size: A4; margin: 8mm; } 
-                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-                    body > * { display: none !important; }
-                    body > #root { display: block !important; }
-                    #root > * { display: none !important; }
-                    .payslip-modal-wrapper { display: block !important; position: static !important; background: white !important; padding: 0 !important; }
-                    .payslip-modal-wrapper > * { display: none !important; }
-                    .payslip-container { display: block !important; box-shadow: none !important; margin: 0 !important; width: 100% !important; }
+                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; margin: 0; padding: 0; }
+                    body * { visibility: hidden; }
+                    #payslip-print-area, #payslip-print-area * { visibility: visible; }
+                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 0; }
                     .no-print { display: none !important; }
-                    nav, aside, header, footer, .sidebar, .main-layout { display: none !important; }
+                    #payslip-document { box-shadow: none !important; margin: 0 auto !important; }
                 }`}
             </style>
 
-            <div className="payslip-container bg-white w-[210mm] min-h-[297mm] shadow-2xl print:shadow-none relative text-xs">
+            <div id="payslip-document" className="bg-white w-[210mm] min-h-[297mm] shadow-2xl relative text-xs">
 
                 {/* TOP BAR */}
                 <div className="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
