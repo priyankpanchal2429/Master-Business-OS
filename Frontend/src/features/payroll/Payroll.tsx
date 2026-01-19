@@ -574,27 +574,37 @@ export const Payroll: React.FC = () => {
                     title="Payroll"
                     subtitle="Bi-weekly salary calculation and payslip generation"
                     actions={
-                        <div className="flex items-center bg-[#1e293b] rounded-xl border border-white/10 shadow-lg overflow-hidden w-fit backdrop-blur-md">
-                            <button
-                                onClick={() => setPeriodOffset(p => p - 1)}
-                                className="px-3 py-4 hover:bg-white/5 text-slate-400 hover:text-white transition-colors border-r border-white/5 self-stretch"
-                            >
-                                <Icons.ChevronDown className="w-4 h-4 rotate-90" />
-                            </button>
-                            <div className="px-5 py-2 text-center min-w-[220px]">
-                                <div className="text-[10px] font-bold text-blue-400 uppercase tracking-widest leading-none mb-1">
-                                    {period.label}
-                                </div>
-                                <div className="text-lg font-black text-white tabular-nums leading-tight mb-0.5">
-                                    {new Date(period.startStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })} — {new Date(period.endStr).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                                </div>
+                        <div className="flex items-center gap-4 p-2 rounded-2xl border-2 border-blue-600 bg-[#0f172a] shadow-xl shadow-blue-900/10">
+                            {/* Icon */}
+                            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                                <Icons.Calendar className="w-6 h-6" />
                             </div>
-                            <button
-                                onClick={() => setPeriodOffset(p => p + 1)}
-                                className="px-3 py-4 hover:bg-white/5 text-slate-400 hover:text-white transition-colors border-l border-white/5 self-stretch"
-                            >
-                                <Icons.ChevronRight className="w-4 h-4" />
-                            </button>
+
+                            {/* Text Info */}
+                            <div className="flex flex-col mr-6">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
+                                    Current Period
+                                </span>
+                                <span className="text-xl font-black text-white tracking-tight tabular-nums">
+                                    {new Date(period.startStr).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} — {new Date(period.endStr).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                </span>
+                            </div>
+
+                            {/* Navigation */}
+                            <div className="flex items-center gap-3 pl-4 border-l border-white/10">
+                                <button
+                                    onClick={() => setPeriodOffset(p => p - 1)}
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
+                                >
+                                    <Icons.ChevronRight className="w-5 h-5 rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+                                </button>
+                                <button
+                                    onClick={() => setPeriodOffset(p => p + 1)}
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
+                                >
+                                    <Icons.ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+                                </button>
+                            </div>
                         </div>
                     }
                 />
