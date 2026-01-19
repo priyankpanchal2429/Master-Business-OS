@@ -118,23 +118,38 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
 export const Payroll: React.FC = () => {
     const { showToast } = useToast();
 
+    // Cache keys for instant loading
+    const CACHE_KEY_EMP = 'payroll_emp_cache';
+    const CACHE_KEY_DATA = 'payroll_data_cache';
+    const CACHE_KEY_PERIOD = 'payroll_period_cache';
+
     // Period Navigation
     const [periodOffset, setPeriodOffset] = useState(0);
     const period = useMemo(() => getBiWeeklyPeriod(periodOffset), [periodOffset]);
 
-    const [backendPeriodId, setBackendPeriodId] = useState<string | null>(null);
-    const [empRecordMap, setEmpRecordMap] = useState<Record<string, string>>({}); // employeeId -> recordId
+    // Try to load from cache for INSTANT display
+    const cachedEmps = useMemo(() => {
+        try { return JSON.parse(localStorage.getItem(CACHE_KEY_EMP) || '[]'); } catch { return []; }
+    }, []);
+    const cachedPeriod = useMemo(() => localStorage.getItem(CACHE_KEY_PERIOD) || '', []);
+    const cachedData = useMemo(() => {
+        try { return JSON.parse(localStorage.getItem(CACHE_KEY_DATA) || '{}'); } catch { return {}; }
+    }, []);
 
-    const [employees, setEmployees] = useState<UIEmployee[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [backendPeriodId, setBackendPeriodId] = useState<string | null>(null);
+    const [empRecordMap, setEmpRecordMap] = useState<Record<string, string>>({});
+
+    // Use cache if available AND period matches (instant load)
+    const hasCacheForPeriod = cachedEmps.length > 0 && cachedPeriod === period.startStr;
+    const [employees, setEmployees] = useState<UIEmployee[]>(hasCacheForPeriod ? cachedEmps : []);
+    const [loading, setLoading] = useState(!hasCacheForPeriod);
     const [isFinalized] = useState(false);
 
-    // Payroll Data Store (All Employees)
-    // Map employeeId -> { records, advanceEntries }
+    // Payroll Data Store
     const [payrollData, setPayrollData] = useState<Record<string, {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
-    }>>({});
+    }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
     const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
@@ -260,6 +275,13 @@ export const Payroll: React.FC = () => {
                     });
                     setPayrollData(nextData);
 
+                    // Save to cache for instant load next time
+                    try {
+                        localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                        localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
+                        localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
+                    } catch { /* Cache save failed, ignore */ }
+
                 } else {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
@@ -272,6 +294,13 @@ export const Payroll: React.FC = () => {
                         nextData[emp.id] = { records, advanceEntries: [] };
                     });
                     setPayrollData(nextData);
+
+                    // Save to cache for instant load next time
+                    try {
+                        localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                        localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
+                        localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
+                    } catch { /* Cache save failed, ignore */ }
                 }
 
             } catch (err) {
