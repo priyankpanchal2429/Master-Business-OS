@@ -98,31 +98,36 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
         return (
             <tr key={i} className={bg}>
-                <td className="px-2 py-1 border border-slate-200 text-[9px]">
+                <td className="px-2 py-1.5 border border-slate-300 text-xs">
                     <div className="flex items-center gap-1">
-                        {hasOT && <Icons.Moon className="w-2.5 h-2.5 text-amber-500" />}
-                        {isTravel && <Icons.Plane className="w-2.5 h-2.5 text-blue-500" />}
-                        <span className={`font-bold ${isSunday ? 'text-red-600' : ''}`}>{day.dayName}</span>
-                        <span className="text-slate-400">{new Date(day.date).getDate()}</span>
+                        {hasOT && <Icons.Moon className="w-3 h-3 text-amber-500" />}
+                        {isTravel && <Icons.Plane className="w-3 h-3 text-blue-500" />}
+                        <span className={`font-bold ${isSunday ? 'text-red-600' : 'text-slate-800'}`}>{day.dayName}</span>
+                        <span className="text-slate-600 font-medium">{new Date(day.date).getDate()}</span>
                     </div>
                 </td>
-                <td className="px-2 py-1.5 text-center border border-slate-200 font-mono text-[11px]">{day.startTime || '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-200 font-mono text-[11px]">{day.endTime || '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-200 text-[11px]">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-200 font-bold text-[11px]">{hasTime ? day.normalHours.toFixed(1) : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-200 font-bold text-amber-600 text-[11px]">{hasOT ? day.otHours.toFixed(1) : '-'}</td>
-                <td className="px-2 py-1.5 text-right border border-slate-200 font-bold text-[11px]">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime || '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.endTime || '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 text-xs text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? day.normalHours.toFixed(1) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-amber-600">{hasOT ? day.otHours.toFixed(1) : '-'}</td>
+                <td className="px-2 py-1.5 text-right border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
             </tr>
         );
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4 print:p-0 print:bg-white">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4 print:p-0 print:bg-white print:block print:static">
             <style>
-                {`@media print { @page { size: A4; margin: 6mm; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .no-print { display: none !important; } }`}
+                {`@media print { 
+                    @page { size: A4; margin: 8mm; } 
+                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } 
+                    .no-print { display: none !important; } 
+                    .payslip-container { box-shadow: none !important; margin: 0 !important; }
+                }`}
             </style>
 
-            <div className="bg-white w-[210mm] min-h-[297mm] shadow-2xl print:shadow-none relative text-[11px]">
+            <div className="payslip-container bg-white w-[210mm] min-h-[297mm] shadow-2xl print:shadow-none relative text-xs">
 
                 {/* TOP BAR */}
                 <div className="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
