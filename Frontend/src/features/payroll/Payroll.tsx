@@ -197,7 +197,7 @@ export const Payroll: React.FC = () => {
                     loan_total_amount: e.loan_total_amount,
                     loan_balance_amount: e.loan_balance_amount,
                     loan_weekly_deduction: e.loan_weekly_deduction
-                })).filter((e: UIEmployee) => (e.status as string).toUpperCase() === 'ACTIVE');
+                })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
 
