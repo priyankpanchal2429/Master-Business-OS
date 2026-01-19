@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 
 import type { Employee } from '../employees/employee.service';
 import { useAuth } from '../auth/AuthContext';
+import { getPayrollPeriods, getPayrollPeriodById } from '../payroll/payroll.service';
 
 
 // Custom specialized components for the new layout
@@ -81,9 +82,6 @@ export const Dashboard: React.FC = () => {
     React.useEffect(() => {
         const fetchPayrollData = async () => {
             try {
-                // Dynamically import payroll service
-                const { getPayrollPeriods, getPayrollPeriodById } = await import('../payroll/payroll.service');
-
                 // 1. Get Periods
                 const periodsRes = await getPayrollPeriods();
                 const periods = periodsRes.data || [];

@@ -141,6 +141,70 @@ class PayrollService {
         });
     }
     /**
+     * Save Timesheet Data
+     * - Updates timesheet array AND calculated totals from frontend
+     */
+    static saveTimesheet(actorId, recordId, data) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const record = yield Payroll_1.PayrollRecord.findById(recordId).populate('payroll_period_id');
+                if (!record)
+                    throw new Error('Payslip not found');
+                if (record.payroll_period_id.status === 'PAID')
+                    throw new Error('Cannot edit timesheet for PAID period');
+                // Update Fields
+                record.timesheet = data.timesheet;
+                record.base_salary = data.stats.base;
+                record.total_additions = data.stats.additions;
+                record.total_deductions = data.stats.deductions;
+                record.net_pay = data.stats.net;
+                yield record.save();
+                // Audit
+                yield AuditLog_1.default.create({
+                    actor_user_id: actorId,
+                    target_collection: 'payroll_records',
+                    target_record_id: recordId,
+                    action_type: 'UPDATE_TIMESHEET'
+                });
+                return record;
+            }
+            catch (error) {
+                throw error;
+            }
+        });
+    }
+    /**
+     * Ensure Record Exists (Fast, Single Employee)
+     */
+    static ensureRecord(actorId, periodId, employeeId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                // Find existing
+                let record = yield Payroll_1.PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
+                if (record)
+                    return record;
+                // Create if missing
+                const emp = yield Employee_1.default.findById(employeeId);
+                if (!emp)
+                    throw new Error('Employee not found');
+                record = yield Payroll_1.PayrollRecord.create({
+                    payroll_period_id: periodId,
+                    employee_id: employeeId,
+                    base_salary: emp.base_salary || 0,
+                    total_additions: 0,
+                    total_deductions: 0,
+                    net_pay: emp.base_salary || 0,
+                    status: 'DRAFT',
+                    timesheet: []
+                });
+                return record;
+            }
+            catch (error) {
+                throw error;
+            }
+        });
+    }
+    /**
      * Finalize Payroll Run
      * - Sets Period to PAID
      * - Sets all Records to PAID

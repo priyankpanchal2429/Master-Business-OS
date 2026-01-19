@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
+exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.saveTimesheet = exports.ensureRecord = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
 const payroll_service_1 = require("./payroll.service");
 const createPeriod = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -45,6 +45,29 @@ const updatePayslip = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     }
 });
 exports.updatePayslip = updatePayslip;
+const ensureRecord = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { periodId, employeeId } = req.body;
+        const record = yield payroll_service_1.PayrollService.ensureRecord(req.user.id, periodId, employeeId);
+        res.status(200).json({ success: true, data: record });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.ensureRecord = ensureRecord;
+const saveTimesheet = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const { timesheet, stats } = req.body;
+        const updated = yield payroll_service_1.PayrollService.saveTimesheet(req.user.id, id, { timesheet, stats });
+        res.status(200).json({ success: true, data: updated });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.saveTimesheet = saveTimesheet;
 const finalizeRun = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.params; // Period ID

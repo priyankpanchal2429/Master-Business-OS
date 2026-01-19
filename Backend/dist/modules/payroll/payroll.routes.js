@@ -12,5 +12,7 @@ router.get('/draft', payroll_controller_1.getDraft);
 router.post('/runs/calculate', payroll_controller_1.calculateRun);
 router.post('/runs/:id/finalize', payroll_controller_1.finalizeRun);
 router.get('/runs/:periodId', payroll_controller_1.getPayslips);
+router.post('/record/ensure', payroll_controller_1.ensureRecord);
 router.put('/payslip/:id', payroll_controller_1.updatePayslip);
+router.post('/payslip/:id/timesheet', payroll_controller_1.saveTimesheet);
 exports.default = router;
