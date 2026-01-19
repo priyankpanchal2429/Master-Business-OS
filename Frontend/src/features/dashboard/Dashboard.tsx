@@ -81,8 +81,6 @@ export const Dashboard: React.FC = () => {
     const [bonusAmount, setBonusAmount] = React.useState<number>(0);
 
     React.useEffect(() => {
-        // FIXME: Temporarily disabled to debug ReferenceError 'ce' in production build
-        /*
         const fetchPayrollData = async () => {
             try {
                 // 1. Get Periods
@@ -98,36 +96,49 @@ export const Dashboard: React.FC = () => {
 
                 if (targetPeriods.length > 0) {
                     // 3. Get Records for both periods
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const responses = await Promise.all(targetPeriods.map((p: any) => getPayrollPeriodById(p._id)));
                     const allRecords = responses.flatMap(r => r.data || []);
 
                     console.log("Dashboard: Found records:", allRecords.length);
 
-                    // 4. Sum Net Pay of Unpaid Records
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const total = allRecords.reduce((sum: number, r: any) => {
-                        if (r.status !== 'PAID') {
-                            return sum + (r.net_pay || 0);
-                        }
-                        return sum;
-                    }, 0);
+                    let totalUnpaid = 0;
+                    let totalBonus = 0;
 
-                    console.log("Dashboard: Calculated Total Unpaid:", total);
-                    setPayrollCost(Math.round(total));
+                    // 4. Calculate Totals
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    allRecords.forEach((r: any) => {
+                        // Unpaid Obligations (Net Pay of records not marked PAID)
+                        if (r.status !== 'PAID') {
+                            totalUnpaid += (Number(r.net_pay) || 0);
+                        }
+
+                        // Bonus Calculation (Present Days * 35)
+                        // Iterate timesheet to count present days (startTime & endTime exist)
+                        let presentDays = 0;
+                        if (r.timesheet && Array.isArray(r.timesheet)) {
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            r.timesheet.forEach((day: any) => {
+                                if (day.startTime && day.endTime) {
+                                    presentDays++;
+                                }
+                            });
+                        }
+                        totalBonus += (presentDays * 35);
+                    });
+
+                    console.log("Dashboard: Calculated Totals:", { totalUnpaid, totalBonus });
+                    setPayrollCost(Math.round(totalUnpaid));
+                    setBonusAmount(totalBonus);
                 } else {
                     setPayrollCost(0);
+                    setBonusAmount(0);
                 }
             } catch (error) {
                 console.error("Failed to calculate payroll cost", error);
             }
         };
         fetchPayrollData();
-        */
-        setPayrollCost(1260); // Mocked value as requested
-
-        // Calculate bonus: Should match Payroll page calculation (presentDays × ₹35)
-        // Current data: 3 present days × ₹35 = ₹105
-        setBonusAmount(105);
     }, []);
 
     return (
