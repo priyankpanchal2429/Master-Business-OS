@@ -575,18 +575,29 @@ export const Payroll: React.FC = () => {
                     subtitle="Bi-weekly salary calculation and payslip generation"
                     actions={
                         <div className="flex items-center gap-4 p-2 rounded-2xl border-2 border-blue-600 bg-[#0f172a] shadow-xl shadow-blue-900/10">
-                            {/* Icon */}
+                            {/* Icon - Defensive Check */}
                             <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                                <Icons.Calendar className="w-6 h-6" />
+                                {Icons && Icons.Calendar ? <Icons.Calendar className="w-6 h-6" /> : <span>📅</span>}
                             </div>
 
-                            {/* Text Info */}
+                            {/* Text Info - Defensive Date Parsing */}
                             <div className="flex flex-col mr-6">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
                                     Current Period
                                 </span>
                                 <span className="text-xl font-black text-white tracking-tight tabular-nums">
-                                    {new Date(period.startStr).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} — {new Date(period.endStr).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                    {(function () {
+                                        try {
+                                            const s = new Date(period.startStr);
+                                            const e = new Date(period.endStr);
+                                            // Fallback if Invalid Date
+                                            if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${period.startStr} - ${period.endStr}`;
+
+                                            return `${s.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} — ${e.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                                        } catch (err) {
+                                            return `${period.startStr} — ${period.endStr}`;
+                                        }
+                                    })()}
                                 </span>
                             </div>
 
@@ -596,13 +607,19 @@ export const Payroll: React.FC = () => {
                                     onClick={() => setPeriodOffset(p => p - 1)}
                                     className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
                                 >
-                                    <Icons.ChevronRight className="w-5 h-5 rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+                                    {Icons && Icons.ChevronRight ?
+                                        <Icons.ChevronRight className="w-5 h-5 rotate-180 group-hover:-translate-x-0.5 transition-transform" /> :
+                                        <span>&lt;</span>
+                                    }
                                 </button>
                                 <button
                                     onClick={() => setPeriodOffset(p => p + 1)}
                                     className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
                                 >
-                                    <Icons.ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+                                    {Icons && Icons.ChevronRight ?
+                                        <Icons.ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" /> :
+                                        <span>&gt;</span>
+                                    }
                                 </button>
                             </div>
                         </div>
