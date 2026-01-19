@@ -290,6 +290,16 @@ export const Payroll: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [period.startStr, showToast]); // Only run when period changes (or mount)
 
+    // Helper function - MUST be defined before use in useMemo
+    const getHourlyRate = (emp: UIEmployee) => {
+        if (emp.per_day_salary) {
+            return Number(emp.per_day_salary) / 8;
+        } else if (emp.base_salary) {
+            return (Number(emp.base_salary) / 26) / 8;
+        }
+        return 0;
+    };
+
     // Memoize Table Rows
     const tableRows = useMemo(() => {
         return employees.map(emp => {
@@ -317,15 +327,6 @@ export const Payroll: React.FC = () => {
             }
         });
     }, [employees, payrollData, isFinalized, paidEmployeeIds]);
-
-    const getHourlyRate = (emp: UIEmployee) => {
-        if (emp.per_day_salary) {
-            return Number(emp.per_day_salary) / 8;
-        } else if (emp.base_salary) {
-            return (Number(emp.base_salary) / 26) / 8;
-        }
-        return 0;
-    };
 
     const updateRecord = (empId: string, index: number, field: keyof DailyWorkRecord, value: string | number | boolean) => {
         setPayrollData(prev => {
