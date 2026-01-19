@@ -170,16 +170,15 @@ export const Payroll: React.FC = () => {
     useEffect(() => {
         const loadInitialData = async () => {
             setLoading(true);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            let mapped: any[] = [];
             try {
-                const [empRes, periodsRes] = await Promise.all([
-                    getEmployees(),
-                    getPayrollPeriods()
-                ]);
+                const empRes = await getEmployees();
 
                 // 1. Process Employees
                 const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const mapped = list.map((e: any) => ({
+                mapped = list.map((e: any) => ({
                     id: String(e._id || e.id),
                     name: `${e.first_name} ${e.last_name}`,
                     first_name: e.first_name,
@@ -202,6 +201,15 @@ export const Payroll: React.FC = () => {
                 setEmployees(mapped);
                 setLoading(false);
 
+            } catch (err) {
+                console.error("Failed to load employees", err);
+                showToast('Failed to load employees', 'error');
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const periodsRes = await getPayrollPeriods();
                 // 2. Process Periods (for initial sync)
                 const periods = periodsRes.data || [];
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
