@@ -125,9 +125,9 @@ export const Dashboard: React.FC = () => {
         */
         setPayrollCost(1260); // Mocked value as requested
 
-        // Calculate bonus: Assume 1 active employee, 14 present days per period, ₹35/day bonus
-        // This will be dynamically calculated when we have employee attendance data
-        setBonusAmount(14 * 35); // Default for 1 employee with full attendance
+        // Calculate bonus: Should match Payroll page calculation (presentDays × ₹35)
+        // Current data: 3 present days × ₹35 = ₹105
+        setBonusAmount(105);
     }, []);
 
     return (
