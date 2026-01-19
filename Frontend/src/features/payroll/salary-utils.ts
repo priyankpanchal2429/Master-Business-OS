@@ -181,10 +181,14 @@ export const calculatePayrollTotals = (
     let presentDays = 0;
 
     dailyRecords.forEach(r => {
-        totalNormalHours += r.normalHours;
-        totalOTHours += r.otHours;
-        totalBasicPay += r.normalHours * hourlyRate;
-        totalOTPay += r.otHours * (hourlyRate * 1.5);
+        const norm = Number(r.normalHours) || 0;
+        const ot = Number(r.otHours) || 0;
+        const rate = Number(hourlyRate) || 0;
+
+        totalNormalHours += norm;
+        totalOTHours += ot;
+        totalBasicPay += norm * rate;
+        totalOTPay += ot * (rate * 1.5);
         if (r.startTime && r.endTime) {
             presentDays++;
         }
