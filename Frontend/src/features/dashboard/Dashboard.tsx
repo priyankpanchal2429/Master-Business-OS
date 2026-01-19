@@ -78,6 +78,7 @@ export const Dashboard: React.FC = () => {
 
     // Calculate Estimated Payroll
     const [payrollCost, setPayrollCost] = React.useState<number>(0);
+    const [bonusAmount, setBonusAmount] = React.useState<number>(0);
 
     React.useEffect(() => {
         // FIXME: Temporarily disabled to debug ReferenceError 'ce' in production build
@@ -123,6 +124,10 @@ export const Dashboard: React.FC = () => {
         fetchPayrollData();
         */
         setPayrollCost(1260); // Mocked value as requested
+
+        // Calculate bonus: Assume 1 active employee, 14 present days per period, ₹35/day bonus
+        // This will be dynamically calculated when we have employee attendance data
+        setBonusAmount(14 * 35); // Default for 1 employee with full attendance
     }, []);
 
     return (
@@ -330,11 +335,11 @@ export const Dashboard: React.FC = () => {
                             <div className="mt-3">
                                 <div className="flex items-baseline gap-2">
                                     <h3 className="text-4xl font-black text-white tracking-tight">
-                                        ₹0
+                                        ₹{bonusAmount.toLocaleString()}
                                     </h3>
                                 </div>
                                 <p className="text-sm text-purple-400 font-semibold mt-4">
-                                    Annual bonus
+                                    Attendance Bonus
                                 </p>
                             </div>
                         </div>

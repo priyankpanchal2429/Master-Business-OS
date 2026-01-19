@@ -539,6 +539,7 @@ export const Payroll: React.FC = () => {
         let totalUnpaid = 0;
         let totalPaid = 0;
         let totalAdvance = 0;
+        let totalBonus = 0;
         let activeEmployees = 0;
 
         employees.forEach(emp => {
@@ -563,6 +564,7 @@ export const Payroll: React.FC = () => {
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
                 const netPay = isNaN(empTotals.netPay) ? 0 : empTotals.netPay;
                 const advDed = isNaN(empTotals.advanceDeduction) ? 0 : empTotals.advanceDeduction;
+                const bonus = isNaN(empTotals.attendanceBonus) ? 0 : empTotals.attendanceBonus;
 
                 if (isPaid) {
                     totalPaid += netPay;
@@ -571,12 +573,13 @@ export const Payroll: React.FC = () => {
                 }
 
                 totalAdvance += advDed;
+                totalBonus += bonus;
             } catch (err) {
                 console.error("Stats Calc Error for emp:", emp.id, err);
             }
         });
 
-        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
+        return { totalUnpaid, totalPaid, totalAdvance, totalBonus, activeEmployees };
     }, [employees, payrollData, paidEmployeeIds, isFinalized]);
 
     // Editing Employee Logic
@@ -687,8 +690,8 @@ export const Payroll: React.FC = () => {
                         />
                         <StatWidget
                             label="Bonus Program"
-                            value="₹0"
-                            subtext="Annual Bonus"
+                            value={`₹${dashboardStats.totalBonus.toLocaleString()}`}
+                            subtext="Attendance Bonus This Period"
                             icon={Icons.Wallet}
                             theme="purple"
                         />
