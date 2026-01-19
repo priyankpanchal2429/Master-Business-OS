@@ -663,7 +663,7 @@ export const Payroll: React.FC = () => {
 
                 {/* Period Selector & Dashboard Cards */}
                 <div className="mt-6 flex flex-col gap-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                         <StatWidget
                             label="Unpaid Obligations"
                             value={`₹${dashboardStats.totalUnpaid.toLocaleString()}`}
@@ -684,6 +684,13 @@ export const Payroll: React.FC = () => {
                             subtext="Issued this Period"
                             icon={Icons.Rupee}
                             theme="blue"
+                        />
+                        <StatWidget
+                            label="Bonus Program"
+                            value="₹0"
+                            subtext="Annual Bonus"
+                            icon={Icons.Wallet}
+                            theme="purple"
                         />
                     </div>
                 </div>
