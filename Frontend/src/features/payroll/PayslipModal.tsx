@@ -95,7 +95,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <tr key={index} className={`border-b border-gray-100 text-[9px] h-7 ${rowBg}`}>
                 <td className="px-2 py-1">
                     <div className="flex items-center gap-1.5">
-                        {/* Status Icon */}
+                        {/* Status Icon - only for special cases */}
                         {isAbsent ? (
                             <span className="w-4 h-4 rounded-full bg-red-100 flex items-center justify-center">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
@@ -108,11 +108,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             <span className="w-4 h-4 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
                                 <Icons.Plane className="w-2.5 h-2.5" />
                             </span>
-                        ) : (
-                            <span className="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            </span>
-                        )}
+                        ) : null}
                         <span className="font-bold text-gray-800">{day.dayName}</span>
                         <span className="text-gray-400">{new Date(day.date).getDate()}</span>
                     </div>
@@ -213,7 +209,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider">Daily Attendance</h2>
                             <div className="flex-1 h-px bg-slate-200"></div>
                             <div className="flex items-center gap-3 text-[9px]">
-                                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Present</span>
                                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500"></span> Absent</span>
                                 <span className="flex items-center gap-1"><Icons.Moon className="w-3 h-3 text-amber-500" /> OT</span>
                                 <span className="flex items-center gap-1"><Icons.Plane className="w-3 h-3 text-blue-500" /> Travel</span>
