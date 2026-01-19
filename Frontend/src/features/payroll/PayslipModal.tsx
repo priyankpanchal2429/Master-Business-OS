@@ -121,9 +121,15 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <style>
                 {`@media print { 
                     @page { size: A4; margin: 8mm; } 
-                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } 
-                    .no-print { display: none !important; } 
-                    .payslip-container { box-shadow: none !important; margin: 0 !important; }
+                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+                    body > * { display: none !important; }
+                    body > #root { display: block !important; }
+                    #root > * { display: none !important; }
+                    .payslip-modal-wrapper { display: block !important; position: static !important; background: white !important; padding: 0 !important; }
+                    .payslip-modal-wrapper > * { display: none !important; }
+                    .payslip-container { display: block !important; box-shadow: none !important; margin: 0 !important; width: 100% !important; }
+                    .no-print { display: none !important; }
+                    nav, aside, header, footer, .sidebar, .main-layout { display: none !important; }
                 }`}
             </style>
 
