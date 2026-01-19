@@ -106,12 +106,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <span className="text-slate-400">{new Date(day.date).getDate()}</span>
                     </div>
                 </td>
-                <td className="px-1 py-1 text-center border border-slate-200 font-mono text-[9px]">{day.startTime || '-'}</td>
-                <td className="px-1 py-1 text-center border border-slate-200 font-mono text-[9px]">{day.endTime || '-'}</td>
-                <td className="px-1 py-1 text-center border border-slate-200 text-[9px]">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
-                <td className="px-1 py-1 text-center border border-slate-200 font-bold text-[9px]">{hasTime ? day.normalHours.toFixed(1) : '-'}</td>
-                <td className="px-1 py-1 text-center border border-slate-200 font-bold text-amber-600 text-[9px]">{hasOT ? day.otHours.toFixed(1) : '-'}</td>
-                <td className="px-1 py-1 text-right border border-slate-200 font-bold text-[9px]">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-200 font-mono text-[11px]">{day.startTime || '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-200 font-mono text-[11px]">{day.endTime || '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-200 text-[11px]">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-200 font-bold text-[11px]">{hasTime ? day.normalHours.toFixed(1) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-200 font-bold text-amber-600 text-[11px]">{hasOT ? day.otHours.toFixed(1) : '-'}</td>
+                <td className="px-2 py-1.5 text-right border border-slate-200 font-bold text-[11px]">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
             </tr>
         );
     };
@@ -127,8 +127,9 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 {/* TOP BAR */}
                 <div className="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
                     <div>
-                        <h1 className="text-lg font-black">PAYSLIP</h1>
-                        <p className="text-slate-400 text-[10px]">{periodLabel}</p>
+                        <h1 className="text-lg font-black">2 Week Payslip</h1>
+                        <p className="text-slate-400 text-xs">{periodLabel}</p>
+                        <p className="text-slate-300 text-[10px]">{new Date(record.period_start).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} - {new Date(record.period_end).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="no-print flex gap-2">
@@ -196,17 +197,17 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <div className="space-y-3">
                             {/* Week 1 */}
                             <div>
-                                <div className="bg-slate-800 text-white text-[9px] font-bold px-2 py-1 rounded-t">WEEK 1</div>
+                                <div className="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 1</div>
                                 <table className="w-full border-collapse">
                                     <thead>
-                                        <tr className="bg-slate-100 text-slate-600 uppercase font-bold text-[8px]">
-                                            <th className="px-1 py-1 text-left border border-slate-200">Day</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">In</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Out</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Brk</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Hrs</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">OT</th>
-                                            <th className="px-1 py-1 text-right border border-slate-200">Pay</th>
+                                        <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
+                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
+                                            <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
                                         </tr>
                                     </thead>
                                     <tbody>{week1.map(renderRow)}</tbody>
@@ -215,17 +216,17 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                             {/* Week 2 */}
                             <div>
-                                <div className="bg-slate-800 text-white text-[9px] font-bold px-2 py-1 rounded-t">WEEK 2</div>
+                                <div className="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 2</div>
                                 <table className="w-full border-collapse">
                                     <thead>
-                                        <tr className="bg-slate-100 text-slate-600 uppercase font-bold text-[8px]">
-                                            <th className="px-1 py-1 text-left border border-slate-200">Day</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">In</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Out</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Brk</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">Hrs</th>
-                                            <th className="px-1 py-1 text-center border border-slate-200">OT</th>
-                                            <th className="px-1 py-1 text-right border border-slate-200">Pay</th>
+                                        <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
+                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
+                                            <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
                                         </tr>
                                     </thead>
                                     <tbody>{week2.map(renderRow)}</tbody>
