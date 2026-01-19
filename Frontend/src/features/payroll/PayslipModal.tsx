@@ -43,6 +43,7 @@ interface PayslipModalProps {
     otHours: number;
     otAmount: number;
     advanceEntries?: AdvanceEntry[];
+    perDaySalary: number;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
@@ -58,13 +59,13 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     hourlyRate,
     otHours,
     otAmount,
-    advanceEntries = []
+    advanceEntries = [],
+    perDaySalary
 }) => {
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
     const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-    // Calculate per day and per hour salary (rounded)
-    const perDaySalary = presentDays > 0 ? Math.round(record.base_salary / presentDays) : 0;
+    // Use the actual per day salary from employee, and calculate per hour
     const perHourSalary = Math.round(hourlyRate);
 
     // Calculations

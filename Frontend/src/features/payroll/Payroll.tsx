@@ -1001,6 +1001,7 @@ export const Payroll: React.FC = () => {
                         otHours={totals.totalOTHours}
                         otAmount={totals.totalOTPay}
                         advanceEntries={data.advanceEntries}
+                        perDaySalary={emp.per_day_salary || 0}
                     />
                 );
             })()}
