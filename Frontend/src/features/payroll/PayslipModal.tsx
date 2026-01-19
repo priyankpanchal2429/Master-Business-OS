@@ -391,7 +391,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     </div>
                                     <div>
                                         <div className="text-xs font-bold text-emerald-800 uppercase">Attendance Bonus</div>
-                                        <div className="text-[10px] text-emerald-600">₹35/day × {presentDays} days worked</div>
+                                        <div className="text-[10px] text-emerald-600">{presentDays} days worked</div>
                                     </div>
                                 </div>
                                 <div className="text-right">
