@@ -56,8 +56,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     advanceDeduction,
     loanDeduction,
     loanBalance,
-    loanTotalAmount = 0,
-    loanStartDate,
     hourlyRate,
     otHours,
     otAmount,
