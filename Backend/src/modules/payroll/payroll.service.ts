@@ -471,7 +471,12 @@ export class PayrollService {
             let totalBaseCost = 0;
             let totalBonus = 0;
 
+            const currentPeriodId = periods[0]._id.toString();
+
             records.forEach(r => {
+                // Only calculate cost for the CURRENT period
+                if (r.payroll_period_id.toString() !== currentPeriodId) return;
+
                 const emp = allEmployees.find(e => e._id.toString() === r.employee_id.toString());
                 const rate = emp ? PayrollService.getHourlyRate(emp) : 0;
 
