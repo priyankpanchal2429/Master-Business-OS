@@ -732,11 +732,26 @@ export const Payroll: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-white/5">
                             {loading ? (
-                                <tr>
-                                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500 animate-pulse">
-                                        Loading employees and payroll data...
-                                    </td>
-                                </tr>
+                                // Skeleton loading rows for instant visual feedback
+                                [...Array(5)].map((_, i) => (
+                                    <tr key={`skeleton-${i}`} className="animate-pulse">
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 rounded-full bg-slate-700/50"></div>
+                                                <div className="space-y-2">
+                                                    <div className="h-4 w-32 bg-slate-700/50 rounded"></div>
+                                                    <div className="h-3 w-20 bg-slate-700/30 rounded"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-14 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-center"><div className="h-6 w-16 bg-slate-700/50 rounded mx-auto"></div></td>
+                                        <td className="px-6 py-4 text-center"><div className="h-8 w-20 bg-slate-700/50 rounded mx-auto"></div></td>
+                                    </tr>
+                                ))
                             ) : tableRows.map((row) => {
                                 if (!row) {
                                     // Fallback for loading state of individual rows if needed, though 'loading' covers mostly.
