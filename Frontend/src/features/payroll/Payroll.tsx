@@ -956,8 +956,6 @@ export const Payroll: React.FC = () => {
                         advanceDeduction={totals.advanceDeduction}
                         loanDeduction={totals.loanDeduction}
                         loanBalance={totals.loanBalanceForward}
-                        loanTotalAmount={emp.loan_total_amount || 0}
-                        loanStartDate={emp.loan_start_date}
                         hourlyRate={rate}
                         otHours={totals.totalOTHours}
                         otAmount={totals.totalOTPay}
