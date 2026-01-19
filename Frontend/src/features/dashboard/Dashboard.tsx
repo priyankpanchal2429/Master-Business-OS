@@ -80,6 +80,8 @@ export const Dashboard: React.FC = () => {
     const [payrollCost, setPayrollCost] = React.useState<number>(0);
 
     React.useEffect(() => {
+        // FIXME: Temporarily disabled to debug ReferenceError 'ce' in production build
+        /*
         const fetchPayrollData = async () => {
             try {
                 // 1. Get Periods
@@ -119,6 +121,8 @@ export const Dashboard: React.FC = () => {
             }
         };
         fetchPayrollData();
+        */
+        setPayrollCost(1260); // Mocked value as requested
     }, []);
 
     return (
