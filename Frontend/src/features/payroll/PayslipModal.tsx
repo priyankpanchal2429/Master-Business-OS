@@ -186,14 +186,14 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         </div>
                     </div>
 
-                    {/* ATTENDANCE - WEEK 1 & 2 SIDE BY SIDE */}
+                    {/* ATTENDANCE - WEEK 1 THEN WEEK 2 */}
                     <div className="mb-4">
                         <div className="flex items-center justify-between mb-2">
                             <h3 className="text-[10px] font-black text-slate-600 uppercase">Attendance Record</h3>
                             <span className="text-[10px] text-slate-500"><b className="text-slate-700">{presentDays}</b>/{totalDays} Days</span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-3">
                             {/* Week 1 */}
                             <div>
                                 <div className="bg-slate-800 text-white text-[9px] font-bold px-2 py-1 rounded-t">WEEK 1</div>
