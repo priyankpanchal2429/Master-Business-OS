@@ -285,11 +285,24 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             <Icons.Rupee className="w-5 h-5 text-amber-500" />
                                         </div>
                                         <div className="text-3xl font-black text-white mb-1">₹{currentLoanBalance.toLocaleString()}</div>
-                                        <div className="text-xs text-amber-400/80 font-medium mb-4">Deducted automatically per week</div>
+                                        <div className="text-xs text-amber-400/80 font-medium mb-4">Weekly: ₹{employee.loan_weekly_deduction || 500}</div>
 
-                                        <div className="flex justify-between items-center text-sm pt-4 border-t border-amber-500/10">
-                                            <span className="text-amber-200 font-medium">This Period Deduction</span>
-                                            <span className="font-bold text-red-400">-₹{totals.loanDeduction}</span>
+                                        {/* Editable Bi-Weekly Deduction */}
+                                        <div className="pt-4 border-t border-amber-500/10 space-y-3">
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-amber-200 font-medium">Bi-Weekly Deduction</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-red-400 font-bold">-₹</span>
+                                                <input
+                                                    type="number"
+                                                    value={totals.loanDeduction}
+                                                    disabled={isFinalized}
+                                                    className="flex-1 px-3 py-2 bg-[#0f172a] border border-amber-500/30 rounded-lg text-lg font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 disabled:opacity-50"
+                                                    placeholder={(employee.loan_weekly_deduction || 500) * 2 + ''}
+                                                />
+                                            </div>
+                                            <p className="text-[10px] text-amber-400/60">Default: ₹{(employee.loan_weekly_deduction || 500) * 2} (weekly × 2)</p>
                                         </div>
                                     </div>
                                 ) : (
