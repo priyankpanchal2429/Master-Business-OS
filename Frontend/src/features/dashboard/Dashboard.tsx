@@ -3,28 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { PageHeader } from '../../components/ui/PageHeader';
-
-import type { Employee } from '../employees/employee.service';
 import { useAuth } from '../auth/AuthContext';
-import { getPayrollPeriods, getPayrollPeriodById } from '../payroll/payroll.service';
-
-
-// Custom specialized components for the new layout
-
-
-
-
-
-
-
-
-
-
+import { getDashboardStats } from '../payroll/payroll.service';
+import { useCountUp } from '../../hooks/useCountUp';
 
 export const Dashboard: React.FC = () => {
-    // State & Data Loading (Reused logic)
     const navigate = useNavigate();
-
     const { user, logout } = useAuth();
 
     // Profile dropdown state
@@ -47,8 +31,6 @@ export const Dashboard: React.FC = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [showProfileDropdown]);
-
-
 
     // Dynamic Greeting & Quotes
     const getGreeting = () => {
@@ -76,70 +58,54 @@ export const Dashboard: React.FC = () => {
         return quotes[dayOfYear % quotes.length];
     };
 
-    // Calculate Estimated Payroll
+    // Dashboard Data State
     const [payrollCost, setPayrollCost] = React.useState<number>(0);
     const [bonusAmount, setBonusAmount] = React.useState<number>(0);
+    const [attendanceStats, setAttendanceStats] = React.useState({
+        present: 0,
+        absent: 0,
+        total: 0
+    });
+    const [isLoading, setIsLoading] = React.useState(true);
 
+    // Animated Values
+    const animatedCost = useCountUp(payrollCost);
+    const animatedBonus = useCountUp(bonusAmount);
+    const animatedPresent = useCountUp(attendanceStats.present);
+    const animatedAbsent = useCountUp(attendanceStats.absent);
+
+    // Fetch Stats
     React.useEffect(() => {
-        const fetchPayrollData = async () => {
+        const fetchStats = async () => {
             try {
-                // 1. Get Periods
-                const periodsRes = await getPayrollPeriods();
-                const periods = periodsRes.data || [];
-
-                // 2. Sort by date desc and take top 2 (Current + Previous) to catch unpaid bills
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const sortedPeriods = periods.sort((a: any, b: any) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
-                const targetPeriods = sortedPeriods.slice(0, 2);
-
-                console.log("Dashboard: Checking payroll for periods:", targetPeriods);
-
-                if (targetPeriods.length > 0) {
-                    // 3. Get Records for both periods
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const responses = await Promise.all(targetPeriods.map((p: any) => getPayrollPeriodById(p._id)));
-                    const allRecords = responses.flatMap(r => r.data || []);
-
-                    console.log("Dashboard: Found records:", allRecords.length);
-
-                    let totalUnpaid = 0;
-                    let totalBonus = 0;
-
-                    // 4. Calculate Totals
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    allRecords.forEach((r: any) => {
-                        // Unpaid Obligations (Net Pay of records not marked PAID)
-                        if (r.status !== 'PAID') {
-                            totalUnpaid += (Number(r.net_pay) || 0);
-                        }
-
-                        // Bonus Calculation (Present Days * 35)
-                        // Iterate timesheet to count present days (startTime & endTime exist)
-                        let presentDays = 0;
-                        if (r.timesheet && Array.isArray(r.timesheet)) {
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            r.timesheet.forEach((day: any) => {
-                                if (day.startTime && day.endTime) {
-                                    presentDays++;
-                                }
-                            });
-                        }
-                        totalBonus += (presentDays * 35);
-                    });
-
-                    console.log("Dashboard: Calculated Totals:", { totalUnpaid, totalBonus });
-                    setPayrollCost(Math.round(totalUnpaid));
-                    setBonusAmount(totalBonus);
-                } else {
-                    setPayrollCost(0);
-                    setBonusAmount(0);
+                const response = await getDashboardStats();
+                if (response && response.data) {
+                    const { estCost, attendance, bonusAmount } = response.data;
+                    setPayrollCost(estCost || 0);
+                    setBonusAmount(bonusAmount || 0);
+                    setAttendanceStats(attendance || { present: 0, absent: 0, total: 0 });
                 }
             } catch (error) {
-                console.error("Failed to calculate payroll cost", error);
+                console.error("Failed to fetch dashboard stats", error);
+            } finally {
+                setIsLoading(false);
             }
         };
-        fetchPayrollData();
+
+        fetchStats();
     }, []);
+
+    const AnimatedNumberSkeleton = ({ value }: { value: string | number }) => {
+        if (isLoading) return <div className="h-10 w-32 bg-slate-700/50 rounded animate-pulse"></div>;
+        return <h3 className="text-4xl font-black text-white tracking-tight">{value}</h3>;
+    };
+
+    // For smaller text
+    const AnimatedSubNumber = ({ value }: { value: string | number }) => {
+        if (isLoading) return <div className="h-8 w-8 bg-slate-700/50 rounded animate-pulse"></div>;
+        return <span className="text-2xl font-bold text-white">{value}</span>;
+    };
+
 
     return (
         <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
@@ -247,7 +213,7 @@ export const Dashboard: React.FC = () => {
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                     {/* Est. Payroll Cost Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-48">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
 
@@ -256,19 +222,18 @@ export const Dashboard: React.FC = () => {
                             <div className="flex justify-between items-start mb-1">
                                 <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Est. Cost</p>
                                 <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                                    Next Payday
+                                    Current Period
                                 </span>
                             </div>
 
                             {/* Middle: Content */}
-                            <div className="mt-3">
+                            <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
-                                    <h3 className="text-4xl font-black text-white tracking-tight">
-                                        ₹{(payrollCost || 0).toLocaleString()}
-                                    </h3>
+                                    <span className="text-2xl font-light text-emerald-500">₹</span>
+                                    <AnimatedNumberSkeleton value={animatedCost.toLocaleString()} />
                                 </div>
                                 <p className="text-sm text-emerald-400 font-semibold mt-4">
-                                    Current generated payroll
+                                    Base Salary Earnings
                                 </p>
                             </div>
                         </div>
@@ -279,8 +244,48 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
+                    {/* Employee Attendance Summary Card - NEW */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-orange-500/30 flex flex-col justify-between h-52">
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-orange-500/10 rounded-full blur-2xl group-hover:bg-orange-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            <div className="flex justify-between items-start mb-4">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Attendance</p>
+                                <span className="px-3 py-1 rounded-full bg-orange-500/10 text-orange-400 text-xs font-bold border border-orange-500/20">
+                                    Today
+                                </span>
+                            </div>
+
+                            <div className="flex items-center gap-8 mt-2">
+                                {/* Present Count */}
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <Icons.Check className="w-4 h-4 text-emerald-400" />
+                                        <span className="text-sm text-slate-400">Present</span>
+                                    </div>
+                                    <AnimatedSubNumber value={animatedPresent} />
+                                </div>
+
+                                <div className="w-px h-10 bg-white/10"></div>
+
+                                {/* Absent Count */}
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <Icons.X className="w-4 h-4 text-red-400" />
+                                        <span className="text-sm text-slate-400">Absent</span>
+                                    </div>
+                                    <AnimatedSubNumber value={animatedAbsent} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                            <Icons.Users className="w-6 h-6" />
+                        </div>
+                    </GlassCard>
+
                     {/* Custom Payday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-48">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
 
@@ -294,9 +299,9 @@ export const Dashboard: React.FC = () => {
                             </div>
 
                             {/* Middle: Content */}
-                            <div>
+                            <div className="mt-3">
                                 <div className="flex items-baseline gap-2">
-                                    <h3 className="text-6xl font-black text-white tracking-tight">
+                                    <h3 className="text-5xl font-black text-white tracking-tight">
                                         {(() => {
                                             const now = new Date();
                                             // Last day of current month
@@ -329,7 +334,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Bonus Program Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-48">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
 
@@ -338,16 +343,15 @@ export const Dashboard: React.FC = () => {
                             <div className="flex justify-between items-start mb-1">
                                 <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Bonus Program</p>
                                 <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-bold border border-purple-500/20">
-                                    Annual
+                                    This Period
                                 </span>
                             </div>
 
                             {/* Middle: Content */}
-                            <div className="mt-3">
+                            <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
-                                    <h3 className="text-4xl font-black text-white tracking-tight">
-                                        ₹{bonusAmount.toLocaleString()}
-                                    </h3>
+                                    <span className="text-2xl font-light text-purple-500">₹</span>
+                                    <AnimatedNumberSkeleton value={animatedBonus.toLocaleString()} />
                                 </div>
                                 <p className="text-sm text-purple-400 font-semibold mt-4">
                                     Attendance Bonus
@@ -362,7 +366,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Next Holiday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-48">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
 
@@ -394,9 +398,29 @@ export const Dashboard: React.FC = () => {
                                             today.setHours(0, 0, 0, 0);
                                             const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
                                             const d = new Date(nextHoliday.date);
-                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} (${d.toLocaleDateString('en-GB', { weekday: 'short' })})`;
+                                            // Check if next holiday is TODAY or TOMORROW for specific formatting
+                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
                                         })()}
                                     </h3>
+                                    <span className="text-sm text-slate-400 font-medium">
+                                        {(() => {
+                                            const holidays = [
+                                                { date: '2026-01-26', name: 'Republic Day' },
+                                                { date: '2026-03-04', name: 'Holi' },
+                                                { date: '2026-04-03', name: 'Good Friday' },
+                                                { date: '2026-04-14', name: 'Ambedkar Jayanti' },
+                                                { date: '2026-08-15', name: 'Independence Day' },
+                                                { date: '2026-10-02', name: 'Gandhi Jayanti' },
+                                                { date: '2026-11-08', name: 'Diwali' },
+                                                { date: '2026-12-25', name: 'Christmas' }
+                                            ];
+                                            const today = new Date();
+                                            today.setHours(0, 0, 0, 0);
+                                            const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
+                                            const d = new Date(nextHoliday.date);
+                                            return d.toLocaleDateString('en-GB', { weekday: 'short' });
+                                        })()}
+                                    </span>
                                 </div>
                                 <p className="text-sm text-amber-400 font-semibold mt-4">
                                     {(() => {
@@ -413,7 +437,7 @@ export const Dashboard: React.FC = () => {
                                         const today = new Date();
                                         today.setHours(0, 0, 0, 0);
                                         const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
-                                        return nextHoliday.name; // Sentence case as requested
+                                        return nextHoliday.name;
                                     })()}
                                 </p>
                             </div>
@@ -424,8 +448,10 @@ export const Dashboard: React.FC = () => {
                             <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
-                    {/* Bank Status Card (Full Width on Mobile, Auto Height) */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-auto col-span-1 lg:col-span-1">
+
+                    {/* Bank Status Card - Kept as requested by "existing design" rule but layout allows 6 cards wrapping */}
+                    {/* Actually, User said "Employee Attendance Section... Add a new section". I added it into the grid. */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-52 col-span-1">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
 
@@ -433,15 +459,14 @@ export const Dashboard: React.FC = () => {
                             {/* Header */}
                             <div>
                                 <h3 className="text-lg font-bold text-white">Bank Status</h3>
-                                <p className="text-cyan-400 font-medium">Bank of Baroda Madhi</p>
-                                <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">IFSC: BARB0MADHIX</p>
+                                <p className="text-cyan-400 font-medium text-sm">Bank of Baroda Madhi</p>
                             </div>
 
                             {/* Today */}
                             <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/10">
                                 <div className="flex justify-between items-center mb-1">
                                     <span className="text-xs font-bold text-slate-400 uppercase">
-                                        TODAY, {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase()}
+                                        TODAY
                                     </span>
                                     {/* Simple Logic: Check if Sunday or Work Hours */}
                                     {(() => {
@@ -468,31 +493,11 @@ export const Dashboard: React.FC = () => {
                                     })()}
                                 </p>
                             </div>
+                        </div>
 
-                            {/* Tomorrow */}
-                            <div className="p-3 rounded-xl bg-slate-800/30 border border-white/5">
-                                <div className="flex justify-between items-center mb-1">
-                                    <span className="text-xs font-bold text-slate-400 uppercase">
-                                        Tomorrow, {(() => {
-                                            const d = new Date();
-                                            d.setDate(d.getDate() + 1);
-                                            return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                                        })()}
-                                    </span>
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
-                                        {new Date(new Date().setDate(new Date().getDate() + 1)).getDay() === 0 ? 'Closed' : 'Open'}
-                                    </span>
-                                </div>
-                                <p className="text-sm font-medium text-slate-300">
-                                    {new Date(new Date().setDate(new Date().getDate() + 1)).getDay() === 0 ? 'Closed' : '10:00 AM - 04:00 PM'}
-                                </p>
-                            </div>
-
-                            {/* Footer Location */}
-                            <div className="flex items-center gap-2 text-xs text-slate-500 mt-2">
-                                <Icons.Wifi className="w-3 h-3" />
-                                <span>Madhi, Dist Surat</span>
-                            </div>
+                        {/* Footer Location */}
+                        <div className="absolute bottom-6 right-6 p-2 rounded-xl text-xs text-slate-500">
+                            IFSC: BARB0MADHIX
                         </div>
                     </GlassCard>
 

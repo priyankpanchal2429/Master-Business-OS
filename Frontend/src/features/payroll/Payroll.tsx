@@ -8,7 +8,6 @@ import { getEmployees, updateEmployee } from '../employees/employee.service';
 import {
     getPayrollPeriods,
     createPayrollPeriod,
-    calculateRun,
     getPayrollPeriodById,
     saveTimesheet,
     ensurePayrollRecord
@@ -353,8 +352,9 @@ export const Payroll: React.FC = () => {
                     0
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
-            } catch (err) {
-                console.error("Error calculating row for emp:", emp.id, err);
+            } catch (error) {
+                console.error("Error calculating row for emp:", emp.id, error);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 return { emp, totals: null, isPaid: false } as any;
             }
         });
@@ -640,7 +640,7 @@ export const Payroll: React.FC = () => {
                                             if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${period.startStr} - ${period.endStr}`;
 
                                             return `${s.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} — ${e.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
-                                        } catch (err) {
+                                        } catch {
                                             return `${period.startStr} — ${period.endStr}`;
                                         }
                                     })()}

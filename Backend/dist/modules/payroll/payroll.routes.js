@@ -9,6 +9,7 @@ router.use(auth_middleware_1.protect);
 router.post('/periods', payroll_controller_1.createPeriod);
 router.get('/periods', payroll_controller_1.getPeriods);
 router.get('/draft', payroll_controller_1.getDraft);
+router.get('/dashboard-stats', payroll_controller_1.getDashboardStats);
 router.post('/runs/calculate', payroll_controller_1.calculateRun);
 router.post('/runs/:id/finalize', payroll_controller_1.finalizeRun);
 router.get('/runs/:periodId', payroll_controller_1.getPayslips);

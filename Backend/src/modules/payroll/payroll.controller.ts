@@ -91,3 +91,12 @@ export const getDraft = async (req: Request, res: Response, next: NextFunction) 
         next(error);
     }
 };
+
+export const getDashboardStats = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const stats = await PayrollService.getDashboardStats();
+        res.status(200).json({ success: true, data: stats });
+    } catch (error) {
+        next(error);
+    }
+};

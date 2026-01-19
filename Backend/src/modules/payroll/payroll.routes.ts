@@ -8,7 +8,8 @@ import {
     updatePayslip,
     getDraft,
     getPeriods,
-    ensureRecord
+    ensureRecord,
+    getDashboardStats
 } from './payroll.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -20,6 +21,7 @@ router.use(protect);
 router.post('/periods', createPeriod);
 router.get('/periods', getPeriods);
 router.get('/draft', getDraft);
+router.get('/dashboard-stats', getDashboardStats);
 
 router.post('/runs/calculate', calculateRun);
 router.post('/runs/:id/finalize', finalizeRun);

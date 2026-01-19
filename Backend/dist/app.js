@@ -20,7 +20,7 @@ const app = (0, express_1.default)();
 // Security: Rate Limiting (DDoS Protection)
 const limiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: env_1.config.env === 'development' ? 10000 : 100, // Disable/Relax in dev
+    limit: 5000, // Relaxed limit to support dashboard data fetching (was 100)
     message: 'Too many requests from this IP, please try again after 15 minutes',
 });
 // Middleware

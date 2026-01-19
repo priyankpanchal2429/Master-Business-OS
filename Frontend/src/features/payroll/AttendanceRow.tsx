@@ -1,7 +1,7 @@
 import React from 'react';
 import { DailyWorkRecord } from './salary-utils';
 import { Icons } from '../../components/Icons';
-import { getHolidayName, isHoliday } from './holiday-utils';
+import { getHolidayName } from './holiday-utils';
 
 interface AttendanceRowProps {
     date: string;

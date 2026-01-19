@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 import { DailyWorkRecord } from './salary-utils';
-import { getHolidayName, isHoliday } from './holiday-utils';
+import { getHolidayName } from './holiday-utils';
 
 interface PayslipRecord {
     id: string;

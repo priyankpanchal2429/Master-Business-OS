@@ -59,3 +59,8 @@ export const ensurePayrollRecord = async (periodId: string, employeeId: string) 
     const response = await api.post('/payroll/record/ensure', { periodId, employeeId });
     return response.data;
 };
+
+export const getDashboardStats = async () => {
+    const response = await api.get('/payroll/dashboard-stats');
+    return response.data;
+};

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.saveTimesheet = exports.ensureRecord = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
+exports.getDashboardStats = exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.saveTimesheet = exports.ensureRecord = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
 const payroll_service_1 = require("./payroll.service");
 const createPeriod = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -59,8 +59,8 @@ exports.ensureRecord = ensureRecord;
 const saveTimesheet = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.params;
-        const { timesheet, stats } = req.body;
-        const updated = yield payroll_service_1.PayrollService.saveTimesheet(req.user.id, id, { timesheet, stats });
+        const { timesheet, stats, advance_entries } = req.body;
+        const updated = yield payroll_service_1.PayrollService.saveTimesheet(req.user.id, id, { timesheet, stats, advance_entries });
         res.status(200).json({ success: true, data: updated });
     }
     catch (error) {
@@ -110,3 +110,13 @@ const getDraft = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
     }
 });
 exports.getDraft = getDraft;
+const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const stats = yield payroll_service_1.PayrollService.getDashboardStats();
+        res.status(200).json({ success: true, data: stats });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getDashboardStats = getDashboardStats;

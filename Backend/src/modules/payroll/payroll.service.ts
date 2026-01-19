@@ -267,6 +267,101 @@ export class PayrollService {
     }
 
     /**
+     * Get Dashboard Statistics (Optimized)
+     * - Est. Cost (Unpaid Obligations) - Base Earnings ONLY
+     * - Attendance Summary (Today)
+     * - Bonus Program (Total Earned This Period)
+     */
+    static async getDashboardStats() {
+        try {
+            // 1. Find Latest active periods (Current + Previous)
+            const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(2);
+            if (!periods || periods.length === 0) {
+                return {
+                    estCost: 0,
+                    attendance: { present: 0, absent: 0, total: 0 },
+                    bonusAmount: 0
+                };
+            }
+
+            // 2. Fetch Records and All Employees
+            const periodIds = periods.map(p => p._id);
+            const records: any[] = await PayrollRecord.find({ payroll_period_id: { $in: periodIds } });
+            const allEmployees = await Employee.find({ deleted_at: null });
+
+            // Helper to get rate
+            const getRate = (emp: any) => {
+                if (emp.per_day_salary) return Number(emp.per_day_salary) / 8;
+                if (emp.base_salary) return (Number(emp.base_salary) / 26) / 8;
+                return 0;
+            };
+
+            // 3. Calculate Stats
+            let totalBaseCost = 0;
+            let totalBonus = 0;
+
+            records.forEach(r => {
+                const emp = allEmployees.find(e => e._id.toString() === r.employee_id.toString());
+                const rate = emp ? getRate(emp) : 0;
+
+                let presentDays = 0;
+                let normalHours = 0;
+
+                if (r.timesheet && Array.isArray(r.timesheet)) {
+                    r.timesheet.forEach((day: any) => {
+                        // Bonus Logic: Present Days
+                        if (day.startTime && day.endTime) {
+                            presentDays++;
+                        }
+                        // Cost Logic: Normal Hours Only (Base Earnings)
+                        // Ignore additions/OT/bonuses as per request
+                        if (r.status !== 'PAID') { // Only for unpaid obligations
+                            normalHours += (Number(day.normalHours) || 0);
+                        }
+                    });
+                }
+
+                totalBonus += (presentDays * 35);
+                totalBaseCost += (normalHours * rate);
+            });
+
+            // 4. Calculate Attendance for TODAY (IST Timezone)
+            const totalEmployees = allEmployees.length;
+
+            // Format today as YYYY-MM-DD in Asia/Kolkata
+            const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+            // Find records for CURRENT period only (first one)
+            const currentPeriod = periods[0];
+            const currentRecords = records.filter(r => r.payroll_period_id.toString() === currentPeriod._id.toString());
+
+            let presentCount = 0;
+            currentRecords.forEach(r => {
+                const dayEntry = r.timesheet?.find((t: any) => t.date === todayStr);
+                if (dayEntry && dayEntry.startTime && dayEntry.endTime) {
+                    presentCount++;
+                }
+            });
+
+            const absentCount = totalEmployees - presentCount;
+
+            return {
+                estCost: Math.round(totalBaseCost),
+                attendance: {
+                    present: presentCount,
+                    absent: Math.max(0, absentCount),
+                    total: totalEmployees
+                },
+                bonusAmount: totalBonus
+            };
+
+        } catch (error) {
+            console.error("Dashboard Stats Error:", error);
+            throw error;
+        }
+    }
+
+    /**
      * Get Draft Payroll Stats (Estimated)
      */
     static async getPayrollDraft() {
