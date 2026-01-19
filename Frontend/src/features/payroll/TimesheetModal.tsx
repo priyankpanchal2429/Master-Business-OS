@@ -67,6 +67,11 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [newAdvanceReason, setNewAdvanceReason] = useState('');
     const [newAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
 
+    // Edit advance state
+    const [editingAdvanceId, setEditingAdvanceId] = useState<string | null>(null);
+    const [editAdvanceAmount, setEditAdvanceAmount] = useState<number>(0);
+    const [editAdvanceReason, setEditAdvanceReason] = useState('');
+
     // Loan internal state
     const [newLoanAmount, setNewLoanAmount] = useState<number>(0);
     const newLoanDeduction = 500; // Fixed default deduction
@@ -247,22 +252,80 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 ) : (
                                     <div className="space-y-2">
                                         {advanceEntries.map(entry => (
-                                            <div key={entry.id} className="group flex items-center justify-between p-3 bg-[#1e293b]/50 border border-white/5 rounded-xl hover:border-red-500/30 transition-colors">
-                                                <div>
-                                                    <div className="text-sm font-bold text-slate-200">{entry.reason || 'Advance'}</div>
-                                                    <div className="text-[10px] text-slate-500">{new Date(entry.date).toLocaleDateString()}</div>
-                                                </div>
-                                                <div className="flex items-center gap-3">
-                                                    <span className="font-bold text-red-400">-₹{entry.amount}</span>
-                                                    {!isFinalized && (
-                                                        <button
-                                                            onClick={() => setAdvanceEntries(prev => prev.filter(e => e.id !== entry.id))}
-                                                            className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition-all"
-                                                        >
-                                                            <Icons.Trash className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    )}
-                                                </div>
+                                            <div key={entry.id} className="group p-3 bg-[#1e293b]/50 border border-white/5 rounded-xl hover:border-blue-500/30 transition-colors">
+                                                {editingAdvanceId === entry.id ? (
+                                                    // Edit Mode
+                                                    <div className="space-y-3">
+                                                        <input
+                                                            type="number"
+                                                            value={editAdvanceAmount || ''}
+                                                            onChange={e => setEditAdvanceAmount(Number(e.target.value))}
+                                                            placeholder="Amount (₹)"
+                                                            className="w-full px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            value={editAdvanceReason}
+                                                            onChange={e => setEditAdvanceReason(e.target.value)}
+                                                            placeholder="Reason"
+                                                            className="w-full px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                                                        />
+                                                        <div className="flex gap-2">
+                                                            <button
+                                                                onClick={() => setEditingAdvanceId(null)}
+                                                                className="flex-1 py-2 text-xs font-bold text-slate-400 hover:bg-white/5 rounded-lg"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                            <button
+                                                                onClick={() => {
+                                                                    if (editAdvanceAmount > 0) {
+                                                                        setAdvanceEntries(prev => prev.map(e =>
+                                                                            e.id === entry.id
+                                                                                ? { ...e, amount: editAdvanceAmount, reason: editAdvanceReason }
+                                                                                : e
+                                                                        ));
+                                                                        setEditingAdvanceId(null);
+                                                                    }
+                                                                }}
+                                                                className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold"
+                                                            >
+                                                                Save
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    // View Mode
+                                                    <div className="flex items-center justify-between">
+                                                        <div>
+                                                            <div className="text-sm font-bold text-slate-200">{entry.reason || 'Advance'}</div>
+                                                            <div className="text-[10px] text-slate-500">{new Date(entry.date).toLocaleDateString()}</div>
+                                                        </div>
+                                                        <div className="flex items-center gap-3">
+                                                            <span className="font-bold text-red-400">-₹{entry.amount}</span>
+                                                            {!isFinalized && (
+                                                                <>
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            setEditingAdvanceId(entry.id);
+                                                                            setEditAdvanceAmount(entry.amount);
+                                                                            setEditAdvanceReason(entry.reason);
+                                                                        }}
+                                                                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-blue-400 transition-all"
+                                                                    >
+                                                                        <Icons.Edit className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => setAdvanceEntries(prev => prev.filter(e => e.id !== entry.id))}
+                                                                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition-all"
+                                                                    >
+                                                                        <Icons.Trash className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
