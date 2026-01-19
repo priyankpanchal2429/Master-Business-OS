@@ -45,7 +45,29 @@ export const toLocalISO = (d: Date) => {
 // e.g. "08:15" -> 8.25
 export const timeToDecimal = (time: string): number => {
     if (!time) return 0;
-    const [h, m] = time.split(':').map(Number);
+    // Normalize: remove space, lowercase
+    const clean = time.toLowerCase().trim();
+    let [hStr, mStr] = clean.split(':');
+
+    // Handle AM/PM
+    let offset = 0;
+    if (mStr && mStr.includes('pm')) {
+        offset = 12;
+        mStr = mStr.replace('pm', '');
+    } else if (mStr && mStr.includes('am')) {
+        mStr = mStr.replace('am', '');
+    } else if (hStr.includes('pm')) {
+        // Case like "6pm"
+        offset = 12;
+        hStr = hStr.replace('pm', '');
+    }
+
+    let h = Number(hStr);
+    const m = Number(mStr) || 0;
+
+    if (offset === 12 && h < 12) h += 12;
+    if (clean.includes('am') && h === 12) h = 0; // 12 AM is 0
+
     return h + m / 60;
 };
 
@@ -150,7 +172,7 @@ export const calculateDailyStats = (
     // Calculate Earnings
     const normalPay = normalHours * hourlyRate;
     const otPay = otHours * (hourlyRate * 1.5);
-    const dailyEarnings = normalPay + otPay;
+    const dailyEarnings = Number((normalPay + otPay).toFixed(2));
 
     return {
         date,
