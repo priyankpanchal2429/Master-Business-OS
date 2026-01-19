@@ -921,15 +921,17 @@ export const Payroll: React.FC = () => {
                     net_pay: number;
                     status: 'PAID' | 'DRAFT';
                     payment_date?: string;
+                    profile_picture?: string;
                 } = {
                     id: 'preview',
                     employee_id: emp.id,
                     first_name: emp.first_name,
                     last_name: emp.last_name,
-                    email: '', // Mock or fetch if available
+                    email: '',
                     job_title: emp.role,
                     employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
                     department: emp.department,
+                    profile_picture: emp.profile_picture,
 
                     period_start: period.startStr,
                     period_end: period.endStr,
