@@ -376,9 +376,35 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             <span className="font-bold text-emerald-400">+₹{totals.attendanceBonus.toLocaleString()}</span>
                                         </div>
                                         <div className="h-px bg-white/10 my-2"></div>
-                                        <div className="flex justify-between items-center text-base">
+                                        <div className="flex justify-between items-center text-sm">
                                             <span className="font-bold text-slate-200">Gross Earnings</span>
                                             <span className="font-black text-white">₹{totals.grossPay.toLocaleString()}</span>
+                                        </div>
+
+                                        {/* Deductions Section */}
+                                        <div className="h-px bg-white/10 my-2"></div>
+                                        <h4 className="text-xs font-bold text-red-400 uppercase tracking-widest">Deductions</h4>
+                                        {totals.advanceDeduction > 0 && (
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-slate-400">Advance Salary</span>
+                                                <span className="font-bold text-red-400">-₹{totals.advanceDeduction.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                        {totals.loanDeduction > 0 && (
+                                            <div className="flex justify-between items-center text-sm">
+                                                <span className="text-slate-400">Loan EMI</span>
+                                                <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                        {totals.advanceDeduction === 0 && totals.loanDeduction === 0 && (
+                                            <div className="text-sm text-slate-500 text-center py-1">No deductions</div>
+                                        )}
+
+                                        {/* Net Pay */}
+                                        <div className="h-px bg-white/10 my-2"></div>
+                                        <div className="flex justify-between items-center text-base">
+                                            <span className="font-bold text-emerald-300">Net Payable</span>
+                                            <span className="font-black text-emerald-400 text-lg">₹{totals.netPay.toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
