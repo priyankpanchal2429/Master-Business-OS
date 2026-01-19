@@ -336,12 +336,22 @@ export class PayrollService {
             const currentRecords = records.filter(r => r.payroll_period_id.toString() === currentPeriod._id.toString());
 
             let presentCount = 0;
-            currentRecords.forEach(r => {
-                const dayEntry = r.timesheet?.find((t: any) => t.date === todayStr);
-                if (dayEntry && dayEntry.startTime && dayEntry.endTime) {
-                    presentCount++;
-                }
-            });
+            const attendanceDetails = allEmployees.map(emp => {
+                const record = currentRecords.find(r => r.employee_id.toString() === emp._id.toString());
+                const dayEntry = record?.timesheet?.find((t: any) => t.date === todayStr);
+                const isPresent = dayEntry && dayEntry.startTime;
+
+                if (isPresent) presentCount++;
+
+                return {
+                    id: emp._id,
+                    name: `${emp.first_name} ${emp.last_name}`,
+                    role: emp.job_title,
+                    status: isPresent ? 'Present' : 'Absent',
+                    punchIn: isPresent ? dayEntry.startTime : '-',
+                    punchOut: isPresent ? dayEntry.endTime : '-'
+                };
+            }).sort((a, b) => (a.status === 'Present' ? -1 : 1)); // Show Present first
 
             const absentCount = totalEmployees - presentCount;
 
@@ -350,7 +360,8 @@ export class PayrollService {
                 attendance: {
                     present: presentCount,
                     absent: Math.max(0, absentCount),
-                    total: totalEmployees
+                    total: totalEmployees,
+                    details: attendanceDetails
                 },
                 bonusAmount: totalBonus
             };

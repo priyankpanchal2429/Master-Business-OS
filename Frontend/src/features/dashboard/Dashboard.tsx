@@ -504,6 +504,75 @@ export const Dashboard: React.FC = () => {
                 </div>
 
             </div>
+
+            {/* 3. Detailed Attendance Section */}
+            <GlassCard className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                        <Icons.Users className="w-5 h-5 text-orange-400" /> Today's Attendance
+                    </h3>
+                    <div className="flex gap-4 text-sm font-medium text-slate-400">
+                        <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Present: {attendanceStats.present}
+                        </span>
+                        <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-slate-600"></span> Absent: {attendanceStats.absent}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-white/5 text-slate-400 text-xs uppercase tracking-wider border-b border-white/5">
+                                <th className="p-4 font-semibold">Employee</th>
+                                <th className="p-4 font-semibold">Status</th>
+                                <th className="p-4 font-semibold text-right">Shift Time</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5 text-sm">
+                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                            {(attendanceStats as any).details?.length > 0 ? (
+                                /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+                                (attendanceStats as any).details.map((emp: any) => (
+                                    <tr key={emp.id} className="group hover:bg-white/5 transition-colors">
+                                        <td className="p-4">
+                                            <div className="font-bold text-white">{emp.name}</div>
+                                            <div className="text-xs text-slate-500">{emp.role}</div>
+                                        </td>
+                                        <td className="p-4">
+                                            <span className={`px-2 py-1 rounded-md text-xs font-bold border ${emp.status === 'Present'
+                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                : 'bg-slate-700/30 text-slate-400 border-slate-600/30'
+                                                }`}>
+                                                {emp.status}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-right text-slate-300 font-mono">
+                                            {emp.status === 'Present' ? (
+                                                <span className="flex items-center justify-end gap-2">
+                                                    <span className="text-emerald-400">{emp.punchIn}</span>
+                                                    <span className="text-slate-600">→</span>
+                                                    <span className="text-slate-400">{emp.punchOut || '...'}</span>
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-600">—</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan={3} className="p-8 text-center text-slate-500">
+                                        No attendance data available for today yet.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </GlassCard>
+
         </div>
     );
 };

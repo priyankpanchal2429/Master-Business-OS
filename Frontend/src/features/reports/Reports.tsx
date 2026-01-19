@@ -9,7 +9,7 @@ import { GlassCard } from '../../components/ui/GlassCard';
 import { getPayrollPeriods, getPayrollPeriodById, PayrollPeriod } from '../payroll/payroll.service';
 
 // Filter Types
-type TimeFilter = 'Bi-Weekly' | 'Monthly' | 'Yearly';
+type TimeFilter = 'Bi-Weekly' | 'Monthly' | 'Yearly' | 'All';
 
 interface EmployeeStats {
     id: string;
@@ -56,9 +56,12 @@ export const Reports: React.FC = () => {
                     const sixMonthsAgo = new Date();
                     sixMonthsAgo.setMonth(now.getMonth() - 5);
                     relevantPeriods = allPeriods.filter(p => new Date(p.start_date) >= sixMonthsAgo);
-                } else {
+                } else if (filter === 'Bi-Weekly') {
                     // Bi-Weekly (Last 3 periods approx)
                     relevantPeriods = allPeriods.slice(0, 3);
+                } else {
+                    // ALL
+                    relevantPeriods = allPeriods;
                 }
 
                 // 3. Fetch Records for periods
@@ -165,7 +168,7 @@ export const Reports: React.FC = () => {
                     <div className="flex gap-3">
                         {/* Filter Toggles */}
                         <div className="flex bg-[#1e2a3a] p-1 rounded-lg border border-white/5">
-                            {(['Bi-Weekly', 'Monthly', 'Yearly'] as TimeFilter[]).map((f) => (
+                            {(['Bi-Weekly', 'Monthly', 'Yearly', 'All'] as TimeFilter[]).map((f) => (
                                 <button
                                     key={f}
                                     onClick={() => setFilter(f)}
