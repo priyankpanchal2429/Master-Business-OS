@@ -520,6 +520,14 @@ export const Dashboard: React.FC = () => {
                             <h3 className="text-lg font-bold text-white flex items-center gap-2">
                                 <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance
                             </h3>
+                            <div className="flex items-center gap-3">
+                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                                    Present: {attendanceStats.present}
+                                </span>
+                                <span className="px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20">
+                                    Absent: {attendanceStats.absent}
+                                </span>
+                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
