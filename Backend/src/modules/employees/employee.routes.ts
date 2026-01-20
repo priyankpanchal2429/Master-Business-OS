@@ -4,7 +4,8 @@ import {
     getEmployees,
     getEmployeeById,
     updateEmployee,
-    deleteEmployee
+    deleteEmployee,
+    getEmployeeAvatar
 } from './employee.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -16,6 +17,7 @@ router.use(protect);
 // Routes
 router.post('/', createEmployee);
 router.get('/', getEmployees); // Controller handles filtering
+router.get('/:id/avatar', getEmployeeAvatar); // Lazy Avatar Load
 router.get('/:id', getEmployeeById);
 
 router.put('/:id', updateEmployee);

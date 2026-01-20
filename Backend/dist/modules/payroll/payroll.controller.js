@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDashboardStats = exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.saveTimesheet = exports.ensureRecord = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
+exports.getAttendanceLogs = exports.getPayrollEmployees = exports.getDashboardStats = exports.getDraft = exports.getPayslips = exports.getPeriods = exports.finalizeRun = exports.saveTimesheet = exports.ensureRecord = exports.updatePayslip = exports.calculateRun = exports.createPeriod = void 0;
 const payroll_service_1 = require("./payroll.service");
 const createPeriod = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -120,3 +120,26 @@ const getDashboardStats = (req, res, next) => __awaiter(void 0, void 0, void 0, 
     }
 });
 exports.getDashboardStats = getDashboardStats;
+const getPayrollEmployees = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const employees = yield payroll_service_1.PayrollService.getPayrollEmployees();
+        res.status(200).json({ success: true, data: employees });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getPayrollEmployees = getPayrollEmployees;
+const getAttendanceLogs = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { periodId } = req.query;
+        if (!periodId)
+            return res.status(400).json({ error: 'periodId query param required' });
+        const logs = yield payroll_service_1.PayrollService.getAttendanceLogs(String(periodId));
+        res.status(200).json({ success: true, data: logs });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getAttendanceLogs = getAttendanceLogs;

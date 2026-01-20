@@ -237,5 +237,21 @@ class EmployeeService {
             }
         });
     }
+    /**
+     * Get Employee Avatar (Lazy Load)
+     */
+    static getEmployeeAvatar(id) {
+        return __awaiter(this, void 0, void 0, function* () {
+            // Select only profile_picture
+            const emp = yield Employee_1.default.findById(id).select('profile_picture first_name last_name');
+            if (!emp)
+                return null;
+            return {
+                id: emp._id,
+                profile_picture: emp.profile_picture,
+                initials: `${emp.first_name.charAt(0)}${emp.last_name.charAt(0)}`
+            };
+        });
+    }
 }
 exports.EmployeeService = EmployeeService;

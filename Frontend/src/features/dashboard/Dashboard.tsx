@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
 import { useCountUp } from '../../hooks/useCountUp';
@@ -693,15 +694,12 @@ export const Dashboard: React.FC = () => {
                                             }`}></div>
 
                                         {/* Avatar */}
-                                        <div className="w-12 h-12 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center border-2 border-white/10">
-                                            {emp.profile_picture ? (
-                                                <img src={emp.profile_picture} alt={emp.name} className="w-full h-full rounded-full object-cover" />
-                                            ) : (
-                                                <span className="text-sm font-bold text-slate-400">
-                                                    {emp.name?.charAt(0)}
-                                                </span>
-                                            )}
-                                        </div>
+                                        <MagnifyingAvatar
+                                            src={emp.profile_picture}
+                                            alt={emp.name}
+                                            fallback={emp.name?.charAt(0)}
+                                            size={48}
+                                        />
 
                                         {/* Info */}
                                         <div className="flex-1 min-w-0">

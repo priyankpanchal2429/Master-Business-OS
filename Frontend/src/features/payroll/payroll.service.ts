@@ -64,3 +64,14 @@ export const getDashboardStats = async () => {
     const response = await api.get(`/payroll/dashboard-stats?_=${Date.now()}`);
     return response.data;
 };
+export const getPayrollEmployees = async () => {
+    const response = await api.get('/payroll/employees');
+    return response.data;
+};
+
+export const getAttendanceLogs = async (periodId: string) => {
+    const response = await api.get(`/payroll/attendance?periodId=${periodId}`);
+    return response.data;
+};
+
+export const getEmployeeAvatarUrl = (id: string) => `/employees/${id}/avatar`; // Direct API call for fetching

@@ -4,14 +4,16 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { useToast } from '../../components/ui/Toast';
-import { getEmployees, updateEmployee } from '../employees/employee.service';
+import { updateEmployee } from '../employees/employee.service';
 import {
     getPayrollPeriods,
     createPayrollPeriod,
-    getPayrollPeriodById,
     saveTimesheet,
-    ensurePayrollRecord
+    ensurePayrollRecord,
+    getPayrollEmployees,
+    getAttendanceLogs
 } from './payroll.service';
+import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
@@ -188,24 +190,24 @@ export const Payroll: React.FC = () => {
             setLoading(true);
 
             try {
-                // Fetch employees and periods in PARALLEL
+                // 1. Fetch Lightweight Employees & Periods Parallely
                 const [empRes, periodsRes] = await Promise.all([
-                    getEmployees(),
+                    getPayrollEmployees(),
                     getPayrollPeriods()
                 ]);
 
-                // 1. Process Employees
+                // 2. Process Employees (Fast Render)
                 const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const mapped = list.map((e: any) => ({
-                    id: String(e._id || e.id),
-                    name: `${e.first_name} ${e.last_name}`,
+                    id: String(e.id || e._id),
+                    name: e.name, // Pre-formatted in backend now
                     first_name: e.first_name,
                     last_name: e.last_name,
                     role: e.job_title,
-                    status: e.status || e.employee_status,
+                    status: e.status,
                     department: e.department,
-                    profile_picture: e.profile_picture,
+                    // profile_picture: REMOVED (Lazy Loaded)
                     per_day_salary: e.per_day_salary,
                     base_salary: e.base_salary,
                     shift_start_time: e.shift_start_time,
@@ -219,48 +221,34 @@ export const Payroll: React.FC = () => {
 
                 setEmployees(mapped);
 
-                // 2. Process Periods
+                // 3. Determine Period
                 const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
+                let currentPeriodId = null;
                 if (match) {
+                    currentPeriodId = match._id;
                     setBackendPeriodId(match._id);
-                    // Fetch payroll data for this period
-                    const runRes = await getPayrollPeriodById(match._id);
-                    const payslips = runRes.data || runRes || [];
+
+                    // 4. Fetch Attendance Logs (Heavy Data) - Secondary Call
+                    const logsRes = await getAttendanceLogs(currentPeriodId);
+                    const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const nextTimesheets: Record<string, any> = {};
-
-                    const nextAdvances: Record<string, AdvanceEntry[]> = {};
-
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    (Array.isArray(payslips) ? payslips : []).forEach((slip: any) => {
-                        nextRecordMap[slip.employee_id] = slip._id;
-                        if (slip.timesheet && slip.timesheet.length > 0) {
-                            nextTimesheets[slip.employee_id] = slip.timesheet;
-                        }
-                        // Load saved advance entries
-                        if (slip.advance_entries && slip.advance_entries.length > 0) {
-                            nextAdvances[slip.employee_id] = slip.advance_entries;
-                        }
-                    });
-
-                    setEmpRecordMap(nextRecordMap);
-
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; manualLoanDeduction?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
 
                     mapped.forEach((emp: UIEmployee) => {
-                        const rate = getHourlyRate(emp);
-                        const savedTimesheet = nextTimesheets[emp.id];
-                        const savedAdvances = nextAdvances[emp.id] || [];
+                        const empLog = logs[emp.id];
+                        if (empLog) {
+                            nextRecordMap[emp.id] = empLog.recordId;
 
-                        let records;
-                        if (savedTimesheet) {
-                            records = dates.map(date => {
+                            // Reconstruct Daily Records from Log
+                            const rate = getHourlyRate(emp);
+                            const savedTimesheet = empLog.timesheet || [];
+
+                            const records = dates.map(date => {
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                 const saved = savedTimesheet.find((t: any) => t.date === date);
                                 if (saved) {
@@ -275,25 +263,34 @@ export const Payroll: React.FC = () => {
                                 }
                                 return calculateDailyStats(date, '', '', 0, false, rate);
                             });
-                        } else {
-                            records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
-                        }
 
-                        nextData[emp.id] = { records, advanceEntries: savedAdvances };
+                            nextData[emp.id] = {
+                                records,
+                                advanceEntries: empLog.advanceEntries || [],
+                                manualLoanDeduction: empLog.totals?.deductions // approximate if not manual specific
+                            };
+                        } else {
+                            // Initialize Empty
+                            const rate = getHourlyRate(emp);
+                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
+                            nextData[emp.id] = { records, advanceEntries: [] };
+                        }
                     });
+
+                    setEmpRecordMap(nextRecordMap);
                     setPayrollData(nextData);
 
-                    // Save to cache for instant load next time
+                    // Update Cache
                     try {
                         localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
                         localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
                         localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
-                    } catch { /* Cache save failed, ignore */ }
+                    } catch { /* Ignore */ }
 
                 } else {
+                    // New/Uncreated Period
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
-                    // Initialize empty data for new period
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
                     mapped.forEach((emp: UIEmployee) => {
@@ -302,13 +299,6 @@ export const Payroll: React.FC = () => {
                         nextData[emp.id] = { records, advanceEntries: [] };
                     });
                     setPayrollData(nextData);
-
-                    // Save to cache for instant load next time
-                    try {
-                        localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
-                        localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
-                        localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
-                    } catch { /* Cache save failed, ignore */ }
                 }
 
             } catch (err) {
@@ -734,13 +724,12 @@ export const Payroll: React.FC = () => {
                                             style={{ zIndex: 10 + idx }}
                                         >
                                             <div className="w-8 h-8 rounded-full bg-slate-700 border-2 border-emerald-500/50 overflow-hidden transition-all duration-200 ease-out group-hover:scale-[1.8] group-hover:-translate-y-3 group-hover:border-emerald-400 group-hover:shadow-lg group-hover:shadow-emerald-500/30">
-                                                {emp.profile_picture ? (
-                                                    <img src={emp.profile_picture} alt="" className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-br from-emerald-500 to-emerald-700">
-                                                        {emp.first_name?.charAt(0)}{emp.last_name?.charAt(0)}
-                                                    </div>
-                                                )}
+                                                <LazyAvatar
+                                                    employeeId={emp.id}
+                                                    name={emp.first_name}
+                                                    size={32}
+                                                    className="w-full h-full"
+                                                />
                                             </div>
                                             {/* Tooltip */}
                                             <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -845,12 +834,14 @@ export const Payroll: React.FC = () => {
                                     <tr key={emp.id} className="hover:bg-white/5 transition-colors group">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20">
-                                                    {emp.profile_picture ? (
-                                                        <img src={emp.profile_picture} className="w-full h-full object-cover rounded-xl" />
-                                                    ) : (
-                                                        emp.first_name[0]
-                                                    )}
+                                                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden">
+                                                    <LazyAvatar
+                                                        employeeId={emp.id}
+                                                        name={emp.first_name || emp.name}
+                                                        size={40}
+                                                        variant="simple"
+                                                        className="w-full h-full object-cover"
+                                                    />
                                                 </div>
                                                 <div>
                                                     <div className="font-bold text-white">{emp.name}</div>

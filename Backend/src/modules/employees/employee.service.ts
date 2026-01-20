@@ -225,4 +225,18 @@ export class EmployeeService {
             throw error;
         }
     }
+    /**
+     * Get Employee Avatar (Lazy Load)
+     */
+    static async getEmployeeAvatar(id: string) {
+        // Select only profile_picture
+        const emp = await Employee.findById(id).select('profile_picture first_name last_name');
+        if (!emp) return null;
+
+        return {
+            id: emp._id,
+            profile_picture: emp.profile_picture,
+            initials: `${emp.first_name.charAt(0)}${emp.last_name.charAt(0)}`
+        };
+    }
 }

@@ -28,25 +28,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [refreshToken, setRefreshToken] = useState<string | null>(localStorage.getItem('refreshToken'));
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
+    const logout = () => {
+        // Explicit Manual Cleanup
+        setToken(null);
+        setRefreshToken(null);
+        setUser(null);
+        localStorage.clear(); // Clear EVERYTHING to be safe
+        sessionStorage.clear();
+
+        delete api.defaults.headers.common['Authorization'];
+
+        // Force hard redirect to clear memory states
+        window.location.href = '/login';
+    };
+
+
     // Load User on Mount (Background Refresh)
     useEffect(() => {
         const initAuth = async () => {
-            if (token) {
-                try {
-                    // Try to fetch latest profile (Sync)
-                    const { user: refreshedUser } = await getMe();
-                    setUser(refreshedUser);
-                    localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
-                } catch (error) {
-                    // If 401, token is invalid/expired - force logout
-                    const errorMessage = error instanceof Error ? error.message : String(error);
-                    if (errorMessage.includes('Not authorized') || errorMessage.includes('Session expired')) {
-                        console.error('Auth Init: Token invalid or expired. Forcing logout.');
-                        logout();
-                        return;
-                    }
-                    // For other errors (network, etc.), keep cached session
-                    console.error('Auth Init Warning: Failed to sync user profile. Using cached session.', error);
+            // STRICT: If no token exists, stop immediate loading and ensure we are logged out
+            if (!token) {
+                setIsLoading(false);
+                return;
+            }
+
+            try {
+                // Try to fetch latest profile (Sync)
+                const { user: refreshedUser } = await getMe();
+                setUser(refreshedUser);
+                localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
+            } catch (error) {
+                // If ANY error occurs during initial auth check that implies invalidity, logout immediately
+                console.error('Auth Init: Failed to validate session.', error);
+
+                // Only keep session if it's strictly a network connectivity error (not 401/403)
+                const errorMessage = error instanceof Error ? error.message : String(error);
+                if (errorMessage.includes('Network error') && !errorMessage.includes('401')) {
+                    console.warn('Network error during auth check, keeping offline session.');
+                } else {
+                    // For 401, 403, or other application errors, Force Logout
+                    logout();
+                    return;
                 }
             }
             setIsLoading(false);
@@ -93,18 +115,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } finally {
             setIsLoading(false);
         }
-    };
-
-    const logout = () => {
-        // Explicit Manual Cleanup
-        setToken(null);
-        setRefreshToken(null);
-        setUser(null);
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user'); // Clear specific items
-
-        window.location.href = '/login';
     };
 
     return (

@@ -65,3 +65,19 @@ export const deleteEmployee = async (req: Request, res: Response, next: NextFunc
         next(error);
     }
 };
+export const getEmployeeAvatar = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+        const data = await EmployeeService.getEmployeeAvatar(id);
+
+        if (!data) {
+            return res.status(404).json({ error: 'Employee not found' });
+        }
+
+        // Cache Control for Images (1 day)
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};

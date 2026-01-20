@@ -100,3 +100,24 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
         next(error);
     }
 };
+
+export const getPayrollEmployees = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const employees = await PayrollService.getPayrollEmployees();
+        res.status(200).json({ success: true, data: employees });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getAttendanceLogs = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { periodId } = req.query;
+        if (!periodId) return res.status(400).json({ error: 'periodId query param required' });
+
+        const logs = await PayrollService.getAttendanceLogs(String(periodId));
+        res.status(200).json({ success: true, data: logs });
+    } catch (error) {
+        next(error);
+    }
+};

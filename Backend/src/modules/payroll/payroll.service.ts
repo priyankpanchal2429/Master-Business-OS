@@ -605,4 +605,62 @@ export class PayrollService {
             total
         };
     }
+    /**
+     * Get Optimized Employee List for Payroll (No Images/History)
+     */
+    static async getPayrollEmployees() {
+        // Select specific fields for lightweight response
+        const employees = await Employee.find({ deleted_at: null })
+            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary loan_active loan_total_amount loan_balance_amount loan_weekly_deduction break_time user_id')
+            .populate('user_id', 'email status')
+            .sort({ first_name: 1 });
+
+        return employees.map((emp: any) => ({
+            id: emp._id,
+            name: `${emp.first_name} ${emp.last_name}`,
+            first_name: emp.first_name,
+            last_name: emp.last_name,
+            job_title: emp.job_title,
+            department: emp.department,
+            status: emp.user_id?.status || 'ACTIVE',
+            email: emp.user_id?.email,
+            shift_start_time: emp.shift_start_time,
+            shift_end_time: emp.shift_end_time,
+            per_day_salary: emp.per_day_salary,
+            base_salary: emp.base_salary,
+            break_time: emp.break_time,
+            loan_active: emp.loan_active,
+            loan_total_amount: emp.loan_total_amount,
+            loan_balance_amount: emp.loan_balance_amount,
+            loan_weekly_deduction: emp.loan_weekly_deduction
+        }));
+    }
+
+    /**
+     * Get Attendance Logs for a specific period
+     */
+    static async getAttendanceLogs(periodId: string) {
+        // Fetch only timesheet and advance entries, mapped by Employee ID
+        const records = await PayrollRecord.find({ payroll_period_id: periodId })
+            .select('employee_id timesheet advance_entries total_additions total_deductions manual_additions manual_deductions net_pay status');
+
+        // Transform into a Map-like structure or Array for easy frontend consumption
+        const logs: Record<string, any> = {};
+
+        records.forEach((rec: any) => {
+            logs[rec.employee_id.toString()] = {
+                recordId: rec._id,
+                timesheet: rec.timesheet || [],
+                advanceEntries: rec.advance_entries || [],
+                totals: {
+                    additions: rec.total_additions,
+                    deductions: rec.total_deductions,
+                    netPay: rec.net_pay,
+                    status: rec.status
+                }
+            };
+        });
+
+        return logs;
+    }
 }

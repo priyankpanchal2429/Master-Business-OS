@@ -9,7 +9,9 @@ import {
     getDraft,
     getPeriods,
     ensureRecord,
-    getDashboardStats
+    getDashboardStats,
+    getPayrollEmployees,
+    getAttendanceLogs
 } from './payroll.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -22,6 +24,10 @@ router.post('/periods', createPeriod);
 router.get('/periods', getPeriods);
 router.get('/draft', getDraft);
 router.get('/dashboard-stats', getDashboardStats);
+
+// Optimized Data Fetching
+router.get('/employees', getPayrollEmployees);
+router.get('/attendance', getAttendanceLogs);
 
 router.post('/runs/calculate', calculateRun);
 router.post('/runs/:id/finalize', finalizeRun);

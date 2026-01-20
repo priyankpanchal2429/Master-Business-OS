@@ -9,6 +9,7 @@ router.use(auth_middleware_1.protect);
 // Routes
 router.post('/', employee_controller_1.createEmployee);
 router.get('/', employee_controller_1.getEmployees); // Controller handles filtering
+router.get('/:id/avatar', employee_controller_1.getEmployeeAvatar); // Lazy Avatar Load
 router.get('/:id', employee_controller_1.getEmployeeById);
 router.put('/:id', employee_controller_1.updateEmployee);
 router.delete('/:id', employee_controller_1.deleteEmployee);

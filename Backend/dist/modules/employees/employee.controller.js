@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteEmployee = exports.updateEmployee = exports.getEmployeeById = exports.getEmployees = exports.createEmployee = void 0;
+exports.getEmployeeAvatar = exports.deleteEmployee = exports.updateEmployee = exports.getEmployeeById = exports.getEmployees = exports.createEmployee = void 0;
 const employee_service_1 = require("./employee.service");
 const createEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -76,3 +76,19 @@ const deleteEmployee = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.deleteEmployee = deleteEmployee;
+const getEmployeeAvatar = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const data = yield employee_service_1.EmployeeService.getEmployeeAvatar(id);
+        if (!data) {
+            return res.status(404).json({ error: 'Employee not found' });
+        }
+        // Cache Control for Images (1 day)
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.status(200).json({ success: true, data });
+    }
+    catch (error) {
+        next(error);
+    }
+});
+exports.getEmployeeAvatar = getEmployeeAvatar;
