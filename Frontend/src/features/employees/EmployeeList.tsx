@@ -349,12 +349,12 @@ export const EmployeeList: React.FC = () => {
                     {/* Table Header - Only show in List View */}
                     {!loading && filteredEmployees.length > 0 && viewMode === 'list' && (
                         <div className="grid grid-cols-12 gap-4 px-8 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[11px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-md">
-                            <div className="col-span-4">Name & Contact</div>
+                            <div className="col-span-3">Name & Contact</div>
                             <div className="col-span-2">Shift Timing</div>
                             <div className="col-span-2">Salary Details</div>
                             <div className="col-span-2">Loan Status</div>
                             <div className="col-span-1">Status</div>
-                            <div className="col-span-1 text-center">Action</div>
+                            <div className="col-span-2 text-center">Action</div>
                         </div>
                     )}
 

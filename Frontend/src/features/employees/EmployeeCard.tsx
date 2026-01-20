@@ -81,8 +81,8 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             `}
         >
             <div className="grid grid-cols-12 gap-4 p-4 items-center">
-                {/* 1. Name & Contact (Col Spread: 4) */}
-                <div className="col-span-4 flex items-center gap-4">
+                {/* 1. Name & Contact (Col Spread: 3) */}
+                <div className="col-span-3 flex items-center gap-4">
                     {/* Avatar */}
                     <div className={`
                         w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0
@@ -164,7 +164,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                             <span className="text-xs font-medium text-slate-400">
                                 <span className="text-white font-bold">₹{Number(employee.loan_balance_amount || 0).toLocaleString()}</span>
                                 <span className="text-slate-500 mx-1">/</span>
-                                ₹{Number(employee.loan_total_amount || 0).toLocaleString()}
+                                <span className="text-white font-bold">₹{Number(employee.loan_total_amount || 0).toLocaleString()}</span>
                             </span>
                         </div>
                     ) : (
@@ -180,43 +180,33 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     </div>
                 </div>
 
-                {/* 5. Actions (Col Spread: 1) */}
-                <div className="col-span-1 flex items-center justify-center">
-                    <div className="relative" ref={menuRef}>
-                        <button
-                            onClick={() => setShowMenu(!showMenu)}
-                            className="p-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Icons.MoreVertical className="w-4 h-4" />
-                        </button>
-                        {showMenu && (
-                            <div className="absolute right-0 top-full mt-1 w-40 bg-[#1e293b] rounded-xl shadow-xl border border-white/10 py-1 z-20 animate-in fade-in zoom-in-95 duration-150">
+                {/* 5. Actions (Col Spread: 2) - BUTTONS */}
+                <div className="col-span-2 flex items-center justify-center gap-2">
+                    <button
+                        onClick={onEdit}
+                        className="p-2 rounded-lg text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition-colors"
+                        title="Edit Details"
+                    >
+                        <Icons.Edit className="w-4 h-4" />
+                    </button>
 
-                                <button
-                                    onClick={() => { onEdit(); setShowMenu(false); }}
-                                    className="w-full px-4 py-2 text-left text-sm font-medium text-slate-300 hover:bg-white/5 flex items-center gap-2"
-                                >
-                                    <Icons.Edit className="w-4 h-4" /> Edit
-                                </button>
-                                {!isResignedView && (
-                                    <button
-                                        onClick={() => { onResign(); setShowMenu(false); }}
-                                        className="w-full px-4 py-2 text-left text-sm font-medium text-amber-400 hover:bg-amber-500/10 flex items-center gap-2"
-                                    >
-                                        <Icons.LogOut className="w-4 h-4" />
-                                        Mark Resigned
-                                    </button>
-                                )}
-                                <button
-                                    onClick={() => { onDelete(); setShowMenu(false); }}
-                                    className="w-full px-4 py-2 text-left text-sm font-medium text-red-400 hover:bg-red-500/10 flex items-center gap-2"
-                                >
-                                    <Icons.Trash className="w-4 h-4" />
-                                    Delete
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    {!isResignedView && (
+                        <button
+                            onClick={onResign}
+                            className="p-2 rounded-lg text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 transition-colors"
+                            title="Mark as Resigned"
+                        >
+                            <Icons.LogOut className="w-4 h-4" />
+                        </button>
+                    )}
+
+                    <button
+                        onClick={onDelete}
+                        className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                        title="Delete Employee"
+                    >
+                        <Icons.Trash className="w-4 h-4" />
+                    </button>
                 </div>
             </div>
         </div>
