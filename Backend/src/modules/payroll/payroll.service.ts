@@ -209,6 +209,7 @@ export class PayrollService {
 
             // Loan Deduction (Simplified check)
             if (emp.loan_active && emp.loan_weekly_deduction > 0) {
+                // DISABLED AUTO-DEDUCTION as per user request (Use Manual Deduction Input)
                 // Check if weekly deduction applies? 
                 // For now, we might need to fetch this from Frontend stats or recalculate. 
                 // To be safe, let's use the current record's deduction if not updating it, 

@@ -594,20 +594,42 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         </div>
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="text-slate-400">Started: {loanStartDate || 'N/A'}</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setLoanActive(false);
-                                                    setLoanBalanceAmount(0);
-                                                }}
-                                                className="text-red-400 hover:text-red-300 text-xs font-medium"
-                                            >
-                                                Clear Loan
-                                            </button>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setShowLoanForm(true);
+                                                        // Data is already in state, so just showing form allows editing
+                                                    }}
+                                                    className="text-blue-400 hover:text-blue-300 text-xs font-bold"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (confirm('Are you sure you want to delete this loan? This cannot be undone.')) {
+                                                            setLoanActive(false);
+                                                            setLoanTotalAmount(0);
+                                                            setLoanBalanceAmount(0);
+                                                            setLoanWeeklyDeduction(500);
+                                                            setLoanStartDate('');
+                                                        }
+                                                    }}
+                                                    className="text-red-400 hover:text-red-300 text-xs font-bold"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 ) : showLoanForm ? (
                                     <div className="space-y-4">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                                                {loanActive ? 'Edit Loan Details' : 'New Loan Details'}
+                                            </h4>
+                                        </div>
                                         {/* New Loan Form */}
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
@@ -649,13 +671,25 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                                 type="button"
                                                 onClick={() => {
                                                     if (loanTotalAmount > 0) {
+                                                        // If editing active loan, balance might differ from total, 
+                                                        // but normally we assume admin edits balance if needed.
+                                                        // For new loan, balance = total.
+                                                        // logic: if editing (loanActive was true before entering edit mode), keep balance unless user changes it?
+                                                        // The inputs are bound to state. If user changes total, they effectively reset the loan terms?
+                                                        // Let's assume user knows what they are doing.
+
+                                                        // If creating NEW loan
+                                                        if (!loanActive) {
+                                                            setLoanBalanceAmount(loanTotalAmount);
+                                                        }
+
                                                         setLoanActive(true);
                                                         setShowLoanForm(false);
                                                     }
                                                 }}
                                                 className="flex-1 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm hover:bg-amber-400 transition-all"
                                             >
-                                                Add Loan
+                                                {loanActive ? 'Update Loan' : 'Add Loan'}
                                             </button>
                                             <button
                                                 type="button"

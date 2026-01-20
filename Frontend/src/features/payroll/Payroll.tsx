@@ -149,6 +149,7 @@ export const Payroll: React.FC = () => {
     const [payrollData, setPayrollData] = useState<Record<string, {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
+        manualLoanDeduction?: number; // Store manual deduction here
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -232,7 +233,7 @@ export const Payroll: React.FC = () => {
                     const nextRecordMap: Record<string, string> = {};
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const nextTimesheets: Record<string, any> = {};
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
                     const nextAdvances: Record<string, AdvanceEntry[]> = {};
 
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -363,7 +364,8 @@ export const Payroll: React.FC = () => {
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     loanDeduction,
                     currentLoanBalance,
-                    0
+                    0,
+                    data.manualLoanDeduction
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -417,6 +419,17 @@ export const Payroll: React.FC = () => {
                     ...empData,
                     advanceEntries: getNewAdvances(empData.advanceEntries)
                 }
+            };
+        });
+    };
+
+    const handleUpdateLoanDeduction = (empId: string, amount: number) => {
+        setPayrollData(prev => {
+            const empData = prev[empId];
+            if (!empData) return prev;
+            return {
+                ...prev,
+                [empId]: { ...empData, manualLoanDeduction: amount }
             };
         });
     };
@@ -503,7 +516,8 @@ export const Payroll: React.FC = () => {
                 data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
                 loanDeduction,
                 currentLoanBalance,
-                0
+                0,
+                data.manualLoanDeduction
             );
 
             // 4. Save
@@ -517,6 +531,7 @@ export const Payroll: React.FC = () => {
 
             console.log("Save successful!");
             showToast("Timesheet saved successfully", "success");
+            setEditingEmployeeId(null);
 
         } catch (error) {
             console.error("Save transaction failed:", error);
@@ -580,7 +595,8 @@ export const Payroll: React.FC = () => {
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     loanDeduction,
                     currentLoanBalance,
-                    0
+                    0,
+                    data.manualLoanDeduction
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -621,7 +637,8 @@ export const Payroll: React.FC = () => {
             editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
             loanDeduction,
             currentLoanBalance,
-            0
+            0,
+            editingEmployeeData.manualLoanDeduction
         );
     }, [editingEmployee, editingEmployeeData]);
 
@@ -937,6 +954,7 @@ export const Payroll: React.FC = () => {
                     showLoanForm={showLoanForm}
                     setShowLoanForm={setShowLoanForm}
                     handleCreateLoan={handleCreateLoan}
+                    onUpdateLoanDeduction={(amount) => handleUpdateLoanDeduction(editingEmployee.id, amount)}
                 />
             )}
 
@@ -954,7 +972,8 @@ export const Payroll: React.FC = () => {
                     data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
                     loanDeduction,
                     currentLoanBalance,
-                    0
+                    0,
+                    data.manualLoanDeduction
                 );
 
                 const mockRecord: {

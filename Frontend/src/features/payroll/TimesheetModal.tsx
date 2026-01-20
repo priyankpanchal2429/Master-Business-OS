@@ -44,6 +44,7 @@ interface TimesheetModalProps {
     setShowLoanForm: (show: boolean) => void;
     handleCreateLoan: (amount: number, deduction: number, date: string) => void;
     onSave?: () => void;
+    onUpdateLoanDeduction?: (amount: number) => void;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -59,7 +60,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     showLoanForm,
     setShowLoanForm,
     handleCreateLoan,
-    onSave
+    onSave,
+    onUpdateLoanDeduction
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -99,10 +101,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                         <div>
                             <h2 className="text-2xl font-black text-white tracking-tight">{employee.name}</h2>
                             <div className="flex items-center gap-3 mt-1">
-                                <span className="text-sm font-medium text-slate-400">{employee.role}</span>
-                                <span className="h-1 w-1 rounded-full bg-slate-600"></span>
-                                <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase tracking-wider border border-blue-500/20">
-                                    {employee.department}
+                                <span className="text-base font-bold text-emerald-400">
+                                    ₹{employee.per_day_salary?.toLocaleString()}/Day • ₹{Math.round((employee.per_day_salary || 0) / 9).toLocaleString()}/Hr
                                 </span>
                             </div>
                         </div>
@@ -149,7 +149,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         <span className="text-xs font-bold text-slate-300">{totals.presentDays} Days Present</span>
                                     </div>
                                     <div className="flex items-center gap-2 px-3 py-1.5 bg-[#1e293b] rounded-lg border border-white/5">
-                                        <Icons.Clock className="w-3 h-3 text-amber-400" />
+                                        <Icons.Clock className="w-3 h-3 text-white" />
                                         <span className="text-xs font-bold text-slate-300">{totals.totalOTHours.toFixed(1)} Hrs OT</span>
                                     </div>
                                 </div>
@@ -296,32 +296,37 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                     </div>
                                                 ) : (
                                                     // View Mode
-                                                    <div className="flex items-center justify-between">
-                                                        <div>
-                                                            <div className="text-sm font-bold text-slate-200">{entry.reason || 'Advance'}</div>
-                                                            <div className="text-[10px] text-slate-500">{new Date(entry.date).toLocaleDateString()}</div>
+                                                    <div className="flex items-center justify-between group-hover:translate-x-1 transition-transform">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center border border-red-500/20">
+                                                                <Icons.Wallet className="w-4 h-4 text-red-500" />
+                                                            </div>
+                                                            <div>
+                                                                <div className="text-sm font-bold text-white">{entry.reason || 'Advance'}</div>
+                                                                <div className="text-[10px] font-medium text-slate-500">{new Date(entry.date).toLocaleDateString()}</div>
+                                                            </div>
                                                         </div>
                                                         <div className="flex items-center gap-3">
-                                                            <span className="font-bold text-red-400">-₹{entry.amount}</span>
+                                                            <span className="text-sm font-black text-red-400 bg-red-500/5 px-2 py-1 rounded-md border border-red-500/10">-₹{entry.amount.toLocaleString()}</span>
                                                             {!isFinalized && (
-                                                                <>
+                                                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                                     <button
                                                                         onClick={() => {
                                                                             setEditingAdvanceId(entry.id);
                                                                             setEditAdvanceAmount(entry.amount);
                                                                             setEditAdvanceReason(entry.reason);
                                                                         }}
-                                                                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-blue-400 transition-all"
+                                                                        className="p-1.5 hover:bg-white/10 rounded-md text-slate-400 hover:text-blue-400 transition-colors"
                                                                     >
                                                                         <Icons.Edit className="w-3.5 h-3.5" />
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setAdvanceEntries(prev => prev.filter(e => e.id !== entry.id))}
-                                                                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition-all"
+                                                                        className="p-1.5 hover:bg-white/10 rounded-md text-slate-400 hover:text-red-400 transition-colors"
                                                                     >
                                                                         <Icons.Trash className="w-3.5 h-3.5" />
                                                                     </button>
-                                                                </>
+                                                                </div>
                                                             )}
                                                         </div>
                                                     </div>
@@ -333,65 +338,70 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             </div>
 
                             {/* Loan Section */}
-                            <div className="pt-4 border-t border-white/5">
-                                <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-white">Loans</h3>
+                            <div className="pt-3 border-t border-white/5">
+                                <div className="flex items-center justify-between mb-2">
+                                    <h3 className="font-bold text-white text-sm">Loans</h3>
                                     {currentLoanBalance > 0 && (
-                                        <span className="px-2 py-1 bg-amber-500/10 text-amber-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-amber-500/20">Active</span>
+                                        <span className="px-1.5 py-0.5 bg-amber-500/10 text-amber-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-amber-500/20">Active</span>
                                     )}
                                 </div>
 
                                 {currentLoanBalance > 0 ? (
-                                    <div className="p-5 bg-gradient-to-br from-amber-500/10 to-orange-500/5 rounded-2xl border border-amber-500/20">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <span className="text-xs font-bold text-amber-500/80 uppercase tracking-wider">Remaining Balance</span>
-                                            <Icons.Rupee className="w-5 h-5 text-amber-500" />
+                                    <div className="p-3 bg-[#0f172a]/40 rounded-xl border border-white/5">
+                                        <div className="flex justify-between items-start mb-3">
+                                            <div>
+                                                <span className="text-[10px] font-bold text-amber-500/80 uppercase tracking-wider block mb-0.5">Remaining Balance</span>
+                                                <div className="text-xl font-black text-white">₹{currentLoanBalance.toLocaleString()}</div>
+                                            </div>
+                                            {totals.loanDeduction > 0 && (
+                                                <div className="text-right">
+                                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Balance Due</span>
+                                                    <div className="text-sm font-bold text-slate-400">₹{Math.max(0, currentLoanBalance - totals.loanDeduction).toLocaleString()}</div>
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="text-3xl font-black text-white mb-1">₹{currentLoanBalance.toLocaleString()}</div>
-                                        <div className="text-xs text-amber-400/80 font-medium mb-4">Weekly: ₹{employee.loan_weekly_deduction || 500}</div>
 
-                                        {/* Editable Bi-Weekly Deduction */}
-                                        <div className="pt-4 border-t border-amber-500/10 space-y-3">
-                                            <div className="flex justify-between items-center text-sm">
-                                                <span className="text-amber-200 font-medium">Bi-Weekly Deduction</span>
+                                        <div className="bg-[#0f172a] rounded-lg p-2 border border-white/5">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <span className="text-xs text-slate-400 font-medium">Deduction</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-bold text-red-400">-₹</span>
+                                                    <input
+                                                        type="number"
+                                                        value={totals.loanDeduction || ''}
+                                                        onChange={(e) => onUpdateLoanDeduction?.(Number(e.target.value))}
+                                                        disabled={isFinalized}
+                                                        className="w-20 bg-transparent text-right text-sm font-bold text-white focus:outline-none [color-scheme:dark] [&::-webkit-inner-spin-button]:appearance-none"
+                                                        placeholder={(employee.loan_weekly_deduction || 500) * 2 + ''}
+                                                    />
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-red-400 font-bold">-₹</span>
-                                                <input
-                                                    type="number"
-                                                    value={totals.loanDeduction}
-                                                    disabled={isFinalized}
-                                                    className="flex-1 px-3 py-2 bg-[#0f172a] border border-amber-500/30 rounded-lg text-lg font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 disabled:opacity-50"
-                                                    placeholder={(employee.loan_weekly_deduction || 500) * 2 + ''}
-                                                />
-                                            </div>
-                                            <p className="text-[10px] text-amber-400/60">Default: ₹{(employee.loan_weekly_deduction || 500) * 2} (weekly × 2)</p>
                                         </div>
                                     </div>
                                 ) : (
                                     !showLoanForm ? (
                                         <button
                                             onClick={() => setShowLoanForm(true)}
-                                            className="w-full py-4 border-2 border-dashed border-white/10 rounded-xl text-slate-500 font-bold text-sm hover:border-blue-500/50 hover:text-blue-400 hover:bg-blue-500/5 transition-all flex flex-col items-center gap-2"
+                                            className="w-full py-3 border-2 border-dashed border-white/10 rounded-xl text-slate-500 font-bold text-xs hover:border-blue-500/50 hover:text-blue-400 hover:bg-blue-500/5 transition-all flex flex-col items-center gap-1"
                                         >
-                                            <Icons.Plus className="w-5 h-5" />
+                                            <Icons.Plus className="w-4 h-4" />
                                             <span>Issue New Loan</span>
                                         </button>
                                     ) : (
-                                        <div className="bg-[#1e293b]/50 border border-white/10 rounded-xl p-5 shadow-inner">
-                                            <h4 className="text-sm font-bold text-white mb-4">New Loan Details</h4>
-                                            <div className="space-y-3">
+                                        <div className="bg-[#1e293b]/50 border border-white/10 rounded-xl p-4 shadow-inner">
+                                            <h4 className="text-xs font-bold text-white mb-3">New Loan Details</h4>
+                                            <div className="space-y-2">
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Total Amount</label>
-                                                    <input type="number" value={newLoanAmount} onChange={e => setNewLoanAmount(Number(e.target.value))} className="w-full px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-blue-500/50" placeholder="50000" />
+                                                    <input type="number" value={newLoanAmount} onChange={e => setNewLoanAmount(Number(e.target.value))} className="w-full px-2 py-1.5 bg-[#0f172a] border border-white/10 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-blue-500/50" placeholder="50000" />
                                                 </div>
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Date</label>
-                                                    <input type="date" value={newLoanDate} disabled className="w-full px-3 py-2 bg-[#0f172a]/50 border border-white/5 rounded-lg text-sm font-medium text-slate-500 cursor-not-allowed" />
+                                                    <input type="date" value={newLoanDate} disabled className="w-full px-2 py-1.5 bg-[#0f172a]/50 border border-white/5 rounded-lg text-xs font-medium text-slate-500 cursor-not-allowed" />
                                                 </div>
-                                                <div className="pt-2 flex gap-3">
-                                                    <button onClick={() => setShowLoanForm(false)} className="flex-1 py-2 text-xs font-bold text-slate-400 hover:bg-white/5 rounded-lg">Cancel</button>
-                                                    <button onClick={() => handleCreateLoan(newLoanAmount, newLoanDeduction, newLoanDate)} className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-blue-500/20">Confirm Loan</button>
+                                                <div className="pt-2 flex gap-2">
+                                                    <button onClick={() => setShowLoanForm(false)} className="flex-1 py-1.5 text-[10px] font-bold text-slate-400 hover:bg-white/5 rounded-lg">Cancel</button>
+                                                    <button onClick={() => handleCreateLoan(newLoanAmount, newLoanDeduction, newLoanDate)} className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[10px] font-bold shadow-lg shadow-blue-500/20">Confirm</button>
                                                 </div>
                                             </div>
                                         </div>
@@ -399,77 +409,72 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 )}
                             </div>
 
-                            {/* Attendance Bonus Section */}
-                            <div className="pt-4 border-t border-white/5">
-                                <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-white">Attendance Bonus</h3>
-                                    {totals.attendanceBonus > 0 && (
-                                        <span className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Applied</span>
-                                    )}
-                                </div>
-
-                                <div className="p-5 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 rounded-2xl border border-emerald-500/20">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <span className="text-xs font-bold text-emerald-500/80 uppercase tracking-wider">Total Bonus</span>
-                                        <Icons.Zap className="w-5 h-5 text-emerald-500" />
-                                    </div>
-                                    <div className="text-3xl font-black text-white mb-1">₹{totals.attendanceBonus.toLocaleString()}</div>
-                                    <div className="text-xs text-emerald-400/80 font-medium mb-0">
-                                        ₹35 per active day × {totals.presentDays} days
-                                    </div>
-                                </div>
-                            </div>
-
-
                             {/* Summary Widget */}
                             <div className="p-1 rounded-2xl bg-gradient-to-b from-blue-500/20 to-blue-600/5 border border-blue-500/20">
-                                <div className="bg-[#0f172a]/60 p-6 rounded-xl backdrop-blur-md">
-                                    <h4 className="text-xs font-bold text-blue-400 uppercase tracking-widest mb-4">Earnings Breakdown</h4>
-                                    <div className="space-y-3">
-                                        <div className="flex justify-between items-center text-sm">
+                                <div className="bg-[#0f172a]/60 p-5 rounded-xl backdrop-blur-md">
+                                    <h4 className="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-3">Earnings Breakdown</h4>
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between items-center text-xs">
                                             <span className="text-slate-400">Basic Salary</span>
                                             <span className="font-bold text-white">₹{totals.totalBasicPay.toLocaleString()}</span>
                                         </div>
-                                        <div className="flex justify-between items-center text-sm">
+                                        <div className="flex justify-between items-center text-xs">
                                             <span className="text-slate-400">Overtime Pay</span>
                                             <span className="font-bold text-white">₹{totals.totalOTPay.toLocaleString()}</span>
                                         </div>
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-slate-400">Attendance Bonus</span>
-                                            <span className="font-bold text-emerald-400">+₹{totals.attendanceBonus.toLocaleString()}</span>
-                                        </div>
-                                        <div className="h-px bg-white/10 my-2"></div>
-                                        <div className="flex justify-between items-center text-sm">
+
+                                        <div className="h-px bg-white/10 my-1.5"></div>
+                                        <div className="flex justify-between items-center text-xs">
                                             <span className="font-bold text-slate-200">Gross Earnings</span>
                                             <span className="font-black text-white">₹{totals.grossPay.toLocaleString()}</span>
                                         </div>
 
                                         {/* Deductions Section */}
-                                        <div className="h-px bg-white/10 my-2"></div>
-                                        <h4 className="text-xs font-bold text-red-400 uppercase tracking-widest">Deductions</h4>
+                                        <div className="h-px bg-white/10 my-1.5"></div>
+                                        <h4 className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Deductions</h4>
                                         {totals.advanceDeduction > 0 && (
-                                            <div className="flex justify-between items-center text-sm">
+                                            <div className="flex justify-between items-center text-xs">
                                                 <span className="text-slate-400">Advance Salary</span>
                                                 <span className="font-bold text-red-400">-₹{totals.advanceDeduction.toLocaleString()}</span>
                                             </div>
                                         )}
                                         {totals.loanDeduction > 0 && (
-                                            <div className="flex justify-between items-center text-sm">
+                                            <div className="flex justify-between items-center text-xs">
                                                 <span className="text-slate-400">Loan EMI</span>
                                                 <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
                                             </div>
                                         )}
                                         {totals.advanceDeduction === 0 && totals.loanDeduction === 0 && (
-                                            <div className="text-sm text-slate-500 text-center py-1">No deductions</div>
+                                            <div className="text-[10px] text-slate-500 text-center py-0.5">No deductions</div>
                                         )}
 
                                         {/* Net Pay */}
-                                        <div className="h-px bg-white/10 my-2"></div>
-                                        <div className="flex justify-between items-center text-base">
+                                        <div className="h-px bg-white/10 my-1.5"></div>
+                                        <div className="flex justify-between items-center text-sm">
                                             <span className="font-bold text-emerald-300">Net Payable</span>
-                                            <span className="font-black text-emerald-400 text-lg">₹{totals.netPay.toLocaleString()}</span>
+                                            <span className="font-black text-emerald-400 text-base">₹{totals.netPay.toLocaleString()}</span>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* Attendance Bonus Section */}
+                            <div className="pt-2 border-t border-white/5">
+                                <div className="flex items-center justify-between mb-2">
+                                    <h3 className="font-bold text-white text-sm">Attendance Bonus</h3>
+                                    {totals.attendanceBonus > 0 && (
+                                        <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Applied</span>
+                                    )}
+                                </div>
+
+                                <div className="p-3 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 rounded-xl border border-emerald-500/20 flex justify-between items-center">
+                                    <div>
+                                        <div className="text-[10px] text-emerald-400/80 font-medium mb-0.5">
+                                            {totals.presentDays} Days Worked
+                                        </div>
+                                        <div className="text-xl font-black text-white">₹{totals.attendanceBonus.toLocaleString()}</div>
+                                    </div>
+                                    <Icons.Zap className="w-5 h-5 text-emerald-500 opacity-50" />
                                 </div>
                             </div>
 
