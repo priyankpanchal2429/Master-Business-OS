@@ -478,7 +478,9 @@ export class PayrollService {
                 if (r.payroll_period_id.toString() !== currentPeriodId) return;
 
                 const emp = allEmployees.find(e => e._id.toString() === r.employee_id.toString());
-                const rate = emp ? PayrollService.getHourlyRate(emp) : 0;
+                if (!emp) return; // Skip if employee deleted
+
+                const rate = PayrollService.getHourlyRate(emp);
 
                 let empTotal = 0;
                 let presentDays = 0;
@@ -504,7 +506,10 @@ export class PayrollService {
 
 
                 // Add to totals (using precise component accumulation)
-                totalBaseCost += empTotal; // accumulation using new calculated earnings
+                // Add additions (bonuses) and subtract deductions (advances) for Net Pay
+                const netEstimation = Math.max(0, empTotal + (r.total_additions || 0) - (r.total_deductions || 0));
+
+                totalBaseCost += netEstimation;
 
 
                 totalBonus += (presentDays * 35);
