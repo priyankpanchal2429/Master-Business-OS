@@ -551,11 +551,31 @@ export const Dashboard: React.FC = () => {
                                             {emp.status === 'Present' ? (
                                                 <div className="flex items-center gap-1.5 mt-1">
                                                     <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                                                        {emp.punchIn}
+                                                        {(() => {
+                                                            const formatTime = (time: string) => {
+                                                                if (!time || time === '-') return '-';
+                                                                const [hours, minutes] = time.split(':');
+                                                                const h = parseInt(hours, 10);
+                                                                const suffix = h >= 12 ? 'PM' : 'AM';
+                                                                const formattedH = h % 12 || 12;
+                                                                return `${formattedH}:${minutes} ${suffix}`;
+                                                            };
+                                                            return formatTime(emp.punchIn);
+                                                        })()}
                                                     </span>
                                                     <span className="text-[10px] text-slate-500">to</span>
                                                     <span className="text-xs font-mono text-slate-400 bg-slate-700/30 px-1.5 py-0.5 rounded">
-                                                        {emp.punchOut || '...'}
+                                                        {(() => {
+                                                            const formatTime = (time: string) => {
+                                                                if (!time || time === '-') return '-';
+                                                                const [hours, minutes] = time.split(':');
+                                                                const h = parseInt(hours, 10);
+                                                                const suffix = h >= 12 ? 'PM' : 'AM';
+                                                                const formattedH = h % 12 || 12;
+                                                                return `${formattedH}:${minutes} ${suffix}`;
+                                                            };
+                                                            return formatTime(emp.punchOut);
+                                                        })()}
                                                     </span>
                                                 </div>
                                             ) : (
