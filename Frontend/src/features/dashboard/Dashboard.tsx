@@ -6,6 +6,11 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
 import { useCountUp } from '../../hooks/useCountUp';
+import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
+
+// ... (rest of imports)
+
+
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -71,6 +76,25 @@ export const Dashboard: React.FC = () => {
     // Animated Values
     const animatedCost = useCountUp(payrollCost);
     const animatedBonus = useCountUp(bonusAmount);
+
+    // Calendar State
+    const [calendarDate, setCalendarDate] = React.useState(new Date());
+
+    const nextMonth = () => {
+        setCalendarDate(prev => {
+            const next = new Date(prev);
+            next.setMonth(prev.getMonth() + 1);
+            return next;
+        });
+    };
+
+    const prevMonth = () => {
+        setCalendarDate(prev => {
+            const prevD = new Date(prev);
+            prevD.setMonth(prev.getMonth() - 1);
+            return prevD;
+        });
+    };
 
     // Fetch Stats
     React.useEffect(() => {
@@ -205,10 +229,9 @@ export const Dashboard: React.FC = () => {
                 />
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:grid-rows-[13rem_auto] gap-6 mb-8">
                     {/* Est. Payroll Cost Card */}
-                    {/* Est. Payroll Cost Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-full">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
 
@@ -240,8 +263,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Custom Payday Card */}
-                    {/* Custom Payday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-full">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
 
@@ -290,8 +312,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Bonus Program Card */}
-                    {/* Bonus Program Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-full">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
 
@@ -323,8 +344,7 @@ export const Dashboard: React.FC = () => {
                     </GlassCard>
 
                     {/* Next Holiday Card */}
-                    {/* Next Holiday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-full">
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
 
@@ -526,40 +546,119 @@ export const Dashboard: React.FC = () => {
                             <div className="absolute -right-6 -top-6 w-32 h-32 bg-slate-500/10 rounded-full blur-2xl group-hover:bg-slate-500/20 transition-all"></div>
 
                             <div className="relative z-10">
-                                <div className="flex justify-between items-start mb-4">
-                                    <h3 className="text-lg font-bold text-white">Calendar</h3>
-                                    <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                        <Icons.Calendar className="w-5 h-5" />
+                                <div className="flex justify-between items-center mb-4">
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                                            <Icons.Calendar className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-lg font-bold text-white leading-none">Calendar</h3>
+                                            <p className="text-xs text-slate-400 font-medium mt-1">
+                                                {calendarDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-1">
+                                        <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors">
+                                            <Icons.ChevronLeft className="w-4 h-4" />
+                                        </button>
+                                        <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors">
+                                            <Icons.ChevronRight className="w-4 h-4" />
+                                        </button>
                                     </div>
                                 </div>
 
                                 {/* Simple Calendar Grid */}
-                                <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-                                        <div key={d} className="text-slate-500 font-bold py-1">{d}</div>
+                                <div className="grid grid-cols-7 gap-1 text-center text-xs mb-4">
+                                    {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => (
+                                        <div key={d} className={`font-bold py-1 ${d === 'Su' ? 'text-red-400' : 'text-slate-500'}`}>{d}</div>
                                     ))}
                                     {(() => {
-                                        const now = new Date();
-                                        const year = now.getFullYear();
-                                        const month = now.getMonth();
-                                        const firstDay = new Date(year, month, 1).getDay();
-                                        const daysInMonth = new Date(year, month + 1, 0).getDate();
+                                        const now = new Date(); // Real "today"
+                                        const viewYear = calendarDate.getFullYear();
+                                        const viewMonth = calendarDate.getMonth();
+
+                                        // Monday Start Logic
+                                        // Standard: 0=Sun, 1=Mon...
+                                        // Desired: 0=Mon, ... 6=Sun
+                                        const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+                                        // Convert standard getDay() (Sun=0) to Mon=0
+                                        const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
+
+                                        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
                                         const days = [];
                                         // Empty cells
-                                        for (let i = 0; i < firstDay; i++) {
+                                        for (let i = 0; i < startOffset; i++) {
                                             days.push(<div key={`empty-${i}`}></div>);
                                         }
                                         // Days
                                         for (let d = 1; d <= daysInMonth; d++) {
-                                            const isToday = d === now.getDate();
+                                            const date = new Date(viewYear, viewMonth, d);
+                                            // Is Today? (Check against real now)
+                                            const isToday = d === now.getDate() && viewMonth === now.getMonth() && viewYear === now.getFullYear();
+                                            const isSunday = date.getDay() === 0;
+
+                                            // Format date for holiday check
+                                            const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                                            const holiday = INDIAN_HOLIDAYS.find(h => h.date === dateStr);
+                                            const isHoliday = !!holiday;
+
                                             days.push(
-                                                <div key={d} className={`py-1.5 rounded-lg ${isToday ? 'bg-blue-600 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}`}>
-                                                    {d}
+                                                <div key={d} className="relative py-1.5 flex items-center justify-center">
+                                                    <span
+                                                        className={`
+                                                            relative z-10 w-7 h-7 flex items-center justify-center rounded-lg text-[11px] font-medium transition-all
+                                                            ${isToday ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/50' : ''}
+                                                            ${isSunday && !isToday ? 'text-red-400' : ''}
+                                                            ${!isSunday && !isToday ? 'text-slate-300' : ''}
+                                                            ${isHoliday && !isToday ? 'text-amber-400 font-bold' : ''}
+                                                        `}
+                                                    >
+                                                        {d}
+
+                                                        {/* Hand-drawn circle for holidays */}
+                                                        {isHoliday && (
+                                                            <div className="absolute inset-0 border-2 border-amber-400/80 rounded-[50%] rotate-[-10deg] scale-110 pointer-events-none"
+                                                                style={{
+                                                                    borderRadius: '60% 40% 70% 30% / 60% 50% 50% 40%',
+                                                                    transform: 'rotate(-5deg) scale(1.2)'
+                                                                }}>
+                                                            </div>
+                                                        )}
+                                                    </span>
                                                 </div>
                                             );
                                         }
                                         return days;
+                                    })()}
+                                </div>
+
+                                {/* Holidays List */}
+                                <div className="border-t border-white/5 pt-3 space-y-2">
+                                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                                        Holidays in {calendarDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+                                    </p>
+                                    {(() => {
+                                        const viewYear = calendarDate.getFullYear();
+                                        const viewMonth = calendarDate.getMonth();
+
+                                        const currentMonthHolidays = INDIAN_HOLIDAYS.filter(h => {
+                                            const hDate = new Date(h.date);
+                                            return hDate.getMonth() === viewMonth && hDate.getFullYear() === viewYear;
+                                        });
+
+                                        if (currentMonthHolidays.length === 0) {
+                                            return <p className="text-xs text-slate-500 italic">No public holidays this month.</p>;
+                                        }
+
+                                        return currentMonthHolidays.map((h, idx) => (
+                                            <div key={idx} className="flex items-center gap-2 text-xs">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+                                                <span className="text-slate-300">{h.name}</span>
+                                                <span className="text-slate-500 ml-auto font-mono text-[10px]">{new Date(h.date).getDate()}th</span>
+                                            </div>
+                                        ));
                                     })()}
                                 </div>
                             </div>
@@ -567,9 +666,8 @@ export const Dashboard: React.FC = () => {
                     </div>
 
 
-
                     {/* 3. Detailed Attendance Section - MOVED INSIDE GRID */}
-                    <GlassCard className="p-6 xl:col-span-4">
+                    <GlassCard className="p-6 xl:col-span-4 h-fit">
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="text-lg font-bold text-white flex items-center gap-2">
                                 <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance

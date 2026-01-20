@@ -24,7 +24,7 @@ const Vendors = React.lazy(() => import('../features/vendors/Vendors').then(m =>
 const EmployeeList = React.lazy(() => import('../features/employees/EmployeeList').then(m => ({ default: m.EmployeeList })));
 const Payroll = React.lazy(() => import('../features/payroll/Payroll').then(m => ({ default: m.Payroll })));
 const Inventory = React.lazy(() => import('../features/inventory/Inventory').then(m => ({ default: m.Inventory })));
-const ReportsDashboard = React.lazy(() => import('../features/reports/ReportsDashboard').then(m => ({ default: m.ReportsDashboard })));
+const Reports = React.lazy(() => import('../features/reports/Reports').then(m => ({ default: m.Reports })));
 const Payslip = React.lazy(() => import('../features/payroll/Payslip').then(m => ({ default: m.Payslip })));
 const UtilityHub = React.lazy(() => import('../features/utility/UtilityHub').then(m => ({ default: m.UtilityHub })));
 const Settings = React.lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
@@ -49,7 +49,7 @@ export const AppRoutes: React.FC = () => {
                         <Route path="/payroll" element={<Payroll />} />
                         <Route path="/inventory" element={<Inventory />} />
                         <Route path="/vendors" element={<Vendors />} />
-                        <Route path="/reports" element={<ReportsDashboard />} />
+                        <Route path="/reports" element={<Reports />} />
                         <Route path="/utility-hub" element={<UtilityHub />} />
                         <Route path="/settings" element={<Settings />} />
 

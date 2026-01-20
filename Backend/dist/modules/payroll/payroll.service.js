@@ -441,7 +441,9 @@ class PayrollService {
                     if (r.payroll_period_id.toString() !== currentPeriodId)
                         return;
                     const emp = allEmployees.find(e => e._id.toString() === r.employee_id.toString());
-                    const rate = emp ? PayrollService.getHourlyRate(emp) : 0;
+                    if (!emp)
+                        return; // Skip if employee deleted
+                    const rate = PayrollService.getHourlyRate(emp);
                     let empTotal = 0;
                     let presentDays = 0;
                     let normalHours = 0;
@@ -461,7 +463,10 @@ class PayrollService {
                         });
                     }
                     // Add to totals (using precise component accumulation)
-                    totalBaseCost += empTotal; // accumulation using new calculated earnings
+                    // Add additions (bonuses) and subtract deductions (advances) for Net Pay
+                    // User Request: Don't include bonus in Est. Cost
+                    const netEstimation = Math.max(0, empTotal - (r.total_deductions || 0));
+                    totalBaseCost += netEstimation;
                     totalBonus += (presentDays * 35);
                 });
                 // 4. Calculate Attendance for TODAY (IST Timezone)
