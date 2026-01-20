@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { LabelRenderer } from './LabelRenderer';
 
 // --- Types ---
@@ -86,6 +86,8 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
     const [zoom, setZoom] = useState(60);
     const [globalFontScale, setGlobalFontScale] = useState(1.0);
 
+    const previewRef = useRef<HTMLDivElement>(null);
+
     // --- Helpers ---
     const addRow = useCallback(() => {
         setBatchRows(prev => {
@@ -119,10 +121,39 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
         setBatchRows(prev => prev.map(r => ({ ...r, fontScale: newVal })));
     }, []);
 
+    // --- Mouse Wheel Zoom ---
+    useEffect(() => {
+        const handleWheel = (e: WheelEvent) => {
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                // Zoom
+                const delta = e.deltaY > 0 ? -5 : 5;
+                setZoom(prev => {
+                    const next = prev + delta;
+                    return Math.min(200, Math.max(10, next));
+                });
+            }
+        };
+
+        const el = previewRef.current;
+        if (el) {
+            el.addEventListener('wheel', handleWheel, { passive: false });
+        }
+
+        return () => {
+            if (el) {
+                el.removeEventListener('wheel', handleWheel);
+            }
+        };
+    }, []);
+
     // --- Layout Logic ---
     const getLayoutStyles = (): React.CSSProperties => {
         const width = orientation === 'portrait' ? 210 : 297;
         const height = orientation === 'portrait' ? 297 : 210;
+        // ... (rest of getLayoutStyles)
 
         const gridCols = layoutPreset === '2x2' ? '1fr 1fr' :
             (layoutPreset === '1x2' && orientation === 'landscape') ? '1fr 1fr' : '1fr';
@@ -222,7 +253,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
             {/* Modal */}
-            <div className="relative bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className={`relative bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
                     <div className="flex items-center gap-3">
@@ -245,7 +276,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                 {/* Body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left Panel - Data Entry */}
-                    <div className="w-[320px] bg-slate-900/50 border-r border-white/10 flex flex-col">
+                    <div className="w-[320px] bg-slate-900/50 border-r border-white/10 flex flex-col flex-shrink-0">
                         {/* Global Settings */}
                         <div className="p-4 border-b border-white/10">
                             <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Global Settings</h3>
@@ -360,10 +391,10 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                     </div>
 
                     {/* Right Panel - Preview */}
-                    <div className="flex-1 flex flex-col bg-slate-800/30">
+                    <div className="flex-1 flex flex-col bg-slate-800/30 min-w-0 overflow-hidden">
                         {/* Toolbar */}
-                        <div className="h-12 bg-slate-900/50 border-b border-white/10 flex items-center justify-between px-4">
-                            <div className="flex items-center gap-3">
+                        <div className="min-h-12 bg-slate-900/50 border-b border-white/10 flex flex-wrap items-center justify-between px-4 py-2 gap-3 flex-shrink-0">
+                            <div className="flex items-center gap-3 flex-wrap">
                                 <select
                                     value={orientation}
                                     onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')}
@@ -398,19 +429,19 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-shrink-0">
                                 <div className="flex items-center gap-1 bg-slate-800 rounded px-1.5 py-0.5">
                                     <button onClick={() => setZoom(z => Math.max(20, z - 10))} className="p-1 text-slate-400 hover:text-white">
                                         <ZoomOutIcon />
                                     </button>
                                     <span className="text-[10px] text-white w-7 text-center">{zoom}%</span>
-                                    <button onClick={() => setZoom(z => Math.min(100, z + 10))} className="p-1 text-slate-400 hover:text-white">
+                                    <button onClick={() => setZoom(z => Math.min(200, z + 10))} className="p-1 text-slate-400 hover:text-white">
                                         <ZoomInIcon />
                                     </button>
                                 </div>
                                 <button
                                     onClick={handlePrint}
-                                    className="px-3 py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-semibold text-xs rounded flex items-center gap-1.5 transition-colors"
+                                    className="px-3 py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-semibold text-xs rounded flex items-center gap-1.5 transition-colors whitespace-nowrap"
                                 >
                                     <PrinterIcon /> Print
                                 </button>
@@ -418,7 +449,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                         </div>
 
                         {/* Preview Area */}
-                        <div className="flex-1 overflow-auto p-6 flex flex-col items-center gap-6 bg-slate-700/50">
+                        <div ref={previewRef} className="flex-1 overflow-auto p-6 flex flex-col items-center gap-6 bg-slate-700/50">
                             <div id="print-container">
                                 {getPaginatedLabels.map((pageLabels, pageIdx) => (
                                     <div
