@@ -124,6 +124,7 @@ export const Reports: React.FC = () => {
                     // Filter records if specific employee selected AND ensure only active employees are processed
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const filteredRecords = records.filter((r: any) => {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const rEmpId = (r.employee_id as any)?._id || r.employee_id;
                         const isActive = activeEmpIds.has(rEmpId);
                         const matchesSelection = selectedEmpId === 'all' || rEmpId === selectedEmpId;
@@ -217,8 +218,8 @@ export const Reports: React.FC = () => {
                         totalHours: Number(periodTotalHours.toFixed(1)), // Add total hours
                         attendanceRate: pPossibleDays > 0 ? Math.round((pDays / pPossibleDays) * 100) : 0,
                         payrollCost: pCost,
-                        bonus: pBonus // Add bonus to chart data interface if not there, or use dynamic
-                    } as any);
+                        bonus: pBonus
+                    });
                 });
 
                 // Update State
@@ -329,7 +330,7 @@ export const Reports: React.FC = () => {
                                 <Tooltip
                                     contentStyle={{ backgroundColor: '#1e293b', borderColor: '#ffffff10', borderRadius: '12px' }}
                                     itemStyle={{ color: '#e2e8f0' }}
-                                    formatter={(value: any, name: any) => [`₹${(value || 0).toLocaleString()}`, name === 'payrollCost' ? 'Base Salary' : 'Bonus']}
+                                    formatter={(value: number | undefined, name: string | undefined) => [`₹${(value || 0).toLocaleString()}`, name === 'payrollCost' ? 'Base Salary' : 'Bonus']}
                                 />
                                 <Bar dataKey="payrollCost" name="Base Salary" stackId="a" fill="#3b82f6" radius={[0, 0, 4, 4]} />
                                 <Bar dataKey="bonus" name="Bonus" stackId="a" fill="#a855f7" radius={[4, 4, 0, 0]} />
