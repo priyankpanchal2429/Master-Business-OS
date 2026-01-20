@@ -55,6 +55,12 @@ export const saveTimesheet = async (recordId: string, timesheet: any[], stats: a
     return response.data;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const updatePayrollRecord = async (recordId: string, data: any) => {
+    const response = await api.put(`/payroll/payslip/${recordId}`, data);
+    return response.data;
+};
+
 export const ensurePayrollRecord = async (periodId: string, employeeId: string) => {
     const response = await api.post('/payroll/record/ensure', { periodId, employeeId });
     return response.data;

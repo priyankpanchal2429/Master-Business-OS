@@ -11,7 +11,8 @@ import {
     saveTimesheet,
     ensurePayrollRecord,
     getPayrollEmployees,
-    getAttendanceLogs
+    getAttendanceLogs,
+    updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -124,6 +125,7 @@ export const Payroll: React.FC = () => {
     const CACHE_KEY_EMP = 'payroll_emp_cache';
     const CACHE_KEY_DATA = 'payroll_data_cache';
     const CACHE_KEY_PERIOD = 'payroll_period_cache';
+    const CACHE_KEY_PAID_IDS = 'payroll_paid_ids';
 
     // Period Navigation
     const [periodOffset, setPeriodOffset] = useState(0);
@@ -172,16 +174,45 @@ export const Payroll: React.FC = () => {
     // Paid Status State (Local for now)
     const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(new Set());
 
-    const togglePaidStatus = (empId: string) => {
+    const togglePaidStatus = async (empId: string) => {
+        const isCurrentlyPaid = paidEmployeeIds.has(empId);
+        const newStatus = isCurrentlyPaid ? 'DRAFT' : 'PAID';
+
+        // Optimistic Update
         setPaidEmployeeIds(prev => {
             const next = new Set(prev);
-            if (next.has(empId)) {
-                next.delete(empId);
-            } else {
-                next.add(empId);
-            }
+            if (isCurrentlyPaid) next.delete(empId);
+            else next.add(empId);
             return next;
         });
+
+        const recordId = empRecordMap[empId];
+        if (!recordId) {
+            showToast("No payroll record found. Please save timesheet first.", "error");
+            // Revert
+            setPaidEmployeeIds(prev => {
+                const next = new Set(prev);
+                if (isCurrentlyPaid) next.add(empId); // Re-add if was paid
+                else next.delete(empId);
+                return next;
+            });
+            return;
+        }
+
+        try {
+            await updatePayrollRecord(recordId, { status: newStatus });
+            showToast(isCurrentlyPaid ? "Marked as Unpaid" : "Marked as Paid", "success");
+        } catch (error) {
+            console.error("Failed to update status", error);
+            showToast("Failed to update status", "error");
+            // Revert on failure
+            setPaidEmployeeIds(prev => {
+                const next = new Set(prev);
+                if (isCurrentlyPaid) next.add(empId);
+                else next.delete(empId);
+                return next;
+            });
+        }
     };
 
     // Load Initial Data (Optimized Parallel Loading)
@@ -238,11 +269,17 @@ export const Payroll: React.FC = () => {
                     const nextRecordMap: Record<string, string> = {};
                     const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; manualLoanDeduction?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
+                    const loadedPaidIds = new Set<string>();
 
                     mapped.forEach((emp: UIEmployee) => {
                         const empLog = logs[emp.id];
                         if (empLog) {
                             nextRecordMap[emp.id] = empLog.recordId;
+
+                            // Load Paid Status
+                            if (empLog.totals?.status === 'PAID' || empLog.status === 'PAID') {
+                                loadedPaidIds.add(emp.id);
+                            }
 
                             // Reconstruct Daily Records from Log
                             const rate = getHourlyRate(emp);
@@ -279,12 +316,14 @@ export const Payroll: React.FC = () => {
 
                     setEmpRecordMap(nextRecordMap);
                     setPayrollData(nextData);
+                    setPaidEmployeeIds(loadedPaidIds); // Set the loaded paid IDs
 
                     // Update Cache
                     try {
                         localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
                         localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
                         localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
+                        localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(loadedPaidIds))); // Store paid IDs
                     } catch { /* Ignore */ }
 
                 } else {
@@ -729,6 +768,7 @@ export const Payroll: React.FC = () => {
                                                     name={emp.first_name}
                                                     size={32}
                                                     className="w-full h-full"
+                                                    variant="simple"
                                                 />
                                             </div>
                                             {/* Tooltip */}

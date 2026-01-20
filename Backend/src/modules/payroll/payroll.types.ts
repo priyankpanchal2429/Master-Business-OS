@@ -28,4 +28,5 @@ export interface CreatePeriodDTO {
 export interface UpdateRecordDTO {
     total_additions?: number;
     total_deductions?: number;
+    status?: 'DRAFT' | 'APPROVED' | 'PAID';
 }

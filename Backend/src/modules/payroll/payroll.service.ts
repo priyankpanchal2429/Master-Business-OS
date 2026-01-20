@@ -119,6 +119,12 @@ export class PayrollService {
             record.total_additions = newAdds;
             record.total_deductions = newDeds;
             record.net_pay = newNet;
+
+            // Allow Status Update (e.g. Mark as Paid individually)
+            if (data.status) {
+                record.status = data.status;
+            }
+
             await record.save();
 
             // 4. Audit
