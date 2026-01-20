@@ -507,7 +507,8 @@ export class PayrollService {
 
                 // Add to totals (using precise component accumulation)
                 // Add additions (bonuses) and subtract deductions (advances) for Net Pay
-                const netEstimation = Math.max(0, empTotal + (r.total_additions || 0) - (r.total_deductions || 0));
+                // User Request: Don't include bonus in Est. Cost
+                const netEstimation = Math.max(0, empTotal - (r.total_deductions || 0));
 
                 totalBaseCost += netEstimation;
 
