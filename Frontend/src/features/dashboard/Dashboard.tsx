@@ -514,50 +514,6 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Calendar Card - Placed below Bank Status (Row 2, Col 5) */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-slate-500/30 xl:col-start-5">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-slate-500/10 rounded-full blur-2xl group-hover:bg-slate-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            <div className="flex justify-between items-start mb-4">
-                                <h3 className="text-lg font-bold text-white">Calendar</h3>
-                                <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                    <Icons.Calendar className="w-5 h-5" />
-                                </div>
-                            </div>
-
-                            {/* Simple Calendar Grid */}
-                            <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-                                    <div key={d} className="text-slate-500 font-bold py-1">{d}</div>
-                                ))}
-                                {(() => {
-                                    const now = new Date();
-                                    const year = now.getFullYear();
-                                    const month = now.getMonth();
-                                    const firstDay = new Date(year, month, 1).getDay();
-                                    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-                                    const days = [];
-                                    // Empty cells
-                                    for (let i = 0; i < firstDay; i++) {
-                                        days.push(<div key={`empty-${i}`}></div>);
-                                    }
-                                    // Days
-                                    for (let d = 1; d <= daysInMonth; d++) {
-                                        const isToday = d === now.getDate();
-                                        days.push(
-                                            <div key={d} className={`py-1.5 rounded-lg ${isToday ? 'bg-blue-600 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}`}>
-                                                {d}
-                                            </div>
-                                        );
-                                    }
-                                    return days;
-                                })()}
-                            </div>
-                        </div>
-                    </GlassCard>
 
                     {/* 3. Detailed Attendance Section - MOVED INSIDE GRID */}
                     <GlassCard className="p-6 xl:col-span-4">
@@ -646,6 +602,51 @@ export const Dashboard: React.FC = () => {
                                     No attendance data available for today yet.
                                 </div>
                             )}
+                        </div>
+                    </GlassCard>
+
+                    {/* Calendar Card - Placed below Bank Status (Row 2, Col 5) */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-slate-500/30 xl:col-start-5">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-slate-500/10 rounded-full blur-2xl group-hover:bg-slate-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            <div className="flex justify-between items-start mb-4">
+                                <h3 className="text-lg font-bold text-white">Calendar</h3>
+                                <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                                    <Icons.Calendar className="w-5 h-5" />
+                                </div>
+                            </div>
+
+                            {/* Simple Calendar Grid */}
+                            <div className="grid grid-cols-7 gap-1 text-center text-xs">
+                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                    <div key={d} className="text-slate-500 font-bold py-1">{d}</div>
+                                ))}
+                                {(() => {
+                                    const now = new Date();
+                                    const year = now.getFullYear();
+                                    const month = now.getMonth();
+                                    const firstDay = new Date(year, month, 1).getDay();
+                                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                                    const days = [];
+                                    // Empty cells
+                                    for (let i = 0; i < firstDay; i++) {
+                                        days.push(<div key={`empty-${i}`}></div>);
+                                    }
+                                    // Days
+                                    for (let d = 1; d <= daysInMonth; d++) {
+                                        const isToday = d === now.getDate();
+                                        days.push(
+                                            <div key={d} className={`py-1.5 rounded-lg ${isToday ? 'bg-blue-600 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}`}>
+                                                {d}
+                                            </div>
+                                        );
+                                    }
+                                    return days;
+                                })()}
+                            </div>
                         </div>
                     </GlassCard>
 
