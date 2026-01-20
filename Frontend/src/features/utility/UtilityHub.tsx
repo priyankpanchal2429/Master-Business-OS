@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SplitBillingCalculator } from './SplitBillingCalculator';
 import { LabelPrintStudio } from './LabelPrintStudio';
+import { MotorPriceCalculator } from './MotorPriceCalculator';
+import { TimesheetRegister } from './TimesheetRegister';
 
 // Tool Card Component
 interface ToolCardProps {
@@ -13,26 +15,82 @@ interface ToolCardProps {
 }
 
 const ToolCard: React.FC<ToolCardProps> = ({ title, description, icon, onClick, accentColor = 'blue' }) => {
-    const colorClasses: Record<string, { bg: string; hover: string; icon: string }> = {
-        blue: { bg: 'bg-blue-500/10', hover: 'hover:border-blue-500/30 hover:shadow-blue-900/20', icon: 'text-blue-400 group-hover:bg-blue-500/20' },
-        purple: { bg: 'bg-purple-500/10', hover: 'hover:border-purple-500/30 hover:shadow-purple-900/20', icon: 'text-purple-400 group-hover:bg-purple-500/20' },
-        amber: { bg: 'bg-amber-500/10', hover: 'hover:border-amber-500/30 hover:shadow-amber-900/20', icon: 'text-amber-400 group-hover:bg-amber-500/20' },
+    const colorClasses: Record<string, {
+        gradient: string;
+        border: string;
+        glow: string;
+        icon: string;
+        iconBg: string;
+        arrow: string;
+    }> = {
+        blue: {
+            gradient: 'from-blue-600/20 via-blue-500/10 to-transparent',
+            border: 'border-blue-500/20 hover:border-blue-400/40',
+            glow: 'hover:shadow-blue-500/20',
+            icon: 'text-blue-400',
+            iconBg: 'bg-gradient-to-br from-blue-500/20 to-blue-600/10',
+            arrow: 'text-blue-400 group-hover:translate-x-1'
+        },
+        purple: {
+            gradient: 'from-purple-600/20 via-purple-500/10 to-transparent',
+            border: 'border-purple-500/20 hover:border-purple-400/40',
+            glow: 'hover:shadow-purple-500/20',
+            icon: 'text-purple-400',
+            iconBg: 'bg-gradient-to-br from-purple-500/20 to-purple-600/10',
+            arrow: 'text-purple-400 group-hover:translate-x-1'
+        },
+        amber: {
+            gradient: 'from-amber-600/20 via-amber-500/10 to-transparent',
+            border: 'border-amber-500/20 hover:border-amber-400/40',
+            glow: 'hover:shadow-amber-500/20',
+            icon: 'text-amber-400',
+            iconBg: 'bg-gradient-to-br from-amber-500/20 to-amber-600/10',
+            arrow: 'text-amber-400 group-hover:translate-x-1'
+        },
     };
     const colors = colorClasses[accentColor] || colorClasses.blue;
 
     return (
         <button
             onClick={onClick}
-            className={`bg-[#1e293b]/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 text-left transition-all duration-300 ${colors.hover} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] group`}
+            className={`relative overflow-hidden bg-[#0f172a]/80 backdrop-blur-xl border ${colors.border} rounded-2xl p-5 text-left transition-all duration-300 hover:shadow-xl ${colors.glow} hover:scale-[1.02] hover:-translate-y-1 active:scale-[0.98] group`}
         >
-            <div className={`w-12 h-12 rounded-xl ${colors.bg} flex items-center justify-center ${colors.icon} mb-4 transition-colors`}>
-                {icon}
+            {/* Gradient Overlay */}
+            <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradient} opacity-60 group-hover:opacity-100 transition-opacity duration-300`} />
+
+            {/* Subtle grid pattern */}
+            <div className="absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity"
+                style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '24px 24px' }}
+            />
+
+            {/* Content - Horizontal Layout */}
+            <div className="relative z-10 flex items-center gap-5">
+                {/* Large Icon */}
+                <div className={`w-16 h-16 rounded-2xl ${colors.iconBg} border border-white/10 flex items-center justify-center ${colors.icon} shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-xl flex-shrink-0 [&>svg]:w-8 [&>svg]:h-8`}>
+                    {icon}
+                </div>
+
+                {/* Title & Description */}
+                <div className="flex-1 min-w-0">
+                    <h3 className="text-lg font-bold text-white mb-1 group-hover:text-white/90 transition-colors">{title}</h3>
+                    <p className="text-sm text-slate-400 leading-relaxed">{description}</p>
+                </div>
+
+                {/* Arrow */}
+                <div className={`${colors.icon} transition-transform duration-300 group-hover:translate-x-1 flex-shrink-0`}>
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                </div>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1">{title}</h3>
-            <p className="text-sm text-slate-400">{description}</p>
+
+            {/* Corner accent */}
+            <div className={`absolute -top-12 -right-12 w-24 h-24 rounded-full ${colors.iconBg} blur-2xl opacity-40 group-hover:opacity-70 transition-opacity duration-500`} />
         </button>
     );
 };
+
+
 
 // Modal Wrapper Component
 interface ModalProps {
@@ -54,7 +112,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
             />
 
             {/* Modal Content */}
-            <div className="relative bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-auto">
+            <div className="relative bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-auto">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-white/10">
                     <h2 className="text-lg font-bold text-white">{title}</h2>
@@ -90,6 +148,18 @@ const PrinterIcon = () => (
     </svg>
 );
 
+const MotorIcon = () => (
+    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+    </svg>
+);
+
+const CalendarIcon = () => (
+    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    </svg>
+);
+
 export const UtilityHub: React.FC = () => {
     const [activeModal, setActiveModal] = useState<string | null>(null);
 
@@ -106,7 +176,7 @@ export const UtilityHub: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 <ToolCard
                     title="Split Billing Adjuster"
-                    description="Calculate split between Cash and Tax Invoices"
+                    description="Cash & Tax invoice splitting"
                     icon={<CalculatorIcon />}
                     onClick={() => setActiveModal('split-billing')}
                     accentColor="amber"
@@ -114,9 +184,25 @@ export const UtilityHub: React.FC = () => {
 
                 <ToolCard
                     title="Label Print Studio"
-                    description="Industrial Batch Label Printing"
+                    description="Print batch product labels"
                     icon={<PrinterIcon />}
                     onClick={() => setActiveModal('label-print')}
+                    accentColor="purple"
+                />
+
+                <ToolCard
+                    title="Motor Price Calculator"
+                    description="Costs, margins & sell prices"
+                    icon={<MotorIcon />}
+                    onClick={() => setActiveModal('motor-price')}
+                    accentColor="blue"
+                />
+
+                <ToolCard
+                    title="Timesheet Register"
+                    description="Monthly attendance & print"
+                    icon={<CalendarIcon />}
+                    onClick={() => setActiveModal('timesheet')}
                     accentColor="purple"
                 />
             </div>
@@ -134,6 +220,21 @@ export const UtilityHub: React.FC = () => {
             {activeModal === 'label-print' && (
                 <LabelPrintStudio onClose={() => setActiveModal(null)} />
             )}
+
+            {/* Motor Price Calculator Modal */}
+            <Modal
+                isOpen={activeModal === 'motor-price'}
+                onClose={() => setActiveModal(null)}
+                title="Motor Price Calculator"
+            >
+                <MotorPriceCalculator />
+            </Modal>
+
+            {/* Timesheet Register */}
+            <TimesheetRegister
+                isOpen={activeModal === 'timesheet'}
+                onClose={() => setActiveModal(null)}
+            />
         </div>
     );
 };

@@ -110,13 +110,13 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
             {/* Modal */}
-            <div className="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-auto">
+            <div className="relative bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-auto">
                 {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-gray-200">
-                    <h2 className="text-xl font-bold text-gray-900">Estimate Comparison</h2>
+                <div className="flex items-center justify-between p-5 border-b border-white/10">
+                    <h2 className="text-xl font-bold text-white">Estimate Comparison</h2>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -125,11 +125,11 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                 </div>
 
                 {/* Content */}
-                <div ref={contentRef} className="p-6 space-y-6 bg-white">
+                <div ref={contentRef} className="p-6 space-y-6 bg-[#0f172a]">
                     {/* Title Row */}
                     <div className="flex items-center justify-between">
-                        <h3 className="text-2xl font-bold text-gray-900">Payment Estimate</h3>
-                        <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                        <h3 className="text-2xl font-bold text-white">Payment Estimate</h3>
+                        <span className="text-sm text-slate-400 bg-slate-800/50 px-3 py-1 rounded-full">
                             {dateTimeStr}
                         </span>
                     </div>
@@ -137,30 +137,30 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                     {/* Comparison Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Standard Invoice */}
-                        <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
-                            <h4 className="text-sm font-semibold text-gray-500 mb-4">Standard Invoice (100% Tax)</h4>
+                        <div className="bg-slate-800/50 rounded-xl p-5 border border-white/10">
+                            <h4 className="text-sm font-semibold text-slate-400 mb-4">Standard Invoice (100% Tax)</h4>
 
                             <div className="space-y-3">
                                 <div className="flex justify-between">
-                                    <span className="text-gray-600">Item Value</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(originalPrice)}</span>
+                                    <span className="text-slate-400">Item Value</span>
+                                    <span className="font-semibold text-white">{formatCurrency(originalPrice)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-gray-600">GST ({gstPercent}%)</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(standardGst)}</span>
+                                    <span className="text-slate-400">GST ({gstPercent}%)</span>
+                                    <span className="font-semibold text-white">{formatCurrency(standardGst)}</span>
                                 </div>
                             </div>
 
-                            <div className="border-t border-gray-200 mt-4 pt-4">
+                            <div className="border-t border-white/10 mt-4 pt-4">
                                 <div className="flex justify-between">
-                                    <span className="font-bold text-gray-900">Total</span>
-                                    <span className="text-xl font-bold text-gray-900">{formatCurrency(standardTotal)}</span>
+                                    <span className="font-bold text-white">Total</span>
+                                    <span className="text-xl font-bold text-white">{formatCurrency(standardTotal)}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Smart Invoice (Split) */}
-                        <div className="bg-amber-50 rounded-xl p-5 border-2 border-amber-300 relative">
+                        <div className="bg-amber-500/10 rounded-xl p-5 border-2 border-amber-500/30 relative">
                             {/* Recommended Badge */}
                             <div className="absolute -top-3 right-4">
                                 <span className="bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
@@ -168,46 +168,46 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                                 </span>
                             </div>
 
-                            <h4 className="text-sm font-semibold text-amber-600 mb-4">Smart Invoice (Split)</h4>
+                            <h4 className="text-sm font-semibold text-amber-400 mb-4">Smart Invoice (Split)</h4>
 
                             <div className="space-y-3">
                                 <div className="flex justify-between">
-                                    <span className="text-amber-700">Bill Amount</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(splitResult.billableAmount)}</span>
+                                    <span className="text-amber-300/80">Bill Amount</span>
+                                    <span className="font-semibold text-white">{formatCurrency(splitResult.billableAmount)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-amber-700">GST ({gstPercent}%)</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(splitResult.gstAmount)}</span>
+                                    <span className="text-amber-300/80">GST ({gstPercent}%)</span>
+                                    <span className="font-semibold text-white">{formatCurrency(splitResult.gstAmount)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-amber-700">Cash Part</span>
-                                    <span className="font-semibold text-gray-900">{formatCurrency(splitResult.cashComponent)}</span>
+                                    <span className="text-amber-300/80">Cash Part</span>
+                                    <span className="font-semibold text-white">{formatCurrency(splitResult.cashComponent)}</span>
                                 </div>
                             </div>
 
-                            <div className="border-t-2 border-dashed border-amber-300 mt-4 pt-4">
+                            <div className="border-t-2 border-dashed border-amber-500/30 mt-4 pt-4">
                                 <div className="flex justify-between">
-                                    <span className="font-bold text-amber-600">You Pay</span>
-                                    <span className="text-xl font-bold text-amber-600">{formatCurrency(splitResult.totalPayable)}</span>
+                                    <span className="font-bold text-amber-400">You Pay</span>
+                                    <span className="text-xl font-bold text-amber-400">{formatCurrency(splitResult.totalPayable)}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Savings Highlight */}
-                    <div className="bg-emerald-50 rounded-xl p-5 border-2 border-emerald-300">
+                    <div className="bg-emerald-500/10 rounded-xl p-5 border-2 border-emerald-500/30">
                         <div className="flex justify-between items-center">
-                            <span className="font-bold text-emerald-700">Total Savings with Smart Invoice</span>
-                            <span className="text-2xl font-black text-emerald-600">{formatCurrency(savings)}</span>
+                            <span className="font-bold text-emerald-400">Total Savings with Smart Invoice</span>
+                            <span className="text-2xl font-black text-emerald-400">{formatCurrency(savings)}</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end gap-3 p-5 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
+                <div className="flex items-center justify-end gap-3 p-5 border-t border-white/10 bg-slate-900/50 rounded-b-2xl">
                     <button
                         onClick={onClose}
-                        className="px-6 py-2.5 rounded-xl font-semibold text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors"
+                        className="px-6 py-2.5 rounded-xl font-semibold text-slate-300 border border-white/10 hover:bg-white/5 transition-colors"
                     >
                         Close
                     </button>
