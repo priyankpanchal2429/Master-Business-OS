@@ -122,7 +122,10 @@ export const calculateDailyStats = (
 
     const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
 
-    // --- STEP 3: SPLIT HOURS ---
+    // --- STEP 3: SPLIT HOURS (STRICT OVERTIME AFTER SHIFT END) ---
+    // User Rule: "Count the OT time after the shift time end".
+    // OT is exactly the duration worked AFTER shift end.
+
     let normalHours = 0;
     let overtimeHours = 0;
 
@@ -131,21 +134,19 @@ export const calculateDailyStats = (
         normalHours = actualWorkingHours;
         overtimeHours = 0;
     } else {
-        if (actualWorkingHours <= normalShiftHours) {
-            normalHours = actualWorkingHours;
-            overtimeHours = 0;
-        } else {
-            normalHours = normalShiftHours;
-            overtimeHours = actualWorkingHours - normalShiftHours;
-        }
+        // 1. Calculate raw time after shift end
+        const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+
+        // 2. OT cannot exceed total actual working hours (e.g. if they just arrived 1h ago)
+        overtimeHours = Math.min(actualWorkingHours, timeAfterShiftEnd);
+
+        // 3. Normal Hours is the remainder
+        normalHours = Math.max(0, actualWorkingHours - overtimeHours);
     }
 
     // --- STEP 4: SALARY CALCULATION ---
-    // Refine OT based on "After Shift End" constraint
-    const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
-    if (overtimeHours > timeAfterShiftEnd) {
-        overtimeHours = timeAfterShiftEnd;
-    }
+    // Refine OT logic moved to Step 3.
+
 
     const normalPay = normalHours * hourlyRate;
     const otPay = overtimeHours * (hourlyRate * 1.5);

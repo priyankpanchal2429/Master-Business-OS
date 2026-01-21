@@ -559,7 +559,8 @@ export const Payroll: React.FC = () => {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
-                net: totals.netPay
+                net: totals.netPay,
+                loanDeduction: totals.loanDeduction // Pass explicitly for backend
             }, data.advanceEntries);
 
             console.log("Save successful!");
