@@ -91,7 +91,8 @@ export class PayrollService {
 
     /**
      * Update specific Payslip (Adjustments)
-     * Only allowed if Period is OPEN/LOCKED, not PAID.
+     * - Allows updating Status individually (e.g. Mark as PAID)
+     * - Processes Loan Deductions if Status becomes PAID
      */
     static async updatePayslip(actorId: string, recordId: string, data: UpdateRecordDTO) {
         try {
@@ -100,7 +101,8 @@ export class PayrollService {
             if (!record) throw new Error('Payslip not found');
 
             const periodStatus = record.payroll_period_id.status;
-            if (periodStatus === 'PAID') throw new Error('Cannot edit a PAID payslip');
+            // Relaxed check: Allow edits even if period is PAID, if we are just toggling status or fixing data.
+            // if (periodStatus === 'PAID') throw new Error('Cannot edit a PAID payslip');
 
             // 2. Recalculate
             const base = record.base_salary;
@@ -115,7 +117,7 @@ export class PayrollService {
 
             const oldRecord = record.toObject();
 
-            // 3. Update
+            // 3. Update Fields
             record.total_additions = newAdds;
             record.total_deductions = newDeds;
             record.net_pay = newNet;
@@ -123,6 +125,36 @@ export class PayrollService {
             // Allow Status Update (e.g. Mark as Paid individually)
             if (data.status) {
                 record.status = data.status;
+
+                // IF MARKING AS PAID: PROCESS LOAN DEDUCTION (Idempotent Diff Logic)
+                if (record.status === 'PAID') {
+                    const totalDeds = record.total_deductions || 0;
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    const advanceTotal = (record.advance_entries || []).reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
+                    const currentLoanDeduction = Math.max(0, totalDeds - advanceTotal);
+                    const alreadyProcessed = record.processed_loan_deduction || 0;
+                    const diff = currentLoanDeduction - alreadyProcessed;
+
+                    if (diff !== 0) {
+                        await Employee.findByIdAndUpdate(record.employee_id, {
+                            $inc: { loan_balance_amount: -diff }
+                        });
+
+                        // Check closing
+                        const updatedEmp = await Employee.findById(record.employee_id);
+                        if (updatedEmp && (updatedEmp.loan_balance_amount || 0) <= 0) {
+                            updatedEmp.loan_active = false;
+                            updatedEmp.loan_balance_amount = 0;
+                            await updatedEmp.save();
+                        }
+
+                        record.processed_loan_deduction = currentLoanDeduction;
+                    }
+                    // Ensure flag is set even if diff 0 (consistency)
+                    if (!record.processed_loan_deduction) {
+                        record.processed_loan_deduction = currentLoanDeduction;
+                    }
+                }
             }
 
             await record.save();

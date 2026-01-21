@@ -203,6 +203,11 @@ export const Payroll: React.FC = () => {
         try {
             await updatePayrollRecord(recordId, { status: newStatus });
             showToast(isCurrentlyPaid ? "Marked as Unpaid" : "Marked as Paid", "success");
+
+            // Reload to reflect Loan Balance updates
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
         } catch (error) {
             console.error("Failed to update status", error);
             showToast("Failed to update status", "error");
@@ -829,13 +834,7 @@ export const Payroll: React.FC = () => {
                         <Icons.Users className="text-slate-400 w-5 h-5" /> Employee Payroll
                     </h3>
                     <div className="flex gap-2">
-                        <button
-                            onClick={handleFinalize}
-                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-all shadow-lg shadow-emerald-900/20"
-                        >
-                            <Icons.Check className="w-4 h-4" />
-                            {isFinalized ? "Re-Process Paid Status" : "Finalize & Pay"}
-                        </button>
+                        {/* Search or Filters could go here */}
                     </div>
                 </div>
 
