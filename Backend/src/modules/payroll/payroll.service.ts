@@ -49,6 +49,18 @@ export class PayrollService {
                 return { message: 'No employees to process', count: 0 };
             }
 
+            // 2b. Ledger Chain Setup
+            const prevPeriod = await PayrollPeriod.findOne({
+                end_date: { $lt: period.start_date }
+            }).sort({ end_date: -1 });
+
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const prevRecordMap = new Map<string, any>();
+            if (prevPeriod) {
+                const prevRecords = await PayrollRecord.find({ payroll_period_id: prevPeriod._id });
+                prevRecords.forEach(r => prevRecordMap.set(r.employee_id.toString(), r));
+            }
+
             // 3. Generate Records
             for (const emp of employees) {
                 // Logic: Net = Base + 0 - 0 (MVP V1)
@@ -59,6 +71,14 @@ export class PayrollService {
 
                 if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
 
+                // Ledger Logic
+                let openingBalance = emp.loan_balance_amount || 0;
+                // Try chain
+                const prevRecord = prevRecordMap.get(emp._id.toString());
+                if (prevRecord) {
+                    openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
+                }
+
                 // Upsert Record (Recalculate)
                 await PayrollRecord.findOneAndUpdate(
                     { payroll_period_id: periodId, employee_id: emp._id },
@@ -68,7 +88,8 @@ export class PayrollService {
                         total_deductions: deductions,
                         net_pay: net,
                         status: 'DRAFT',
-                        opening_loan_balance: emp.loan_balance_amount || 0,
+                        opening_loan_balance: openingBalance,
+                        closing_loan_balance: openingBalance, // Initial closing = opening
                         updatedAt: new Date()
                     },
                     { upsert: true, new: true }
@@ -155,6 +176,8 @@ export class PayrollService {
                     if (!record.processed_loan_deduction) {
                         record.processed_loan_deduction = currentLoanDeduction;
                     }
+                    // Always update closing balance
+                    record.closing_loan_balance = (record.opening_loan_balance || 0) - record.processed_loan_deduction;
                 }
             }
 
@@ -443,6 +466,28 @@ export class PayrollService {
             const emp = await Employee.findById(employeeId);
             if (!emp) throw new Error('Employee not found');
 
+            const currentPeriod = await PayrollPeriod.findById(periodId);
+            if (!currentPeriod) throw new Error('Period not found');
+
+            // --- LEDGER CHAINING LOGIC ---
+            // 1. Find previous period
+            const prevPeriod = await PayrollPeriod.findOne({
+                end_date: { $lt: currentPeriod.start_date }
+            }).sort({ end_date: -1 });
+
+            let openingBalance = emp.loan_balance_amount || 0; // Default Genesis
+
+            if (prevPeriod) {
+                const prevRecord = await PayrollRecord.findOne({
+                    payroll_period_id: prevPeriod._id,
+                    employee_id: employeeId
+                });
+                if (prevRecord) {
+                    openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
+                }
+            }
+            // -----------------------------
+
             record = await PayrollRecord.create({
                 payroll_period_id: periodId,
                 employee_id: employeeId,
@@ -451,7 +496,9 @@ export class PayrollService {
                 total_deductions: 0,
                 net_pay: emp.base_salary || 0,
                 status: 'DRAFT',
-                opening_loan_balance: emp.loan_balance_amount || 0,
+                opening_loan_balance: openingBalance,
+                processed_loan_deduction: 0,
+                closing_loan_balance: openingBalance, // Start with 0 deduction
                 timesheet: []
             });
 
@@ -516,6 +563,7 @@ export class PayrollService {
 
                     // Update the record to reflect new processed amount
                     record.processed_loan_deduction = currentLoanDeduction;
+                    record.closing_loan_balance = (record.opening_loan_balance || 0) - currentLoanDeduction;
                     record.status = 'PAID';
                     await record.save();
                 } else {

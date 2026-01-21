@@ -350,12 +350,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     <div className="p-3 bg-[#0f172a]/40 rounded-xl border border-white/5">
                                         <div className="flex justify-between items-start mb-3">
                                             <div>
-                                                <span className="text-[10px] font-bold text-amber-500/80 uppercase tracking-wider block mb-0.5">Remaining Balance</span>
+                                                <span className="text-[10px] font-bold text-amber-500/80 uppercase tracking-wider block mb-0.5">Opening Balance</span>
                                                 <div className="text-xl font-black text-white">₹{currentLoanBalance.toLocaleString()}</div>
                                             </div>
                                             {totals.loanDeduction > 0 && (
                                                 <div className="text-right">
-                                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Balance Due</span>
+                                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Closing Balance</span>
                                                     <div className="text-sm font-bold text-slate-400">₹{Math.max(0, currentLoanBalance - totals.loanDeduction).toLocaleString()}</div>
                                                 </div>
                                             )}
