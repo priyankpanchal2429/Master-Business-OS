@@ -338,17 +338,10 @@ export class PayrollService {
         let overtimeHours = 0;
 
         if (dayRecord.isTravel) {
-            // Special case: Travel is usually fully paid as normal or distinct. 
-            // Assuming Travel counts towards Normal hours, and usually no OT unless explicitly defined.
-            // For safety and consistency with previous logic, we treat it as Normal.
-            // But per strict adherence to "Total Daily Pay":
-            // We will treat it as working hours.
-            if (actualWorkingHours <= normalShiftHours) {
-                normalHours = actualWorkingHours;
-            } else {
-                normalHours = normalShiftHours;
-                overtimeHours = actualWorkingHours - normalShiftHours;
-            }
+            // Special Case: Travel Days has NO OVERTIME as per user request.
+            // All hours worked are treated as normal pay hours.
+            normalHours = actualWorkingHours;
+            overtimeHours = 0;
         } else {
             if (actualWorkingHours <= normalShiftHours) {
                 normalHours = actualWorkingHours;

@@ -127,12 +127,9 @@ export const calculateDailyStats = (
     let overtimeHours = 0;
 
     if (isTravel) {
-        if (actualWorkingHours <= normalShiftHours) {
-            normalHours = actualWorkingHours;
-        } else {
-            normalHours = normalShiftHours;
-            overtimeHours = actualWorkingHours - normalShiftHours;
-        }
+        // Special Case: Travel Days has NO OVERTIME.
+        normalHours = actualWorkingHours;
+        overtimeHours = 0;
     } else {
         if (actualWorkingHours <= normalShiftHours) {
             normalHours = actualWorkingHours;
