@@ -71,13 +71,13 @@ export class PayrollService {
 
                 if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
 
-                // Ledger Logic
-                let openingBalance = emp.loan_balance_amount || 0;
+                // Ledger Logic - REMOVED
+                // let openingBalance = emp.loan_balance_amount || 0;
                 // Try chain
-                const prevRecord = prevRecordMap.get(emp._id.toString());
-                if (prevRecord) {
-                    openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
-                }
+                // const prevRecord = prevRecordMap.get(emp._id.toString());
+                // if (prevRecord) {
+                //     openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
+                // }
 
                 // Upsert Record (Recalculate)
                 await PayrollRecord.findOneAndUpdate(
@@ -88,8 +88,6 @@ export class PayrollService {
                         total_deductions: deductions,
                         net_pay: net,
                         status: 'DRAFT',
-                        opening_loan_balance: openingBalance,
-                        closing_loan_balance: openingBalance, // Initial closing = opening
                         updatedAt: new Date()
                     },
                     { upsert: true, new: true }
@@ -147,38 +145,7 @@ export class PayrollService {
             // Allow Status Update (e.g. Mark as Paid individually)
             if (data.status) {
                 record.status = data.status;
-
-                // IF MARKING AS PAID: PROCESS LOAN DEDUCTION (Idempotent Diff Logic)
-                if (record.status === 'PAID') {
-                    const totalDeds = record.total_deductions || 0;
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const advanceTotal = (record.advance_entries || []).reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
-                    const currentLoanDeduction = Math.max(0, totalDeds - advanceTotal);
-                    const alreadyProcessed = record.processed_loan_deduction || 0;
-                    const diff = currentLoanDeduction - alreadyProcessed;
-
-                    if (diff !== 0) {
-                        await Employee.findByIdAndUpdate(record.employee_id, {
-                            $inc: { loan_balance_amount: -diff }
-                        });
-
-                        // Check closing
-                        const updatedEmp = await Employee.findById(record.employee_id);
-                        if (updatedEmp && (updatedEmp.loan_balance_amount || 0) <= 0) {
-                            updatedEmp.loan_active = false;
-                            updatedEmp.loan_balance_amount = 0;
-                            await updatedEmp.save();
-                        }
-
-                        record.processed_loan_deduction = currentLoanDeduction;
-                    }
-                    // Ensure flag is set even if diff 0 (consistency)
-                    if (!record.processed_loan_deduction) {
-                        record.processed_loan_deduction = currentLoanDeduction;
-                    }
-                    // Always update closing balance
-                    record.closing_loan_balance = (record.opening_loan_balance || 0) - record.processed_loan_deduction;
-                }
+                // LOAN DEDUCTION LOGIC REMOVED
             }
 
             await record.save();
@@ -269,25 +236,8 @@ export class PayrollService {
                 totalDeductions += advanceTotal;
             }
 
-            // Manual Loan Deduction (From Frontend Stats)
-            if (data.stats && data.stats.loanDeduction !== undefined) {
-                totalDeductions += Number(data.stats.loanDeduction);
-                // Also store it for reference if we had a specific field, but total_deductions is enough for net pay
-                // Maybe store in manual_deductions? Or just total.
-                // Assuming total is fine. 
-                // Wait, if we ever edit this again, how do we know?
-                // `record.manual_deductions` field exists in schema? 
-                // Let's stick to accumulating into total_deductions for now as requested.
-            }
-
-            // Loan Deduction (Simplified check)
-            if (emp.loan_active && emp.loan_weekly_deduction > 0) {
-                // DISABLED AUTO-DEDUCTION as per user request (Use Manual Deduction Input)
-                // Check if weekly deduction applies? 
-                // For now, we might need to fetch this from Frontend stats or recalculate. 
-                // To be safe, let's use the current record's deduction if not updating it, 
-                // but since we are "Saving Timesheet", we should probably recalculate.
-            }
+            // Manual Loan Deduction (From Frontend Stats) - REMOVED
+            // Loan Deduction (Simplified check) - REMOVED
 
             record.total_additions = totalAdditions; // Reset or Calc
             record.total_deductions = totalDeductions; // Reset or Calc
@@ -464,38 +414,14 @@ export class PayrollService {
             const currentPeriod = await PayrollPeriod.findById(periodId);
             if (!currentPeriod) throw new Error('Period not found');
 
-            // --- LEDGER CHAINING LOGIC ---
-            // 1. Find previous period
-            const prevPeriod = await PayrollPeriod.findOne({
-                end_date: { $lt: currentPeriod.start_date }
-            }).sort({ end_date: -1 });
-
-            let expectedOpeningBalance = emp.loan_balance_amount || 0; // Default Genesis
-
-            if (prevPeriod) {
-                const prevRecord = await PayrollRecord.findOne({
-                    payroll_period_id: prevPeriod._id,
-                    employee_id: employeeId
-                });
-                if (prevRecord) {
-                    expectedOpeningBalance = prevRecord.closing_loan_balance !== undefined
-                        ? prevRecord.closing_loan_balance
-                        : (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
-                }
-            }
+            // --- LEDGER CHAINING LOGIC - REMOVED ---
             // -----------------------------
+
 
             // Find existing
             let record = await PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
 
             if (record) {
-                // AUTO-SYNC: If DRAFT, ensure opening balance matches previous closing
-                if (record.status === 'DRAFT' && record.opening_loan_balance !== expectedOpeningBalance) {
-                    record.opening_loan_balance = expectedOpeningBalance;
-                    // Update closing balance tentative
-                    record.closing_loan_balance = expectedOpeningBalance - (record.processed_loan_deduction || 0);
-                    await record.save();
-                }
                 return record;
             }
 
@@ -508,9 +434,6 @@ export class PayrollService {
                 total_deductions: 0,
                 net_pay: emp.base_salary || 0,
                 status: 'DRAFT',
-                opening_loan_balance: expectedOpeningBalance,
-                processed_loan_deduction: 0,
-                closing_loan_balance: expectedOpeningBalance,
                 timesheet: []
             });
 
@@ -539,51 +462,13 @@ export class PayrollService {
             period.status = 'PAID';
             await period.save();
 
-            // 2. Process Employee Balances (Loan Deductions) - IDEMPOTENT / DIFF BASED
-            // Use 'any' type to access new schema field safely in TS for now
+            // 2. Process Records - Removed Loan Logic
             const records: any[] = await PayrollRecord.find({ payroll_period_id: periodId });
 
             for (const record of records) {
-                // Determine Expected Loan Deduction Part
-                // Formula: Loan = Total Deductions - Advance Deductions
-                const totalDeductions = record.total_deductions || 0;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const advanceTotal = (record.advance_entries || []).reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
-
-                const currentLoanDeduction = Math.max(0, totalDeductions - advanceTotal);
-
-                // Check what we already processed (SAFE RE-RUN Logic)
-                const alreadyProcessedAmount = record.processed_loan_deduction || 0;
-
-                // Calculate Diff (What needs to be applied)
-                const diff = currentLoanDeduction - alreadyProcessedAmount;
-
-                if (diff !== 0) {
-                    await Employee.findByIdAndUpdate(record.employee_id, {
-                        $inc: {
-                            loan_balance_amount: -diff,
-                        }
-                    });
-
-                    // Check if closed
-                    const updatedEmp = await Employee.findById(record.employee_id);
-                    if (updatedEmp && (updatedEmp.loan_balance_amount || 0) <= 0) {
-                        updatedEmp.loan_active = false;
-                        updatedEmp.loan_balance_amount = 0;
-                        await updatedEmp.save();
-                    }
-
-                    // Update the record to reflect new processed amount
-                    record.processed_loan_deduction = currentLoanDeduction;
-                    record.closing_loan_balance = (record.opening_loan_balance || 0) - currentLoanDeduction;
+                if (record.status !== 'PAID') {
                     record.status = 'PAID';
                     await record.save();
-                } else {
-                    // Even if diff is 0, ensure status is marked PAID
-                    if (record.status !== 'PAID') {
-                        record.status = 'PAID';
-                        await record.save();
-                    }
                 }
             }
 
@@ -796,7 +681,7 @@ export class PayrollService {
     static async getPayrollEmployees() {
         // Select specific fields for lightweight response
         const employees = await Employee.find({ deleted_at: null })
-            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary loan_active loan_total_amount loan_balance_amount loan_weekly_deduction break_time user_id')
+            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id')
             .populate('user_id', 'email status')
             .sort({ first_name: 1 });
 

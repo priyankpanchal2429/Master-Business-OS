@@ -14,10 +14,7 @@ interface UIEmployee {
     profile_picture?: string;
     per_day_salary?: number;
     base_salary?: number;
-    loan_active?: boolean;
-    loan_weekly_deduction?: number;
-    loan_total_amount?: number;
-    loan_balance_amount?: number;
+    // loan fields removed
     shift_start_time?: string;
     shift_end_time?: string;
     break_time?: number;
@@ -38,13 +35,9 @@ interface TimesheetModalProps {
     setAdvanceEntries: React.Dispatch<React.SetStateAction<AdvanceEntry[]>>;
     totals: PayslipTotals;
     isFinalized: boolean;
-    onClose: () => void;
-    currentLoanBalance: number;
-    showLoanForm: boolean;
-    setShowLoanForm: (show: boolean) => void;
-    handleCreateLoan: (amount: number, deduction: number, date: string) => void;
     onSave?: () => void;
-    onUpdateLoanDeduction?: (amount: number) => void;
+    onClose: () => void;
+    // loan props removed
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -56,12 +49,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     totals,
     isFinalized,
     onClose,
-    currentLoanBalance,
-    showLoanForm,
-    setShowLoanForm,
-    handleCreateLoan,
-    onSave,
-    onUpdateLoanDeduction
+    onSave
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -74,10 +62,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [editAdvanceAmount, setEditAdvanceAmount] = useState<number>(0);
     const [editAdvanceReason, setEditAdvanceReason] = useState('');
 
-    // Loan internal state
-    const [newLoanAmount, setNewLoanAmount] = useState<number>(0);
-    const newLoanDeduction = 500; // Fixed default deduction
-    const [newLoanDate] = useState(new Date().toISOString().split('T')[0]);
+    // Loan internal state REMOVED
 
     return (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-6 overflow-hidden">
@@ -337,82 +322,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 )}
                             </div>
 
-                            {/* Loan Section */}
-                            <div className="pt-3 border-t border-white/5">
-                                <div className="flex items-center justify-between mb-2">
-                                    <h3 className="font-bold text-white text-sm">Loans</h3>
-                                    {currentLoanBalance > 0 && (
-                                        <span className="px-1.5 py-0.5 bg-amber-500/10 text-amber-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-amber-500/20">Active</span>
-                                    )}
-                                </div>
-
-                                {currentLoanBalance > 0 ? (
-                                    <div className="bg-[#0f172a]/40 rounded-xl border border-white/5 p-4 font-mono text-sm">
-                                        {/* Row 1: Opening Balance */}
-                                        <div className="flex justify-between items-center mb-2">
-                                            <span className="text-slate-400 font-medium">Opening Balance</span>
-                                            <span className="font-bold text-white tracking-wide">₹ {currentLoanBalance.toLocaleString()}</span>
-                                        </div>
-
-                                        {/* Row 2: Deduction (Editable) */}
-                                        <div className="flex justify-between items-center mb-3 group">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-red-400 font-medium group-hover:text-red-300 transition-colors">Deduction</span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-red-400 font-bold">- ₹</span>
-                                                <input
-                                                    type="number"
-                                                    value={totals.loanDeduction || ''}
-                                                    onChange={(e) => onUpdateLoanDeduction?.(Number(e.target.value))}
-                                                    disabled={isFinalized}
-                                                    className="w-24 bg-[#1e293b] border border-white/10 rounded px-2 py-0.5 text-right font-bold text-red-400 focus:outline-none focus:border-red-500/50 focus:bg-[#1e293b]/80 transition-all placeholder:text-red-900/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                                    placeholder="0"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Divider */}
-                                        <div className="h-px bg-white/10 border-t border-dashed border-slate-600 mb-3 mx-1"></div>
-
-                                        {/* Row 3: Balance Due */}
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-emerald-400 font-bold">Balance Due</span>
-                                            <span className="font-black text-emerald-400 tracking-wide text-base">
-                                                ₹ {Math.max(0, currentLoanBalance - totals.loanDeduction).toLocaleString()}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    !showLoanForm ? (
-                                        <button
-                                            onClick={() => setShowLoanForm(true)}
-                                            className="w-full py-3 border-2 border-dashed border-white/10 rounded-xl text-slate-500 font-bold text-xs hover:border-blue-500/50 hover:text-blue-400 hover:bg-blue-500/5 transition-all flex flex-col items-center gap-1"
-                                        >
-                                            <Icons.Plus className="w-4 h-4" />
-                                            <span>Issue New Loan</span>
-                                        </button>
-                                    ) : (
-                                        <div className="bg-[#1e293b]/50 border border-white/10 rounded-xl p-4 shadow-inner">
-                                            <h4 className="text-xs font-bold text-white mb-3">New Loan Details</h4>
-                                            <div className="space-y-2">
-                                                <div>
-                                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Total Amount</label>
-                                                    <input type="number" value={newLoanAmount} onChange={e => setNewLoanAmount(Number(e.target.value))} className="w-full px-2 py-1.5 bg-[#0f172a] border border-white/10 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-blue-500/50" placeholder="50000" />
-                                                </div>
-                                                <div>
-                                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Date</label>
-                                                    <input type="date" value={newLoanDate} disabled className="w-full px-2 py-1.5 bg-[#0f172a]/50 border border-white/5 rounded-lg text-xs font-medium text-slate-500 cursor-not-allowed" />
-                                                </div>
-                                                <div className="pt-2 flex gap-2">
-                                                    <button onClick={() => setShowLoanForm(false)} className="flex-1 py-1.5 text-[10px] font-bold text-slate-400 hover:bg-white/5 rounded-lg">Cancel</button>
-                                                    <button onClick={() => handleCreateLoan(newLoanAmount, newLoanDeduction, newLoanDate)} className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[10px] font-bold shadow-lg shadow-blue-500/20">Confirm</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )
-                                )}
-                            </div>
+                            {/* Loan Section REMOVED */}
 
                             {/* Summary Widget */}
                             <div className="p-1 rounded-2xl bg-gradient-to-b from-blue-500/20 to-blue-600/5 border border-blue-500/20">
@@ -443,13 +353,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 <span className="font-bold text-red-400">-₹{totals.advanceDeduction.toLocaleString()}</span>
                                             </div>
                                         )}
-                                        {totals.loanDeduction > 0 && (
-                                            <div className="flex justify-between items-center text-xs">
-                                                <span className="text-slate-400">Loan EMI</span>
-                                                <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
-                                            </div>
-                                        )}
-                                        {totals.advanceDeduction === 0 && totals.loanDeduction === 0 && (
+                                        {/* Loan EMI Removed */}
+                                        {totals.advanceDeduction === 0 && (
                                             <div className="text-[10px] text-slate-500 text-center py-0.5">No deductions</div>
                                         )}
 

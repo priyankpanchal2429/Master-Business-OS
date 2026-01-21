@@ -26,9 +26,6 @@ interface UIEmployee {
     per_day_salary?: string;
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
-    loan_active: boolean;
-    loan_total_amount?: string;
-    loan_balance_amount?: string;
 }
 
 interface BackendEmployee {
@@ -74,9 +71,6 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         per_day_salary: e.per_day_salary?.toString(),
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
-        loan_active: (e as unknown as { loan_active?: boolean }).loan_active || false,
-        loan_total_amount: (e as unknown as { loan_total_amount?: number }).loan_total_amount?.toString(),
-        loan_balance_amount: (e as unknown as { loan_balance_amount?: number }).loan_balance_amount?.toString()
     }));
 };
 
@@ -352,7 +346,6 @@ export const EmployeeList: React.FC = () => {
                             <div className="col-span-3">Name & Contact</div>
                             <div className="col-span-2">Shift Timing</div>
                             <div className="col-span-2">Salary Details</div>
-                            <div className="col-span-2">Loan Status</div>
                             <div className="col-span-1">Status</div>
                             <div className="col-span-2 text-center">Action</div>
                         </div>

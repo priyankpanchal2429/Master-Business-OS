@@ -14,9 +14,6 @@ interface EmployeeCardProps {
         shift_start_time?: string;
         shift_end_time?: string;
         per_day_salary?: string;
-        loan_active?: boolean;
-        loan_total_amount?: string;
-        loan_balance_amount?: string;
     };
     onEdit: () => void;
     onResign: () => void;
@@ -153,23 +150,9 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     )}
                 </div>
 
-                {/* 4. Loan (Col Spread: 2) */}
+                {/* 4. Loan (Col Spread: 2) - REMOVED */}
                 <div className="col-span-2">
-                    {employee.loan_active ? (
-                        <div className="flex flex-col">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md w-fit mb-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                Active
-                            </span>
-                            <span className="text-xs font-medium text-slate-400">
-                                <span className="text-white font-bold">₹{Number(employee.loan_balance_amount || 0).toLocaleString()}</span>
-                                <span className="text-slate-500 mx-1">/</span>
-                                <span className="text-white font-bold">₹{Number(employee.loan_total_amount || 0).toLocaleString()}</span>
-                            </span>
-                        </div>
-                    ) : (
-                        <span className="text-slate-600 text-sm font-medium">-</span>
-                    )}
+                    <span className="text-slate-600 text-sm font-medium">-</span>
                 </div>
 
                 {/* 4. Status (Col Spread: 1) */}

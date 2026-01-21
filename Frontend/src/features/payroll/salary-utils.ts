@@ -25,10 +25,8 @@ export interface PayslipTotals {
 
     // Deductions/Additions
     advanceDeduction: number;
-    loanDeduction: number;
     bonusAmount: number;
 
-    loanBalanceForward: number;
     bonusBalanceForward: number;
     presentDays: number;
     attendanceBonus: number;
@@ -105,7 +103,7 @@ export const calculateDailyStats = (
     if (shiftEnd < shiftStart) shiftEnd += 24;
 
     const breakHours = (breakMinutes ?? 60) / 60;
-    const normalShiftHours = Math.max(0, (shiftEnd - shiftStart) - breakHours);
+    // normalShiftHours removed
 
     // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
     // Clamp ActualIn to ShiftStart for OT safety (as per backend logic decision)
@@ -237,10 +235,7 @@ export const calculatePayrollTotals = (
     dailyRecords: DailyWorkRecord[],
     hourlyRate: number,
     advanceDeduction: number,
-    _loanDeduction: number,
-    currentLoanBalance: number,
-    bonusAmount: number,
-    loanDeductionOverride?: number // Optional manual override
+    bonusAmount: number = 0,
 ) => {
     let totalNormalHours = 0;
     let totalOTHours = 0;
@@ -267,15 +262,9 @@ export const calculatePayrollTotals = (
 
     const grossPay = totalBasicPay + totalOTPay + bonusAmount;
 
-    // User requested removal of default deduction.
-    // We use the override (manual input) if provided, otherwise 0.
-    // The 'loanDeduction' param passed might be the old auto-calc, so we ignore it or use it as fallback?
-    // Let's assume the caller will pass 0 for loanDeduction if they want no default.
-    // But to be safe and explicit:
-    const effectiveLoanDeduction = loanDeductionOverride !== undefined ? loanDeductionOverride : 0;
+    // Loan logic REMOVED
 
-    const actualLoanDeduction = Math.min(effectiveLoanDeduction, currentLoanBalance);
-    const netPay = grossPay - advanceDeduction - actualLoanDeduction;
+    const netPay = grossPay - advanceDeduction;
 
     return {
         totalDays: dailyRecords.length,
@@ -288,9 +277,7 @@ export const calculatePayrollTotals = (
         grossPay: Math.round(grossPay),
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
-        loanDeduction: Math.round(actualLoanDeduction),
         bonusAmount: Math.round(bonusAmount),
-        loanBalanceForward: Math.round(Math.max(0, currentLoanBalance - actualLoanDeduction)),
         bonusBalanceForward: 0
     };
 };

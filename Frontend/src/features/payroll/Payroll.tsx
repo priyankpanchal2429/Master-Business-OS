@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { StatWidget } from '../../components/ui/StatWidget';
 import { useToast } from '../../components/ui/Toast';
-import { updateEmployee } from '../employees/employee.service';
+// updateEmployee import removed
 import {
     getPayrollPeriods,
     createPayrollPeriod,
@@ -12,8 +12,8 @@ import {
     ensurePayrollRecord,
     getPayrollEmployees,
     getAttendanceLogs,
-    updatePayrollRecord,
-    finalizePayroll
+    // finalizePayroll removed
+    updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -40,11 +40,8 @@ interface UIEmployee {
     shift_start_time?: string;
     shift_end_time?: string;
     break_time?: number;
-    loan_active?: boolean;
-    loan_total_amount?: number;
-    loan_balance_amount?: number;
-    loan_weekly_deduction?: number;
-    loan_start_date?: string;
+    // loan_start_date: REMOVED
+
 }
 
 // Advance Entry interface for multiple advances
@@ -154,8 +151,6 @@ export const Payroll: React.FC = () => {
     const [payrollData, setPayrollData] = useState<Record<string, {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
-        manualLoanDeduction?: number;    // Store manual deduction here
-        opening_loan_balance?: number;   // Store snapshot loan balance
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -168,7 +163,7 @@ export const Payroll: React.FC = () => {
     // ideally, remove them to avoid confusion.
 
     // New Loan Form State (if needed globally, otherwise remove)
-    const [showLoanForm, setShowLoanForm] = useState(false);
+    // showLoanForm removed
 
     // Payslip View State
     const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
@@ -246,10 +241,7 @@ export const Payroll: React.FC = () => {
                     shift_start_time: e.shift_start_time,
                     shift_end_time: e.shift_end_time,
                     break_time: e.break_time,
-                    loan_active: e.loan_active,
-                    loan_total_amount: e.loan_total_amount,
-                    loan_balance_amount: e.loan_balance_amount,
-                    loan_weekly_deduction: e.loan_weekly_deduction
+                    // Loan fields removed
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
@@ -308,8 +300,7 @@ export const Payroll: React.FC = () => {
                             nextData[emp.id] = {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
-                                manualLoanDeduction: empLog.totals?.deductions, // approximate if not manual specific
-                                opening_loan_balance: empLog.opening_loan_balance
+                                // Loan snapshot - REMOVED
                             };
                         } else {
                             // Initialize Empty
@@ -389,17 +380,10 @@ export const Payroll: React.FC = () => {
 
             try {
                 const rate = getHourlyRate(emp);
-                const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-                const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
-
                 const totals = calculatePayrollTotals(
                     data.records || [], // Safety check for records
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    loanDeduction,
-                    currentLoanBalance,
-                    0,
-                    data.manualLoanDeduction
+                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0)
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -459,16 +443,7 @@ export const Payroll: React.FC = () => {
         });
     };
 
-    const handleUpdateLoanDeduction = (empId: string, amount: number) => {
-        setPayrollData(prev => {
-            const empData = prev[empId];
-            if (!empData) return prev;
-            return {
-                ...prev,
-                [empId]: { ...empData, manualLoanDeduction: amount }
-            };
-        });
-    };
+    // handleUpdateLoanDeduction REMOVED
 
     // We no longer calculate single 'totals' here via useMemo.
     // Instead, we calculate aggregates for the Dashboard Cards below.
@@ -544,16 +519,11 @@ export const Payroll: React.FC = () => {
 
             // 3. Prepare Stats
             const rate = getHourlyRate(emp);
-            const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-            const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
+            // Loan logic removed
             const totals = calculatePayrollTotals(
                 data.records,
                 rate,
-                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                loanDeduction,
-                currentLoanBalance,
-                0,
-                data.manualLoanDeduction
+                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
             );
 
             // 4. Save
@@ -561,9 +531,9 @@ export const Payroll: React.FC = () => {
             await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
-                deductions: totals.advanceDeduction + totals.loanDeduction,
+                deductions: totals.advanceDeduction,
                 net: totals.netPay,
-                loanDeduction: totals.loanDeduction // Pass explicitly for backend
+                // loanDeduction removed
             }, data.advanceEntries);
 
             console.log("Save successful!");
@@ -577,46 +547,13 @@ export const Payroll: React.FC = () => {
         }
     };
 
-    const handleFinalize = async () => {
-        if (!backendPeriodId) {
-            showToast("No active period to finalize", "error");
-            return;
-        }
-        if (!confirm('Finalize this payroll period? This will lock the period and PROCESS LOAN DEDUCTIONS against employee balances. You can run this again if needed.')) return;
-
-        try {
-            showToast("Finalizing...", "info");
-            await finalizePayroll(backendPeriodId);
-            showToast('Payroll finalized and Loans updated successfully!', 'success');
-            setTimeout(() => window.location.reload(), 1500); // Reload to reflect loan balance updates
-        } catch (error) {
-            console.error(error);
-            showToast("Finalization failed", "error");
-        }
-    };
+    // handleFinalize removed
 
     // Loan Creation (Global or per employee?)
     // This looks like it writes to backend directly, so it persists.
-    const handleCreateLoan = async (amount: number, deduction: number, date: string) => {
-        if (!editingEmployeeId) return;
+    // handleCreateLoan REMOVED
 
-        try {
-            await updateEmployee(editingEmployeeId, {
-                loan_total_amount: amount,
-                loan_balance_amount: amount,
-                loan_weekly_deduction: deduction,
-                loan_active: true,
-                loan_start_date: date
-            });
-
-            showToast('Loan created successfully', 'success');
-            setShowLoanForm(false);
-            window.location.reload();
-        } catch (error) {
-            console.error(error);
-            showToast('Failed to create loan', 'error');
-        }
-    };
+    // handleCreateLoan tail removed
 
     // Calculate Dashboard Stats
     const dashboardStats = React.useMemo(() => {
@@ -633,17 +570,10 @@ export const Payroll: React.FC = () => {
 
                 activeEmployees++;
                 const rate = getHourlyRate(emp);
-                const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-                const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
-
                 const empTotals = calculatePayrollTotals(
                     data.records || [],
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    loanDeduction,
-                    currentLoanBalance,
-                    0,
-                    data.manualLoanDeduction
+                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0)
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -675,33 +605,10 @@ export const Payroll: React.FC = () => {
     const editingEmployeeTotals = React.useMemo(() => {
         if (!editingEmployee || !editingEmployeeData) return null;
         const rate = getHourlyRate(editingEmployee);
-        const loanDeduction = editingEmployee.loan_active ? (editingEmployee.loan_weekly_deduction || 500) * 2 : 0;
-        // Loan Balance Logic:
-        // 1. Use Snapshot from Record (if available) - Correct for historical accuracy.
-        // 2. Fallback to Current Employee Balance.
-        // 3. HEURISTIC: If record is PAID and using Current Balance, add back the deduction to show "Opening" state.
-        //    (Only works if no future deductions yet, but fixes immediate user confusing).
-        let currentLoanBalance = editingEmployeeData.opening_loan_balance;
-
-        if (currentLoanBalance === undefined) {
-            currentLoanBalance = editingEmployee.loan_active ? (editingEmployee.loan_balance_amount || 0) : 0;
-            // If Paid and no snapshot, assume Current Balance has this deduction applied. Add it back for "Opening".
-            if ((isFinalized || paidEmployeeIds.has(editingEmployee.id)) && loanDeduction > 0) {
-                const appliedDeduction = editingEmployeeData.manualLoanDeduction !== undefined
-                    ? editingEmployeeData.manualLoanDeduction
-                    : loanDeduction;
-                currentLoanBalance += appliedDeduction;
-            }
-        }
-
         return calculatePayrollTotals(
             editingEmployeeData.records,
             rate,
-            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-            loanDeduction,
-            currentLoanBalance,
-            0,
-            editingEmployeeData.manualLoanDeduction
+            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
         );
     }, [editingEmployee, editingEmployeeData]);
 
@@ -930,10 +837,7 @@ export const Payroll: React.FC = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="font-bold text-red-400">₹{totals.loanDeduction.toLocaleString()}</div>
-                                            {totals.loanDeduction > 0 && <div className="text-[10px] text-slate-500">Loan EMI</div>}
-                                        </td>
+                                        {/* Loan Deduction Column Removed */}
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
@@ -1015,11 +919,6 @@ export const Payroll: React.FC = () => {
                     isFinalized={isFinalized}
                     onClose={() => setEditingEmployeeId(null)}
                     onSave={() => handleSaveTimesheet(editingEmployee.id)}
-                    currentLoanBalance={editingEmployee.loan_active ? (editingEmployee.loan_balance_amount || 0) : 0}
-                    showLoanForm={showLoanForm}
-                    setShowLoanForm={setShowLoanForm}
-                    handleCreateLoan={handleCreateLoan}
-                    onUpdateLoanDeduction={(amount) => handleUpdateLoanDeduction(editingEmployee.id, amount)}
                 />
             )}
 
@@ -1028,17 +927,10 @@ export const Payroll: React.FC = () => {
                 const emp = viewingPayslip;
                 const data = payrollData[emp.id];
                 const rate = getHourlyRate(emp);
-                const loanDeduction = emp.loan_active ? (emp.loan_weekly_deduction || 500) * 2 : 0;
-                const currentLoanBalance = emp.loan_active ? (emp.loan_balance_amount || 0) : 0;
-
                 const totals = calculatePayrollTotals(
                     data.records,
                     rate,
-                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                    loanDeduction,
-                    currentLoanBalance,
-                    0,
-                    data.manualLoanDeduction
+                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
                 );
 
                 const mockRecord: {
@@ -1074,7 +966,7 @@ export const Payroll: React.FC = () => {
                     period_end: period.endStr,
                     base_salary: totals.grossPay,
                     total_additions: totals.totalOTPay + totals.attendanceBonus,
-                    total_deductions: totals.advanceDeduction + totals.loanDeduction,
+                    total_deductions: totals.advanceDeduction,
                     net_pay: totals.netPay,
                     status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
                     payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
@@ -1093,8 +985,6 @@ export const Payroll: React.FC = () => {
                         attendanceBonus={totals.attendanceBonus}
                         presentDays={totals.presentDays}
                         advanceDeduction={totals.advanceDeduction}
-                        loanDeduction={totals.loanDeduction}
-                        loanBalance={totals.loanBalanceForward}
                         hourlyRate={rate}
                         otHours={totals.totalOTHours}
                         otAmount={totals.totalOTPay}

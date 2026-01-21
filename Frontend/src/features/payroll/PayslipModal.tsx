@@ -38,8 +38,8 @@ interface PayslipModalProps {
     attendanceBonus: number;
     presentDays: number;
     advanceDeduction: number;
-    loanDeduction: number;
-    loanBalance: number;
+    // loanDeduction: number; // REMOVED
+    // loanBalance: number;    // REMOVED
     hourlyRate: number;
     otHours: number;
     otAmount: number;
@@ -55,8 +55,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     attendanceBonus,
     presentDays,
     advanceDeduction,
-    loanDeduction,
-    loanBalance,
     hourlyRate,
     otHours,
     otAmount,
@@ -284,28 +282,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                         )}
 
-                        {/* LOAN DETAILS */}
-                        {loanDeduction > 0 && (
-                            <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Icons.Rupee className="w-4 h-4 text-orange-600" />
-                                        <span className="text-[10px] font-bold text-orange-700 uppercase">Loan EMI</span>
-                                    </div>
-                                    <span className="text-base font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2 text-[9px]">
-                                    <div>
-                                        <span className="text-orange-600">This Period:</span>
-                                        <span className="font-bold text-red-600 ml-1">{formatCurrency(loanDeduction)}</span>
-                                    </div>
-                                    <div>
-                                        <span className="text-orange-600">Balance Due:</span>
-                                        <span className="font-bold text-orange-800 ml-1">{formatCurrency(loanBalance)}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        {/* LOAN DETAILS - REMOVED */}
 
                         {/* OT Summary */}
                         {otAmount > 0 && (

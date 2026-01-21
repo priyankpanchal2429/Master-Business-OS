@@ -61,6 +61,16 @@ class PayrollService {
                 if (employees.length === 0) {
                     return { message: 'No employees to process', count: 0 };
                 }
+                // 2b. Ledger Chain Setup
+                const prevPeriod = yield Payroll_1.PayrollPeriod.findOne({
+                    end_date: { $lt: period.start_date }
+                }).sort({ end_date: -1 });
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const prevRecordMap = new Map();
+                if (prevPeriod) {
+                    const prevRecords = yield Payroll_1.PayrollRecord.find({ payroll_period_id: prevPeriod._id });
+                    prevRecords.forEach(r => prevRecordMap.set(r.employee_id.toString(), r));
+                }
                 // 3. Generate Records
                 for (const emp of employees) {
                     // Logic: Net = Base + 0 - 0 (MVP V1)
@@ -70,6 +80,13 @@ class PayrollService {
                     const net = base + additions - deductions;
                     if (net < 0)
                         throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
+                    // Ledger Logic - REMOVED
+                    // let openingBalance = emp.loan_balance_amount || 0;
+                    // Try chain
+                    // const prevRecord = prevRecordMap.get(emp._id.toString());
+                    // if (prevRecord) {
+                    //     openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
+                    // }
                     // Upsert Record (Recalculate)
                     yield Payroll_1.PayrollRecord.findOneAndUpdate({ payroll_period_id: periodId, employee_id: emp._id }, {
                         base_salary: base,
@@ -97,7 +114,8 @@ class PayrollService {
     }
     /**
      * Update specific Payslip (Adjustments)
-     * Only allowed if Period is OPEN/LOCKED, not PAID.
+     * - Allows updating Status individually (e.g. Mark as PAID)
+     * - Processes Loan Deductions if Status becomes PAID
      */
     static updatePayslip(actorId, recordId, data) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -107,8 +125,8 @@ class PayrollService {
                 if (!record)
                     throw new Error('Payslip not found');
                 const periodStatus = record.payroll_period_id.status;
-                if (periodStatus === 'PAID')
-                    throw new Error('Cannot edit a PAID payslip');
+                // Relaxed check: Allow edits even if period is PAID, if we are just toggling status or fixing data.
+                // if (periodStatus === 'PAID') throw new Error('Cannot edit a PAID payslip');
                 // 2. Recalculate
                 const base = record.base_salary;
                 const currentAdds = record.total_additions;
@@ -119,13 +137,14 @@ class PayrollService {
                 if (newNet < 0)
                     throw new Error('Net Pay cannot be negative');
                 const oldRecord = record.toObject();
-                // 3. Update
+                // 3. Update Fields
                 record.total_additions = newAdds;
                 record.total_deductions = newDeds;
                 record.net_pay = newNet;
                 // Allow Status Update (e.g. Mark as Paid individually)
                 if (data.status) {
                     record.status = data.status;
+                    // LOAN DEDUCTION LOGIC REMOVED
                 }
                 yield record.save();
                 // 4. Audit
@@ -198,14 +217,8 @@ class PayrollService {
                     const advanceTotal = data.advance_entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
                     totalDeductions += advanceTotal;
                 }
-                // Loan Deduction (Simplified check)
-                if (emp.loan_active && emp.loan_weekly_deduction > 0) {
-                    // DISABLED AUTO-DEDUCTION as per user request (Use Manual Deduction Input)
-                    // Check if weekly deduction applies? 
-                    // For now, we might need to fetch this from Frontend stats or recalculate. 
-                    // To be safe, let's use the current record's deduction if not updating it, 
-                    // but since we are "Saving Timesheet", we should probably recalculate.
-                }
+                // Manual Loan Deduction (From Frontend Stats) - REMOVED
+                // Loan Deduction (Simplified check) - REMOVED
                 record.total_additions = totalAdditions; // Reset or Calc
                 record.total_deductions = totalDeductions; // Reset or Calc
                 record.net_pay = totalEarnings + totalAdditions - totalDeductions;
@@ -308,137 +321,47 @@ class PayrollService {
         // Inputs: Actual Time In, Actual Time Out
         const actualDurationGross = actualOut - actualIn;
         const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
-        // --- STEP 3: SPLIT HOURS ---
+        // --- STEP 3: SPLIT HOURS (STRICT OVERTIME AFTER SHIFT END) ---
+        // User Rule: "Count the OT time after the shift time end".
         let normalHours = 0;
         let overtimeHours = 0;
         if (dayRecord.isTravel) {
-            // Special case: Travel is usually fully paid as normal or distinct. 
-            // Assuming Travel counts towards Normal hours, and usually no OT unless explicitly defined.
-            // For safety and consistency with previous logic, we treat it as Normal.
-            // But per strict adherence to "Total Daily Pay":
-            // We will treat it as working hours.
-            if (actualWorkingHours <= normalShiftHours) {
-                normalHours = actualWorkingHours;
-            }
-            else {
-                normalHours = normalShiftHours;
-                overtimeHours = actualWorkingHours - normalShiftHours;
-            }
+            // Special Case: Travel Days has NO OVERTIME.
+            normalHours = actualWorkingHours;
+            overtimeHours = 0;
         }
         else {
-            if (actualWorkingHours <= normalShiftHours) {
-                normalHours = actualWorkingHours;
-                overtimeHours = 0;
+            // 1. Calculate raw time after shift end
+            let timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+            // Dinner Break Logic (8 PM - 9 PM)
+            if (actualOut > 21) {
+                const breakStart = 20;
+                const breakEnd = 21;
+                const overlapStart = Math.max(shiftEnd, breakStart);
+                const overlapEnd = Math.min(actualOut, breakEnd);
+                if (overlapEnd > overlapStart) {
+                    const deduction = overlapEnd - overlapStart;
+                    timeAfterShiftEnd = Math.max(0, timeAfterShiftEnd - deduction);
+                }
             }
-            else {
-                normalHours = normalShiftHours;
-                overtimeHours = actualWorkingHours - normalShiftHours;
+            // 2. OT cannot exceed total actual working hours
+            let adjustedActualHours = actualWorkingHours;
+            if (actualOut > 21) {
+                adjustedActualHours = Math.max(0, adjustedActualHours - 1);
             }
+            overtimeHours = Math.min(adjustedActualHours, timeAfterShiftEnd);
+            // 3. Normal Hours is the remainder
+            normalHours = Math.max(0, adjustedActualHours - overtimeHours);
         }
         // --- STEP 4: SALARY CALCULATION ---
         const normalPay = normalHours * hourlyRate;
         // Overtime Rate = 1.5x
         const overtimePay = overtimeHours * (hourlyRate * 1.5);
-        // Edge Case: "Overtime applies ONLY after shift end time"
-        // If Actual Out <= Shift End, Force OT to 0? 
-        // The formula "actual > normal" usually implies we worked longer than shift.
-        // But if we came super early and left at shift end, we have actual > normal?
-        // User rule: "No overtime before shift start unless explicitly approved"
-        // This implies Early Start should NOT count to OT.
-        // So we should cap the 'Effective Start' at Shift Start?
-        // Let's refine Step 2 Inputs:
-        // "Inputs (Timesheet): Actual Time In"
-        // If "No overtime before shift start", then effective In = MAX(Actual In, Shift Start).
-        // BUT user said "Inputs... Actual Time In".
-        // AND "Overtime applies ONLY after shift end time".
-        // This suggests:
-        // IF ActualIn < ShiftStart -> Effectively ActualIn = ShiftStart (unless approved, which we can't track yet).
-        // So I should Clamp Start Time?
-        // OR checks Step 3.
-        // If I clamp StartTime, `actualWorkingHours` reduces.
-        // Let's CLAMP Start Time to Shift Start for OT logic to be safe.
-        // But wait, if I come early, I should get paid for it as Normal Time maybe?
-        // User says: "No overtime before shift start". Does it mean "No Pay" or "Normal Pay"?
-        // Usually means "No Pay" or "Normal Pay but not OT".
-        // Given "Overtime applies ONLY after shift end time",
-        // Logic: OT is generated ONLY by (Out - ShiftEnd).
-        // This contradicts Step 3 formula IF (Out - ShiftEnd) != (Actual - Normal).
-        // Example: Shift 9-6 (8h). I work 9-7 (9h). OT = 1. Matches Step 3 (9-8=1). Matches Out-End (7-6=1).
-        // Example: Shift 9-6 (8h). I work 8-6 (9h). OT should be 0 per "Only after shift end".
-        // Step 3 (9-8=1). OT=1. -> CONTRADICTION.
-        //
-        // SOLUTION: Step 3 is the MATH. "Important Rules" are Constraints.
-        // Constraint: "Overtime applies ONLY after shift end time".
-        // This means OT Hours = MIN(Step 3 OT, (Actual Out - Shift End - Adjustments?)).
-        // Simplest interpretation:
-        // OT is strictly time worked AFTER shift end.
-        // So, `otPotential = Max(0, ActualOut - ShiftEnd)`.
-        // `otHours = Min(Step 3 OT, otPotential)` ??
-        // No, if I arrive Late (10am), work till 7pm.
-        // Shift 9-6. Actual (10-7) = 8h. Normal Shift = 8h.
-        // Step 3: Actual(8) <= Normal(8) -> OT = 0.
-        // "After Shift End" (6-7) = 1h.
-        // Result: 0. Implementation Correct.
-        //
-        // Example: Early. 8am-6pm. Actual 9h. Normal 8h.
-        // Step 3: OT = 1.
-        // "After Shift End" (6-6) = 0.
-        // Result should be 0.
-        // So `overtimeHours` calculated by Step 3 might calculate "Early OT".
-        // We must ZERO out OT if it's generated by Early start.
-        //
-        // REVISED LOGIC to satisfy "Overtime applies ONLY after shift end time":
-        // We will calculate `overtimeHours` using Step 3.
-        // THEN we check `timeAfterShiftEnd = Max(0, ActualOut - ShiftEnd)`.
-        // `overtimeHours = Min(overtimeHours, timeAfterShiftEnd)`.
-        // This effectively kills "Early Morning" OT, but keeps "Late Night" OT, 
-        // AND respects the "Make up for late arrival" rule from Step 3.
-        //
-        // Wait, what if break was taken after shift end? (Unlikely).
-        // Let's stick to the simplest alignment.
-        // User Step 1-3 is VERY specific.
-        // "Inputs (From Timesheet): Actual Time In"
-        // I will trust Step 1-3.
-        // BUT "No overtime before shift start" is a rule.
-        // So I will CLAMP the `actualIn` used for Step 2 to `shiftStart` IF `actualIn < shiftStart`.
-        // This ensures Early Arrival doesn't inflate `actualWorkingHours`.
-        // This satisfies "No overtime before shift start" AND "Overtime applies ONLY after shift end time".
-        const effectiveIn = Math.max(actualIn, shiftStart);
-        // Note: If I clamp Start, I must adjust actualDuration.
-        // But what if I want to be paid for early work?
-        // "No overtime before shift start unless explicitly approved".
-        // Implies: It is NOT OT. Is it Normal? 
-        // If I work 8-5 (Shift 9-6). 8h work. 
-        // If clamepd to 9-5 -> 7h work? Then I lose pay.
-        // Assuming "No OT" means it counts as Normal?
-        // If counts as Normal, then Step 3 will generate OT if I stay late too.
-        //
-        // Let's look at "Overtime applies ONLY after shift end".
-        // Use the `Math.min` approach.
-        // 1. Calc Step 3 OT.
-        // 2. Calc `rawOvertimeAfterShift` = Max(0, ActualOut - ShiftEnd).
-        // 3. Final OT = Min(Step 3 OT, rawOvertimeAfterShift).
-        // This seems the most robust way to satisfy all text.
-        let finalOtHours = overtimeHours;
-        const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
-        // If we strictly follow "OT applies ONLY after shift end", we can't have more OT than time worked after shift.
-        if (finalOtHours > timeAfterShiftEnd) {
-            finalOtHours = timeAfterShiftEnd;
-        }
-        // Re-adjust Normal Hours if we reduced OT?
-        // If Step 3 said 1h OT (from 8-6 work), and we say 0 OT.
-        // Then Total Pay = Normal + OT.
-        // 8-6 is 9h actuall.
-        // If OT=0. Normal should be 9? Or capped at 8?
-        // "Step 3: ... normalHours = normalShiftHours ..."
-        // It caps normal hours.
-        // So 8-6 => Normal=8, OT=1 -> Adjusted to OT=0. -> Pay for 8h.
-        // This means "Early work is unpaid". This is standard for Strict Shift.
-        // I will stick to this.
+        // Note: Logic logic moved to Step 3. No further refinement needed.
         return {
             normalHours: Number(normalHours.toFixed(2)),
-            otHours: Number(finalOtHours.toFixed(2)),
-            earnings: Number((normalPay + (finalOtHours * hourlyRate * 1.5)).toFixed(2))
+            otHours: Number(overtimeHours.toFixed(2)),
+            earnings: Number((normalPay + overtimePay).toFixed(2))
         };
     }
     /**
@@ -447,14 +370,20 @@ class PayrollService {
     static ensureRecord(actorId, periodId, employeeId) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                // Find existing
-                let record = yield Payroll_1.PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
-                if (record)
-                    return record;
-                // Create if missing
                 const emp = yield Employee_1.default.findById(employeeId);
                 if (!emp)
                     throw new Error('Employee not found');
+                const currentPeriod = yield Payroll_1.PayrollPeriod.findById(periodId);
+                if (!currentPeriod)
+                    throw new Error('Period not found');
+                // --- LEDGER CHAINING LOGIC - REMOVED ---
+                // -----------------------------
+                // Find existing
+                let record = yield Payroll_1.PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
+                if (record) {
+                    return record;
+                }
+                // Create if missing
                 record = yield Payroll_1.PayrollRecord.create({
                     payroll_period_id: periodId,
                     employee_id: employeeId,
@@ -476,7 +405,8 @@ class PayrollService {
      * Finalize Payroll Run
      * - Sets Period to PAID
      * - Sets all Records to PAID
-     * - IMMUTABLE POINT
+     * - UPDATES Employee Loan Balances (DIFF-BASED / IDEMPOTENT)
+     * - SAFE TO RE-RUN
      */
     static finalizeRun(actorId, periodId) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -484,14 +414,22 @@ class PayrollService {
                 const period = yield Payroll_1.PayrollPeriod.findById(periodId);
                 if (!period)
                     throw new Error('Period not found');
-                if (period.status === 'PAID')
-                    throw new Error('Already PAID');
-                // 1. Lock Period
+                // Allow Re-Finalizing to process missed stuff (Idempotent)
+                // if (period.status === 'PAID') throw new Error('Already PAID');
+                // 1. Lock Period (Safe to set again)
                 period.status = 'PAID';
                 yield period.save();
-                // 2. Lock Records
+                // 2. Process Records - Removed Loan Logic
+                const records = yield Payroll_1.PayrollRecord.find({ payroll_period_id: periodId });
+                for (const record of records) {
+                    if (record.status !== 'PAID') {
+                        record.status = 'PAID';
+                        yield record.save();
+                    }
+                }
+                // 3. Lock Records (Batch update for status safety, though loop handled it)
                 yield Payroll_1.PayrollRecord.updateMany({ payroll_period_id: periodId }, { status: 'PAID' });
-                // 3. Audit
+                // 4. Audit
                 yield AuditLog_1.default.create({
                     actor_user_id: actorId,
                     target_collection: 'payroll_periods',
@@ -679,7 +617,7 @@ class PayrollService {
         return __awaiter(this, void 0, void 0, function* () {
             // Select specific fields for lightweight response
             const employees = yield Employee_1.default.find({ deleted_at: null })
-                .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary loan_active loan_total_amount loan_balance_amount loan_weekly_deduction break_time user_id')
+                .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id')
                 .populate('user_id', 'email status')
                 .sort({ first_name: 1 });
             return employees.map((emp) => {

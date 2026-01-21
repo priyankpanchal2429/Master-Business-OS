@@ -46,13 +46,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
     const [emergencyName, setEmergencyName] = useState('');
     const [emergencyPhone, setEmergencyPhone] = useState('');
 
-    // Loan State (for editing)
-    const [loanActive, setLoanActive] = useState(false);
-    const [loanTotalAmount, setLoanTotalAmount] = useState(0);
-    const [loanBalanceAmount, setLoanBalanceAmount] = useState(0);
-    const [loanWeeklyDeduction, setLoanWeeklyDeduction] = useState(500);
-    const [loanStartDate, setLoanStartDate] = useState('');
-    const [showLoanForm, setShowLoanForm] = useState(false);
+    // Loan State REMOVED
+
 
     // Auto-calculate Age from Birthday
     useEffect(() => {
@@ -115,13 +110,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setPerDayAmount(initialData.per_day_salary?.toString() || '');
             setEmergencyName(initialData.emergency_contact?.name || '');
             setEmergencyPhone(initialData.emergency_contact?.phone || '');
-            // Load loan data
-            setLoanActive(initialData.loan_active || false);
-            setLoanTotalAmount(initialData.loan_total_amount || 0);
-            setLoanBalanceAmount(initialData.loan_balance_amount || 0);
-            setLoanWeeklyDeduction(initialData.loan_weekly_deduction || 500);
-            setLoanStartDate(initialData.loan_start_date ? String(initialData.loan_start_date).split('T')[0] : '');
-            setShowLoanForm(false);
+            // Loan data load REMOVED
         } else if (isOpen) {
             // Reset for new hire
             setFirstName('');
@@ -137,13 +126,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setPerDayAmount('');
             setEmergencyName('');
             setEmergencyPhone('');
-            // Reset loan states
-            setLoanActive(false);
-            setLoanTotalAmount(0);
-            setLoanBalanceAmount(0);
-            setLoanWeeklyDeduction(500);
-            setLoanStartDate('');
-            setShowLoanForm(false);
+            // Reset loan states REMOVED
         }
     }, [isOpen, initialData]);
 
@@ -225,14 +208,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 phone: emergencyPhone
             } : undefined,
 
-            // Loan Fields (only when editing)
-            ...(initialData ? {
-                loan_active: loanActive,
-                loan_total_amount: loanTotalAmount,
-                loan_balance_amount: loanBalanceAmount,
-                loan_weekly_deduction: loanWeeklyDeduction,
-                loan_start_date: loanStartDate || undefined
-            } : {}),
+            // Loan Fields (only when editing) - REMOVED
 
             status: 'ACTIVE' as const,
             password: !initialData ? `Pass@${Date.now().toString().slice(-4)}` : undefined
@@ -550,161 +526,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             </div>
                         </div>
 
-                        {/* Loan Section (Only when editing) */}
-                        {initialData && (
-                            <div className="bg-[#1e293b]/50 rounded-2xl p-5 border border-amber-500/20 space-y-4">
-                                <div className="flex items-center justify-between pb-3 border-b border-white/5">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                                            <Icons.Wallet className="w-4 h-4 text-amber-400" />
-                                        </div>
-                                        <h3 className="font-bold text-white">Loan Management</h3>
-                                    </div>
-                                    {loanActive ? (
-                                        <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
-                                            Active Loan
-                                        </span>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowLoanForm(!showLoanForm)}
-                                            className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20 hover:bg-amber-500/20 transition-all"
-                                        >
-                                            + Add Loan
-                                        </button>
-                                    )}
-                                </div>
-
-                                {loanActive ? (
-                                    <div className="space-y-4">
-                                        {/* Current Loan Details */}
-                                        <div className="grid grid-cols-3 gap-4">
-                                            <div className="bg-[#0f172a]/50 rounded-xl p-4 border border-white/5">
-                                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Total Loan</p>
-                                                <p className="text-xl font-black text-white">₹{loanTotalAmount.toLocaleString()}</p>
-                                            </div>
-                                            <div className="bg-[#0f172a]/50 rounded-xl p-4 border border-amber-500/20">
-                                                <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-1">Balance</p>
-                                                <p className="text-xl font-black text-amber-400">₹{loanBalanceAmount.toLocaleString()}</p>
-                                            </div>
-                                            <div className="bg-[#0f172a]/50 rounded-xl p-4 border border-white/5">
-                                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Weekly Deduction</p>
-                                                <p className="text-xl font-black text-white">₹{loanWeeklyDeduction}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center justify-between text-sm">
-                                            <span className="text-slate-400">Started: {loanStartDate || 'N/A'}</span>
-                                            <div className="flex gap-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setShowLoanForm(true);
-                                                        // Data is already in state, so just showing form allows editing
-                                                    }}
-                                                    className="text-blue-400 hover:text-blue-300 text-xs font-bold"
-                                                >
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (confirm('Are you sure you want to delete this loan? This cannot be undone.')) {
-                                                            setLoanActive(false);
-                                                            setLoanTotalAmount(0);
-                                                            setLoanBalanceAmount(0);
-                                                            setLoanWeeklyDeduction(500);
-                                                            setLoanStartDate('');
-                                                        }
-                                                    }}
-                                                    className="text-red-400 hover:text-red-300 text-xs font-bold"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : showLoanForm ? (
-                                    <div className="space-y-4">
-                                        <div className="flex justify-between items-center mb-2">
-                                            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                                                {loanActive ? 'Edit Loan Details' : 'New Loan Details'}
-                                            </h4>
-                                        </div>
-                                        {/* New Loan Form */}
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Loan Amount</label>
-                                                <input
-                                                    type="number"
-                                                    className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-                                                    placeholder="10000"
-                                                    value={loanTotalAmount || ''}
-                                                    onChange={e => {
-                                                        const val = Number(e.target.value);
-                                                        setLoanTotalAmount(val);
-                                                        setLoanBalanceAmount(val);
-                                                    }}
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Weekly Deduction</label>
-                                                <input
-                                                    type="number"
-                                                    className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-                                                    placeholder="500"
-                                                    value={loanWeeklyDeduction || ''}
-                                                    onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Start Date</label>
-                                            <input
-                                                type="date"
-                                                className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-                                                value={loanStartDate}
-                                                onChange={e => setLoanStartDate(e.target.value)}
-                                            />
-                                        </div>
-                                        <div className="flex gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (loanTotalAmount > 0) {
-                                                        // If editing active loan, balance might differ from total, 
-                                                        // but normally we assume admin edits balance if needed.
-                                                        // For new loan, balance = total.
-                                                        // logic: if editing (loanActive was true before entering edit mode), keep balance unless user changes it?
-                                                        // The inputs are bound to state. If user changes total, they effectively reset the loan terms?
-                                                        // Let's assume user knows what they are doing.
-
-                                                        // If creating NEW loan
-                                                        if (!loanActive) {
-                                                            setLoanBalanceAmount(loanTotalAmount);
-                                                        }
-
-                                                        setLoanActive(true);
-                                                        setShowLoanForm(false);
-                                                    }
-                                                }}
-                                                className="flex-1 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm hover:bg-amber-400 transition-all"
-                                            >
-                                                {loanActive ? 'Update Loan' : 'Add Loan'}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowLoanForm(false)}
-                                                className="px-4 py-2.5 rounded-xl text-slate-400 font-bold text-sm hover:bg-white/5 transition-all"
-                                            >
-                                                Cancel
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-sm text-slate-500 text-center py-4">No active loan for this employee</p>
-                                )}
-                            </div>
-                        )}
+                        {/* Loan Section REMOVED */}
                     </div>
 
                     {/* Footer */}
