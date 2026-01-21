@@ -203,11 +203,6 @@ export const Payroll: React.FC = () => {
         try {
             await updatePayrollRecord(recordId, { status: newStatus });
             showToast(isCurrentlyPaid ? "Marked as Unpaid" : "Marked as Paid", "success");
-
-            // Reload to reflect Loan Balance updates
-            setTimeout(() => {
-                window.location.reload();
-            }, 1000);
         } catch (error) {
             console.error("Failed to update status", error);
             showToast("Failed to update status", "error");
