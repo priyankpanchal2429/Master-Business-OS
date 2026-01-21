@@ -458,11 +458,6 @@ export class PayrollService {
      */
     static async ensureRecord(actorId: string, periodId: string, employeeId: string) {
         try {
-            // Find existing
-            let record = await PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
-            if (record) return record;
-
-            // Create if missing
             const emp = await Employee.findById(employeeId);
             if (!emp) throw new Error('Employee not found');
 
@@ -475,7 +470,7 @@ export class PayrollService {
                 end_date: { $lt: currentPeriod.start_date }
             }).sort({ end_date: -1 });
 
-            let openingBalance = emp.loan_balance_amount || 0; // Default Genesis
+            let expectedOpeningBalance = emp.loan_balance_amount || 0; // Default Genesis
 
             if (prevPeriod) {
                 const prevRecord = await PayrollRecord.findOne({
@@ -483,11 +478,28 @@ export class PayrollService {
                     employee_id: employeeId
                 });
                 if (prevRecord) {
-                    openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
+                    expectedOpeningBalance = prevRecord.closing_loan_balance !== undefined
+                        ? prevRecord.closing_loan_balance
+                        : (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
                 }
             }
             // -----------------------------
 
+            // Find existing
+            let record = await PayrollRecord.findOne({ payroll_period_id: periodId, employee_id: employeeId });
+
+            if (record) {
+                // AUTO-SYNC: If DRAFT, ensure opening balance matches previous closing
+                if (record.status === 'DRAFT' && record.opening_loan_balance !== expectedOpeningBalance) {
+                    record.opening_loan_balance = expectedOpeningBalance;
+                    // Update closing balance tentative
+                    record.closing_loan_balance = expectedOpeningBalance - (record.processed_loan_deduction || 0);
+                    await record.save();
+                }
+                return record;
+            }
+
+            // Create if missing
             record = await PayrollRecord.create({
                 payroll_period_id: periodId,
                 employee_id: employeeId,
@@ -496,9 +508,9 @@ export class PayrollService {
                 total_deductions: 0,
                 net_pay: emp.base_salary || 0,
                 status: 'DRAFT',
-                opening_loan_balance: openingBalance,
+                opening_loan_balance: expectedOpeningBalance,
                 processed_loan_deduction: 0,
-                closing_loan_balance: openingBalance, // Start with 0 deduction
+                closing_loan_balance: expectedOpeningBalance,
                 timesheet: []
             });
 
