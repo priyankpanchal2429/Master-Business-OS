@@ -431,8 +431,8 @@ export class PayrollService {
      * Finalize Payroll Run
      * - Sets Period to PAID
      * - Sets all Records to PAID
-     * - UPDATES Employee Loan Balances
-     * - IMMUTABLE POINT
+     * - UPDATES Employee Loan Balances (DIFF-BASED / IDEMPOTENT)
+     * - SAFE TO RE-RUN
      */
     static async finalizeRun(actorId: string, periodId: string) {
         try {
@@ -446,26 +446,29 @@ export class PayrollService {
             period.status = 'PAID';
             await period.save();
 
-            // 2. Process Employee Balances (Loan Deductions)
+            // 2. Process Employee Balances (Loan Deductions) - IDEMPOTENT / DIFF BASED
             // Use 'any' type to access new schema field safely in TS for now
             const records: any[] = await PayrollRecord.find({ payroll_period_id: periodId });
 
             for (const record of records) {
-                // Check if already processed loan for this record
-                if (record.loan_processed) continue;
-
-                // Determine Loan Deduction Part
+                // Determine Expected Loan Deduction Part
                 // Formula: Loan = Total Deductions - Advance Deductions
                 const totalDeductions = record.total_deductions || 0;
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const advanceTotal = (record.advance_entries || []).reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
 
-                const loanDeduction = Math.max(0, totalDeductions - advanceTotal);
+                const currentLoanDeduction = Math.max(0, totalDeductions - advanceTotal);
 
-                if (loanDeduction > 0) {
+                // Check what we already processed (SAFE RE-RUN Logic)
+                const alreadyProcessedAmount = record.processed_loan_deduction || 0;
+
+                // Calculate Diff (What needs to be applied)
+                const diff = currentLoanDeduction - alreadyProcessedAmount;
+
+                if (diff !== 0) {
                     await Employee.findByIdAndUpdate(record.employee_id, {
                         $inc: {
-                            loan_balance_amount: -loanDeduction,
+                            loan_balance_amount: -diff,
                         }
                     });
 
@@ -476,12 +479,18 @@ export class PayrollService {
                         updatedEmp.loan_balance_amount = 0;
                         await updatedEmp.save();
                     }
-                }
 
-                // Mark processed
-                record.loan_processed = true;
-                record.status = 'PAID'; // Ensure status matches
-                await record.save();
+                    // Update the record to reflect new processed amount
+                    record.processed_loan_deduction = currentLoanDeduction;
+                    record.status = 'PAID';
+                    await record.save();
+                } else {
+                    // Even if diff is 0, ensure status is marked PAID
+                    if (record.status !== 'PAID') {
+                        record.status = 'PAID';
+                        await record.save();
+                    }
+                }
             }
 
             // 3. Lock Records (Batch update for status safety, though loop handled it)

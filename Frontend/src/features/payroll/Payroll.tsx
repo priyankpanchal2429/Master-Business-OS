@@ -12,7 +12,8 @@ import {
     ensurePayrollRecord,
     getPayrollEmployees,
     getAttendanceLogs,
-    updatePayrollRecord
+    updatePayrollRecord,
+    finalizePayroll
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -574,13 +575,23 @@ export const Payroll: React.FC = () => {
         }
     };
 
-    /*
-    const handleFinalize = () => {
-        if (!confirm('Finalize this payroll? This action cannot be undone.')) return;
-        // In reality, this would iterate all payrollData and send to API
-        showToast('Payroll finalized successfully!', 'success');
+    const handleFinalize = async () => {
+        if (!backendPeriodId) {
+            showToast("No active period to finalize", "error");
+            return;
+        }
+        if (!confirm('Finalize this payroll period? This will lock the period and PROCESS LOAN DEDUCTIONS against employee balances. You can run this again if needed.')) return;
+
+        try {
+            showToast("Finalizing...", "info");
+            await finalizePayroll(backendPeriodId);
+            showToast('Payroll finalized and Loans updated successfully!', 'success');
+            setTimeout(() => window.location.reload(), 1500); // Reload to reflect loan balance updates
+        } catch (error) {
+            console.error(error);
+            showToast("Finalization failed", "error");
+        }
     };
-    */
 
     // Loan Creation (Global or per employee?)
     // This looks like it writes to backend directly, so it persists.
@@ -818,7 +829,13 @@ export const Payroll: React.FC = () => {
                         <Icons.Users className="text-slate-400 w-5 h-5" /> Employee Payroll
                     </h3>
                     <div className="flex gap-2">
-                        {/* Search or Filters could go here */}
+                        <button
+                            onClick={handleFinalize}
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-all shadow-lg shadow-emerald-900/20"
+                        >
+                            <Icons.Check className="w-4 h-4" />
+                            {isFinalized ? "Re-Process Paid Status" : "Finalize & Pay"}
+                        </button>
                     </div>
                 </div>
 
