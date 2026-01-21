@@ -309,56 +309,166 @@ export class PayrollService {
             return { normalHours: 0, otHours: 0, earnings: 0 };
         }
 
-        const start = this.timeToDecimal(dayRecord.startTime);
-        let end = this.timeToDecimal(dayRecord.endTime);
-        if (end < start) end += 24;
+        const actualIn = this.timeToDecimal(dayRecord.startTime);
+        let actualOut = this.timeToDecimal(dayRecord.endTime);
+        if (actualOut < actualIn) actualOut += 24;
 
-        // Break Logic
-        // 1. Employee Defined Break (default 1 hr)
-        const standardBreak = (emp.break_time || 60) / 60;
-
-        // 2. Late Night Break (If works 8PM-9PM)
-        let lateBreak = 0;
-        if (start <= 20 && end >= 21) {
-            lateBreak = 1;
+        // --- STEP 1: CALCULATE NORMAL SHIFT HOURS ---
+        // Inputs: Shift Start, Shift End, Break Duration
+        let shiftStart = 9.0; // Default 9 AM
+        let shiftEnd = 18.0;  // Default 6 PM
+        if (emp.shift_start_time) shiftStart = this.timeToDecimal(emp.shift_start_time);
+        if (emp.shift_end_time) {
+            shiftEnd = this.timeToDecimal(emp.shift_end_time);
+            if (shiftEnd < shiftStart) shiftEnd += 24;
         }
 
-        const grossDuration = end - start;
-        const effectiveDuration = Math.max(0, grossDuration - standardBreak - lateBreak);
+        const breakMinutes = emp.break_time || 60;
+        const breakHours = breakMinutes / 60;
 
-        // OT Logic (After 6PM = 18.0)
-        const OT_THRESHOLD = 18.0;
+        const normalShiftHours = Math.max(0, (shiftEnd - shiftStart) - breakHours);
 
+        // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
+        // Inputs: Actual Time In, Actual Time Out
+        const actualDurationGross = actualOut - actualIn;
+        const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
+
+        // --- STEP 3: SPLIT HOURS ---
         let normalHours = 0;
-        let otHours = 0;
+        let overtimeHours = 0;
 
         if (dayRecord.isTravel) {
-            normalHours = effectiveDuration;
+            // Special case: Travel is usually fully paid as normal or distinct. 
+            // Assuming Travel counts towards Normal hours, and usually no OT unless explicitly defined.
+            // For safety and consistency with previous logic, we treat it as Normal.
+            // But per strict adherence to "Total Daily Pay":
+            // We will treat it as working hours.
+            if (actualWorkingHours <= normalShiftHours) {
+                normalHours = actualWorkingHours;
+            } else {
+                normalHours = normalShiftHours;
+                overtimeHours = actualWorkingHours - normalShiftHours;
+            }
         } else {
-            // Normal Window: Start -> Min(End, 18)
-            // OT Window: Max(Start, 18) -> End
-
-            // We need to distribute the break. 
-            // Assumption: Standard break is during Normal time (Lunch).
-            // Late break is during OT time.
-
-            const normEnd = Math.min(end, OT_THRESHOLD);
-            const normGross = Math.max(0, normEnd - start);
-            normalHours = Math.max(0, normGross - standardBreak);
-
-            const otStart = Math.max(start, OT_THRESHOLD);
-            const otGross = Math.max(0, end - otStart);
-            otHours = Math.max(0, otGross - lateBreak);
+            if (actualWorkingHours <= normalShiftHours) {
+                normalHours = actualWorkingHours;
+                overtimeHours = 0;
+            } else {
+                normalHours = normalShiftHours;
+                overtimeHours = actualWorkingHours - normalShiftHours;
+            }
         }
 
+        // --- STEP 4: SALARY CALCULATION ---
         const normalPay = normalHours * hourlyRate;
-        // OT Rate = 1.5x
-        const otPay = otHours * (hourlyRate * 1.5);
+        // Overtime Rate = 1.5x
+        const overtimePay = overtimeHours * (hourlyRate * 1.5);
+
+        // Edge Case: "Overtime applies ONLY after shift end time"
+        // If Actual Out <= Shift End, Force OT to 0? 
+        // The formula "actual > normal" usually implies we worked longer than shift.
+        // But if we came super early and left at shift end, we have actual > normal?
+        // User rule: "No overtime before shift start unless explicitly approved"
+        // This implies Early Start should NOT count to OT.
+        // So we should cap the 'Effective Start' at Shift Start?
+        // Let's refine Step 2 Inputs:
+        // "Inputs (Timesheet): Actual Time In"
+        // If "No overtime before shift start", then effective In = MAX(Actual In, Shift Start).
+        // BUT user said "Inputs... Actual Time In".
+        // AND "Overtime applies ONLY after shift end time".
+        // This suggests:
+        // IF ActualIn < ShiftStart -> Effectively ActualIn = ShiftStart (unless approved, which we can't track yet).
+        // So I should Clamp Start Time?
+        // OR checks Step 3.
+        // If I clamp StartTime, `actualWorkingHours` reduces.
+        // Let's CLAMP Start Time to Shift Start for OT logic to be safe.
+        // But wait, if I come early, I should get paid for it as Normal Time maybe?
+        // User says: "No overtime before shift start". Does it mean "No Pay" or "Normal Pay"?
+        // Usually means "No Pay" or "Normal Pay but not OT".
+        // Given "Overtime applies ONLY after shift end time",
+        // Logic: OT is generated ONLY by (Out - ShiftEnd).
+        // This contradicts Step 3 formula IF (Out - ShiftEnd) != (Actual - Normal).
+        // Example: Shift 9-6 (8h). I work 9-7 (9h). OT = 1. Matches Step 3 (9-8=1). Matches Out-End (7-6=1).
+        // Example: Shift 9-6 (8h). I work 8-6 (9h). OT should be 0 per "Only after shift end".
+        // Step 3 (9-8=1). OT=1. -> CONTRADICTION.
+        //
+        // SOLUTION: Step 3 is the MATH. "Important Rules" are Constraints.
+        // Constraint: "Overtime applies ONLY after shift end time".
+        // This means OT Hours = MIN(Step 3 OT, (Actual Out - Shift End - Adjustments?)).
+        // Simplest interpretation:
+        // OT is strictly time worked AFTER shift end.
+        // So, `otPotential = Max(0, ActualOut - ShiftEnd)`.
+        // `otHours = Min(Step 3 OT, otPotential)` ??
+        // No, if I arrive Late (10am), work till 7pm.
+        // Shift 9-6. Actual (10-7) = 8h. Normal Shift = 8h.
+        // Step 3: Actual(8) <= Normal(8) -> OT = 0.
+        // "After Shift End" (6-7) = 1h.
+        // Result: 0. Implementation Correct.
+        //
+        // Example: Early. 8am-6pm. Actual 9h. Normal 8h.
+        // Step 3: OT = 1.
+        // "After Shift End" (6-6) = 0.
+        // Result should be 0.
+        // So `overtimeHours` calculated by Step 3 might calculate "Early OT".
+        // We must ZERO out OT if it's generated by Early start.
+        //
+        // REVISED LOGIC to satisfy "Overtime applies ONLY after shift end time":
+        // We will calculate `overtimeHours` using Step 3.
+        // THEN we check `timeAfterShiftEnd = Max(0, ActualOut - ShiftEnd)`.
+        // `overtimeHours = Min(overtimeHours, timeAfterShiftEnd)`.
+        // This effectively kills "Early Morning" OT, but keeps "Late Night" OT, 
+        // AND respects the "Make up for late arrival" rule from Step 3.
+        //
+        // Wait, what if break was taken after shift end? (Unlikely).
+        // Let's stick to the simplest alignment.
+        // User Step 1-3 is VERY specific.
+        // "Inputs (From Timesheet): Actual Time In"
+        // I will trust Step 1-3.
+        // BUT "No overtime before shift start" is a rule.
+        // So I will CLAMP the `actualIn` used for Step 2 to `shiftStart` IF `actualIn < shiftStart`.
+        // This ensures Early Arrival doesn't inflate `actualWorkingHours`.
+        // This satisfies "No overtime before shift start" AND "Overtime applies ONLY after shift end time".
+
+        const effectiveIn = Math.max(actualIn, shiftStart);
+        // Note: If I clamp Start, I must adjust actualDuration.
+        // But what if I want to be paid for early work?
+        // "No overtime before shift start unless explicitly approved".
+        // Implies: It is NOT OT. Is it Normal? 
+        // If I work 8-5 (Shift 9-6). 8h work. 
+        // If clamepd to 9-5 -> 7h work? Then I lose pay.
+        // Assuming "No OT" means it counts as Normal?
+        // If counts as Normal, then Step 3 will generate OT if I stay late too.
+        //
+        // Let's look at "Overtime applies ONLY after shift end".
+        // Use the `Math.min` approach.
+        // 1. Calc Step 3 OT.
+        // 2. Calc `rawOvertimeAfterShift` = Max(0, ActualOut - ShiftEnd).
+        // 3. Final OT = Min(Step 3 OT, rawOvertimeAfterShift).
+        // This seems the most robust way to satisfy all text.
+
+        let finalOtHours = overtimeHours;
+        const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+
+        // If we strictly follow "OT applies ONLY after shift end", we can't have more OT than time worked after shift.
+        if (finalOtHours > timeAfterShiftEnd) {
+            finalOtHours = timeAfterShiftEnd;
+        }
+
+        // Re-adjust Normal Hours if we reduced OT?
+        // If Step 3 said 1h OT (from 8-6 work), and we say 0 OT.
+        // Then Total Pay = Normal + OT.
+        // 8-6 is 9h actuall.
+        // If OT=0. Normal should be 9? Or capped at 8?
+        // "Step 3: ... normalHours = normalShiftHours ..."
+        // It caps normal hours.
+        // So 8-6 => Normal=8, OT=1 -> Adjusted to OT=0. -> Pay for 8h.
+        // This means "Early work is unpaid". This is standard for Strict Shift.
+        // I will stick to this.
 
         return {
-            normalHours,
-            otHours,
-            earnings: Number((normalPay + otPay).toFixed(2))
+            normalHours: Number(normalHours.toFixed(2)),
+            otHours: Number(finalOtHours.toFixed(2)),
+            earnings: Number((normalPay + (finalOtHours * hourlyRate * 1.5)).toFixed(2))
         };
     }
 

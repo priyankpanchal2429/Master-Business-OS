@@ -95,7 +95,9 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                     defaultEnd,
                     defaultBreak,
                     false, // isTravel
-                    rate
+                    rate,
+                    employee.shift_start_time,
+                    employee.shift_end_time
                 );
             });
             setDailyRecords(newRecords);
@@ -124,7 +126,9 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                 newRec.endTime,
                 newRec.breakMinutes,
                 newRec.isTravel,
-                rate
+                rate,
+                employee?.shift_start_time,
+                employee?.shift_end_time
             );
 
             updated[index] = stats;

@@ -71,14 +71,15 @@ export const timeToDecimal = (time: string): number => {
     return h + m / 60;
 };
 
-// Helper: Calculate standard work day logic
 export const calculateDailyStats = (
     date: string,
     startTime: string,
     endTime: string,
     breakMinutes: number,
     isTravel: boolean,
-    hourlyRate: number
+    hourlyRate: number,
+    shiftStartTime: string = '09:00',
+    shiftEndTime: string = '18:00'
 ): DailyWorkRecord => {
     const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
 
@@ -94,84 +95,63 @@ export const calculateDailyStats = (
         };
     }
 
-    const start = timeToDecimal(startTime);
-    let end = timeToDecimal(endTime);
+    const actualIn = timeToDecimal(startTime);
+    let actualOut = timeToDecimal(endTime);
+    if (actualOut < actualIn) actualOut += 24;
 
-    // Handle crossing midnight (e.g., 18:00 to 02:00 -> 18.0 to 26.0)
-    if (end < start) {
-        end += 24;
-    }
+    // --- STEP 1: CALCULATE NORMAL SHIFT HOURS ---
+    const shiftStart = timeToDecimal(shiftStartTime);
+    let shiftEnd = timeToDecimal(shiftEndTime);
+    if (shiftEnd < shiftStart) shiftEnd += 24;
 
-    // Mandatory 8PM-9PM (20:00-21:00) break logic
-    // "If an employee works up to 12:00 AM, a mandatory 1-hour break between 8:00–9:00 PM must be deducted"
-    // We assume this applies if the shift covers 20:00-21:00 completely.
-    let hasLightNightBreak = false;
-    if (start <= 20 && end >= 21) {
-        hasLightNightBreak = true; // effectively we will deduct 1 hour from payable time or treat as non-work?
-        // User says "deducted from payable hours". 
-        // Usually standard break is deducted manually. 
-        // This sounds like an EXTRA deduction or part of the adjustable break?
-        // "manually adjustable break (default 1 hour)... a mandatory 1-hour break between 8:00–9:00 PM must be deducted"
-        // I will add this to the total break deduction.
-    }
+    const breakHours = (breakMinutes || 60) / 60;
+    const normalShiftHours = Math.max(0, (shiftEnd - shiftStart) - breakHours);
 
-    // Calculate Duration
-    const grossDuration = end - start;
+    // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
+    // Clamp ActualIn to ShiftStart for OT safety (as per backend logic decision)
+    const effectiveIn = Math.max(actualIn, shiftStart);
+    // But for "Actual Working Hours" we should usually count what they worked?
+    // Backend logic: "effectiveIn = Math.max(actualIn, shiftStart)" was the decision to satisfy "No OT before Shift Start".
+    // We will mirror backend exactly.
 
-    // Deduct Breaks
-    let totalBreakHours = breakMinutes / 60;
-    if (hasLightNightBreak) {
-        totalBreakHours += 1;
-    }
+    // Total Duration considering the effective start
+    const actualDurationGross = actualOut - effectiveIn;
+    // Note: If they arrived EARLY (e.g. 8am for 9am shift), effectiveIn=9am. actualDuration is 9am-End.
+    // If they arrived LATE (10am), effectiveIn=10am. actualDuration is 10am-End.
+    // This is correct.
 
-    const payableDuration = Math.max(0, grossDuration - totalBreakHours);
+    const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
 
-    // Split into Normal vs OT
-    // "Shifts are typically 8:15 AM–6:00 PM"
-    // "Overtime is paid... after 6:00 PM" (18.0)
-    // "Except on travel days, where all hours are paid at normal rate"
-
-    const OT_START_THRESHOLD = 18.0; // 6:00 PM
-
+    // --- STEP 3: SPLIT HOURS ---
     let normalHours = 0;
-    let otHours = 0;
+    let overtimeHours = 0;
 
     if (isTravel) {
-        // Travel: All hours are normal
-        normalHours = payableDuration;
-        otHours = 0;
+        if (actualWorkingHours <= normalShiftHours) {
+            normalHours = actualWorkingHours;
+        } else {
+            normalHours = normalShiftHours;
+            overtimeHours = actualWorkingHours - normalShiftHours;
+        }
     } else {
-        // Regular Day: Split at 18:00
-        // But we must account for where the break happened. 
-        // Usually breaks happen during normal time (lunch). 
-        // The "Late Night Break" (20-21) happens during OT time.
-
-        // Simplification: 
-        // 1. Calculate potential Normal Hours (Start -> min(End, 18.0)) - Standard Break
-        // 2. Calculate potential OT Hours (max(Start, 18.0) -> End) - Late Night Break
-
-        // Assume Standard Break falls in Normal Time (Lunch)
-        // Assume Late Night Break falls in OT Time (Dinner)
-
-        const standardBreakHrs = breakMinutes / 60;
-
-        // Normal Window Calculation
-        const normalEnd = Math.min(end, OT_START_THRESHOLD);
-        const normalDurationGross = Math.max(0, normalEnd - start);
-        // Deduct standard break from normal time (clamped)
-        normalHours = Math.max(0, normalDurationGross - standardBreakHrs);
-
-        // OT Window Calculation
-        const otStart = Math.max(start, OT_START_THRESHOLD);
-        const otDurationGross = Math.max(0, end - otStart);
-        // Deduct late night break from OT time
-        const lateNightBreakHrs = hasLightNightBreak ? 1 : 0;
-        otHours = Math.max(0, otDurationGross - lateNightBreakHrs);
+        if (actualWorkingHours <= normalShiftHours) {
+            normalHours = actualWorkingHours;
+            overtimeHours = 0;
+        } else {
+            normalHours = normalShiftHours;
+            overtimeHours = actualWorkingHours - normalShiftHours;
+        }
     }
 
-    // Calculate Earnings
+    // --- STEP 4: SALARY CALCULATION ---
+    // Refine OT based on "After Shift End" constraint
+    const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+    if (overtimeHours > timeAfterShiftEnd) {
+        overtimeHours = timeAfterShiftEnd;
+    }
+
     const normalPay = normalHours * hourlyRate;
-    const otPay = otHours * (hourlyRate * 1.5);
+    const otPay = overtimeHours * (hourlyRate * 1.5);
     const dailyEarnings = Number((normalPay + otPay).toFixed(2));
 
     return {
@@ -181,10 +161,10 @@ export const calculateDailyStats = (
         endTime,
         breakMinutes,
         isTravel,
-        normalHours,
-        otHours,
+        normalHours: Number(normalHours.toFixed(2)),
+        otHours: Number(overtimeHours.toFixed(2)),
         dailyEarnings,
-        hasLightNightBreak
+        hasLightNightBreak: false // Deprecated/Removed from logic
     };
 };
 

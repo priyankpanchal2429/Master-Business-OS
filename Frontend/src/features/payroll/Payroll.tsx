@@ -295,10 +295,12 @@ export const Payroll: React.FC = () => {
                                         saved.endTime || '',
                                         saved.breakMinutes ?? 0,
                                         saved.isTravel || false,
-                                        rate
+                                        rate,
+                                        emp.shift_start_time,
+                                        emp.shift_end_time
                                     );
                                 }
-                                return calculateDailyStats(date, '', '', 0, false, rate);
+                                return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time);
                             });
 
                             nextData[emp.id] = {
@@ -309,7 +311,7 @@ export const Payroll: React.FC = () => {
                         } else {
                             // Initialize Empty
                             const rate = getHourlyRate(emp);
-                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
+                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
                             nextData[emp.id] = { records, advanceEntries: [] };
                         }
                     });
@@ -334,7 +336,7 @@ export const Payroll: React.FC = () => {
                     const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
-                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate));
+                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
                         nextData[emp.id] = { records, advanceEntries: [] };
                     });
                     setPayrollData(nextData);
@@ -423,7 +425,9 @@ export const Payroll: React.FC = () => {
                 newRec.endTime,
                 newRec.breakMinutes,
                 newRec.isTravel,
-                rate
+                rate,
+                emp?.shift_start_time,
+                emp?.shift_end_time
             );
             updatedRecords[index] = stats;
 
