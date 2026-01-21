@@ -347,35 +347,40 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 </div>
 
                                 {currentLoanBalance > 0 ? (
-                                    <div className="p-3 bg-[#0f172a]/40 rounded-xl border border-white/5">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div>
-                                                <span className="text-[10px] font-bold text-amber-500/80 uppercase tracking-wider block mb-0.5">Opening Balance</span>
-                                                <div className="text-xl font-black text-white">₹{currentLoanBalance.toLocaleString()}</div>
-                                            </div>
-                                            {totals.loanDeduction > 0 && (
-                                                <div className="text-right">
-                                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Closing Balance</span>
-                                                    <div className="text-sm font-bold text-slate-400">₹{Math.max(0, currentLoanBalance - totals.loanDeduction).toLocaleString()}</div>
-                                                </div>
-                                            )}
+                                    <div className="bg-[#0f172a]/40 rounded-xl border border-white/5 p-4 font-mono text-sm">
+                                        {/* Row 1: Opening Balance */}
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="text-slate-400 font-medium">Opening Balance</span>
+                                            <span className="font-bold text-white tracking-wide">₹ {currentLoanBalance.toLocaleString()}</span>
                                         </div>
 
-                                        <div className="bg-[#0f172a] rounded-lg p-2 border border-white/5">
-                                            <div className="flex items-center justify-between gap-3">
-                                                <span className="text-xs text-slate-400 font-medium">Deduction</span>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-bold text-red-400">-₹</span>
-                                                    <input
-                                                        type="number"
-                                                        value={totals.loanDeduction || ''}
-                                                        onChange={(e) => onUpdateLoanDeduction?.(Number(e.target.value))}
-                                                        disabled={isFinalized}
-                                                        className="w-20 bg-transparent text-right text-sm font-bold text-white focus:outline-none [color-scheme:dark] [&::-webkit-inner-spin-button]:appearance-none"
-                                                        placeholder={(employee.loan_weekly_deduction || 500) * 2 + ''}
-                                                    />
-                                                </div>
+                                        {/* Row 2: Deduction (Editable) */}
+                                        <div className="flex justify-between items-center mb-3 group">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-red-400 font-medium group-hover:text-red-300 transition-colors">Deduction</span>
                                             </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-red-400 font-bold">- ₹</span>
+                                                <input
+                                                    type="number"
+                                                    value={totals.loanDeduction || ''}
+                                                    onChange={(e) => onUpdateLoanDeduction?.(Number(e.target.value))}
+                                                    disabled={isFinalized}
+                                                    className="w-24 bg-[#1e293b] border border-white/10 rounded px-2 py-0.5 text-right font-bold text-red-400 focus:outline-none focus:border-red-500/50 focus:bg-[#1e293b]/80 transition-all placeholder:text-red-900/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    placeholder="0"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Divider */}
+                                        <div className="h-px bg-white/10 border-t border-dashed border-slate-600 mb-3 mx-1"></div>
+
+                                        {/* Row 3: Balance Due */}
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-emerald-400 font-bold">Balance Due</span>
+                                            <span className="font-black text-emerald-400 tracking-wide text-base">
+                                                ₹ {Math.max(0, currentLoanBalance - totals.loanDeduction).toLocaleString()}
+                                            </span>
                                         </div>
                                     </div>
                                 ) : (
