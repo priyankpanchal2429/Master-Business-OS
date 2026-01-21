@@ -40,6 +40,7 @@ export interface IPayrollRecord extends Document {
         date: string;
     }[];
     status: 'DRAFT' | 'APPROVED' | 'PAID';
+    loan_processed: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -67,7 +68,8 @@ const PayrollRecordSchema: Schema = new Schema({
         reason: String,
         date: String
     }],
-    status: { type: String, enum: ['DRAFT', 'APPROVED', 'PAID'], default: 'DRAFT' }
+    status: { type: String, enum: ['DRAFT', 'APPROVED', 'PAID'], default: 'DRAFT' },
+    loan_processed: { type: Boolean, default: false }
 }, {
     timestamps: true
 });

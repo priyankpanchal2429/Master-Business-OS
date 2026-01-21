@@ -438,21 +438,24 @@ export class PayrollService {
         try {
             const period = await PayrollPeriod.findById(periodId);
             if (!period) throw new Error('Period not found');
-            if (period.status === 'PAID') throw new Error('Already PAID');
 
-            // 1. Lock Period
+            // Allow Re-Finalizing to process missed stuff (Idempotent)
+            // if (period.status === 'PAID') throw new Error('Already PAID');
+
+            // 1. Lock Period (Safe to set again)
             period.status = 'PAID';
             await period.save();
 
             // 2. Process Employee Balances (Loan Deductions)
-            const records = await PayrollRecord.find({ payroll_period_id: periodId });
+            // Use 'any' type to access new schema field safely in TS for now
+            const records: any[] = await PayrollRecord.find({ payroll_period_id: periodId });
 
             for (const record of records) {
+                // Check if already processed loan for this record
+                if (record.loan_processed) continue;
+
                 // Determine Loan Deduction Part
                 // Formula: Loan = Total Deductions - Advance Deductions
-                // (Assuming manual deductions are typically loans or advances. 
-                // Since we don't have separate fields yet, this is the best approximation).
-
                 const totalDeductions = record.total_deductions || 0;
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const advanceTotal = (record.advance_entries || []).reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
@@ -463,14 +466,10 @@ export class PayrollService {
                     await Employee.findByIdAndUpdate(record.employee_id, {
                         $inc: {
                             loan_balance_amount: -loanDeduction,
-                            // Track total repaid logic if needed, but balance is key
                         }
                     });
-                    // Safety: Ensure balance doesn't go below 0? 
-                    // Or check if 0 and set active=false?
-                    // Let's keep it simple: Just decrement.
-                    // A separate check could auto-close the loan if balance <= 0, but user didn't explicitly ask.
-                    // But it's good UX.
+
+                    // Check if closed
                     const updatedEmp = await Employee.findById(record.employee_id);
                     if (updatedEmp && (updatedEmp.loan_balance_amount || 0) <= 0) {
                         updatedEmp.loan_active = false;
@@ -478,9 +477,14 @@ export class PayrollService {
                         await updatedEmp.save();
                     }
                 }
+
+                // Mark processed
+                record.loan_processed = true;
+                record.status = 'PAID'; // Ensure status matches
+                await record.save();
             }
 
-            // 3. Lock Records
+            // 3. Lock Records (Batch update for status safety, though loop handled it)
             await PayrollRecord.updateMany({ payroll_period_id: periodId }, { status: 'PAID' });
 
             // 4. Audit
