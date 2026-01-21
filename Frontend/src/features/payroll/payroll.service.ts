@@ -21,6 +21,7 @@ export interface PayrollRecord {
     total_deductions: number;
     net_pay: number;
     status: 'DRAFT' | 'APPROVED' | 'PAID';
+    opening_loan_balance?: number;
 }
 
 export const getPayrollPeriods = async () => {

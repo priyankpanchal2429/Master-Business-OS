@@ -154,7 +154,8 @@ export const Payroll: React.FC = () => {
     const [payrollData, setPayrollData] = useState<Record<string, {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
-        manualLoanDeduction?: number; // Store manual deduction here
+        manualLoanDeduction?: number;    // Store manual deduction here
+        opening_loan_balance?: number;   // Store snapshot loan balance
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -268,7 +269,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; manualLoanDeduction?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; manualLoanDeduction?: number; opening_loan_balance?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -307,7 +308,8 @@ export const Payroll: React.FC = () => {
                             nextData[emp.id] = {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
-                                manualLoanDeduction: empLog.totals?.deductions // approximate if not manual specific
+                                manualLoanDeduction: empLog.totals?.deductions, // approximate if not manual specific
+                                opening_loan_balance: empLog.opening_loan_balance
                             };
                         } else {
                             // Initialize Empty
@@ -674,7 +676,23 @@ export const Payroll: React.FC = () => {
         if (!editingEmployee || !editingEmployeeData) return null;
         const rate = getHourlyRate(editingEmployee);
         const loanDeduction = editingEmployee.loan_active ? (editingEmployee.loan_weekly_deduction || 500) * 2 : 0;
-        const currentLoanBalance = editingEmployee.loan_active ? (editingEmployee.loan_balance_amount || 0) : 0;
+        // Loan Balance Logic:
+        // 1. Use Snapshot from Record (if available) - Correct for historical accuracy.
+        // 2. Fallback to Current Employee Balance.
+        // 3. HEURISTIC: If record is PAID and using Current Balance, add back the deduction to show "Opening" state.
+        //    (Only works if no future deductions yet, but fixes immediate user confusing).
+        let currentLoanBalance = editingEmployeeData.opening_loan_balance;
+
+        if (currentLoanBalance === undefined) {
+            currentLoanBalance = editingEmployee.loan_active ? (editingEmployee.loan_balance_amount || 0) : 0;
+            // If Paid and no snapshot, assume Current Balance has this deduction applied. Add it back for "Opening".
+            if ((isFinalized || paidEmployeeIds.has(editingEmployee.id)) && loanDeduction > 0) {
+                const appliedDeduction = editingEmployeeData.manualLoanDeduction !== undefined
+                    ? editingEmployeeData.manualLoanDeduction
+                    : loanDeduction;
+                currentLoanBalance += appliedDeduction;
+            }
+        }
 
         return calculatePayrollTotals(
             editingEmployeeData.records,

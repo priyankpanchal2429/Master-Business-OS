@@ -68,6 +68,7 @@ export class PayrollService {
                         total_deductions: deductions,
                         net_pay: net,
                         status: 'DRAFT',
+                        opening_loan_balance: emp.loan_balance_amount || 0,
                         updatedAt: new Date()
                     },
                     { upsert: true, new: true }
@@ -450,6 +451,7 @@ export class PayrollService {
                 total_deductions: 0,
                 net_pay: emp.base_salary || 0,
                 status: 'DRAFT',
+                opening_loan_balance: emp.loan_balance_amount || 0,
                 timesheet: []
             });
 
