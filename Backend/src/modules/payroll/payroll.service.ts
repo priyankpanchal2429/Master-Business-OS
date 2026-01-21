@@ -356,13 +356,32 @@ export class PayrollService {
             overtimeHours = 0;
         } else {
             // 1. Calculate raw time after shift end
-            const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+            let timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+
+            // Dinner Break Logic (8 PM - 9 PM)
+            if (actualOut > 21) {
+                const breakStart = 20;
+                const breakEnd = 21;
+
+                const overlapStart = Math.max(shiftEnd, breakStart);
+                const overlapEnd = Math.min(actualOut, breakEnd);
+
+                if (overlapEnd > overlapStart) {
+                    const deduction = overlapEnd - overlapStart;
+                    timeAfterShiftEnd = Math.max(0, timeAfterShiftEnd - deduction);
+                }
+            }
 
             // 2. OT cannot exceed total actual working hours
-            overtimeHours = Math.min(actualWorkingHours, timeAfterShiftEnd);
+            let adjustedActualHours = actualWorkingHours;
+            if (actualOut > 21) {
+                adjustedActualHours = Math.max(0, adjustedActualHours - 1);
+            }
+
+            overtimeHours = Math.min(adjustedActualHours, timeAfterShiftEnd);
 
             // 3. Normal Hours is the remainder
-            normalHours = Math.max(0, actualWorkingHours - overtimeHours);
+            normalHours = Math.max(0, adjustedActualHours - overtimeHours);
         }
 
         // --- STEP 4: SALARY CALCULATION ---
@@ -373,8 +392,8 @@ export class PayrollService {
 
         return {
             normalHours: Number(normalHours.toFixed(2)),
-            otHours: Number(finalOtHours.toFixed(2)),
-            earnings: Number((normalPay + (finalOtHours * hourlyRate * 1.5)).toFixed(2))
+            otHours: Number(overtimeHours.toFixed(2)),
+            earnings: Number((normalPay + overtimePay).toFixed(2))
         };
     }
 

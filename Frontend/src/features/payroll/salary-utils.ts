@@ -128,6 +128,7 @@ export const calculateDailyStats = (
 
     let normalHours = 0;
     let overtimeHours = 0;
+    const hasLightNightBreak = actualOut > 21; // Works past 9 PM
 
     if (isTravel) {
         // Special Case: Travel Days has NO OVERTIME.
@@ -135,13 +136,79 @@ export const calculateDailyStats = (
         overtimeHours = 0;
     } else {
         // 1. Calculate raw time after shift end
-        const timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+        let timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
+
+        // Dinner Break Logic (8 PM - 9 PM)
+        // If they worked past 9 PM, they took a break from 8-9.
+        // We must DEDUCT this 1 hour from OT if that hour was "After Shift End".
+        if (hasLightNightBreak) {
+            // Check overlap of [20, 21] with [shiftEnd, actualOut]
+            // We know actualOut > 21, so the break [20, 21] is fully before actualOut.
+            // We just need to check if it matches "After Shift End".
+
+            // Overlap Start = Max(ShiftEnd, 20)
+            // Overlap End = Min(ActualOut, 21) -> Which is 21 since ActualOut > 21
+
+            const breakStart = 20;
+            const breakEnd = 21;
+
+            const overlapStart = Math.max(shiftEnd, breakStart);
+            const overlapEnd = Math.min(actualOut, breakEnd);
+
+            if (overlapEnd > overlapStart) {
+                const deduction = overlapEnd - overlapStart;
+                timeAfterShiftEnd = Math.max(0, timeAfterShiftEnd - deduction);
+
+                // Also reduce Actual Working Hours? User said "dont add in OT".
+                // Usually implies they are physically not working.
+                // But for safety, let's just reduce the OT potential.
+            }
+        }
 
         // 2. OT cannot exceed total actual working hours (e.g. if they just arrived 1h ago)
-        overtimeHours = Math.min(actualWorkingHours, timeAfterShiftEnd);
+        // Note: If we deducted from timeAfterShiftEnd, we might need to deduct from ActualWorkingHours too 
+        // if we want to be mathematically consistent (Total Pay = Normal + OT).
+        // If we don't reduce ActualWorkingHours, the deducted OT hour implicitly becomes Normal Hour 
+        // (because Normal = Actual - OT).
+        // User said: "dont add... in the OT". 
+        // If I move it to Normal, does it matter?
+        // Shift 6pm end. Work till 12am. 6h duration.
+        // Break 8-9.
+        // OT (6-12) = 6h. Deduct 1h = 5h OT.
+        // Actual Work (Theory) = 6h.
+        // Normal = 6 - 5 = 1h ??? 
+        // No, Normal should be capped at NormalShiftHours.
+        // So Normal stays at NormalShift.
+        // So effectively we just lost 1h of Pay. Correct.
+        // BUT `normalHours` logic below: `Math.max(0, actualWorkingHours - overtimeHours)`
+        // If Actual=6, OT=5. Normal=1 ??
+        // Normal Shift is 9-6 (8h).
+        // Actual (arrived 9am) -> 15h gross. 1h break (standard). Actual=14h.
+        // Normal=8. OT=6.
+        // Adjusted OT=5.
+        // New Normal = 14 - 5 = 9h.
+        // BUT Normal IS CAPPED at NormalShiftHours elsewhere?
+        // No, `normalHours` logic here is purely remainder.
+        // Wait, Steps 1-3 logic I wrote previously:
+        // `normalHours = Math.max(0, actualWorkingHours - overtimeHours);`
+        // This allows Normal to exceed Shift if OT is reduced!
+        // This is WRONG if we imply Strict Shift.
+        // BUT `timeAfterShiftEnd` is usually the limiting factor.
+        // If OT is "After Shift End", then "During Shift" is Normal.
+        // If I remove 1h from OT (Dinner), it means that 1h was NOT worked.
+        // So I should ALSO reduce `actualWorkingHours`.
 
-        // 3. Normal Hours is the remainder
-        normalHours = Math.max(0, actualWorkingHours - overtimeHours);
+        let adjustedActualHours = actualWorkingHours;
+        if (hasLightNightBreak) {
+            // Deduct the break duration (1h) from Actual Working Hours too, 
+            // because they were eating, not working.
+            // But valid only if they didn't punch out? 
+            // User implies auto-deduction.
+            adjustedActualHours = Math.max(0, adjustedActualHours - 1);
+        }
+
+        overtimeHours = Math.min(adjustedActualHours, timeAfterShiftEnd);
+        normalHours = Math.max(0, adjustedActualHours - overtimeHours);
     }
 
     // --- STEP 4: SALARY CALCULATION ---
