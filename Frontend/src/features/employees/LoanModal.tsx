@@ -27,6 +27,8 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
     const [amount, setAmount] = useState<number>(0);
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
 
+    const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
+
     const fetchLoans = useCallback(async () => {
         try {
             setLoading(true);
@@ -54,20 +56,42 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                 date
             });
 
-            // Refresh list
             await fetchLoans();
-
-            // Reset Form
             setAmount(0);
             setShowAddForm(false);
-        } catch (error) {
-            console.error('Failed to add loan:', error);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const err = error as any;
-            const status = err.response?.status;
-            const serverMsg = err.response?.data?.message;
-            const message = err.message;
-            alert(`Failed to add loan.\nStatus: ${status}\nServer Message: ${serverMsg}\nClient Error: ${message}`);
+        } catch (error: any) {
+            alert(`Failed to add loan: ${error.response?.data?.message || error.message}`);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleDeleteLoan = async (loanId: string) => {
+        if (!confirm('Are you sure you want to delete this loan record? This action cannot be undone.')) return;
+
+        try {
+            await api.delete(`/employees/${employeeId}/loans/${loanId}`);
+            await fetchLoans();
+        } catch (error: any) {
+            alert(`Failed to delete loan: ${error.response?.data?.message || error.message}`);
+        }
+    };
+
+    const handleUpdateLoan = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingLoan) return;
+
+        try {
+            setSubmitting(true);
+            await api.put(`/employees/${employeeId}/loans/${editingLoan._id}`, {
+                amount: editingLoan.amount,
+                date: editingLoan.date
+            });
+
+            await fetchLoans();
+            setEditingLoan(null);
+        } catch (error: any) {
+            alert(`Failed to update loan: ${error.response?.data?.message || error.message}`);
         } finally {
             setSubmitting(false);
         }
@@ -103,7 +127,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                 <div className="flex-1 overflow-y-auto p-6">
 
                     {/* Add Loan Button / Form */}
-                    {!showAddForm ? (
+                    {!showAddForm && !editingLoan ? (
                         <button
                             onClick={() => setShowAddForm(true)}
                             className="w-full py-4 rounded-xl border-2 border-dashed border-white/10 hover:border-violet-500/50 hover:bg-violet-500/5 text-slate-400 hover:text-violet-400 transition-all font-bold flex items-center justify-center gap-2 mb-6 group"
@@ -112,10 +136,16 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                             Record New Loan Disbursement
                         </button>
                     ) : (
-                        <form onSubmit={handleAddLoan} className="bg-[#1e293b]/50 rounded-2xl border border-white/10 p-5 mb-6 animate-in slide-in-from-top-2">
+                        <form onSubmit={editingLoan ? handleUpdateLoan : handleAddLoan} className="bg-[#1e293b]/50 rounded-2xl border border-white/10 p-5 mb-6 animate-in slide-in-from-top-2">
                             <div className="flex justify-between items-center mb-4">
-                                <h3 className="font-bold text-white text-sm">New Loan Details</h3>
-                                <button type="button" onClick={() => setShowAddForm(false)} className="text-xs text-slate-500 hover:text-white">Cancel</button>
+                                <h3 className="font-bold text-white text-sm">{editingLoan ? 'Edit Loan Details' : 'New Loan Details'}</h3>
+                                <button
+                                    type="button"
+                                    onClick={() => { setShowAddForm(false); setEditingLoan(null); }}
+                                    className="text-xs text-slate-500 hover:text-white"
+                                >
+                                    Cancel
+                                </button>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -125,8 +155,12 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                         type="number"
                                         required
                                         min="1"
-                                        value={amount || ''}
-                                        onChange={e => setAmount(Number(e.target.value))}
+                                        value={editingLoan ? editingLoan.amount : (amount || '')}
+                                        onChange={e => {
+                                            const val = Number(e.target.value);
+                                            if (editingLoan) setEditingLoan({ ...editingLoan, amount: val });
+                                            else setAmount(val);
+                                        }}
                                         className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                                         placeholder="0"
                                     />
@@ -136,12 +170,15 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                     <input
                                         type="date"
                                         required
-                                        value={date}
-                                        onChange={e => setDate(e.target.value)}
+                                        value={editingLoan ? editingLoan.date.split('T')[0] : date}
+                                        onChange={e => {
+                                            const val = e.target.value;
+                                            if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
+                                            else setDate(val);
+                                        }}
                                         className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                                     />
                                 </div>
-
                             </div>
 
                             <div className="flex justify-end">
@@ -151,7 +188,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                     className="px-6 py-2.5 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl shadow-lg shadow-violet-500/20 transition-all flex items-center gap-2"
                                 >
                                     {submitting ? <Icons.Refresh className="w-4 h-4 animate-spin" /> : <Icons.Check className="w-4 h-4" />}
-                                    Confirm Disbursement
+                                    {editingLoan ? 'Update Loan' : 'Confirm Disbursement'}
                                 </button>
                             </div>
                         </form>
@@ -182,11 +219,26 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                             <div className="text-xs text-slate-400">{new Date(loan.date).toLocaleDateString()}</div>
                                         </div>
                                     </div>
-                                    <div className="text-right">
-
+                                    <div className="flex items-center gap-3">
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${loan.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-slate-700 text-slate-400 border-slate-600'}`}>
                                             {loan.status}
                                         </span>
+                                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button
+                                                onClick={() => { setEditingLoan(loan); setShowAddForm(false); }}
+                                                className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+                                                title="Edit Loan"
+                                            >
+                                                <Icons.Edit className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDeleteLoan(loan._id)}
+                                                className="p-2 hover:bg-red-500/20 rounded-lg text-slate-400 hover:text-red-400 transition-colors"
+                                                title="Delete Loan"
+                                            >
+                                                <Icons.Trash className="w-4 h-4" />
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}

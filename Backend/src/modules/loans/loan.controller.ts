@@ -33,6 +33,30 @@ export class LoanController {
         }
     }
 
+    // PUT /api/employees/:employeeId/loans/:loanId
+    static async updateLoan(req: Request, res: Response) {
+        try {
+            const { loanId } = req.params;
+            const updates = req.body; // { amount, date }
+
+            const updatedLoan = await LoanService.updateLoan(loanId, updates);
+            res.json(updatedLoan);
+        } catch (error: any) {
+            res.status(500).json({ message: error.message });
+        }
+    }
+
+    // DELETE /api/employees/:employeeId/loans/:loanId
+    static async deleteLoan(req: Request, res: Response) {
+        try {
+            const { loanId } = req.params;
+            await LoanService.deleteLoan(loanId);
+            res.json({ message: 'Loan deleted successfully' });
+        } catch (error: any) {
+            res.status(500).json({ message: error.message });
+        }
+    }
+
     // GET /api/employees/:employeeId/loans/ledger
     // Expects query params: startDate, endDate
     static async getLedger(req: Request, res: Response) {

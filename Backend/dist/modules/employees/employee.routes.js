@@ -17,6 +17,8 @@ router.delete('/:id', employee_controller_1.deleteEmployee);
 // --- LOAN DISBURSEMENT SYSTEM ---
 router.post('/:employeeId/loans', loan_controller_1.LoanController.addLoan);
 router.get('/:employeeId/loans', loan_controller_1.LoanController.getLoans);
+router.put('/:employeeId/loans/:loanId', loan_controller_1.LoanController.updateLoan);
+router.delete('/:employeeId/loans/:loanId', loan_controller_1.LoanController.deleteLoan);
 router.get('/:employeeId/loans/ledger', loan_controller_1.LoanController.getLedger);
 router.put('/:employeeId/loans/ledger/:id', loan_controller_1.LoanController.updateDeduction);
 exports.default = router;

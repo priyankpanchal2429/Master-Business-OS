@@ -43,6 +43,20 @@ export class LoanService {
         return await Loan.find({ employeeId }).sort({ date: -1 });
     }
 
+    // Update a loan
+    static async updateLoan(loanId: string, updates: Partial<{ amount: number; date: string; reason: string }>) {
+        const loan = await Loan.findByIdAndUpdate(loanId, updates, { new: true });
+        if (!loan) throw new Error('Loan not found');
+        return loan;
+    }
+
+    // Delete a loan
+    static async deleteLoan(loanId: string) {
+        const loan = await Loan.findByIdAndDelete(loanId);
+        if (!loan) throw new Error('Loan not found');
+        return loan;
+    }
+
     // ---------------------------------------------------------
     // 2. GET OR INITIALIZE LEDGER (The Core "Bank" Logic)
     // ---------------------------------------------------------
