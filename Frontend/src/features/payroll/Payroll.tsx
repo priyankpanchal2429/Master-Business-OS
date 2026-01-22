@@ -784,7 +784,7 @@ export const Payroll: React.FC = () => {
                             <tr>
                                 <th className="px-6 py-4">Employee</th>
                                 <th className="px-6 py-4 text-right">Gross Pay</th>
-                                <th className="px-6 py-4 text-right text-amber-300">OT</th>
+                                <th className="px-6 py-4 text-right text-amber-300">Over Time</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
                                 <th className="px-6 py-4 text-right text-red-400">Loan EMI</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
