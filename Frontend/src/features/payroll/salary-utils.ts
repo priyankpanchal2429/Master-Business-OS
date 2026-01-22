@@ -271,13 +271,16 @@ export const calculatePayrollTotals = (
     const originalBasic = totalBasicPay;
     const adjustedBasic = Math.max(0, originalBasic - loanDeduction);
 
-    // 2. Gross = Adjusted Basic + OT + Bonus
-    // (Note: Bonus amount usually separate, but for Gross we include it if paid)
-    const grossPay = adjustedBasic + totalOTPay + bonusAmount;
+    // 2. Gross = Original Basic + OT + Bonus (Display Value - Before Deductions)
+    // User requested "Gross Pay need to show basic salary amount", so we don't deduct Loan here.
+    const grossPay = originalBasic + totalOTPay + bonusAmount;
 
-    // 3. Net = Gross - Advance
-    // (Advance is the ONLY thing deducted from the final pot now)
-    const netPay = grossPay - advanceDeduction;
+    // 3. Net = (Adjusted Basic + OT + Bonus) - Advance
+    // We maintain the legacy "Strict Deduction" logic for the ACTUAL Net Pay calculation:
+    // Loan is deducted ONLY from Basic. If Loan > Basic, Basic becomes 0.
+    // The visual table checks out: Gross(Basic) - Loan - Advance = Net.
+    // (Mathematically, if AdjustedBasic = 0, effectively Net = OT - Advance).
+    const netPay = (adjustedBasic + totalOTPay + bonusAmount) - advanceDeduction;
 
     return {
         totalDays: dailyRecords.length,
