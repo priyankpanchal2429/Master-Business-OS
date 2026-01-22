@@ -714,7 +714,7 @@ export class PayrollService {
     static async getAttendanceLogs(periodId: string) {
         // Fetch only timesheet and advance entries, mapped by Employee ID
         const records = await PayrollRecord.find({ payroll_period_id: periodId })
-            .select('employee_id timesheet advance_entries total_additions total_deductions manual_additions manual_deductions net_pay status');
+            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status');
 
         // Transform into a Map-like structure or Array for easy frontend consumption
         const logs: Record<string, any> = {};
@@ -724,9 +724,11 @@ export class PayrollService {
                 recordId: rec._id,
                 timesheet: rec.timesheet || [],
                 advanceEntries: rec.advance_entries || [],
+                loanEmiAmount: rec.loan_emi_amount || 0,
                 totals: {
                     additions: rec.total_additions,
                     deductions: rec.total_deductions,
+                    loanEmiAmount: rec.loan_emi_amount || 0,
                     netPay: rec.net_pay,
                     status: rec.status
                 }

@@ -481,50 +481,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         {loanLedger && loanLedger.openingBalance > 0 && (
                                             <span className="px-1.5 py-0.5 bg-violet-500/10 text-violet-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-violet-500/20">Active</span>
                                         )}
-                                        {!isFinalized && (
-                                            <button
-                                                onClick={() => setShowLoanForm(!showLoanForm)}
-                                                className="text-xs bg-white/5 hover:bg-white/10 text-white px-3 py-1.5 rounded-lg font-bold transition-colors border border-white/5 flex items-center gap-1.5"
-                                            >
-                                                <Icons.Plus className="w-3.5 h-3.5" />
-                                                <span>Add Loan</span>
-                                            </button>
-                                        )}
                                     </div>
                                 </div>
-
-                                {showLoanForm && !isFinalized && (
-                                    <div className="p-4 bg-[#1e293b]/50 rounded-xl mb-4 animate-in slide-in-from-top-2 border border-white/10">
-                                        <input
-                                            type="number"
-                                            value={newLoanAmount || ''}
-                                            onChange={e => setNewLoanAmount(Number(e.target.value))}
-                                            placeholder="Loan Amount (₹)"
-                                            className="w-full mb-3 px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-violet-500/50 text-white placeholder:text-slate-600"
-                                        />
-
-                                        <input
-                                            type="date"
-                                            value={newLoanDate}
-                                            onChange={e => setNewLoanDate(e.target.value)}
-                                            className="w-full mb-3 px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-violet-500/50 text-white placeholder:text-slate-600"
-                                        />
-                                        <div className="flex gap-2">
-                                            <button
-                                                onClick={() => setShowLoanForm(false)}
-                                                className="flex-1 py-2 text-xs font-bold text-slate-400 hover:bg-white/5 rounded-lg"
-                                            >
-                                                Cancel
-                                            </button>
-                                            <button
-                                                onClick={handleAddLoan}
-                                                className="flex-1 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-violet-500/20"
-                                            >
-                                                Add Loan
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
 
                                 {loanLedger ? (
                                     <div className="p-3 bg-gradient-to-br from-violet-500/10 to-purple-500/5 rounded-xl border border-violet-500/20 mb-6">

@@ -150,6 +150,7 @@ export const Payroll: React.FC = () => {
     const [payrollData, setPayrollData] = useState<Record<string, {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
+        loanEmiAmount?: number;
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -260,7 +261,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; manualLoanDeduction?: number; opening_loan_balance?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -299,7 +300,7 @@ export const Payroll: React.FC = () => {
                             nextData[emp.id] = {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
-                                // Loan snapshot - REMOVED
+                                loanEmiAmount: empLog.loanEmiAmount || 0,
                             };
                         } else {
                             // Initialize Empty
@@ -326,7 +327,7 @@ export const Payroll: React.FC = () => {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[] }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
@@ -384,7 +385,7 @@ export const Payroll: React.FC = () => {
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     0, // bonus
-                    (emp.loan_weekly_deduction || 0) * 2 // Bi-weekly period = 2 weeks
+                    data.loanEmiAmount || 0 // Use saved loan EMI
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -518,24 +519,34 @@ export const Payroll: React.FC = () => {
                 }
             }
 
-            // 3. Prepare Stats
+            // 3. Prepare Stats - Use stored loan EMI or fallback to employee field
             const rate = getHourlyRate(emp);
+            const loanEmi = data.loanEmiAmount || (emp.loan_weekly_deduction || 0) * 2;
             const totals = calculatePayrollTotals(
                 data.records,
                 rate,
                 data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
                 0,
-                (emp.loan_weekly_deduction || 0) * 2
+                loanEmi
             );
 
             // 4. Save
-            console.log("Sending save request...", { currentRecordId, totals, records: data.records });
+            console.log("Sending save request...", { currentRecordId, totals, records: data.records, loanEmi });
             await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
                 net: totals.netPay,
             }, data.advanceEntries, totals.loanDeduction);
+
+            // 5. Update local state with saved loan EMI
+            setPayrollData(prev => ({
+                ...prev,
+                [empId]: {
+                    ...prev[empId],
+                    loanEmiAmount: totals.loanDeduction
+                }
+            }));
 
             console.log("Save successful!");
             showToast("Timesheet saved successfully", "success");
@@ -576,7 +587,7 @@ export const Payroll: React.FC = () => {
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     0,
-                    (emp.loan_weekly_deduction || 0) * 2
+                    data.loanEmiAmount || 0
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -613,7 +624,7 @@ export const Payroll: React.FC = () => {
             rate,
             editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
             0,
-            (editingEmployee.loan_weekly_deduction || 0) * 2
+            editingEmployeeData.loanEmiAmount || 0
         );
     }, [editingEmployee, editingEmployeeData]);
 
