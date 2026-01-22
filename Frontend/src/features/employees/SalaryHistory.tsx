@@ -23,6 +23,12 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSa
 
     console.debug('Current Salary Debug:', currentSalary); // Suppress unused lint
 
+    // Helper to format date as dd.MMM.yyyy (e.g., 27.Oct.2025)
+    const formatDate = (dateString: string) => {
+        const d = new Date(dateString);
+        return `${d.getDate()}.${d.toLocaleString('en-GB', { month: 'short' })}.${d.getFullYear()}`;
+    };
+
     return (
         <GlassCard className="p-4 flex flex-col gap-4">
             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -50,7 +56,7 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSa
                                     <tr key={idx} className={`hover:bg-white/5 transition-colors ${idx === 0 && !isFuture ? 'bg-emerald-500/5' : ''}`}>
                                         <td className="p-3">
                                             <div className="flex items-center gap-2">
-                                                {new Date(rec.effective_date).toLocaleDateString('en-GB')}
+                                                {formatDate(rec.effective_date)}
                                                 {idx === 0 && !isFuture && (
                                                     <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-bold">CURRENT</span>
                                                 )}
@@ -63,7 +69,7 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSa
                                             {currency} {rec.amount.toLocaleString()}
                                         </td>
                                         <td className="p-3 text-right text-xs text-slate-500">
-                                            {new Date(rec.created_at).toLocaleDateString('en-GB')}
+                                            {formatDate(rec.created_at)}
                                         </td>
                                     </tr>
                                 )
