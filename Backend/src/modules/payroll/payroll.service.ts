@@ -870,15 +870,52 @@ export class PayrollService {
         return logs;
     }
     /**
-     * Get Total Bonus Paid (Till Date)
-     * - Aggregates total_additions from all PAID records
+     * Get Total Bonus Till Date (All Time)
+     * - Aggregates total_additions from ALL records (Paid or Unpaid)
      */
-    static async getTotalBonusPaid() {
+    static async getTotalBonusTillDate() {
         const result = await PayrollRecord.aggregate([
-            { $match: { status: 'PAID' } },
             { $group: { _id: null, total: { $sum: '$total_additions' } } }
         ]);
 
         return result.length > 0 ? result[0].total : 0;
+    }
+
+    /**
+     * Get Bonus Breakdown by Employee
+     */
+    static async getBonusByEmployee() {
+        const result = await PayrollRecord.aggregate([
+            {
+                $group: {
+                    _id: '$employee_id',
+                    totalBonus: { $sum: '$total_additions' }
+                }
+            },
+            {
+                $lookup: {
+                    from: 'employees',
+                    localField: '_id',
+                    foreignField: '_id',
+                    as: 'employee'
+                }
+            },
+            {
+                $unwind: '$employee'
+            },
+            {
+                $project: {
+                    _id: 0,
+                    employeeId: '$_id',
+                    employeeName: { $concat: ['$employee.first_name', ' ', '$employee.last_name'] },
+                    department: '$employee.department',
+                    profile_picture: '$employee.profile_picture',
+                    totalBonus: 1
+                }
+            },
+            { $sort: { totalBonus: -1 } }
+        ]);
+
+        return result;
     }
 }

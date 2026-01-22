@@ -124,8 +124,17 @@ export const getAttendanceLogs = async (req: Request, res: Response, next: NextF
 
 export const getBonusStats = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const totalBonus = await PayrollService.getTotalBonusPaid();
+        const totalBonus = await PayrollService.getTotalBonusTillDate();
         res.status(200).json({ success: true, totalBonusAmount: totalBonus });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getBonusByEmployee = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const data = await PayrollService.getBonusByEmployee();
+        res.status(200).json({ success: true, data });
     } catch (error) {
         next(error);
     }
