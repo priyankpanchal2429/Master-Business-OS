@@ -238,6 +238,7 @@ export const calculatePayrollTotals = (
     hourlyRate: number,
     advanceDeduction: number,
     bonusAmount: number = 0,
+    loanDeduction: number = 0,
 ) => {
     let totalNormalHours = 0;
     let totalOTHours = 0;
@@ -264,9 +265,7 @@ export const calculatePayrollTotals = (
 
     const grossPay = totalBasicPay + totalOTPay + bonusAmount;
 
-    // Loan logic REMOVED
-
-    const netPay = grossPay - advanceDeduction;
+    const netPay = grossPay - advanceDeduction - loanDeduction;
 
     return {
         totalDays: dailyRecords.length,
@@ -279,7 +278,7 @@ export const calculatePayrollTotals = (
         grossPay: Math.round(grossPay),
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
-        loanDeduction: 0,
+        loanDeduction: Math.round(loanDeduction),
         loanBalanceForward: 0,
         bonusAmount: Math.round(bonusAmount),
         bonusBalanceForward: 0

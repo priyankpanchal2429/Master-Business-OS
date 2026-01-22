@@ -40,8 +40,7 @@ interface UIEmployee {
     shift_start_time?: string;
     shift_end_time?: string;
     break_time?: number;
-    // loan_start_date: REMOVED
-
+    loan_weekly_deduction?: number;
 }
 
 // Advance Entry interface for multiple advances
@@ -241,7 +240,7 @@ export const Payroll: React.FC = () => {
                     shift_start_time: e.shift_start_time,
                     shift_end_time: e.shift_end_time,
                     break_time: e.break_time,
-                    // Loan fields removed
+                    loan_weekly_deduction: e.loan_weekly_deduction || 0,
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
@@ -383,7 +382,9 @@ export const Payroll: React.FC = () => {
                 const totals = calculatePayrollTotals(
                     data.records || [], // Safety check for records
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0)
+                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
+                    0, // bonus
+                    (emp.loan_weekly_deduction || 0) * 2 // Bi-weekly period = 2 weeks
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -519,11 +520,12 @@ export const Payroll: React.FC = () => {
 
             // 3. Prepare Stats
             const rate = getHourlyRate(emp);
-            // Loan logic removed
             const totals = calculatePayrollTotals(
                 data.records,
                 rate,
-                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
+                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                0,
+                (emp.loan_weekly_deduction || 0) * 2
             );
 
             // 4. Save
@@ -573,7 +575,9 @@ export const Payroll: React.FC = () => {
                 const empTotals = calculatePayrollTotals(
                     data.records || [],
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0)
+                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
+                    0,
+                    (emp.loan_weekly_deduction || 0) * 2
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -608,7 +612,9 @@ export const Payroll: React.FC = () => {
         return calculatePayrollTotals(
             editingEmployeeData.records,
             rate,
-            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
+            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+            0,
+            (editingEmployee.loan_weekly_deduction || 0) * 2
         );
     }, [editingEmployee, editingEmployeeData]);
 
@@ -765,6 +771,7 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4">Employee</th>
                                 <th className="px-6 py-4 text-right">Gross Pay</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
+                                <th className="px-6 py-4 text-right text-red-400">Loan EMI</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
                                 <th className="px-6 py-4 text-center">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
@@ -786,6 +793,7 @@ export const Payroll: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-center"><div className="h-6 w-16 bg-slate-700/50 rounded mx-auto"></div></td>
                                         <td className="px-6 py-4 text-center"><div className="h-8 w-20 bg-slate-700/50 rounded mx-auto"></div></td>
@@ -835,7 +843,11 @@ export const Payroll: React.FC = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
                                         </td>
-                                        {/* Loan Deduction Column Removed */}
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="font-bold text-red-400">
+                                                {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
+                                            </div>
+                                        </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
