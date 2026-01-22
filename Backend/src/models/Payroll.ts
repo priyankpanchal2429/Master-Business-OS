@@ -25,6 +25,9 @@ export interface IPayrollRecord extends Document {
     total_deductions: number;
     deduction_this_period: number;
     loan_emi_amount: number;
+    original_loan_amount: number;
+    opening_loan_balance: number;
+    closing_loan_balance: number;
     net_pay: number;
     timesheet: {
         date: string;
@@ -56,6 +59,9 @@ const PayrollRecordSchema: Schema = new Schema({
     total_deductions: { type: Number, default: 0 },
     deduction_this_period: { type: Number, default: 0 },
     loan_emi_amount: { type: Number, default: 0 },
+    original_loan_amount: { type: Number, default: 0 },
+    opening_loan_balance: { type: Number, default: 0 },
+    closing_loan_balance: { type: Number, default: 0 },
     net_pay: { type: Number, required: true },
     timesheet: [{
         date: String,

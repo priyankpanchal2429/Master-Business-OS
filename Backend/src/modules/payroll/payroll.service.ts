@@ -287,6 +287,9 @@ export class PayrollService {
 
             const ledger = await LoanService.getOrInitLedger(record.employee_id, startDate, endDate);
             const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
+            const openingLoanBalance = ledger ? ledger.openingBalance : 0;
+            const closingLoanBalance = ledger ? ledger.closingBalance : 0;
+            const originalLoanAmount = emp.loan_total_amount || 0;
 
             if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
                 console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
@@ -327,6 +330,9 @@ export class PayrollService {
             // (Total Deductions now only includes Advances + Others, NOT Loan)
 
             record.loan_emi_amount = loanEmiAmount;
+            record.original_loan_amount = originalLoanAmount;
+            record.opening_loan_balance = openingLoanBalance;
+            record.closing_loan_balance = closingLoanBalance;
             record.deduction_this_period = deductionThisPeriod;
 
             record.base_salary = originalBasic;
