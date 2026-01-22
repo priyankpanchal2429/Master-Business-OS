@@ -345,24 +345,25 @@ export class PayrollService {
             // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
 
             // --- BONUS YEAR LOGIC (CUMULATIVE TRUE-UP) ---
-            // 1. Calculate Current Present Days
+            // 1. Calculate Current Present Days (Strictly within Bonus Window)
             let currentPresentDays = 0;
             processedTimesheet.forEach((day: any) => {
                 if (day.startTime && day.endTime) {
-                    currentPresentDays++;
+                    const d = new Date(day.date);
+                    if (d >= BONUS_START && d <= BONUS_END) {
+                        currentPresentDays++;
+                    }
                 }
             });
 
             // 2. Fetch Past Records in Bonus Window
             const periodEnd = record.payroll_period_id.end_date;
-            // Only aggregate if we are within valid bonus window (or catching up after)
-            // But strict window is 27/10/2025 - 08/11/2026.
 
-            // Optimization: Fetch all periods in window that ended BEFORE this current period starts
-            // actually, just not THIS period.
+            // Optimization: Fetch all periods that MIGHT overlap window (end_date >= START)
+            // We'll filter strict days in JS to be safe.
             const validPeriods = await PayrollPeriod.find({
                 _id: { $ne: record.payroll_period_id._id }, // Exclude current
-                end_date: { $gte: BONUS_START, $lte: BONUS_END }
+                end_date: { $gte: BONUS_START } // Any period ending after start might have valid days
             });
 
             const validPeriodIds = validPeriods.map(p => p._id);
@@ -380,7 +381,13 @@ export class PayrollService {
                 // Count days in past record
                 if (r.timesheet) {
                     r.timesheet.forEach((d: any) => {
-                        if (d.startTime && d.endTime) pastPresentDays++;
+                        if (d.startTime && d.endTime) {
+                            const dateObj = new Date(d.date);
+                            // Strict Filter: Only count days within global Bonus Window
+                            if (dateObj >= BONUS_START && dateObj <= BONUS_END) {
+                                pastPresentDays++;
+                            }
+                        }
                     });
                 }
                 // Assume total_additions IS the bonus paid (since we overwrite it).
@@ -917,7 +924,7 @@ export class PayrollService {
         // 1. Identify valid past periods
         const validPeriods = await PayrollPeriod.find({
             _id: { $ne: periodId },
-            end_date: { $gte: BONUS_START, $lte: BONUS_END }
+            end_date: { $gte: BONUS_START } // Periods ending after start might have valid days
         }).select('_id');
         const validPeriodIds = validPeriods.map(p => p._id);
 
@@ -936,7 +943,13 @@ export class PayrollService {
                 let pDays = 0;
                 if (rec.timesheet) {
                     rec.timesheet.forEach((d: any) => {
-                        if (d.startTime && d.endTime) pDays++;
+                        if (d.startTime && d.endTime) {
+                            const dateObj = new Date(d.date);
+                            // Strict Filter
+                            if (dateObj >= BONUS_START && dateObj <= BONUS_END) {
+                                pDays++;
+                            }
+                        }
                     });
                 }
                 pastStatsMap[empId].days += pDays;

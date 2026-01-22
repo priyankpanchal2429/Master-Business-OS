@@ -249,6 +249,9 @@ export const calculatePayrollTotals = (
     let totalOTPay = 0;
     let presentDays = 0;
 
+    const BONUS_START = new Date('2025-10-27');
+    const BONUS_END = new Date('2026-11-08');
+
     dailyRecords.forEach(r => {
         const norm = Number(r.normalHours) || 0;
         const ot = Number(r.otHours) || 0;
@@ -259,7 +262,11 @@ export const calculatePayrollTotals = (
         totalBasicPay += norm * rate;
         totalOTPay += ot * (rate * 1.5);
         if (r.startTime && r.endTime) {
-            presentDays++;
+            // Strict Bonus Window Check
+            const d = new Date(r.date);
+            if (d >= BONUS_START && d <= BONUS_END) {
+                presentDays++;
+            }
         }
     });
 
