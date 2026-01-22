@@ -4,6 +4,10 @@ import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
 import { LoanService } from '../loans/loan.service';
 
+const BONUS_START = new Date('2025-10-27');
+const BONUS_END = new Date('2026-11-08');
+const BONUS_RATE = 35;
+
 export class PayrollService {
     /**
      * Create a new Payroll Period (e.g., "Jan 2025")
@@ -287,9 +291,6 @@ export class PayrollService {
 
             const ledger = await LoanService.getOrInitLedger(record.employee_id, startDate, endDate);
             const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
-            const openingLoanBalance = ledger ? ledger.openingBalance : 0;
-            const closingLoanBalance = ledger ? ledger.closingBalance : 0;
-            const originalLoanAmount = emp.loan_total_amount || 0;
 
             if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
                 console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
@@ -330,9 +331,6 @@ export class PayrollService {
             // (Total Deductions now only includes Advances + Others, NOT Loan)
 
             record.loan_emi_amount = loanEmiAmount;
-            record.original_loan_amount = originalLoanAmount;
-            record.opening_loan_balance = openingLoanBalance;
-            record.closing_loan_balance = closingLoanBalance;
             record.deduction_this_period = deductionThisPeriod;
 
             record.base_salary = originalBasic;
@@ -346,10 +344,71 @@ export class PayrollService {
             // In the code above: `let totalDeductions = 0; ... totalDeductions += advanceTotal;`
             // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
 
-            record.total_additions = totalAdditions; // 0 for now
+            // --- BONUS YEAR LOGIC (CUMULATIVE TRUE-UP) ---
+            // 1. Calculate Current Present Days
+            let currentPresentDays = 0;
+            processedTimesheet.forEach((day: any) => {
+                if (day.startTime && day.endTime) {
+                    currentPresentDays++;
+                }
+            });
+
+            // 2. Fetch Past Records in Bonus Window
+            const periodEnd = record.payroll_period_id.end_date;
+            // Only aggregate if we are within valid bonus window (or catching up after)
+            // But strict window is 27/10/2025 - 08/11/2026.
+
+            // Optimization: Fetch all periods in window that ended BEFORE this current period starts
+            // actually, just not THIS period.
+            const validPeriods = await PayrollPeriod.find({
+                _id: { $ne: record.payroll_period_id._id }, // Exclude current
+                end_date: { $gte: BONUS_START, $lte: BONUS_END }
+            });
+
+            const validPeriodIds = validPeriods.map(p => p._id);
+
+            const pastRecords = await PayrollRecord.find({
+                employee_id: record.employee_id,
+                payroll_period_id: { $in: validPeriodIds }
+            });
+
+            // 3. Sum Past Present Days & Past Paid Bonus (additions)
+            let pastPresentDays = 0;
+            let pastBonusPaid = 0;
+
+            pastRecords.forEach((r: any) => {
+                // Count days in past record
+                if (r.timesheet) {
+                    r.timesheet.forEach((d: any) => {
+                        if (d.startTime && d.endTime) pastPresentDays++;
+                    });
+                }
+                // Assume total_additions IS the bonus paid (since we overwrite it).
+                // If there are other additions, this logic needs refinement, but for now we assume exclusive usage for bonus.
+                pastBonusPaid += (r.total_additions || 0);
+            });
+
+            // 4. Calculate Totals
+            const totalPresentDays = pastPresentDays + currentPresentDays;
+            const targetBonus = totalPresentDays * BONUS_RATE;
+
+            // 5. True-Up Payment for this Period
+            // If target > paid, pay difference. If target < paid (e.g. edit removed days), negative? 
+            // Payslip rule: "Past payslip must NEVER recalculate".
+            // So we adjust THIS period. Can be negative deduction if we overpaid previously?
+            // "Bonus does NOT reset". 
+            // Let's allow negative adjustment (deduction) if they deleted days from past, 
+            // BUT net pay check handles negative values.
+            const bonusPayableThisPeriod = targetBonus - pastBonusPaid;
+
+            // Update Additions and Accumulated
+            record.accumulated_bonus = targetBonus;
+            record.total_additions = bonusPayableThisPeriod; // Overwrites previous 0
+
+            // record.total_additions = totalAdditions; // Replaced by logic above
             record.total_deductions = totalDeductions; // Advances Only
 
-            record.net_pay = grossPay + totalAdditions - totalDeductions;
+            record.net_pay = grossPay + bonusPayableThisPeriod - totalDeductions;
 
             await record.save();
 
@@ -881,6 +940,19 @@ export class PayrollService {
      */
     static async getTotalBonusTillDate() {
         const result = await PayrollRecord.aggregate([
+            {
+                $lookup: {
+                    from: 'payrollperiods',
+                    localField: 'payroll_period_id',
+                    foreignField: '_id',
+                    as: 'period'
+                }
+            },
+            {
+                $match: {
+                    'period.end_date': { $gte: BONUS_START, $lte: BONUS_END }
+                }
+            },
             { $group: { _id: null, total: { $sum: '$total_additions' } } }
         ]);
 
@@ -892,6 +964,19 @@ export class PayrollService {
      */
     static async getBonusByEmployee() {
         const result = await PayrollRecord.aggregate([
+            {
+                $lookup: {
+                    from: 'payrollperiods',
+                    localField: 'payroll_period_id',
+                    foreignField: '_id',
+                    as: 'period'
+                }
+            },
+            {
+                $match: {
+                    'period.end_date': { $gte: BONUS_START, $lte: BONUS_END }
+                }
+            },
             {
                 $group: {
                     _id: '$employee_id',

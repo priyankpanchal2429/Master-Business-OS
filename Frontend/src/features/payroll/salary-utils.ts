@@ -27,9 +27,6 @@ export interface PayslipTotals {
     advanceDeduction: number;
     loanDeduction: number;
     loanBalanceForward: number;
-    originalLoanAmount?: number;
-    openingLoanBalance?: number;
-    closingLoanBalance?: number;
     bonusAmount: number;
 
     bonusBalanceForward: number;

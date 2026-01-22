@@ -151,9 +151,6 @@ export const Payroll: React.FC = () => {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
         loanEmiAmount?: number;
-        originalLoanAmount?: number;
-        openingLoanBalance?: number;
-        closingLoanBalance?: number;
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -264,14 +261,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, {
-                        records: DailyWorkRecord[];
-                        advanceEntries: AdvanceEntry[];
-                        loanEmiAmount?: number;
-                        originalLoanAmount?: number;
-                        openingLoanBalance?: number;
-                        closingLoanBalance?: number;
-                    }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -311,9 +301,6 @@ export const Payroll: React.FC = () => {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
-                                originalLoanAmount: empLog.totals?.originalLoanAmount || 0,
-                                openingLoanBalance: empLog.totals?.openingLoanBalance || 0,
-                                closingLoanBalance: empLog.totals?.closingLoanBalance || 0,
                             };
                         } else {
                             // Initialize Empty
@@ -340,14 +327,7 @@ export const Payroll: React.FC = () => {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, {
-                        records: DailyWorkRecord[];
-                        advanceEntries: AdvanceEntry[];
-                        loanEmiAmount?: number;
-                        originalLoanAmount?: number;
-                        openingLoanBalance?: number;
-                        closingLoanBalance?: number;
-                    }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
@@ -407,12 +387,6 @@ export const Payroll: React.FC = () => {
                     0, // bonus
                     data.loanEmiAmount || 0 // Use saved loan EMI
                 );
-
-                // Inject Loan Snapshot Data
-                totals.originalLoanAmount = data.originalLoanAmount || 0;
-                totals.openingLoanBalance = data.openingLoanBalance || 0;
-                totals.closingLoanBalance = data.closingLoanBalance || 0;
-
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
                 console.error("Error calculating row for emp:", emp.id, error);
@@ -1043,11 +1017,8 @@ export const Payroll: React.FC = () => {
                     total_deductions: totals.advanceDeduction,
                     net_pay: totals.netPay,
                     status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
-                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined,
-                    original_loan_amount: totals.originalLoanAmount,
-                    opening_loan_balance: totals.openingLoanBalance,
-                    closing_loan_balance: totals.closingLoanBalance
-                } as any;
+                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
+                };
 
                 // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
                 mockRecord.base_salary = totals.totalBasicPay;
