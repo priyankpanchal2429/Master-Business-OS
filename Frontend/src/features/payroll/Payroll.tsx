@@ -1017,7 +1017,10 @@ export const Payroll: React.FC = () => {
                     total_deductions: totals.advanceDeduction,
                     net_pay: totals.netPay,
                     status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
-                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
+                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined,
+                    original_loan_amount: totals.originalLoanAmount,
+                    opening_loan_balance: totals.openingLoanBalance,
+                    closing_loan_balance: totals.closingLoanBalance
                 };
 
                 // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
