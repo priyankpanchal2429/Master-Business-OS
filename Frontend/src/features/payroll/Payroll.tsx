@@ -301,6 +301,9 @@ export const Payroll: React.FC = () => {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
+                                originalLoanAmount: empLog.totals?.originalLoanAmount || 0,
+                                openingLoanBalance: empLog.totals?.openingLoanBalance || 0,
+                                closingLoanBalance: empLog.totals?.closingLoanBalance || 0,
                             };
                         } else {
                             // Initialize Empty
@@ -387,6 +390,12 @@ export const Payroll: React.FC = () => {
                     0, // bonus
                     data.loanEmiAmount || 0 // Use saved loan EMI
                 );
+
+                // Inject Loan Snapshot Data
+                totals.originalLoanAmount = data.originalLoanAmount || 0;
+                totals.openingLoanBalance = data.openingLoanBalance || 0;
+                totals.closingLoanBalance = data.closingLoanBalance || 0;
+
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
                 console.error("Error calculating row for emp:", emp.id, error);
@@ -1021,7 +1030,7 @@ export const Payroll: React.FC = () => {
                     original_loan_amount: totals.originalLoanAmount,
                     opening_loan_balance: totals.openingLoanBalance,
                     closing_loan_balance: totals.closingLoanBalance
-                };
+                } as any;
 
                 // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
                 mockRecord.base_salary = totals.totalBasicPay;
