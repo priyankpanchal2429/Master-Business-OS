@@ -7,6 +7,14 @@ export interface IEmployee extends Document {
     job_title?: string;
     department?: string;
     base_salary: number;
+    currency: string;
+    salary_frequency: string;
+
+    // Loan Fields
+    loan_active?: boolean;
+    loan_total_amount?: number;
+    loan_balance_amount?: number;
+    loan_weekly_deduction?: number;
     // New Fields
     profile_picture?: string;
     mobile_number?: string;
@@ -35,6 +43,14 @@ const EmployeeSchema: Schema = new Schema({
     job_title: { type: String },
     department: { type: String },
     base_salary: { type: Number, required: true, default: 0 },
+    currency: { type: String, default: 'INR' },
+    salary_frequency: { type: String, enum: ['BI-WEEKLY', 'MONTHLY'], default: 'BI-WEEKLY' },
+
+    // Loan Configuration
+    loan_active: { type: Boolean, default: false },
+    loan_total_amount: { type: Number, default: 0 },
+    loan_balance_amount: { type: Number, default: 0 },
+    loan_weekly_deduction: { type: Number, default: 0 },
 
     // New Fields
     profile_picture: { type: String },

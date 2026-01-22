@@ -20,8 +20,10 @@ export interface IPayrollRecord extends Document {
     payroll_period_id: mongoose.Types.ObjectId;
     employee_id: mongoose.Types.ObjectId;
     base_salary: number;
+    adjusted_base_salary: number;
     total_additions: number;
     total_deductions: number;
+    deduction_this_period: number;
     loan_emi_amount: number;
     net_pay: number;
     timesheet: {
@@ -49,8 +51,10 @@ const PayrollRecordSchema: Schema = new Schema({
     payroll_period_id: { type: Schema.Types.ObjectId, ref: 'PayrollPeriod', required: true },
     employee_id: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
     base_salary: { type: Number, required: true },
+    adjusted_base_salary: { type: Number, default: 0 },
     total_additions: { type: Number, default: 0 },
     total_deductions: { type: Number, default: 0 },
+    deduction_this_period: { type: Number, default: 0 },
     loan_emi_amount: { type: Number, default: 0 },
     net_pay: { type: Number, required: true },
     timesheet: [{

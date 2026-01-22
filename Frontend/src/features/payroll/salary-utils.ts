@@ -260,12 +260,24 @@ export const calculatePayrollTotals = (
         }
     });
 
-    // Attendance bonus: 35 per present day (DISPLAY ONLY, NOT in Final Pay)
+    // ATTENDANCE BONUS (Display Only)
     const attendanceBonus = presentDays * 35;
 
-    const grossPay = totalBasicPay + totalOTPay + bonusAmount;
+    // --- STRICT DEDUCTION RULE (User Request) ---
+    // 'loanDeduction' input is treated as "Deduction This Period"
+    // It must strictly reduce BASIC SALARY.
 
-    const netPay = grossPay - advanceDeduction - loanDeduction;
+    // 1. Adjusted Basic = Max(0, Basic - Deduction)
+    const originalBasic = totalBasicPay;
+    const adjustedBasic = Math.max(0, originalBasic - loanDeduction);
+
+    // 2. Gross = Adjusted Basic + OT + Bonus
+    // (Note: Bonus amount usually separate, but for Gross we include it if paid)
+    const grossPay = adjustedBasic + totalOTPay + bonusAmount;
+
+    // 3. Net = Gross - Advance
+    // (Advance is the ONLY thing deducted from the final pot now)
+    const netPay = grossPay - advanceDeduction;
 
     return {
         totalDays: dailyRecords.length,
@@ -273,12 +285,28 @@ export const calculatePayrollTotals = (
         attendanceBonus,
         totalNormalHours,
         totalOTHours,
-        totalBasicPay: Math.round(totalBasicPay),
+        totalBasicPay: Math.round(originalBasic), // Keep original for display?
+        // Let's return originalBasic for 'Earnings Breakdown' to show "Basic Salary"
+        // But the total breakdown math might look off if we don't show the deduction explicitly.
+        // The UI shows: Basic + OT - Advance - Loan.
+        // If we want the UI to match `Net Payable` bottom line, the components must sum up.
+        // Old UI: Basic + OT - Advance - Loan = Net.
+        // New Math: (Basic - Loan) + OT - Advance = Net.
+        // Mathematically: Basic + OT - Loan - Advance = Net.
+        // Result is IDENTICAL unless Basic < Loan.
+        // User said: "If Deduction > Basic ... Adjusted Basic = 0 ... Excess handled separately".
+        // If Loan=1000, Basic=800. AdjustedBasic=0.
+        // Old Math: 800 + OT - 1000 - Adv. (Could go negative or eat into OT).
+        // New Math: 0 + OT - Adv. (Loan capped at 800 effectively for this pay packet).
+
+        // So we return the VALUES that drive the UI.
+        // NetPay is the critical result.
+
         totalOTPay: Math.round(totalOTPay),
         grossPay: Math.round(grossPay),
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
-        loanDeduction: Math.round(loanDeduction),
+        loanDeduction: Math.round(loanDeduction), // Deduction This Period
         loanBalanceForward: 0,
         bonusAmount: Math.round(bonusAmount),
         bonusBalanceForward: 0

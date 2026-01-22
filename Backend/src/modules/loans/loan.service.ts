@@ -1,5 +1,6 @@
 import { Loan, LoanLedger, ILoan, ILoanLedger } from '../../models/Loan';
 import mongoose from 'mongoose';
+import Employee from '../../models/Employee';
 
 export class LoanService {
 
@@ -64,7 +65,8 @@ export class LoanService {
         employeeId: string,
         periodStartDate: Date,
         periodEndDate: Date
-    ): Promise<ILoanLedger> {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ): Promise<any> {
 
         // A. Check if Ledger exists
         let ledger = await LoanLedger.findOne({
@@ -115,7 +117,36 @@ export class LoanService {
             closingBalance
         });
 
-        return ledger;
+        // C. Auto-populate Deduction from Employee Settings (if applicable)
+        if (ledger.deductionAmount === 0 && ledger.closingBalance > 0) {
+            const emp = await Employee.findById(employeeId);
+            if (emp && emp.loan_active && emp.loan_weekly_deduction && emp.loan_weekly_deduction > 0) {
+                // Default: 2 weeks per payroll (Bi-Weekly)
+                let defaultDeduction = emp.loan_weekly_deduction * 2;
+
+                // Cap at Opening Balance
+                if (defaultDeduction > ledger.openingBalance) {
+                    defaultDeduction = ledger.openingBalance;
+                }
+
+                ledger.deductionAmount = defaultDeduction;
+                ledger.closingBalance = ledger.openingBalance - defaultDeduction;
+                await ledger.save();
+                console.log(`[LoanService] Auto-applied deduction for Emp ${employeeId}: ${defaultDeduction}`);
+            }
+        }
+
+        // D. Prepare Rich Response (Include New Loan Details)
+        // We re-fetch details to ensure we have the specific loan records for display
+        const loansDetails = await Loan.find({
+            employeeId,
+            date: { $gte: new Date(periodStartDate), $lte: new Date(periodEndDate) }
+        }).sort({ date: 1 });
+
+        return {
+            ...ledger.toObject(),
+            newLoansDetails: loansDetails
+        };
     }
 
     // ---------------------------------------------------------

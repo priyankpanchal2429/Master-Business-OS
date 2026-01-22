@@ -14,6 +14,7 @@ interface EmployeeCardProps {
         shift_start_time?: string;
         shift_end_time?: string;
         per_day_salary?: string;
+        hasActiveLoan?: boolean;
     };
     onEdit: () => void;
     onManageLoans: () => void;
@@ -122,14 +123,14 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 </div>
 
                 {/* 2. Shift Timing (Col Spread: 2) */}
-                <div className="col-span-2">
+                <div className="col-span-2 flex justify-center">
                     {employee.shift_start_time && employee.shift_end_time ? (
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col items-center gap-1">
                             <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
                                 <Icons.Clock className="w-4 h-4 text-slate-500" />
                                 <span className="truncate">{formatTo12Hour(employee.shift_start_time)} - {formatTo12Hour(employee.shift_end_time)}</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 pl-6 uppercase tracking-wide font-bold">Daily Shift</span>
+                            <span className="text-[10px] text-slate-500 uppercase tracking-wide font-bold">Daily Shift</span>
                         </div>
                     ) : (
                         <span className="text-slate-500 text-sm">-</span>
@@ -137,9 +138,9 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 </div>
 
                 {/* 3. Salary (Col Spread: 2) */}
-                <div className="col-span-2">
+                <div className="col-span-2 flex justify-center text-center">
                     {employee.per_day_salary ? (
-                        <div className="flex flex-col">
+                        <div className="flex flex-col items-center">
                             <span className="text-sm font-bold text-white">
                                 ₹{Number(employee.per_day_salary).toLocaleString()} <span className="text-slate-500 font-normal text-xs">/ day</span>
                             </span>
@@ -153,18 +154,21 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 </div>
 
                 {/* 4. Loan (Col Spread: 2) */}
-                <div className="col-span-2">
+                <div className="col-span-2 flex justify-center">
                     <button
                         onClick={onManageLoans}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 text-violet-400 border border-violet-500/20 hover:bg-violet-500/20 transition-all text-xs font-bold"
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all text-xs font-bold border ${employee.hasActiveLoan
+                            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20'
+                            : 'bg-violet-500/10 text-violet-400 border-violet-500/20 hover:bg-violet-500/20'
+                            }`}
                     >
                         <Icons.Landmark className="w-3.5 h-3.5" />
-                        Loans
+                        {employee.hasActiveLoan ? 'Active Loan' : 'Loans'}
                     </button>
                 </div>
 
                 {/* 4. Status (Col Spread: 1) */}
-                <div className="col-span-1 flex items-center">
+                <div className="col-span-1 flex items-center justify-center">
                     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusStyles.bg} ${statusStyles.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyles.dot} ${employee.status === 'Active' ? 'animate-pulse' : ''}`}></span>
                         {employee.status}
@@ -172,7 +176,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 </div>
 
                 {/* 5. Actions (Col Spread: 2) - BUTTONS */}
-                <div className="col-span-2 flex items-center justify-center gap-2">
+                <div className="col-span-2 flex items-center justify-end gap-2 pr-2">
                     <button
                         onClick={onEdit}
                         className="p-2 rounded-lg text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition-colors"

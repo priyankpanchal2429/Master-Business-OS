@@ -9,6 +9,8 @@ export interface Employee {
     department?: string;
     date_of_joining: string;
     base_salary: number;
+    currency?: string;
+    salary_frequency?: 'BI-WEEKLY' | 'MONTHLY';
     status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
     role?: string;
     // Extended properties

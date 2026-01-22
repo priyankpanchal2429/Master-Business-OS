@@ -2,6 +2,7 @@ import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
 import Employee from '../../models/Employee';
 import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
+import { LoanService } from '../loans/loan.service';
 
 export class PayrollService {
     /**
@@ -236,14 +237,70 @@ export class PayrollService {
                 totalDeductions += advanceTotal;
             }
 
-            // Loan EMI Deduction
-            const loanEmiAmount = data.loan_emi_amount || 0;
-            record.loan_emi_amount = loanEmiAmount;
-            totalDeductions += loanEmiAmount;
+            // Loan EMI / Deduction This Period (SERVER SIDE AUTHORITY)
+            // IGNORE data.loan_emi_amount from frontend to prevent client-side manipulation
+            const startDate = record.payroll_period_id.start_date;
+            const endDate = record.payroll_period_id.end_date;
 
-            record.total_additions = totalAdditions;
-            record.total_deductions = totalDeductions;
-            record.net_pay = totalEarnings + totalAdditions - totalDeductions;
+            const ledger = await LoanService.getOrInitLedger(record.employee_id, startDate, endDate);
+            const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
+
+            if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
+                console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
+            }
+
+            // NEW STRICT RULE: 
+            // Deduction This Period reduces BASIC SALARY ONLY. 
+            // It is NOT a generic deduction.
+
+            const deductionThisPeriod = loanEmiAmount;
+
+            // 1. Calculate Split (Base vs OT)
+            // Note: processedTimesheet contains total earnings (Base+OT). We need to derive them.
+            // But we already summed `normalEarnings` and `otEarnings` during the loop above.
+            // normalEarnings = sum of (normalHours * rate)
+            // otEarnings = sum of (otHours * rate * 1.5)
+            // Wait, logic was: normalEarnings += (stats.earnings - (stats.otHours * hourlyRate * 1.5));
+            // Let's refine the loop variables first to be cleaner?
+            // Actually, we can just re-sum here for clarity.
+
+            let totalBasicPay = 0;
+            let totalOTPay = 0;
+
+            processedTimesheet.forEach((day: any) => {
+                const nHours = day.normalHours || 0;
+                const oHours = day.otHours || 0;
+                totalBasicPay += nHours * hourlyRate;
+                totalOTPay += oHours * (hourlyRate * 1.5);
+            });
+
+            const originalBasic = totalBasicPay;
+            const adjustedBasic = Math.max(0, originalBasic - deductionThisPeriod);
+
+            // 2. Gross = Adjusted Basic + OT
+            const grossPay = adjustedBasic + totalOTPay;
+
+            // 3. Net = Gross + Allowances - Advances
+            // (Total Deductions now only includes Advances + Others, NOT Loan)
+
+            record.loan_emi_amount = loanEmiAmount;
+            record.deduction_this_period = deductionThisPeriod;
+
+            record.base_salary = originalBasic;
+            record.adjusted_base_salary = adjustedBasic;
+
+            // Update total_deductions to EXCLUDE loan_emi_amount because it's already subtracted from Basic
+            // But we keep it in the record for reference? No, double counting risk.
+            // Let's rely on `total_deductions` being strictly "Other Deductions" (Advance + Manual).
+            // Advances were calculated above into `totalDeductions`.
+            // We must RESET `totalDeductions` to just advances if we had added loan before.
+            // In the code above: `let totalDeductions = 0; ... totalDeductions += advanceTotal;`
+            // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
+
+            record.total_additions = totalAdditions; // 0 for now
+            record.total_deductions = totalDeductions; // Advances Only
+
+            record.net_pay = grossPay + totalAdditions - totalDeductions;
 
             await record.save();
 

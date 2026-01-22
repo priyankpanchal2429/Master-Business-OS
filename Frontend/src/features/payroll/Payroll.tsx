@@ -531,20 +531,24 @@ export const Payroll: React.FC = () => {
             );
 
             // 4. Save
+            // 4. Save
             console.log("Sending save request...", { currentRecordId, totals, records: data.records, loanEmi });
-            await saveTimesheet(currentRecordId, data.records, {
+            const response = await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
                 net: totals.netPay,
             }, data.advanceEntries, totals.loanDeduction);
 
-            // 5. Update local state with saved loan EMI
+            // 5. Update local state with saved loan EMI from BACKEND (Authoritative)
+            // Backend ignores what we sent and enforces its own ledger value. We must sync UI.
+            const authoritativeRecord = response.data || response; // Handle wrapper or direct
+
             setPayrollData(prev => ({
                 ...prev,
                 [empId]: {
                     ...prev[empId],
-                    loanEmiAmount: totals.loanDeduction
+                    loanEmiAmount: authoritativeRecord.loan_emi_amount
                 }
             }));
 
@@ -939,6 +943,19 @@ export const Payroll: React.FC = () => {
                     isFinalized={isFinalized}
                     onClose={() => setEditingEmployeeId(null)}
                     onSave={() => handleSaveTimesheet(editingEmployee.id)}
+                    onLoanDeductionChange={(amount) => {
+                        console.log("Payroll.tsx: onLoanDeductionChange called with:", amount);
+                        setPayrollData(prev => {
+                            console.log("Payroll.tsx: Updating state for emp", editingEmployee.id, "amount", amount);
+                            return {
+                                ...prev,
+                                [editingEmployee.id]: {
+                                    ...prev[editingEmployee.id],
+                                    loanEmiAmount: amount
+                                }
+                            };
+                        });
+                    }}
                 />
             )}
 

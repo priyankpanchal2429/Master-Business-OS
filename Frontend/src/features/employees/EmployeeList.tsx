@@ -27,6 +27,7 @@ interface UIEmployee {
     per_day_salary?: string;
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
+    hasActiveLoan?: boolean;
 }
 
 interface BackendEmployee {
@@ -50,6 +51,7 @@ interface BackendEmployee {
         name: string;
         phone: string;
     };
+    loan_active?: boolean;
 }
 
 // Transform backend data to UI format
@@ -72,6 +74,7 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         per_day_salary: e.per_day_salary?.toString(),
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
+        hasActiveLoan: e.loan_active || false,
     }));
 };
 
@@ -352,10 +355,11 @@ export const EmployeeList: React.FC = () => {
                     {!loading && filteredEmployees.length > 0 && viewMode === 'list' && (
                         <div className="grid grid-cols-12 gap-4 px-8 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[11px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-md">
                             <div className="col-span-3">Name & Contact</div>
-                            <div className="col-span-2">Shift Timing</div>
-                            <div className="col-span-2">Salary Details</div>
-                            <div className="col-span-1">Status</div>
-                            <div className="col-span-2 text-center">Action</div>
+                            <div className="col-span-2 text-center">Shift Timing</div>
+                            <div className="col-span-2 text-center">Salary Details</div>
+                            <div className="col-span-2 text-center">Loans</div>
+                            <div className="col-span-1 text-center">Status</div>
+                            <div className="col-span-2 text-right pr-11">Action</div>
                         </div>
                     )}
 

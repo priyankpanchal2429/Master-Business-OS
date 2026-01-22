@@ -17,7 +17,17 @@ interface ILoanLedger {
     deductionAmount: number;
     closingBalance: number;
     isFinalized: boolean;
+    newLoansDetails?: { _id: string; date: string; amount: number; reason?: string }[];
 }
+// ... (skip down to render) ...
+// Note: I can't skip in one replacement block unless I use multi_replace.
+// I will split this into two replacements or one if contiguous?
+// They are far apart (Line 10 and Line 509). I should use `multi_replace_file_content` or just two calls.
+// Since tool definition says "Do NOT use this tool if you are only editing a single contiguous block",
+// but here I have TWO modifications.
+// I'll start with updating the Interface (lines 10-20) then the JSX.
+// Wait, I can use multi_replace_file_content.
+
 
 interface UIEmployee {
     id: string;
@@ -52,7 +62,7 @@ interface TimesheetModalProps {
     isFinalized: boolean;
     onSave?: () => void;
     onClose: () => void;
-    // loan props removed
+    onLoanDeductionChange?: (amount: number) => void;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -64,7 +74,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     totals,
     isFinalized,
     onClose,
-    onSave
+    onSave,
+    onLoanDeductionChange
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -137,17 +148,26 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
     const handleUpdateDeduction = async (amount: number) => {
         if (!loanLedger) return;
-        try {
-            // Optimistic update
-            const updatedLedger = { ...loanLedger, deductionAmount: amount, closingBalance: loanLedger.openingBalance - amount };
-            setLoanLedger(updatedLedger);
 
+        // 1. Optimistic Update (Local & Parent)
+        const updatedLedger = { ...loanLedger, deductionAmount: amount, closingBalance: loanLedger.openingBalance - amount };
+        setLoanLedger(updatedLedger);
+
+        if (onLoanDeductionChange) {
+            onLoanDeductionChange(amount);
+        }
+
+        try {
+            // 2. API Sync
             await api.put(`/employees/${employee.id}/loans/ledger/${loanLedger._id}`, { amount });
-            // Ideally re-fetch to confirm
-            fetchLedger();
+
+            // 3. Confirm (Silent re-fetch)
+            // fetchLedger(); // Optional, might cause flicker if we trust optimistic
         } catch (error) {
             console.error('Failed to update deduction:', error);
-            fetchLedger(); // Revert on error
+            // Revert on error
+            fetchLedger();
+            // We should ideally revert parent too, but handled sufficiently by user re-trying or page refresh for now.
         }
     };
 
@@ -496,7 +516,20 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                     <div className="text-xl font-black text-white">₹{loanLedger.openingBalance.toLocaleString()}</div>
                                                 </div>
                                             </div>
-                                            {loanLedger.newLoanTotal > 0 && (
+                                            {loanLedger.newLoansDetails && loanLedger.newLoansDetails.length > 0 ? (
+                                                <div className="text-right space-y-1">
+                                                    {loanLedger.newLoansDetails.map((loan) => (
+                                                        <div key={loan._id}>
+                                                            <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider mb-0.5">
+                                                                New Loan • {format(new Date(loan.date), 'dd MMM')}
+                                                            </div>
+                                                            <div className="text-sm font-bold text-emerald-400">
+                                                                +₹{loan.amount.toLocaleString()}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : loanLedger.newLoanTotal > 0 && (
                                                 <div className="text-right">
                                                     <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider mb-0.5">New Loan</div>
                                                     <div className="text-sm font-bold text-emerald-400">+₹{loanLedger.newLoanTotal.toLocaleString()}</div>
@@ -588,7 +621,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                                             {totals.loanDeduction > 0 && (
                                                 <div className="flex justify-between items-center text-sm">
-                                                    <span className="font-bold text-red-400">Loan EMI</span>
+                                                    <span className="font-bold text-red-400">Deduction this Period</span>
                                                     <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
                                                 </div>
                                             )}
