@@ -784,7 +784,7 @@ export const Payroll: React.FC = () => {
                         <thead className="bg-[#1e293b]/50 sticky top-0 z-10 text-xs uppercase text-slate-400 font-bold tracking-wider backdrop-blur-sm border-b border-white/5">
                             <tr>
                                 <th className="px-6 py-4">Employee</th>
-                                <th className="px-6 py-4 text-right">Gross Pay</th>
+                                <th className="px-6 py-4 text-center">Gross Pay</th>
                                 <th className="px-6 py-4 text-right text-amber-300">Over Time</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
                                 <th className="px-6 py-4 text-right text-red-400">Loan EMI</th>
@@ -853,7 +853,7 @@ export const Payroll: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
+                                        <td className="px-6 py-4 text-center">
                                             <div className="font-bold text-white">₹{totals.grossPay.toLocaleString()}</div>
                                             <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
                                         </td>

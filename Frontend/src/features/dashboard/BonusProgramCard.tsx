@@ -41,7 +41,7 @@ export const BonusProgramCard: React.FC = () => {
                 </div>
             </div>
 
-            <div className="mt-4 z-10 flex flex-col items-center justify-center text-center">
+            <div className="mt-4 z-10">
                 {loading ? (
                     <div className="h-8 w-24 bg-white/10 animate-pulse rounded-lg"></div>
                 ) : (
