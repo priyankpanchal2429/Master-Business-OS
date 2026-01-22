@@ -3,6 +3,7 @@ import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { createEmployee, updateEmployee, Employee } from './employee.service';
 import { ImageCropperModal } from '../../components/ui/ImageCropperModal';
+import { SalaryHistory } from './SalaryHistory';
 
 interface HireEmployeeModalProps {
     isOpen: boolean;
@@ -41,6 +42,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
     const [perHourRate, setPerHourRate] = useState(0);
     const [perShiftAmount, setPerShiftAmount] = useState(0);
     const [payByHours, setPayByHours] = useState(false);
+
+    // Salary History State
+    const [effectiveDate, setEffectiveDate] = useState('');
 
     // Emergency Contact
     const [emergencyName, setEmergencyName] = useState('');
@@ -110,6 +114,10 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setPerDayAmount(initialData.per_day_salary?.toString() || '');
             setEmergencyName(initialData.emergency_contact?.name || '');
             setEmergencyPhone(initialData.emergency_contact?.phone || '');
+
+            // Default effective date to today for convenience
+            setEffectiveDate(new Date().toISOString().split('T')[0]);
+
             // Loan data load REMOVED
         } else if (isOpen) {
             // Reset for new hire
@@ -126,6 +134,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setPerDayAmount('');
             setEmergencyName('');
             setEmergencyPhone('');
+            setEffectiveDate('');
             // Reset loan states REMOVED
         }
     }, [isOpen, initialData]);
@@ -201,6 +210,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             break_time: breakTime,
             per_day_salary: perShiftAmount,
             base_salary: perShiftAmount * 26,
+            effective_date: effectiveDate || undefined, // Send effective date
 
             // Emergency Contact
             emergency_contact: emergencyName && emergencyPhone ? {
@@ -422,7 +432,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 </div>
                             </div>
 
-                            {/* Duration & Per Day */}
+                            {/* Salary Input & Effective Date */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Duration</label>
@@ -444,6 +454,22 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     />
                                 </div>
                             </div>
+
+                            {/* Effective Date (Only when editing) */}
+                            {initialData && (
+                                <div>
+                                    <label className="block text-[10px] font-bold text-amber-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                        <Icons.Calendar className="w-3 h-3" /> Effective Date
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={effectiveDate}
+                                        onChange={e => setEffectiveDate(e.target.value)}
+                                        className="w-full bg-[#0f172a] border border-amber-500/30 rounded-lg px-3 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition-all"
+                                    />
+                                    <p className="text-[10px] text-slate-500 mt-1">If changing salary, apply from this date.</p>
+                                </div>
+                            )}
 
                             {/* Billable & Hourly */}
                             <div className="grid grid-cols-2 gap-4">
@@ -476,6 +502,16 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Salary History Component */}
+                            {initialData && (
+                                <div className="pt-2 border-t border-white/5">
+                                    <SalaryHistory
+                                        history={(initialData as any).salary_history}
+                                        currentSalary={Number(perDayAmount)}
+                                    />
+                                </div>
+                            )}
 
                             {/* Pay Type Toggle */}
                             <div className="flex items-center gap-3">

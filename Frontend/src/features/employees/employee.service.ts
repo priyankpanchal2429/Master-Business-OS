@@ -25,6 +25,11 @@ export interface Employee {
     shift_end_time?: string;
 
     per_day_salary?: number;
+    salary_history?: {
+        amount: number;
+        effective_date: string;
+        created_at: string;
+    }[];
     date_of_birth?: string;
     break_time?: number; // minutes
     resignation_date?: string;

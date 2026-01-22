@@ -65,7 +65,12 @@ export class PayrollService {
             // 3. Generate Records
             for (const emp of employees) {
                 // Logic: Net = Base + 0 - 0 (MVP V1)
-                const base = emp.base_salary;
+
+                // --- SALARY HISTORY RESOLUTION ---
+                // Use Period Start Date to resolve effective salary
+                const effectiveSalary = PayrollService.getEffectiveSalary(emp, period.start_date);
+
+                const base = effectiveSalary;
                 const additions = 0;
                 const deductions = 0;
                 const net = base + additions - deductions;
@@ -168,6 +173,39 @@ export class PayrollService {
     }
 
     /**
+     * Helper: Get Effective Salary based on Period Start Date
+     * - Looks at History.
+     * - Finds the latest record where effective_date <= periodStartDate.
+     * - Fallback to current base/per_day if no history found (migration safety).
+     */
+    public static getEffectiveSalary(emp: any, periodStartDate: Date | string): number {
+        const pDate = new Date(periodStartDate);
+
+        // Safety: If no history, use current
+        if (!emp.salary_history || emp.salary_history.length === 0) {
+            return emp.per_day_salary || emp.base_salary || 0;
+        }
+
+        // Sort history descending by effective date
+        const sorted = [...emp.salary_history].sort((a: any, b: any) =>
+            new Date(b.effective_date).getTime() - new Date(a.effective_date).getTime()
+        );
+
+        // Find match
+        const match = sorted.find((rec: any) => new Date(rec.effective_date) <= pDate);
+
+        if (match) {
+            return match.amount;
+        }
+
+        // If all history is in future relative to this period?
+        // Fallback to the oldest record? Or current?
+        // Logic: If period is Jan 2024, and first salary record starts Feb 2024.
+        // Technically undefined. We return current as fallback.
+        return emp.per_day_salary || emp.base_salary || 0;
+    }
+
+    /**
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
      */
@@ -184,7 +222,12 @@ export class PayrollService {
             const emp: any = await Employee.findById(record.employee_id);
             if (!emp) throw new Error('Employee profile not found');
 
-            const hourlyRate = this.getHourlyRate(emp);
+            // --- SALARY HISTORY RESOLUTION ---
+            // Use Period Start Date to determine effective salary
+            const periodStartDate = record.payroll_period_id.start_date;
+
+            // Pass period start date to rate calculator
+            const hourlyRate = this.getHourlyRate(emp, periodStartDate);
 
             // Recalculate Totals based on Timesheet
             let totalAdditions = 0; // Keeping as 0 for now unless we sum allowances
@@ -324,7 +367,13 @@ export class PayrollService {
      * - Fixed Salary: Salary / 26 days / (Shift Hours - Break Hours)
      * - Per Day: Per Day Amount / (Shift Hours - Break Hours)
      */
-    private static getHourlyRate(emp: any): number {
+    /**
+     * Helper: Calculate Hourly Rate based on specific logic
+     * - Fixed Salary: Salary / 26 days / (Shift Hours - Break Hours)
+     * - Per Day: Per Day Amount / (Shift Hours - Break Hours)
+     * - USES EFFECTIVE SALARY from HISTORY
+     */
+    private static getHourlyRate(emp: any, periodStartDate?: Date | string): number {
         // 1. Determine Shift Duration (Hours)
         let hoursPerDay = 8; // Default fallback
 
@@ -341,15 +390,41 @@ export class PayrollService {
 
         if (hoursPerDay === 0) return 0;
 
-        // 2. Calculate Rate
+        // 2. Resolve Effective Salary Amount
+        const effectiveSalary = periodStartDate
+            ? this.getEffectiveSalary(emp, periodStartDate)
+            : (emp.per_day_salary || emp.base_salary || 0); // Fallback if no date provided (e.g. general view)
+
+        // 3. Calculate Rate
+        // Note: We need to know if it is per-day or fixed.
+        // For now, checks if per_day field exists on root to guess type? 
+        // Or we assume effectiveSalary IS the amount intended.
+        // If the original logic prioritized per_day_salary over base_salary:
+        // We should ideally store "type" in history too.
+        // MVP: Assume if `per_day_salary` is set on profile, it's per-day type.
+
         if (emp.per_day_salary) {
-            return emp.per_day_salary / hoursPerDay;
+            return effectiveSalary / hoursPerDay;
         } else if (emp.base_salary) {
             // Assume 26 working days for monthly salary
-            return (emp.base_salary / 26) / hoursPerDay;
+            return (effectiveSalary / 26) / hoursPerDay;
         }
 
-        return 0;
+        // Fallback: If we can't distinguish type from history yet (we just added amount), 
+        // we assume the 'effectiveSalary' replaces whatever amount source was used.
+        // If emp has per_day_salary, effectiveSalary replaces IT.
+        // If emp has base_salary, effectiveSalary replaces IT.
+
+        // Refined Logic specific to current schema:
+        // The history amount is "The Salary".
+        // If the employee is configured as "Per Day" (has per_day_salary > 0), treat history as Per Day.
+        // If "Fixed" (base_salary > 0), treat history as Fixed.
+
+        if ((emp.per_day_salary || 0) > 0) {
+            return effectiveSalary / hoursPerDay;
+        }
+
+        return (effectiveSalary / 26) / hoursPerDay;
     }
 
     private static timeToDecimal(time: string): number {

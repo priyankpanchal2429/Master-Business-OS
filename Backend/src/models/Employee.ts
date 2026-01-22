@@ -30,6 +30,12 @@ export interface IEmployee extends Document {
     date_of_birth?: Date;
     break_time?: number; // Minutes
 
+    salary_history?: {
+        amount: number;
+        currency: string;
+        effective_date: Date;
+        created_at: Date;
+    }[];
 
     deleted_at?: Date | null;
     createdAt: Date;
@@ -66,6 +72,16 @@ const EmployeeSchema: Schema = new Schema({
     per_day_salary: { type: Number },
     date_of_birth: { type: Date },
     break_time: { type: Number, default: 60 },
+
+    // Salary History
+    salary_history: [
+        {
+            amount: { type: Number, required: true },
+            currency: { type: String, default: 'INR' },
+            effective_date: { type: Date, required: true },
+            created_at: { type: Date, default: Date.now }
+        }
+    ],
 
     deleted_at: { type: Date, default: null }
 }, {
