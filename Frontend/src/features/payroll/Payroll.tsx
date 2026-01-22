@@ -787,8 +787,8 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4 text-center">Gross Pay</th>
                                 <th className="px-6 py-4 text-center text-amber-300">Over Time</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
-                                <th className="px-6 py-4 text-center text-red-400">Loan EMI</th>
-                                <th className="px-6 py-4 text-right">Net Pay</th>
+                                <th className="pl-6 pr-2 py-4 text-center text-red-400">Loan EMI</th>
+                                <th className="pl-2 pr-6 py-4 text-right">Net Pay</th>
                                 <th className="px-6 py-4 text-right pr-4">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
                             </tr>
@@ -866,12 +866,12 @@ export const Payroll: React.FC = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td className="pl-6 pr-2 py-4 text-center">
                                             <div className="font-bold text-red-400">
                                                 {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
+                                        <td className="pl-2 pr-6 py-4 text-right">
                                             <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
                                         <td className="px-6 py-4 text-right pr-4">
