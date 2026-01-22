@@ -617,7 +617,7 @@ class PayrollService {
         return __awaiter(this, void 0, void 0, function* () {
             // Select specific fields for lightweight response
             const employees = yield Employee_1.default.find({ deleted_at: null })
-                .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id')
+                .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount')
                 .populate('user_id', 'email status')
                 .sort({ first_name: 1 });
             return employees.map((emp) => {
