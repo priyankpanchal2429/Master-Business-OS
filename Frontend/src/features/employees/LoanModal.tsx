@@ -29,6 +29,11 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
 
     const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
 
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; loanId: string | null }>({
+        isOpen: false,
+        loanId: null
+    });
+
     const fetchLoans = useCallback(async () => {
         try {
             setLoading(true);
@@ -66,12 +71,13 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
         }
     };
 
-    const handleDeleteLoan = async (loanId: string) => {
-        if (!confirm('Are you sure you want to delete this loan record? This action cannot be undone.')) return;
+    const confirmDeleteLoan = async () => {
+        if (!deleteConfirm.loanId) return;
 
         try {
-            await api.delete(`/employees/${employeeId}/loans/${loanId}`);
+            await api.delete(`/employees/${employeeId}/loans/${deleteConfirm.loanId}`);
             await fetchLoans();
+            setDeleteConfirm({ isOpen: false, loanId: null });
         } catch (error: any) {
             alert(`Failed to delete loan: ${error.response?.data?.message || error.message}`);
         }
@@ -99,7 +105,36 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
 
     return (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
-            <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-2xl shadow-2xl shadow-black/50 border border-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+            <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-2xl shadow-2xl shadow-black/50 border border-white/10 flex flex-col max-h-[90vh] overflow-hidden relative">
+
+                {/* Delete Confirmation Overlay */}
+                {deleteConfirm.isOpen && (
+                    <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in">
+                        <div className="bg-[#1e293b] border border-white/10 p-6 rounded-2xl shadow-2xl max-w-sm w-full text-center">
+                            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Icons.Trash className="w-8 h-8 text-red-500" />
+                            </div>
+                            <h3 className="text-lg font-bold text-white mb-2">Delete Loan?</h3>
+                            <p className="text-sm text-slate-400 mb-6">
+                                Are you sure you want to delete this loan record? This action cannot be undone and will affect payroll calculations.
+                            </p>
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setDeleteConfirm({ isOpen: false, loanId: null })}
+                                    className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={confirmDeleteLoan}
+                                    className="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 transition-colors shadow-lg shadow-red-500/20"
+                                >
+                                    Yes, Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Header */}
                 <div className="relative p-6 border-b border-white/10 shrink-0">
@@ -220,7 +255,8 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${loan.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-slate-700 text-slate-400 border-slate-600'}`}>
+                                        <span className={`text-[10px] font-bold px-3 py-1 rounded-full border flex items-center gap-1 ${loan.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-sm shadow-emerald-500/10' : 'bg-slate-700 text-slate-400 border-slate-600'}`}>
+                                            {loan.status === 'ACTIVE' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>}
                                             {loan.status}
                                         </span>
                                         <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
@@ -232,7 +268,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                                 <Icons.Edit className="w-4 h-4" />
                                             </button>
                                             <button
-                                                onClick={() => handleDeleteLoan(loan._id)}
+                                                onClick={() => setDeleteConfirm({ isOpen: true, loanId: loan._id })}
                                                 className="p-2 hover:bg-red-500/20 rounded-lg text-slate-400 hover:text-red-400 transition-colors"
                                                 title="Delete Loan"
                                             >
