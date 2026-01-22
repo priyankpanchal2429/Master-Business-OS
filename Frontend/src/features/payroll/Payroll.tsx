@@ -784,6 +784,7 @@ export const Payroll: React.FC = () => {
                             <tr>
                                 <th className="px-6 py-4">Employee</th>
                                 <th className="px-6 py-4 text-right">Gross Pay</th>
+                                <th className="px-6 py-4 text-right text-amber-300">OT</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
                                 <th className="px-6 py-4 text-right text-red-400">Loan EMI</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
@@ -806,6 +807,7 @@ export const Payroll: React.FC = () => {
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                        <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
@@ -853,6 +855,12 @@ export const Payroll: React.FC = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-bold text-white">₹{totals.grossPay.toLocaleString()}</div>
                                             <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="font-bold text-amber-300">
+                                                {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
+                                            </div>
+                                            <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${totals.totalOTHours} Hrs` : ''}</div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
