@@ -178,22 +178,4 @@ export class LoanService {
         await ledger.save();
         return ledger;
     }
-
-    // ---------------------------------------------------------
-    // 5. GET ALL LOAN DEDUCTIONS FOR A PERIOD (Batch)
-    // ---------------------------------------------------------
-    static async getLoanDeductionsForPeriod(periodStartDate: Date, periodEndDate: Date): Promise<Record<string, number>> {
-        const ledgers = await LoanLedger.find({
-            periodStartDate: new Date(periodStartDate),
-            periodEndDate: new Date(periodEndDate),
-            deductionAmount: { $gt: 0 }
-        });
-
-        const deductionMap: Record<string, number> = {};
-        ledgers.forEach(ledger => {
-            deductionMap[ledger.employeeId.toString()] = ledger.deductionAmount;
-        });
-
-        return deductionMap;
-    }
 }

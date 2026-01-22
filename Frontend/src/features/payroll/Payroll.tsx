@@ -303,10 +303,10 @@ export const Payroll: React.FC = () => {
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
                             };
                         } else {
-                            // Initialize Empty - no saved loan EMI yet
+                            // Initialize Empty
                             const rate = getHourlyRate(emp);
                             const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
-                            nextData[emp.id] = { records, advanceEntries: [], loanEmiAmount: 0 };
+                            nextData[emp.id] = { records, advanceEntries: [] };
                         }
                     });
 
@@ -331,7 +331,7 @@ export const Payroll: React.FC = () => {
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
-                        nextData[emp.id] = { records, advanceEntries: [], loanEmiAmount: 0 };
+                        nextData[emp.id] = { records, advanceEntries: [] };
                     });
                     setPayrollData(nextData);
                 }
@@ -380,16 +380,12 @@ export const Payroll: React.FC = () => {
 
             try {
                 const rate = getHourlyRate(emp);
-                // Use stored loan EMI, fallback to employee's weekly deduction for unsaved records
-                const loanEmi = data.loanEmiAmount !== undefined && data.loanEmiAmount > 0
-                    ? data.loanEmiAmount
-                    : (emp.loan_weekly_deduction || 0) * 2;
                 const totals = calculatePayrollTotals(
-                    data.records || [],
+                    data.records || [], // Safety check for records
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    0,
-                    loanEmi
+                    0, // bonus
+                    data.loanEmiAmount || 0 // Use saved loan EMI
                 );
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -586,15 +582,12 @@ export const Payroll: React.FC = () => {
 
                 activeEmployees++;
                 const rate = getHourlyRate(emp);
-                const loanEmi = data.loanEmiAmount !== undefined && data.loanEmiAmount > 0
-                    ? data.loanEmiAmount
-                    : (emp.loan_weekly_deduction || 0) * 2;
                 const empTotals = calculatePayrollTotals(
                     data.records || [],
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     0,
-                    loanEmi
+                    data.loanEmiAmount || 0
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -626,15 +619,12 @@ export const Payroll: React.FC = () => {
     const editingEmployeeTotals = React.useMemo(() => {
         if (!editingEmployee || !editingEmployeeData) return null;
         const rate = getHourlyRate(editingEmployee);
-        const loanEmi = editingEmployeeData.loanEmiAmount !== undefined && editingEmployeeData.loanEmiAmount > 0
-            ? editingEmployeeData.loanEmiAmount
-            : (editingEmployee.loan_weekly_deduction || 0) * 2;
         return calculatePayrollTotals(
             editingEmployeeData.records,
             rate,
             editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
             0,
-            loanEmi
+            editingEmployeeData.loanEmiAmount || 0
         );
     }, [editingEmployee, editingEmployeeData]);
 
