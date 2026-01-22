@@ -533,10 +533,9 @@ export const Payroll: React.FC = () => {
             await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay + totals.attendanceBonus,
-                deductions: totals.advanceDeduction,
+                deductions: totals.advanceDeduction + totals.loanDeduction,
                 net: totals.netPay,
-                // loanDeduction removed
-            }, data.advanceEntries);
+            }, data.advanceEntries, totals.loanDeduction);
 
             console.log("Save successful!");
             showToast("Timesheet saved successfully", "success");

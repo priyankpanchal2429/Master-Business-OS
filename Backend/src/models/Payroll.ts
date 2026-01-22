@@ -22,6 +22,7 @@ export interface IPayrollRecord extends Document {
     base_salary: number;
     total_additions: number;
     total_deductions: number;
+    loan_emi_amount: number;
     net_pay: number;
     timesheet: {
         date: string;
@@ -50,6 +51,7 @@ const PayrollRecordSchema: Schema = new Schema({
     base_salary: { type: Number, required: true },
     total_additions: { type: Number, default: 0 },
     total_deductions: { type: Number, default: 0 },
+    loan_emi_amount: { type: Number, default: 0 },
     net_pay: { type: Number, required: true },
     timesheet: [{
         date: String,

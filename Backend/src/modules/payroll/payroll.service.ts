@@ -170,7 +170,7 @@ export class PayrollService {
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
      */
-    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], advance_entries?: any[], stats?: any }) {
+    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], advance_entries?: any[], loan_emi_amount?: number, stats?: any }) {
         try {
             const record: any = await PayrollRecord.findById(recordId).populate({
                 path: 'payroll_period_id',
@@ -236,11 +236,13 @@ export class PayrollService {
                 totalDeductions += advanceTotal;
             }
 
-            // Manual Loan Deduction (From Frontend Stats) - REMOVED
-            // Loan Deduction (Simplified check) - REMOVED
+            // Loan EMI Deduction
+            const loanEmiAmount = data.loan_emi_amount || 0;
+            record.loan_emi_amount = loanEmiAmount;
+            totalDeductions += loanEmiAmount;
 
-            record.total_additions = totalAdditions; // Reset or Calc
-            record.total_deductions = totalDeductions; // Reset or Calc
+            record.total_additions = totalAdditions;
+            record.total_deductions = totalDeductions;
             record.net_pay = totalEarnings + totalAdditions - totalDeductions;
 
             await record.save();
