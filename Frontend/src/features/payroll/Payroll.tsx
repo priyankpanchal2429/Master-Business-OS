@@ -13,8 +13,7 @@ import {
     getPayrollEmployees,
     getAttendanceLogs,
     // finalizePayroll removed
-    updatePayrollRecord,
-    getLoanLedger
+    updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -168,19 +167,6 @@ export const Payroll: React.FC = () => {
 
     // Payslip View State
     const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [payslipLoanLedger, setPayslipLoanLedger] = useState<any | null>(null);
-
-    // Fetch Loan Ledger when viewing payslip
-    useEffect(() => {
-        if (viewingPayslip && period.startStr && period.endStr) {
-            getLoanLedger(viewingPayslip.id, period.startStr, period.endStr)
-                .then(ledger => setPayslipLoanLedger(ledger))
-                .catch(() => setPayslipLoanLedger(null));
-        } else {
-            setPayslipLoanLedger(null);
-        }
-    }, [viewingPayslip, period.startStr, period.endStr]);
 
     // Paid Status State (Local for now)
     const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(new Set());
@@ -1018,7 +1004,6 @@ export const Payroll: React.FC = () => {
                         dailyRecords={data.records}
                         periodLabel={period.label}
                         onClose={() => setViewingPayslip(null)}
-                        loanLedger={payslipLoanLedger}
                         attendanceBonus={totals.attendanceBonus}
                         presentDays={totals.presentDays}
                         advanceDeduction={totals.advanceDeduction}
