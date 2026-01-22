@@ -21,6 +21,9 @@ interface PayslipRecord {
     status: 'PAID' | 'DRAFT';
     payment_date?: string;
     profile_picture?: string;
+    original_loan_amount?: number;
+    opening_loan_balance?: number;
+    closing_loan_balance?: number;
 }
 
 interface AdvanceEntry {
@@ -284,17 +287,40 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                         )}
 
-                        {/* LOAN DETAILS */}
-                        {loanDeduction > 0 && (
-                            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Icons.Wallet className="w-4 h-4 text-red-600" />
-                                        <span className="text-[10px] font-bold text-red-700 uppercase">Loan EMI</span>
+                        {/* LOAN SUMMARY */}
+                        {(record.original_loan_amount || 0) > 0 && (
+                            <div className="p-4 border border-red-200 rounded-lg bg-white/50 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-red-500/5 rounded-bl-full -mr-8 -mt-8"></div>
+
+                                <h3 className="text-[10px] font-black text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                    LOAN SUMMARY
+                                </h3>
+
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center text-xs">
+                                        <span className="text-slate-500 font-medium">Original Amount</span>
+                                        <span className="font-extrabold text-slate-900">{formatCurrency(record.original_loan_amount || 0)}</span>
                                     </div>
-                                    <span className="text-base font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
+
+                                    <div className="h-px bg-slate-100 my-1"></div>
+
+                                    <div className="flex justify-between items-center text-xs">
+                                        <span className="text-slate-500 font-medium">Opening Balance</span>
+                                        <span className="font-medium text-slate-700">{formatCurrency(record.opening_loan_balance || 0)}</span>
+                                    </div>
+
+                                    <div className="flex justify-between items-center text-xs">
+                                        <span className="text-slate-500 font-medium">Deduction</span>
+                                        <span className="font-bold text-red-500">-{formatCurrency(loanDeduction)}</span>
+                                    </div>
+
+                                    <div className="h-px bg-slate-100 my-1"></div>
+
+                                    <div className="flex justify-between items-center text-sm pt-1">
+                                        <span className="font-bold text-red-600">Remaining Amount</span>
+                                        <span className="font-black text-red-600">{formatCurrency(record.closing_loan_balance || (record.opening_loan_balance || 0) - loanDeduction)}</span>
+                                    </div>
                                 </div>
-                                <div className="text-[9px] text-red-500">Loan EMI deducted this period</div>
                             </div>
                         )}
 
