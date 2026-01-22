@@ -660,7 +660,7 @@ export const Payroll: React.FC = () => {
                                             // Fallback if Invalid Date
                                             if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${period.startStr} - ${period.endStr}`;
 
-                                            const format = (d: Date) => `${d.getDate()}.${d.toLocaleString('en-GB', { month: 'short' })}.${d.getFullYear().toString().slice(-2)}`;
+                                            const format = (d: Date) => `${d.getDate()}/${d.toLocaleString('en-GB', { month: 'short' })}/${d.getFullYear().toString().slice(-2)}`;
                                             return `${format(s)} — ${format(e)}`
                                         } catch {
                                             return `${period.startStr} — ${period.endStr}`;
