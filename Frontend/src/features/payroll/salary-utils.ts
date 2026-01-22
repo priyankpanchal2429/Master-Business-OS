@@ -33,6 +33,7 @@ export interface PayslipTotals {
     presentDays: number;
     attendanceBonus: number;
     accumulatedBonus?: number;
+    projectedCumulativeBonus?: number;
 }
 
 export const toLocalISO = (d: Date) => {
@@ -240,6 +241,7 @@ export const calculatePayrollTotals = (
     advanceDeduction: number,
     bonusAmount: number = 0,
     loanDeduction: number = 0,
+    pastStats?: { days: number; paid: number }
 ) => {
     let totalNormalHours = 0;
     let totalOTHours = 0;
@@ -261,8 +263,42 @@ export const calculatePayrollTotals = (
         }
     });
 
-    // ATTENDANCE BONUS (Display Only)
-    const attendanceBonus = presentDays * 35;
+    // --- LIVE PREVIEW BONUS LOGIC ---
+    let attendanceBonus = bonusAmount; // Default to input (saved value)
+    let projectedCumulativeBonus = 0;
+
+    if (pastStats) {
+        // We have historical context: Calculate True-Up Preview
+        const totalPresentDays = (pastStats.days || 0) + presentDays;
+
+        // Cumulative Bonus Target
+        projectedCumulativeBonus = totalPresentDays * 35;
+
+        // Current Pay = Target - Already Paid
+        const currentPayable = projectedCumulativeBonus - (pastStats.paid || 0);
+
+        // If we are previewing (unsaved), use this calculated payable.
+        // If 'bonusAmount' input was 0 (unsaved), we use the calculated one.
+        // If it was non-zero (saved), we prefer saved? 
+        // User asked for preview. Let's use calculated if bonusAmount is 0.
+        // Actually, for "Live" editing, we should ALWAYS use calculated to show effect of changes.
+        // But we must be careful not to override locked history if we are viewing old finalized...
+        // But this function is used on Frontend.
+
+        attendanceBonus = Math.max(0, currentPayable); // Can be negative? Backend allows it. Frontend maybe show 0? 
+        // "Bonus does NOT reset". If they deleted past days, they might owe money.
+        // For simple UI, let's clamp at 0 or allow negative?
+        // Let's create 'attendanceBonus' as the value for THIS period.
+        attendanceBonus = currentPayable;
+    } else {
+        // Fallback or explicit bonus passed (saved)
+        // If bonusAmount is 0 and no pastStats, maybe just present * 35?
+        // This handles "First Period ever" where pastStats might be undefined/empty.
+        if (bonusAmount === 0) {
+            attendanceBonus = presentDays * 35;
+            projectedCumulativeBonus = attendanceBonus;
+        }
+    }
 
     // --- STRICT DEDUCTION RULE (User Request) ---
     // 'loanDeduction' input is treated as "Deduction This Period"
@@ -278,40 +314,25 @@ export const calculatePayrollTotals = (
 
     // 3. Net = (Adjusted Basic + OT + Bonus) - Advance
     // Net Pay must still include everything the employee earned + deductions.
-    const netPay = (adjustedBasic + totalOTPay + bonusAmount) - advanceDeduction;
+    const netPay = (adjustedBasic + totalOTPay + attendanceBonus) - advanceDeduction;
 
     return {
         totalDays: dailyRecords.length,
         presentDays,
-        attendanceBonus,
+        attendanceBonus: Math.round(attendanceBonus),
         totalNormalHours,
         totalOTHours,
-        totalBasicPay: Math.round(originalBasic), // Keep original for display?
-        // Let's return originalBasic for 'Earnings Breakdown' to show "Basic Salary"
-        // But the total breakdown math might look off if we don't show the deduction explicitly.
-        // The UI shows: Basic + OT - Advance - Loan.
-        // If we want the UI to match `Net Payable` bottom line, the components must sum up.
-        // Old UI: Basic + OT - Advance - Loan = Net.
-        // New Math: (Basic - Loan) + OT - Advance = Net.
-        // Mathematically: Basic + OT - Loan - Advance = Net.
-        // Result is IDENTICAL unless Basic < Loan.
-        // User said: "If Deduction > Basic ... Adjusted Basic = 0 ... Excess handled separately".
-        // If Loan=1000, Basic=800. AdjustedBasic=0.
-        // Old Math: 800 + OT - 1000 - Adv. (Could go negative or eat into OT).
-        // New Math: 0 + OT - Adv. (Loan capped at 800 effectively for this pay packet).
-
-        // So we return the VALUES that drive the UI.
-        // NetPay is the critical result.
-
+        totalBasicPay: Math.round(originalBasic),
         totalOTPay: Math.round(totalOTPay),
         grossPay: Math.round(grossPay),
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
-        loanDeduction: Math.round(loanDeduction), // Deduction This Period
+        loanDeduction: Math.round(loanDeduction),
         loanBalanceForward: 0,
-        bonusAmount: Math.round(bonusAmount),
+        bonusAmount: Math.round(attendanceBonus),
         bonusBalanceForward: 0,
-        accumulatedBonus: 0
+        accumulatedBonus: 0, // Placeholder, usually sourced from saved record
+        projectedCumulativeBonus: Math.round(projectedCumulativeBonus)
     };
 };
 

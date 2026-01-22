@@ -152,6 +152,7 @@ export const Payroll: React.FC = () => {
         advanceEntries: AdvanceEntry[];
         loanEmiAmount?: number;
         accumulatedBonus?: number;
+        pastBonusStats?: { days: number; paid: number };
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -262,7 +263,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number } }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -303,6 +304,7 @@ export const Payroll: React.FC = () => {
                                 advanceEntries: empLog.advanceEntries || [],
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
                                 accumulatedBonus: empLog.accumulatedBonus || 0,
+                                pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
                             };
                         } else {
                             // Initialize Empty
@@ -328,8 +330,10 @@ export const Payroll: React.FC = () => {
                     // New/Uncreated Period
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
+                    setBackendPeriodId(null);
+                    setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number } }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
@@ -387,10 +391,19 @@ export const Payroll: React.FC = () => {
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
                     0, // bonus
-                    data.loanEmiAmount || 0 // Use saved loan EMI
+                    data.loanEmiAmount || 0, // Use saved loan EMI
+                    data.pastBonusStats // Pass past stats
                 );
                 // Attach accumulatedBonus to totals for UI
-                totals.accumulatedBonus = data.accumulatedBonus || 0;
+                totals.accumulatedBonus = data.accumulatedBonus || 0; // Saved value
+
+                // If we have projected value (from True-Up calculation inside calculatePayrollTotals), use it?
+                // Actually, let's let calculatePayrollTotals set 'accumulatedBonus' in the returned object directly.
+                // But here we overwrite it with 'data.accumulatedBonus'.
+                // If data.accumulatedBonus is 0 (unsaved), we want the projected value.
+                if ((totals.accumulatedBonus || 0) === 0 && (totals.projectedCumulativeBonus || 0) > 0) {
+                    totals.accumulatedBonus = totals.projectedCumulativeBonus;
+                }
 
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {

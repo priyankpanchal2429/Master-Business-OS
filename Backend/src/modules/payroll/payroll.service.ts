@@ -913,16 +913,50 @@ export class PayrollService {
         const records = await PayrollRecord.find({ payroll_period_id: periodId })
             .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status accumulated_bonus');
 
+        // --- FETCH PAST BONUS STATS FOR LIVE PREVIEW ---
+        // 1. Identify valid past periods
+        const validPeriods = await PayrollPeriod.find({
+            _id: { $ne: periodId },
+            end_date: { $gte: BONUS_START, $lte: BONUS_END }
+        }).select('_id');
+        const validPeriodIds = validPeriods.map(p => p._id);
+
+        // 2. Aggregate Past Stats
+        const pastStatsMap: Record<string, { days: number; paid: number }> = {};
+
+        if (validPeriodIds.length > 0) {
+            const pastRecords = await PayrollRecord.find({
+                payroll_period_id: { $in: validPeriodIds }
+            }).select('employee_id timesheet total_additions');
+
+            pastRecords.forEach((rec: any) => {
+                const empId = rec.employee_id.toString();
+                if (!pastStatsMap[empId]) pastStatsMap[empId] = { days: 0, paid: 0 };
+
+                let pDays = 0;
+                if (rec.timesheet) {
+                    rec.timesheet.forEach((d: any) => {
+                        if (d.startTime && d.endTime) pDays++;
+                    });
+                }
+                pastStatsMap[empId].days += pDays;
+                pastStatsMap[empId].paid += (rec.total_additions || 0);
+            });
+        }
+        // ----------------------------------------------
+
         // Transform into a Map-like structure or Array for easy frontend consumption
         const logs: Record<string, any> = {};
 
         records.forEach((rec: any) => {
-            logs[rec.employee_id.toString()] = {
+            const empId = rec.employee_id.toString();
+            logs[empId] = {
                 recordId: rec._id,
                 timesheet: rec.timesheet || [],
                 advanceEntries: rec.advance_entries || [],
                 loanEmiAmount: rec.loan_emi_amount || 0,
                 accumulatedBonus: rec.accumulated_bonus || 0,
+                pastBonusStats: pastStatsMap[empId] || { days: 0, paid: 0 },
                 totals: {
                     additions: rec.total_additions,
                     deductions: rec.total_deductions,
