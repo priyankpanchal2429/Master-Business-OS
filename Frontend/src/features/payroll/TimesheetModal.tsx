@@ -274,7 +274,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             {/* Table Header */}
                             <GlassCard className="overflow-hidden border-0 bg-[#1e293b]/30 ring-1 ring-white/5">
-                                <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-6 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_0.8fr_1fr] gap-2 px-6 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                                     <div className="pl-1">Date</div>
                                     <div>In</div>
                                     <div>Out</div>
@@ -283,6 +283,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     <div className="text-center">Status</div>
                                     <div className="text-center">Hours</div>
                                     <div className="text-center">OT</div>
+                                    <div className="text-center ml-1">Bonus</div>
                                     <div className="text-right pr-2">Pay</div>
                                 </div>
 
@@ -642,8 +643,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             <div>
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="font-bold text-white">Attendance Bonus</h3>
-                                    {totals.attendanceBonus > 0 && (
-                                        <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Applied</span>
+                                    {(totals.accumulatedBonus || 0) > 0 && (
+                                        <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Active</span>
                                     )}
                                 </div>
 
@@ -655,11 +656,11 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         <div>
                                             <div className="text-[10px] text-emerald-400/80 font-bold uppercase tracking-wider mb-0.5">Bonus Calculation</div>
                                             <div className="text-xs text-slate-300 font-medium">
-                                                {totals.presentDays} Days <span className="text-slate-500">x</span> ₹35/day
+                                                {(totals.accumulatedBonus || 0) > 0 ? 'Cumulative Bonus Till Date' : 'No bonus accrued'}
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="text-xl font-black text-white">₹{totals.attendanceBonus.toLocaleString()}</div>
+                                    <div className="text-xl font-black text-white">₹{(totals.accumulatedBonus || 0).toLocaleString()}</div>
                                 </div>
                             </div>
 

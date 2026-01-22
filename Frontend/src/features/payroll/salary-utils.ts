@@ -32,6 +32,7 @@ export interface PayslipTotals {
     bonusBalanceForward: number;
     presentDays: number;
     attendanceBonus: number;
+    accumulatedBonus?: number;
 }
 
 export const toLocalISO = (d: Date) => {
@@ -309,7 +310,8 @@ export const calculatePayrollTotals = (
         loanDeduction: Math.round(loanDeduction), // Deduction This Period
         loanBalanceForward: 0,
         bonusAmount: Math.round(bonusAmount),
-        bonusBalanceForward: 0
+        bonusBalanceForward: 0,
+        accumulatedBonus: 0
     };
 };
 
