@@ -16,6 +16,7 @@ exports.PayrollService = void 0;
 const Payroll_1 = require("../../models/Payroll");
 const Employee_1 = __importDefault(require("../../models/Employee"));
 const AuditLog_1 = __importDefault(require("../../models/AuditLog"));
+const loan_service_1 = require("../loans/loan.service");
 class PayrollService {
     /**
      * Create a new Payroll Period (e.g., "Jan 2025")
@@ -217,10 +218,12 @@ class PayrollService {
                     const advanceTotal = data.advance_entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
                     totalDeductions += advanceTotal;
                 }
-                // Manual Loan Deduction (From Frontend Stats) - REMOVED
-                // Loan Deduction (Simplified check) - REMOVED
-                record.total_additions = totalAdditions; // Reset or Calc
-                record.total_deductions = totalDeductions; // Reset or Calc
+                // Loan EMI Deduction
+                const loanEmiAmount = data.loan_emi_amount || 0;
+                record.loan_emi_amount = loanEmiAmount;
+                totalDeductions += loanEmiAmount;
+                record.total_additions = totalAdditions;
+                record.total_deductions = totalDeductions;
                 record.net_pay = totalEarnings + totalAdditions - totalDeductions;
                 yield record.save();
                 // Audit
@@ -649,24 +652,50 @@ class PayrollService {
      */
     static getAttendanceLogs(periodId) {
         return __awaiter(this, void 0, void 0, function* () {
-            // Fetch only timesheet and advance entries, mapped by Employee ID
+            // 1. Fetch PayrollRecords
             const records = yield Payroll_1.PayrollRecord.find({ payroll_period_id: periodId })
-                .select('employee_id timesheet advance_entries total_additions total_deductions manual_additions manual_deductions net_pay status');
-            // Transform into a Map-like structure or Array for easy frontend consumption
+                .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status');
+            // 2. Get the period dates to fetch loan deductions
+            const period = yield Payroll_1.PayrollPeriod.findById(periodId);
+            // 3. Fetch loan deductions from LoanLedger for this period
+            let loanDeductionMap = {};
+            if (period) {
+                loanDeductionMap = yield loan_service_1.LoanService.getLoanDeductionsForPeriod(period.start_date, period.end_date);
+            }
+            // 4. Transform into a Map-like structure for frontend
             const logs = {};
             records.forEach((rec) => {
-                logs[rec.employee_id.toString()] = {
+                const empId = rec.employee_id.toString();
+                // Use saved loan_emi_amount if exists, otherwise use LoanLedger deduction
+                const loanEmi = rec.loan_emi_amount > 0 ? rec.loan_emi_amount : (loanDeductionMap[empId] || 0);
+                logs[empId] = {
                     recordId: rec._id,
                     timesheet: rec.timesheet || [],
                     advanceEntries: rec.advance_entries || [],
+                    loanEmiAmount: loanEmi,
                     totals: {
                         additions: rec.total_additions,
                         deductions: rec.total_deductions,
+                        loanEmiAmount: loanEmi,
                         netPay: rec.net_pay,
                         status: rec.status
                     }
                 };
             });
+            // 5. Also include employees with loan deductions but no payroll record yet
+            for (const empId in loanDeductionMap) {
+                if (!logs[empId]) {
+                    logs[empId] = {
+                        recordId: null,
+                        timesheet: [],
+                        advanceEntries: [],
+                        loanEmiAmount: loanDeductionMap[empId],
+                        totals: {
+                            loanEmiAmount: loanDeductionMap[empId]
+                        }
+                    };
+                }
+            }
             return logs;
         });
     }
