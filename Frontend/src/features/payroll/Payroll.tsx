@@ -940,7 +940,9 @@ export const Payroll: React.FC = () => {
                 const totals = calculatePayrollTotals(
                     data.records,
                     rate,
-                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0)
+                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                    0,
+                    (emp.loan_weekly_deduction || 0) * 2
                 );
 
                 const mockRecord: {
@@ -1000,6 +1002,7 @@ export const Payroll: React.FC = () => {
                         otAmount={totals.totalOTPay}
                         advanceEntries={data.advanceEntries}
                         perDaySalary={emp.per_day_salary || 0}
+                        loanDeduction={totals.loanDeduction}
                     />
                 );
             })()}

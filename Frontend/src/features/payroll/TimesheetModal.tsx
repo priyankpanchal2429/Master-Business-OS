@@ -628,6 +628,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 </div>
                                             )}
 
+                                            {totals.loanDeduction > 0 && (
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-bold text-red-400">Loan EMI</span>
+                                                    <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
+                                                </div>
+                                            )}
+
                                             <div className="h-px bg-white/10 my-1.5"></div>
 
                                             {/* Net Pay */}

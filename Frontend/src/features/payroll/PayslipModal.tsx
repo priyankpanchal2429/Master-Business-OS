@@ -284,7 +284,19 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                         )}
 
-                        {/* LOAN DETAILS - REMOVED */}
+                        {/* LOAN DETAILS */}
+                        {loanDeduction > 0 && (
+                            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                                <div className="flex items-center justify-between mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Icons.Wallet className="w-4 h-4 text-red-600" />
+                                        <span className="text-[10px] font-bold text-red-700 uppercase">Loan EMI</span>
+                                    </div>
+                                    <span className="text-base font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
+                                </div>
+                                <div className="text-[9px] text-red-500">Loan EMI deducted this period</div>
+                            </div>
+                        )}
 
                         {/* OT Summary */}
                         {otAmount > 0 && (
