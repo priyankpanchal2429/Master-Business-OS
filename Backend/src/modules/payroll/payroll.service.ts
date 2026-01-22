@@ -869,4 +869,16 @@ export class PayrollService {
 
         return logs;
     }
+    /**
+     * Get Total Bonus Paid (Till Date)
+     * - Aggregates total_additions from all PAID records
+     */
+    static async getTotalBonusPaid() {
+        const result = await PayrollRecord.aggregate([
+            { $match: { status: 'PAID' } },
+            { $group: { _id: null, total: { $sum: '$total_additions' } } }
+        ]);
+
+        return result.length > 0 ? result[0].total : 0;
+    }
 }

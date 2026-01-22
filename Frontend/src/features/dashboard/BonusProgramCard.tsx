@@ -1,0 +1,62 @@
+
+import React, { useEffect, useState } from 'react';
+import { GlassCard } from '../../components/ui/GlassCard';
+import { Icons } from '../../components/Icons';
+import api from '../../services/api';
+
+export const BonusProgramCard: React.FC = () => {
+    const [amount, setAmount] = useState<number | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchBonus = async () => {
+            try {
+                const res = await api.get('/payroll/stats/bonus');
+                if (res.data.success) {
+                    setAmount(res.data.totalBonusAmount);
+                }
+            } catch (err) {
+                console.error('Failed to fetch bonus stats', err);
+                setAmount(0);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchBonus();
+    }, []);
+
+    return (
+        <GlassCard className="p-5 flex flex-col justify-between relative overflow-hidden h-full min-h-[140px]">
+            {/* Background Gradient */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-[50px] rounded-full pointer-events-none -mr-10 -mt-10"></div>
+
+            <div className="flex items-center gap-3 z-10">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shadow-lg shadow-amber-500/10">
+                    <Icons.Zap className="w-5 h-5 text-amber-400" />
+                </div>
+                <div>
+                    <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Bonus Program</h3>
+                </div>
+            </div>
+
+            <div className="mt-4 z-10">
+                {loading ? (
+                    <div className="h-8 w-24 bg-white/10 animate-pulse rounded-lg"></div>
+                ) : (
+                    <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-black text-white tracking-tight">
+                            ₹{amount?.toLocaleString('en-IN') || '0'}
+                        </span>
+                        <span className="text-xs font-bold text-slate-500">paid till date</span>
+                    </div>
+                )}
+            </div>
+
+            {/* Decorative */}
+            <div className="absolute bottom-4 right-4 opacity-5 pointer-events-none">
+                <Icons.Zap className="w-16 h-16 text-white" />
+            </div>
+        </GlassCard>
+    );
+};

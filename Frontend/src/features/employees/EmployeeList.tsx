@@ -25,6 +25,7 @@ interface UIEmployee {
     shift_end_time?: string;
     break_time?: string;
     per_day_salary?: string;
+    salary_history?: any[];
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
     hasActiveLoan?: boolean;
@@ -47,6 +48,7 @@ interface BackendEmployee {
     shift_end_time?: string;
     break_time?: number;
     per_day_salary?: number;
+    salary_history?: any[];
     emergency_contact?: {
         name: string;
         phone: string;
@@ -72,6 +74,7 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         shift_end_time: e.shift_end_time,
         break_time: e.break_time?.toString(),
         per_day_salary: e.per_day_salary?.toString(),
+        salary_history: e.salary_history,
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
         hasActiveLoan: e.loan_active || false,
@@ -145,6 +148,7 @@ export const EmployeeList: React.FC = () => {
             shift_end_time: emp.shift_end_time,
             break_time: emp.break_time ? Number(emp.break_time) : 60,
             per_day_salary: emp.per_day_salary ? Number(emp.per_day_salary) : 0,
+            salary_history: emp.salary_history,
             emergency_contact: {
                 name: emp.emergency_contact_name || '',
                 phone: emp.emergency_contact_phone || ''

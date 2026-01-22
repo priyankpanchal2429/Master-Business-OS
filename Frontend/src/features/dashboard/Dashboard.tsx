@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
 import { useCountUp } from '../../hooks/useCountUp';
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
+import { BonusProgramCard } from './BonusProgramCard';
 
 // ... (rest of imports)
 
@@ -312,37 +313,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Bonus Program Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-52">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            {/* Top: Header & Badge */}
-                            <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Bonus Program</p>
-                                <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-bold border border-purple-500/20">
-                                    This Period
-                                </span>
-                            </div>
-
-                            {/* Middle: Content */}
-                            <div className="mt-4">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-purple-500">₹</span>
-                                    <AnimatedNumberSkeleton value={animatedBonus.toLocaleString()} />
-                                </div>
-                                <p className="text-sm text-purple-400 font-semibold mt-4">
-                                    Attendance Bonus
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                            <Icons.Wallet className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
+                    <BonusProgramCard />
 
                     {/* Next Holiday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">

@@ -121,3 +121,12 @@ export const getAttendanceLogs = async (req: Request, res: Response, next: NextF
         next(error);
     }
 };
+
+export const getBonusStats = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const totalBonus = await PayrollService.getTotalBonusPaid();
+        res.status(200).json({ success: true, totalBonusAmount: totalBonus });
+    } catch (error) {
+        next(error);
+    }
+};

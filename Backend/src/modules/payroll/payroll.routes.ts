@@ -11,7 +11,8 @@ import {
     ensureRecord,
     getDashboardStats,
     getPayrollEmployees,
-    getAttendanceLogs
+    getAttendanceLogs,
+    getBonusStats
 } from './payroll.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -24,6 +25,7 @@ router.post('/periods', createPeriod);
 router.get('/periods', getPeriods);
 router.get('/draft', getDraft);
 router.get('/dashboard-stats', getDashboardStats);
+router.get('/stats/bonus', getBonusStats);
 
 // Optimized Data Fetching
 router.get('/employees', getPayrollEmployees);
