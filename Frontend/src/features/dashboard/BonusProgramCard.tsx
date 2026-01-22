@@ -37,7 +37,7 @@ export const BonusProgramCard: React.FC = () => {
                 </div>
                 <div>
                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Bonus Program</h3>
-                    <p className="text-[10px] text-purple-400 font-bold">Total Disbursed (All Time)</p>
+                    <p className="text-[10px] text-purple-400 font-bold">Total Disbursed (Since 27 Oct 2025)</p>
                 </div>
             </div>
 
