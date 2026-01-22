@@ -338,8 +338,8 @@ export const calculatePayrollTotals = (
         loanBalanceForward: 0,
         bonusAmount: Math.round(attendanceBonus),
         bonusBalanceForward: 0,
-        accumulatedBonus: 0, // Placeholder, usually sourced from saved record
-        projectedCumulativeBonus: Math.round(projectedCumulativeBonus)
+        accumulatedBonus: Math.round(attendanceBonus), // This IS the cumulative amount now
+        projectedCumulativeBonus: Math.round(attendanceBonus)
     };
 };
 
