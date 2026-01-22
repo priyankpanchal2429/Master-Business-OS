@@ -30,6 +30,12 @@ interface AdvanceEntry {
     date: string;
 }
 
+interface ILoanLedger {
+    openingBalance: number;
+    deductionAmount: number;
+    closingBalance: number;
+}
+
 interface PayslipModalProps {
     record: PayslipRecord;
     dailyRecords: DailyWorkRecord[];
@@ -46,6 +52,7 @@ interface PayslipModalProps {
     advanceEntries?: any[]; // Keep as any for now or specific type if available
     loanDeduction?: number;
     perDaySalary?: number;
+    loanLedger?: ILoanLedger;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
@@ -61,7 +68,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     otAmount,
     advanceEntries = [],
     loanDeduction = 0,
-    perDaySalary
+    perDaySalary,
+    loanLedger
 }) => {
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
     const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -294,7 +302,24 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     </div>
                                     <span className="text-base font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
                                 </div>
-                                <div className="text-[9px] text-red-500">Loan EMI deducted this period</div>
+                                {loanLedger ? (
+                                    <div className="grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-red-200">
+                                        <div className="text-center">
+                                            <div className="text-[8px] text-red-500 uppercase font-bold">Opening</div>
+                                            <div className="text-[10px] font-bold text-slate-700">{formatCurrency(loanLedger.openingBalance)}</div>
+                                        </div>
+                                        <div className="text-center">
+                                            <div className="text-[8px] text-red-500 uppercase font-bold">Deducted</div>
+                                            <div className="text-[10px] font-bold text-red-600">-{formatCurrency(loanLedger.deductionAmount)}</div>
+                                        </div>
+                                        <div className="text-center">
+                                            <div className="text-[8px] text-red-500 uppercase font-bold">Closing</div>
+                                            <div className="text-[10px] font-bold text-slate-700">{formatCurrency(loanLedger.closingBalance)}</div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="text-[9px] text-red-500">Loan EMI deducted this period</div>
+                                )}
                             </div>
                         )}
 

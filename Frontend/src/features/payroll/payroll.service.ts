@@ -82,3 +82,11 @@ export const getAttendanceLogs = async (periodId: string) => {
 };
 
 export const getEmployeeAvatarUrl = (id: string) => `/employees/${id}/avatar`; // Direct API call for fetching
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const getLoanLedger = async (employeeId: string, startDate: string, endDate: string) => {
+    const response = await api.get(`/loans/ledger`, {
+        params: { employeeId, periodStartDate: startDate, periodEndDate: endDate }
+    });
+    return response.data;
+};
