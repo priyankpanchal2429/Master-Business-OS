@@ -788,7 +788,7 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4 text-right">Advance</th>
                                 <th className="px-6 py-4 text-right text-red-400">Loan EMI</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
-                                <th className="px-6 py-4 text-right pr-12">Status</th>
+                                <th className="px-6 py-4 text-right pr-4">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
                             </tr>
                         </thead>
@@ -873,7 +873,7 @@ export const Payroll: React.FC = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
                                         </td>
-                                        <td className="px-6 py-4 text-right pr-12">
+                                        <td className="px-6 py-4 text-right pr-4">
                                             {isPaid ? (
                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
                                                     Paid
