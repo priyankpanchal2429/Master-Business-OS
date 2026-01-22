@@ -43,8 +43,9 @@ interface PayslipModalProps {
     hourlyRate: number;
     otHours: number;
     otAmount: number;
-    advanceEntries?: AdvanceEntry[];
-    perDaySalary: number;
+    advanceEntries?: any[]; // Keep as any for now or specific type if available
+    loanDeduction?: number;
+    perDaySalary?: number;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
@@ -59,6 +60,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     otHours,
     otAmount,
     advanceEntries = [],
+    loanDeduction = 0,
     perDaySalary
 }) => {
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
@@ -190,7 +192,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <div className="flex gap-3">
                             <div className="text-center px-3 py-2 bg-blue-50 rounded-lg border border-blue-100">
                                 <div className="text-[9px] text-blue-600 uppercase font-bold">Per Day</div>
-                                <div className="text-base font-black text-blue-700">{formatCurrency(perDaySalary)}</div>
+                                <div className="text-base font-black text-blue-700">{formatCurrency(perDaySalary || 0)}</div>
                             </div>
                             <div className="text-center px-3 py-2 bg-amber-50 rounded-lg border border-amber-100">
                                 <div className="text-[9px] text-amber-600 uppercase font-bold">Per Hour</div>

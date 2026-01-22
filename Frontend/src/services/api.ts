@@ -142,10 +142,11 @@ api.interceptors.response.use(
 
         // Preserve server messages for 403 to show exact authorization issues (e.g., "Forbidden: Role STAFF is not authorized")
         if (status === 403 && !serverMessage) errorMessage = 'Access denied. You do not have permission.';
-        if (status === 404 && !serverMessage) errorMessage = 'Resource not found.';
+        if (status === 404 && !serverMessage) errorMessage = `Resource not found: ${originalRequest.url}`;
         if (status >= 500 && !serverMessage) errorMessage = 'Server error. Please try again later.';
 
-        return Promise.reject(new Error(errorMessage));
+        error.message = errorMessage;
+        return Promise.reject(error);
     }
 );
 

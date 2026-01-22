@@ -25,6 +25,8 @@ export interface PayslipTotals {
 
     // Deductions/Additions
     advanceDeduction: number;
+    loanDeduction: number;
+    loanBalanceForward: number;
     bonusAmount: number;
 
     bonusBalanceForward: number;
@@ -277,6 +279,8 @@ export const calculatePayrollTotals = (
         grossPay: Math.round(grossPay),
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
+        loanDeduction: 0,
+        loanBalanceForward: 0,
         bonusAmount: Math.round(bonusAmount),
         bonusBalanceForward: 0
     };

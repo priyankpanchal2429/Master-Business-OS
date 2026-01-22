@@ -12,7 +12,13 @@ import inventoryRoutes from './modules/inventory/inventory.routes';
 import reportRoutes from './modules/reports/reports.routes';
 import vendorRoutes from './modules/vendor/vendor.routes';
 
+
 const app: Application = express();
+
+app.use((req, res, next) => {
+    console.log(`[DEBUG] Incoming Request: ${req.method} ${req.url}`);
+    next();
+});
 
 // Security: Rate Limiting (DDoS Protection)
 const limiter = rateLimit({
@@ -85,9 +91,10 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/vendors', vendorRoutes);
 
+
 // 404 Handler
 app.use((req: Request, res: Response) => {
-    res.status(404).json({ error: 'Not Found' });
+    res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });
 });
 
 // Global Error Handler
@@ -95,7 +102,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     console.error(err.stack);
     // DEBUG MODE: Show actual error in production to debug 500
     res.status(500).json({
-        error: err.message,
+        message: err.message,
         stack: config.env === 'development' ? err.stack : undefined
     });
 });

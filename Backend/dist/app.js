@@ -17,6 +17,10 @@ const inventory_routes_1 = __importDefault(require("./modules/inventory/inventor
 const reports_routes_1 = __importDefault(require("./modules/reports/reports.routes"));
 const vendor_routes_1 = __importDefault(require("./modules/vendor/vendor.routes"));
 const app = (0, express_1.default)();
+app.use((req, res, next) => {
+    console.log(`[DEBUG] Incoming Request: ${req.method} ${req.url}`);
+    next();
+});
 // Security: Rate Limiting (DDoS Protection)
 const limiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
@@ -81,14 +85,14 @@ app.use('/api/reports', reports_routes_1.default);
 app.use('/api/vendors', vendor_routes_1.default);
 // 404 Handler
 app.use((req, res) => {
-    res.status(404).json({ error: 'Not Found' });
+    res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });
 });
 // Global Error Handler
 app.use((err, req, res, next) => {
     console.error(err.stack);
     // DEBUG MODE: Show actual error in production to debug 500
     res.status(500).json({
-        error: err.message,
+        message: err.message,
         stack: env_1.config.env === 'development' ? err.stack : undefined
     });
 });

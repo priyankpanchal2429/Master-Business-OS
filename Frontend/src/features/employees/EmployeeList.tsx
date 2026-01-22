@@ -6,6 +6,7 @@ import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
 import { HireEmployeeModal } from './HireEmployeeModal';
+import { LoanModal } from './LoanModal';
 import { EmployeeCard } from './EmployeeCard';
 
 // UI Interface (Mapped from Backend)
@@ -92,7 +93,9 @@ export const EmployeeList: React.FC = () => {
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<Partial<Employee> | null>(null);
-
+    // Loan Modal State
+    const [showLoanModal, setShowLoanModal] = useState(false);
+    const [loanEmployee, setLoanEmployee] = useState<UIEmployee | null>(null);
 
     // Tabs
     const [activeTab, setActiveTab] = useState<'active' | 'resigned'>('active');
@@ -147,6 +150,11 @@ export const EmployeeList: React.FC = () => {
 
         setEditingEmployee(formCompatibleData as unknown as Partial<Employee>);
         setShowEditModal(true);
+    };
+
+    const handleManageLoans = (emp: UIEmployee) => {
+        setLoanEmployee(emp);
+        setShowLoanModal(true);
     };
 
     // Delete Handlers
@@ -402,6 +410,7 @@ export const EmployeeList: React.FC = () => {
                                         key={emp.id}
                                         employee={emp}
                                         onEdit={() => handleEditClick(emp)}
+                                        onManageLoans={() => handleManageLoans(emp)}
                                         onResign={() => openResignModal(emp)}
                                         onDelete={() => handleDeleteClick(emp)}
                                         isResignedView={activeTab === 'resigned'}
@@ -546,6 +555,18 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 )
             }
+
+            {/* Loan Modal */}
+            {showLoanModal && loanEmployee && (
+                <LoanModal
+                    employeeId={loanEmployee.id}
+                    employeeName={loanEmployee.name}
+                    onClose={() => {
+                        setShowLoanModal(false);
+                        setLoanEmployee(null);
+                    }}
+                />
+            )}
 
             {/* Resignation Modal */}
             {

@@ -765,7 +765,6 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4">Employee</th>
                                 <th className="px-6 py-4 text-right">Gross Pay</th>
                                 <th className="px-6 py-4 text-right">Advance</th>
-                                <th className="px-6 py-4 text-right">Deductions</th>
                                 <th className="px-6 py-4 text-right">Net Pay</th>
                                 <th className="px-6 py-4 text-center">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
@@ -787,7 +786,6 @@ export const Payroll: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-14 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
                                         <td className="px-6 py-4 text-center"><div className="h-6 w-16 bg-slate-700/50 rounded mx-auto"></div></td>
                                         <td className="px-6 py-4 text-center"><div className="h-8 w-20 bg-slate-700/50 rounded mx-auto"></div></td>

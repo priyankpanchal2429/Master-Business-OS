@@ -8,6 +8,7 @@ import {
     getEmployeeAvatar
 } from './employee.controller';
 import { protect } from '../../middlewares/auth.middleware';
+import { LoanController } from '../loans/loan.controller';
 
 const router = Router();
 
@@ -22,5 +23,11 @@ router.get('/:id', getEmployeeById);
 
 router.put('/:id', updateEmployee);
 router.delete('/:id', deleteEmployee);
+
+// --- LOAN DISBURSEMENT SYSTEM ---
+router.post('/:employeeId/loans', LoanController.addLoan);
+router.get('/:employeeId/loans', LoanController.getLoans);
+router.get('/:employeeId/loans/ledger', LoanController.getLedger);
+router.put('/:employeeId/loans/ledger/:id', LoanController.updateDeduction);
 
 export default router;

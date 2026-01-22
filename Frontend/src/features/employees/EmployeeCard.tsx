@@ -16,6 +16,7 @@ interface EmployeeCardProps {
         per_day_salary?: string;
     };
     onEdit: () => void;
+    onManageLoans: () => void;
     onResign: () => void;
     onDelete: () => void;
     isResignedView?: boolean;
@@ -24,6 +25,7 @@ interface EmployeeCardProps {
 export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     employee,
     onEdit,
+    onManageLoans,
     onResign,
     onDelete,
     isResignedView = false
@@ -150,9 +152,15 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     )}
                 </div>
 
-                {/* 4. Loan (Col Spread: 2) - REMOVED */}
+                {/* 4. Loan (Col Spread: 2) */}
                 <div className="col-span-2">
-                    <span className="text-slate-600 text-sm font-medium">-</span>
+                    <button
+                        onClick={onManageLoans}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 text-violet-400 border border-violet-500/20 hover:bg-violet-500/20 transition-all text-xs font-bold"
+                    >
+                        <Icons.Landmark className="w-3.5 h-3.5" />
+                        Loans
+                    </button>
                 </div>
 
                 {/* 4. Status (Col Spread: 1) */}
