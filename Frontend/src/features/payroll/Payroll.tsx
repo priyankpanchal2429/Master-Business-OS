@@ -151,6 +151,9 @@ export const Payroll: React.FC = () => {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
         loanEmiAmount?: number;
+        originalLoanAmount?: number;
+        openingLoanBalance?: number;
+        closingLoanBalance?: number;
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -261,7 +264,14 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
+                    const nextData: Record<string, {
+                        records: DailyWorkRecord[];
+                        advanceEntries: AdvanceEntry[];
+                        loanEmiAmount?: number;
+                        originalLoanAmount?: number;
+                        openingLoanBalance?: number;
+                        closingLoanBalance?: number;
+                    }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -330,7 +340,14 @@ export const Payroll: React.FC = () => {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number }> = {};
+                    const nextData: Record<string, {
+                        records: DailyWorkRecord[];
+                        advanceEntries: AdvanceEntry[];
+                        loanEmiAmount?: number;
+                        originalLoanAmount?: number;
+                        openingLoanBalance?: number;
+                        closingLoanBalance?: number;
+                    }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
