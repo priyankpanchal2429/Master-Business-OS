@@ -1027,4 +1027,52 @@ export class PayrollService {
 
         return result;
     }
+
+    /**
+     * Get Unpaid Obligations for a Specific Period
+     * - SUM of stored net_pay for records where status != 'PAID'
+     * - Includes negative net_pay values (they reduce the total)
+     * - Does NOT recalculate - uses stored values only
+     */
+    static async getUnpaidObligations(periodStart: string, periodEnd: string) {
+        try {
+            // 1. Find the Period by start_date and end_date
+            const period = await PayrollPeriod.findOne({
+                start_date: { $gte: new Date(periodStart), $lt: new Date(new Date(periodStart).getTime() + 24 * 60 * 60 * 1000) }
+            });
+
+            if (!period) {
+                return { totalUnpaidNetPay: 0, employeeCount: 0 };
+            }
+
+            // 2. Aggregate net_pay for UNPAID records (status != 'PAID')
+            const result = await PayrollRecord.aggregate([
+                {
+                    $match: {
+                        payroll_period_id: period._id,
+                        status: { $ne: 'PAID' } // DRAFT or APPROVED
+                    }
+                },
+                {
+                    $group: {
+                        _id: null,
+                        totalNetPay: { $sum: '$net_pay' },
+                        count: { $sum: 1 }
+                    }
+                }
+            ]);
+
+            if (result.length === 0) {
+                return { totalUnpaidNetPay: 0, employeeCount: 0 };
+            }
+
+            return {
+                totalUnpaidNetPay: Math.round(result[0].totalNetPay),
+                employeeCount: result[0].count
+            };
+        } catch (error) {
+            console.error('getUnpaidObligations Error:', error);
+            throw error;
+        }
+    }
 }

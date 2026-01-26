@@ -139,3 +139,16 @@ export const getBonusByEmployee = async (req: Request, res: Response, next: Next
         next(error);
     }
 };
+
+export const getUnpaidObligations = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { periodStart, periodEnd } = req.query;
+        if (!periodStart || !periodEnd) {
+            return res.status(400).json({ error: 'periodStart and periodEnd query params required' });
+        }
+        const data = await PayrollService.getUnpaidObligations(String(periodStart), String(periodEnd));
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};

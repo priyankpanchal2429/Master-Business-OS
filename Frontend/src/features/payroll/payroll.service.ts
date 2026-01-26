@@ -82,3 +82,8 @@ export const getAttendanceLogs = async (periodId: string) => {
 };
 
 export const getEmployeeAvatarUrl = (id: string) => `/employees/${id}/avatar`; // Direct API call for fetching
+
+export const getUnpaidObligations = async (periodStart: string, periodEnd: string) => {
+    const response = await api.get(`/payroll/unpaid-obligations?periodStart=${periodStart}&periodEnd=${periodEnd}`);
+    return response.data;
+};

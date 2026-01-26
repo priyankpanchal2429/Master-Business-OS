@@ -13,7 +13,8 @@ import {
     getPayrollEmployees,
     getAttendanceLogs,
     // finalizePayroll removed
-    updatePayrollRecord
+    updatePayrollRecord,
+    getUnpaidObligations
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -169,6 +170,10 @@ export const Payroll: React.FC = () => {
 
     // Payslip View State
     const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
+
+    // Unpaid Obligations State (from API)
+    const [unpaidObligations, setUnpaidObligations] = useState<{ total: number; count: number } | null>(null);
+    const [unpaidLoading, setUnpaidLoading] = useState(true);
 
     // Paid Status State (Local for now)
     const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(new Set());
@@ -352,6 +357,49 @@ export const Payroll: React.FC = () => {
         loadInitialData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [period.startStr, showToast]); // Only run when period changes (or mount)
+
+    // Fetch Unpaid Obligations from API (separate call for accuracy)
+    useEffect(() => {
+        const fetchUnpaidObligations = async () => {
+            setUnpaidLoading(true);
+            try {
+                const res = await getUnpaidObligations(period.startStr, period.endStr);
+                const data = res.data || res;
+                setUnpaidObligations({
+                    total: data.totalUnpaidNetPay ?? 0,
+                    count: data.employeeCount ?? 0
+                });
+            } catch (err) {
+                console.error('Failed to fetch unpaid obligations:', err);
+                setUnpaidObligations({ total: 0, count: 0 });
+            } finally {
+                setUnpaidLoading(false);
+            }
+        };
+        fetchUnpaidObligations();
+    }, [period.startStr, period.endStr]);
+
+    // Count-up animation hook
+    const useCountUp = (target: number, duration: number = 800) => {
+        const [value, setValue] = React.useState(0);
+        React.useEffect(() => {
+            if (target === 0) { setValue(0); return; }
+            const startTime = performance.now();
+            const startValue = 0;
+            const animate = (currentTime: number) => {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // Ease-out cubic
+                const eased = 1 - Math.pow(1 - progress, 3);
+                setValue(Math.round(startValue + (target - startValue) * eased));
+                if (progress < 1) requestAnimationFrame(animate);
+            };
+            requestAnimationFrame(animate);
+        }, [target, duration]);
+        return value;
+    };
+
+    const animatedUnpaid = useCountUp(unpaidObligations?.total ?? 0);
 
     // Helper function - MUST be defined before use in useMemo
     const getHourlyRate = (emp: UIEmployee) => {
@@ -715,13 +763,29 @@ export const Payroll: React.FC = () => {
                 {/* Period Selector & Dashboard Cards */}
                 <div className="mt-6 flex flex-col gap-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        <StatWidget
-                            label="Unpaid Obligations"
-                            value={`₹${dashboardStats.totalUnpaid.toLocaleString()}`}
-                            subtext={`${dashboardStats.activeEmployees} Employees Pending`}
-                            icon={Icons.Clock}
-                            theme="red"
-                        />
+                        {/* Unpaid Obligations - Custom Card with Skeleton and Count-Up */}
+                        <div className="bg-gradient-to-br from-red-600/20 to-red-800/30 border border-red-500/20 rounded-2xl p-4 relative overflow-hidden">
+                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center">
+                                <Icons.Clock className="w-5 h-5 text-red-400" />
+                            </div>
+                            <div className="text-xs font-medium text-red-300/70 uppercase tracking-wide mb-1">Unpaid Obligations</div>
+                            {unpaidLoading ? (
+                                <>
+                                    <div className="h-9 w-32 bg-red-500/20 rounded animate-pulse mb-1" />
+                                    <div className="h-4 w-24 bg-red-500/10 rounded animate-pulse" />
+                                </>
+                            ) : (
+                                <>
+                                    <div className="text-3xl font-black text-white mb-1">
+                                        ₹{animatedUnpaid.toLocaleString()}
+                                    </div>
+                                    <div className="text-[10px] text-red-300/50 uppercase tracking-wide">Total Net Pay</div>
+                                    <div className="text-xs text-red-300/60 mt-1">
+                                        {unpaidObligations?.count ?? 0} Employees Pending
+                                    </div>
+                                </>
+                            )}
+                        </div>
                         {/* Paid This Period - Custom Card with Profile Pics */}
                         <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden">
                             <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
