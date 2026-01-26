@@ -61,7 +61,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
 
     return (
         <div className={`rounded-xl border px-3 py-2.5 transition-all group ${bgClass}`}>
-            <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_0.8fr_1fr] gap-2 items-center w-full">
+            <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 items-center w-full">
                 {/* Date - Left aligned */}
                 <div className="text-left pl-1">
                     <div className={`text-[10px] font-bold uppercase tracking-widest flex flex-col p-1.5 rounded-lg ${isSunday ? 'bg-red-600/40 text-red-50 border border-red-500/50' : 'text-slate-500'}`}>
@@ -163,15 +163,6 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         <div className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1">
                             {formatDisplayDuration(rec.otHours)}
                             <Icons.Moon className="w-4 h-4" />
-                        </div>
-                    ) : (
-                        <div className="text-sm text-slate-600 font-medium">-</div>
-                    )}
-                </div>
-                <div className="text-center">
-                    {rec.normalHours > 0 || rec.otHours > 0 ? (
-                        <div className="text-sm font-bold text-emerald-400 flex items-center justify-center gap-1">
-                            +₹35
                         </div>
                     ) : (
                         <div className="text-sm text-slate-600 font-medium">-</div>

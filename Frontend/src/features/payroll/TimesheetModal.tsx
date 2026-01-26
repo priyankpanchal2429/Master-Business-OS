@@ -274,7 +274,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             {/* Table Header */}
                             <GlassCard className="overflow-hidden border-0 bg-[#1e293b]/30 ring-1 ring-white/5">
-                                <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_0.8fr_1fr] gap-2 px-6 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-6 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                                     <div className="pl-1">Date</div>
                                     <div>In</div>
                                     <div>Out</div>
@@ -283,7 +283,6 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     <div className="text-center">Status</div>
                                     <div className="text-center">Hours</div>
                                     <div className="text-center">OT</div>
-                                    <div className="text-center ml-1">Bonus</div>
                                     <div className="text-right pr-2">Pay</div>
                                 </div>
 
