@@ -735,17 +735,30 @@ export class PayrollService {
      */
     static async getDashboardStats() {
         try {
-            // 1. Fetch Current Period
-            const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
-            if (!periods || periods.length === 0) {
+            // 1. Find the Period that CONTAINS TODAY (not just the most recent by start_date)
+            const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            const todayDate = new Date(todayStr);
+
+            // Find period where today falls within start_date and end_date
+            let currentPeriod = await PayrollPeriod.findOne({
+                start_date: { $lte: todayDate },
+                end_date: { $gte: todayDate }
+            });
+
+            // Fallback: If no period contains today, use the most recent one
+            if (!currentPeriod) {
+                const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
+                currentPeriod = periods[0] || null;
+            }
+
+            if (!currentPeriod) {
                 return {
                     estCost: 0,
-                    attendance: { present: 0, absent: 0, total: 0 },
+                    attendance: { present: 0, absent: 0, total: 0, details: [] },
                     bonusAmount: 0
                 };
             }
-            const currentPeriod = periods[0];
-            console.log("Dashboard Stats - Current Period:", currentPeriod?._id, currentPeriod?.start_date, currentPeriod?.status);
+            console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
 
             // 2. Aggregate Cost & Bonus (Database Level - Fast)
             const statsAggregation = await PayrollRecord.aggregate([
@@ -770,7 +783,7 @@ export class PayrollService {
             const allEmployees = await Employee.find({ deleted_at: null });
             const totalEmployees = allEmployees.length;
 
-            const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            // todayStr already defined at top of function
 
             // Fetch lean records just for attendance check
             const currentRecords = await PayrollRecord.find({
