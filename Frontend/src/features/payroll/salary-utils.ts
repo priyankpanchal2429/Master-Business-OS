@@ -270,40 +270,21 @@ export const calculatePayrollTotals = (
         }
     });
 
-    // --- LIVE PREVIEW BONUS LOGIC ---
+    // --- SIMPLE CUMULATIVE BONUS LOGIC (User Request) ---
+    // Formula: (Past Days + Current Days) * 35
+    // Display: Show the Full Cumulative Amount (Lock it)
+
     let attendanceBonus = bonusAmount; // Default to input (saved value)
-    let projectedCumulativeBonus = 0;
 
+    // If we have past stats, we are in "Preview Mode" (or calculating for save)
+    // We calculate the CUMULATIVE total.
     if (pastStats) {
-        // We have historical context: Calculate True-Up Preview
         const totalPresentDays = (pastStats.days || 0) + presentDays;
-
-        // Cumulative Bonus Target
-        projectedCumulativeBonus = totalPresentDays * 35;
-
-        // Current Pay = Target - Already Paid
-        const currentPayable = projectedCumulativeBonus - (pastStats.paid || 0);
-
-        // If we are previewing (unsaved), use this calculated payable.
-        // If 'bonusAmount' input was 0 (unsaved), we use the calculated one.
-        // If it was non-zero (saved), we prefer saved? 
-        // User asked for preview. Let's use calculated if bonusAmount is 0.
-        // Actually, for "Live" editing, we should ALWAYS use calculated to show effect of changes.
-        // But we must be careful not to override locked history if we are viewing old finalized...
-        // But this function is used on Frontend.
-
-        attendanceBonus = Math.max(0, currentPayable); // Can be negative? Backend allows it. Frontend maybe show 0? 
-        // "Bonus does NOT reset". If they deleted past days, they might owe money.
-        // For simple UI, let's clamp at 0 or allow negative?
-        // Let's create 'attendanceBonus' as the value for THIS period.
-        attendanceBonus = currentPayable;
+        attendanceBonus = totalPresentDays * 35;
     } else {
-        // Fallback or explicit bonus passed (saved)
-        // If bonusAmount is 0 and no pastStats, maybe just present * 35?
-        // This handles "First Period ever" where pastStats might be undefined/empty.
-        if (bonusAmount === 0) {
+        // Fallback for first period or no history available
+        if (bonusAmount === 0 && presentDays > 0) {
             attendanceBonus = presentDays * 35;
-            projectedCumulativeBonus = attendanceBonus;
         }
     }
 

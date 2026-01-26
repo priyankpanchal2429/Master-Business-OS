@@ -656,7 +656,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         <div>
                                             <div className="text-[10px] text-emerald-400/80 font-bold uppercase tracking-wider mb-0.5">Bonus Calculation</div>
                                             <div className="text-xs text-slate-300 font-medium">
-                                                {(totals.accumulatedBonus || 0) > 0 ? 'Cumulative Bonus Till Date' : 'No bonus accrued'}
+                                                Cumulative Bonus Till Date
                                             </div>
                                         </div>
                                     </div>

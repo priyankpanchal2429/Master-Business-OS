@@ -395,27 +395,27 @@ export class PayrollService {
                 pastBonusPaid += (r.total_additions || 0);
             });
 
-            // 4. Calculate Totals
+            // 4. Calculate Totals (SIMPLE CUMULATIVE)
             const totalPresentDays = pastPresentDays + currentPresentDays;
-            const targetBonus = totalPresentDays * BONUS_RATE;
 
-            // 5. True-Up Payment for this Period
-            // If target > paid, pay difference. If target < paid (e.g. edit removed days), negative? 
-            // Payslip rule: "Past payslip must NEVER recalculate".
-            // So we adjust THIS period. Can be negative deduction if we overpaid previously?
-            // "Bonus does NOT reset". 
-            // Let's allow negative adjustment (deduction) if they deleted days from past, 
-            // BUT net pay check handles negative values.
-            const bonusPayableThisPeriod = targetBonus - pastBonusPaid;
+            // Formula: P_total * 35
+            const totalBonusValue = totalPresentDays * BONUS_RATE;
+
+            // Payout Logic: The User requested "Show ₹350". 
+            // We interpret this as the Total Additions for this period is the Cumulative Amount.
+            // (Note: This implies payment of the full cumulative amount each period).
+            const bonusForThisPeriod = totalBonusValue;
+
+            const accumulatedBonus = totalBonusValue; // Store the cumulative value
 
             // Update Additions and Accumulated
-            record.accumulated_bonus = targetBonus;
-            record.total_additions = bonusPayableThisPeriod; // Overwrites previous 0
+            record.accumulated_bonus = accumulatedBonus;
+            record.total_additions = bonusForThisPeriod; // Overwrites previous 0
 
             // record.total_additions = totalAdditions; // Replaced by logic above
             record.total_deductions = totalDeductions; // Advances Only
 
-            record.net_pay = grossPay + bonusPayableThisPeriod - totalDeductions;
+            record.net_pay = grossPay + bonusForThisPeriod - totalDeductions;
 
             await record.save();
 
