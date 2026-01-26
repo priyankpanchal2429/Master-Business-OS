@@ -779,10 +779,6 @@ export const Payroll: React.FC = () => {
                                     <div className="text-3xl font-black text-white mb-1">
                                         ₹{animatedUnpaid.toLocaleString()}
                                     </div>
-                                    <div className="text-[10px] text-red-300/50 uppercase tracking-wide">Total Net Pay</div>
-                                    <div className="text-xs text-red-300/60 mt-1">
-                                        {unpaidObligations?.count ?? 0} Employees Pending
-                                    </div>
                                 </>
                             )}
                         </div>
