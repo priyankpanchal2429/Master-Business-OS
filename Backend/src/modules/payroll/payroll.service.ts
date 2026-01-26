@@ -727,10 +727,16 @@ export class PayrollService {
      * - Attendance Summary (Today)
      * - Bonus Program (Total Earned This Period)
      */
+    /**
+     * Get Dashboard Statistics (Optimized)
+     * - Est. Cost (Unpaid Obligations) - Uses Stored Net Pay (Source of Truth)
+     * - Attendance Summary (Today)
+     * - Bonus Program (Total Earned This Period) - Uses Stored Additions (Source of Truth)
+     */
     static async getDashboardStats() {
         try {
-            // 1. Fetch Periods (Fast)
-            const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(2);
+            // 1. Fetch Current Period
+            const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
             if (!periods || periods.length === 0) {
                 return {
                     estCost: 0,
@@ -738,85 +744,51 @@ export class PayrollService {
                     bonusAmount: 0
                 };
             }
+            const currentPeriod = periods[0];
+            console.log("Dashboard Stats - Current Period:", currentPeriod?._id, currentPeriod?.start_date, currentPeriod?.status);
 
-            // 2. Parallel Fetch: Records & Employees (Optimization)
-            const periodIds = periods.map(p => p._id);
-            const [records, allEmployees] = await Promise.all([
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                PayrollRecord.find({ payroll_period_id: { $in: periodIds } }) as Promise<any[]>,
-                Employee.find({ deleted_at: null })
+            // 2. Aggregate Cost & Bonus (Database Level - Fast)
+            const statsAggregation = await PayrollRecord.aggregate([
+                { $match: { payroll_period_id: currentPeriod._id } },
+                {
+                    $group: {
+                        _id: null,
+                        totalNetPay: { $sum: "$net_pay" },
+                        totalBonus: { $sum: "$total_additions" }
+                    }
+                }
             ]);
 
-            // 3. Pre-process Data into Maps for O(1) Access
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const employeeMap = new Map<string, any>();
-            allEmployees.forEach(emp => employeeMap.set(emp._id.toString(), emp));
+            const totalNetPay = statsAggregation[0]?.totalNetPay || 0;
+            const totalBonus = statsAggregation[0]?.totalBonus || 0;
 
-            // Map: PeriodID -> EmployeeID -> Record
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const periodRecordMap = new Map<string, Map<string, any>>();
+            // EST COST = Salary Only = Net Pay - Bonus
+            // (Assuming Net Pay currently includes Bonus as additions)
+            const estCost = Math.max(0, totalNetPay - totalBonus);
 
-            records.forEach((r: any) => {
-                const pId = r.payroll_period_id.toString();
-                if (!periodRecordMap.has(pId)) {
-                    periodRecordMap.set(pId, new Map());
-                }
-                periodRecordMap.get(pId)?.set(r.employee_id.toString(), r);
-            });
-
-            // 4. Calculate Stats
-            let totalBaseCost = 0;
-            let totalBonus = 0;
-            const currentPeriod = periods[0];
-            const currentPeriodId = currentPeriod._id.toString();
-
-            // Calculate Costs & Bonus (Iterate Records for Current Period directly)
-            const currentPeriodRecords = periodRecordMap.get(currentPeriodId);
-
-            if (currentPeriodRecords) {
-                currentPeriodRecords.forEach((r) => {
-                    const emp = employeeMap.get(r.employee_id.toString());
-                    if (!emp) return; // Skip if employee deleted
-
-                    const rate = PayrollService.getHourlyRate(emp);
-                    let empTotal = 0;
-                    let presentDays = 0;
-
-                    if (r.timesheet && Array.isArray(r.timesheet)) {
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        r.timesheet.forEach((day: any) => {
-                            if (day.startTime && day.endTime) {
-                                presentDays++;
-                                if (r.status !== 'PAID') { // Only for unpaid obligations
-                                    const stats = PayrollService.calculateDailyEarnings(emp, day, rate);
-                                    empTotal += stats.earnings;
-                                }
-                            }
-                        });
-                    }
-
-                    // Net Estimation: Total Earnings - Deductions
-                    const netEstimation = Math.max(0, empTotal - (r.total_deductions || 0));
-                    totalBaseCost += netEstimation;
-                    totalBonus += (presentDays * 35);
-                });
-            }
-
-            // 5. Calculate Attendance for TODAY (O(N) utilizing Maps)
+            // 3. Attendance for TODAY
+            const allEmployees = await Employee.find({ deleted_at: null });
             const totalEmployees = allEmployees.length;
+
             const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
+            // Fetch lean records just for attendance check
+            const currentRecords = await PayrollRecord.find({
+                payroll_period_id: currentPeriod._id
+            }).select('employee_id timesheet');
+
+            const recordMap = new Map();
+            currentRecords.forEach((r: any) => recordMap.set(r.employee_id.toString(), r));
+
             let presentCount = 0;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const attendanceDetails: any[] = [];
 
-            // Iterate ALL employees to determine status
             for (const emp of allEmployees) {
                 const empId = emp._id.toString();
-                const record = currentPeriodRecords?.get(empId);
+                const record = recordMap.get(empId);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const dayEntry = record?.timesheet?.find((t: any) => t.date === todayStr);
-                const isPresent = dayEntry && dayEntry.startTime;
+                const isPresent = !!(dayEntry && dayEntry.startTime);
 
                 if (isPresent) presentCount++;
 
@@ -834,17 +806,15 @@ export class PayrollService {
             // Sort: Present first
             attendanceDetails.sort((a, b) => (a.status === 'Present' ? -1 : 1));
 
-            const absentCount = totalEmployees - presentCount;
-
             return {
-                estCost: Math.round(totalBaseCost),
+                estCost: Math.round(estCost),
                 attendance: {
                     present: presentCount,
-                    absent: Math.max(0, absentCount),
+                    absent: Math.max(0, totalEmployees - presentCount),
                     total: totalEmployees,
                     details: attendanceDetails
                 },
-                bonusAmount: totalBonus
+                bonusAmount: Math.round(totalBonus)
             };
 
         } catch (error) {
