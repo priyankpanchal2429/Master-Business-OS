@@ -73,7 +73,6 @@ export const Dashboard: React.FC = () => {
         absent: 0,
         total: 0
     });
-    const [isLoading, setIsLoading] = React.useState(true);
 
     // Animated Values removed
 
@@ -97,39 +96,38 @@ export const Dashboard: React.FC = () => {
         });
     };
 
-    // Fetch Stats
-    // Fetch Stats with Polling
+    // Fetch Stats - Only update if value changes
     React.useEffect(() => {
         const fetchStats = async () => {
             try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
-                    const { attendance, totalSalary } = response.data;
-                    setTotalSalary(totalSalary || 0);
-                    // setBonusAmount removed
-                    setAttendanceStats(attendance || { present: 0, absent: 0, total: 0 });
+                    const { attendance, totalSalary: newTotalSalary } = response.data;
+                    // Only update if value changed to prevent unnecessary re-renders
+                    setTotalSalary(prev => prev !== newTotalSalary ? (newTotalSalary || 0) : prev);
+                    setAttendanceStats(prev => {
+                        const newStats = attendance || { present: 0, absent: 0, total: 0 };
+                        if (prev.present !== newStats.present || prev.absent !== newStats.absent || prev.total !== newStats.total) {
+                            return newStats;
+                        }
+                        return prev;
+                    });
                 }
             } catch (error) {
                 console.error("Failed to fetch dashboard stats", error);
-            } finally {
-                // Ensure loading is set to false after first fetch
-                setIsLoading(false);
             }
         };
 
         // Initial Fetch
         fetchStats();
 
-        // Poll every 5 seconds
-        const intervalId = setInterval(fetchStats, 5000);
+        // Poll every 30 seconds (reduced from 5 seconds)
+        const intervalId = setInterval(fetchStats, 30000);
 
         return () => clearInterval(intervalId);
     }, []);
 
-    const AnimatedNumberSkeleton = ({ value }: { value: string | number }) => {
-        if (isLoading) return <div className="h-10 w-32 bg-slate-700/50 rounded animate-pulse"></div>;
-        return <h3 className="text-4xl font-black text-white tracking-tight">{value}</h3>;
-    };
+
 
 
 
@@ -258,7 +256,7 @@ export const Dashboard: React.FC = () => {
                             <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
                                     <span className="text-2xl font-light text-emerald-500">₹</span>
-                                    <AnimatedNumberSkeleton value={totalSalary.toLocaleString()} />
+                                    <h3 className="text-4xl font-black text-white tracking-tight">{totalSalary.toLocaleString()}</h3>
                                 </div>
                                 <p className="text-sm text-emerald-400 font-semibold mt-4">
                                     Total Payroll Cost
