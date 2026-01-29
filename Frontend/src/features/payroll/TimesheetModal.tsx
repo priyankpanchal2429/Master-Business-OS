@@ -96,9 +96,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
     // Loan System State
     const [loanLedger, setLoanLedger] = useState<ILoanLedger | null>(null);
-    const [showLoanForm, setShowLoanForm] = useState(false);
-    const [newLoanAmount, setNewLoanAmount] = useState<number>(0);
-    const [newLoanDate, setNewLoanDate] = useState(new Date().toISOString().split('T')[0]);
+
 
     const fetchLedger = useCallback(async () => {
         try {
@@ -125,26 +123,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         }
     }, [employee.id, dailyRecords, fetchLedger]);
 
-    const handleAddLoan = async () => {
-        if (!newLoanAmount || !newLoanDate) return;
-        try {
-            await api.post(`/employees/${employee.id}/loans`, {
-                amount: newLoanAmount,
-                date: newLoanDate
-            });
 
-            // Allow backend to process, then refresh ledger
-            await fetchLedger();
-
-            setShowLoanForm(false);
-            setNewLoanAmount(0);
-        } catch (error) {
-            console.error('Failed to add loan:', error);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const msg = (error as any).response?.data?.message || (error as any).message || 'Failed to add loan';
-            alert(`Error: ${msg}`);
-        }
-    };
 
     const handleUpdateDeduction = async (amount: number) => {
         if (!loanLedger) return;
@@ -638,30 +617,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 </div>
                             </div>
 
-                            {/* Attendance Bonus Section */}
-                            <div>
-                                <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-white">Attendance Bonus</h3>
-                                    {(totals.accumulatedBonus || 0) > 0 && (
-                                        <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md tracking-wider border border-emerald-500/20">Active</span>
-                                    )}
-                                </div>
 
-                                <div className="p-3 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 rounded-xl border border-emerald-500/20 flex justify-between items-center">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                                            <Icons.Zap className="w-4 h-4 text-emerald-400" />
-                                        </div>
-                                        <div>
-                                            <div className="text-[10px] text-emerald-400/80 font-bold uppercase tracking-wider mb-0.5">Bonus Calculation</div>
-                                            <div className="text-xs text-slate-300 font-medium">
-                                                Cumulative Bonus Till Date
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="text-xl font-black text-white">₹{(totals.accumulatedBonus || 0).toLocaleString()}</div>
-                                </div>
-                            </div>
 
                         </div>
                     </div>

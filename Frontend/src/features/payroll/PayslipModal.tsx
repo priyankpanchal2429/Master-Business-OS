@@ -21,7 +21,7 @@ interface PayslipRecord {
     status: 'PAID' | 'DRAFT';
     payment_date?: string;
     profile_picture?: string;
-    accumulated_bonus?: number;
+
 }
 
 interface AdvanceEntry {
@@ -36,7 +36,7 @@ interface PayslipModalProps {
     dailyRecords: DailyWorkRecord[];
     periodLabel: string;
     onClose: () => void;
-    attendanceBonus: number;
+
     presentDays: number;
     advanceDeduction: number;
     // loanDeduction: number; // REMOVED
@@ -44,7 +44,7 @@ interface PayslipModalProps {
     hourlyRate: number;
     otHours: number;
     otAmount: number;
-    advanceEntries?: any[]; // Keep as any for now or specific type if available
+    advanceEntries?: AdvanceEntry[];
     loanDeduction?: number;
     perDaySalary?: number;
 }
@@ -54,7 +54,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     dailyRecords,
     periodLabel,
     onClose,
-    attendanceBonus,
+
     presentDays,
     advanceDeduction,
     hourlyRate,
@@ -315,32 +315,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* Bonus */}
                         {/* Bonus Program Stats */}
-                        {(record.accumulated_bonus || 0) > 0 && (
-                            <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-2">
-                                        <Icons.Zap className="w-4 h-4 text-purple-600" />
-                                        <span className="text-[10px] font-bold text-purple-700 uppercase">Bonus Till Date</span>
-                                    </div>
-                                    <span className="text-base font-black text-purple-600">{formatCurrency(record.accumulated_bonus || 0)}</span>
-                                </div>
-                                <div className="text-[9px] text-purple-600">Locked cumulative bonus</div>
-                            </div>
-                        )}
 
-                        {/* Weekly/Attendance Bonus (Old / Current Payout) */}
-                        {attendanceBonus > 0 && (
-                            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-2">
-                                        <Icons.Wallet className="w-4 h-4 text-emerald-600" />
-                                        <span className="text-[10px] font-bold text-emerald-700 uppercase">Bonus Payout</span>
-                                    </div>
-                                    <span className="text-base font-black text-emerald-600">+{formatCurrency(attendanceBonus)}</span>
-                                </div>
-                                <div className="text-[9px] text-emerald-600">{presentDays} days worked this period</div>
-                            </div>
-                        )}
                     </div>
 
                     {/* FINAL SUMMARY */}

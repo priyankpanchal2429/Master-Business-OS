@@ -12,9 +12,8 @@ import {
     getDashboardStats,
     getPayrollEmployees,
     getAttendanceLogs,
-    getBonusStats,
-    getBonusByEmployee,
-    getUnpaidObligations
+
+    // getUnpaidObligations removed
 } from './payroll.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -27,9 +26,7 @@ router.post('/periods', createPeriod);
 router.get('/periods', getPeriods);
 router.get('/draft', getDraft);
 router.get('/dashboard-stats', getDashboardStats);
-router.get('/stats/bonus', getBonusStats);
-router.get('/stats/bonus/employees', getBonusByEmployee);
-router.get('/unpaid-obligations', getUnpaidObligations);
+
 
 // Optimized Data Fetching
 router.get('/employees', getPayrollEmployees);

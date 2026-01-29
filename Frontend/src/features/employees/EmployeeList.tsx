@@ -25,6 +25,7 @@ interface UIEmployee {
     shift_end_time?: string;
     break_time?: string;
     per_day_salary?: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     salary_history?: any[];
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
@@ -48,6 +49,7 @@ interface BackendEmployee {
     shift_end_time?: string;
     break_time?: number;
     per_day_salary?: number;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     salary_history?: any[];
     emergency_contact?: {
         name: string;

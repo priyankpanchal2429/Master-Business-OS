@@ -64,7 +64,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             await fetchLoans();
             setAmount(0);
             setShowAddForm(false);
-        } catch (error: any) {
+        } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
             alert(`Failed to add loan: ${error.response?.data?.message || error.message}`);
         } finally {
             setSubmitting(false);
@@ -78,7 +78,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             await api.delete(`/employees/${employeeId}/loans/${deleteConfirm.loanId}`);
             await fetchLoans();
             setDeleteConfirm({ isOpen: false, loanId: null });
-        } catch (error: any) {
+        } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
             alert(`Failed to delete loan: ${error.response?.data?.message || error.message}`);
         }
     };
@@ -96,7 +96,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
 
             await fetchLoans();
             setEditingLoan(null);
-        } catch (error: any) {
+        } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
             alert(`Failed to update loan: ${error.response?.data?.message || error.message}`);
         } finally {
             setSubmitting(false);

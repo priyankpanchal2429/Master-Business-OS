@@ -51,9 +51,13 @@ export const calculateRun = async (periodId: string) => {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const saveTimesheet = async (recordId: string, timesheet: any[], stats: any, advance_entries?: any[], loan_emi_amount?: number) => {
-    const response = await api.post(`/payroll/payslip/${recordId}/timesheet`, { timesheet, stats, advance_entries, loan_emi_amount });
-    return response.data;
+export const saveTimesheet = async (recordId: string, timesheet: any[], stats: any, advance_entries?: any[]) => {
+    const res = await api.post(`/payroll/payslip/${recordId}/timesheet`, {
+        timesheet,
+        stats,
+        advance_entries
+    });
+    return res.data;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,7 +87,4 @@ export const getAttendanceLogs = async (periodId: string) => {
 
 export const getEmployeeAvatarUrl = (id: string) => `/employees/${id}/avatar`; // Direct API call for fetching
 
-export const getUnpaidObligations = async (periodStart: string, periodEnd: string) => {
-    const response = await api.get(`/payroll/unpaid-obligations?periodStart=${periodStart}&periodEnd=${periodEnd}`);
-    return response.data;
-};
+// getUnpaidObligations removed as per cleanup task

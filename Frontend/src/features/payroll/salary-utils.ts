@@ -27,13 +27,7 @@ export interface PayslipTotals {
     advanceDeduction: number;
     loanDeduction: number;
     loanBalanceForward: number;
-    bonusAmount: number;
-
-    bonusBalanceForward: number;
     presentDays: number;
-    attendanceBonus: number;
-    accumulatedBonus?: number;
-    projectedCumulativeBonus?: number;
 }
 
 export const toLocalISO = (d: Date) => {
@@ -239,18 +233,13 @@ export const calculatePayrollTotals = (
     dailyRecords: DailyWorkRecord[],
     hourlyRate: number,
     advanceDeduction: number,
-    bonusAmount: number = 0,
-    loanDeduction: number = 0,
-    pastStats?: { days: number; paid: number }
+    loanDeduction: number = 0
 ) => {
     let totalNormalHours = 0;
     let totalOTHours = 0;
     let totalBasicPay = 0;
     let totalOTPay = 0;
     let presentDays = 0;
-
-    const BONUS_START = new Date('2025-10-27');
-    const BONUS_END = new Date('2026-11-08');
 
     dailyRecords.forEach(r => {
         const norm = Number(r.normalHours) || 0;
@@ -262,31 +251,10 @@ export const calculatePayrollTotals = (
         totalBasicPay += norm * rate;
         totalOTPay += ot * (rate * 1.5);
         if (r.startTime && r.endTime) {
-            // Strict Bonus Window Check
-            const d = new Date(r.date);
-            if (d >= BONUS_START && d <= BONUS_END) {
-                presentDays++;
-            }
+            presentDays++;
+            // Strict Bonus Window Check removed
         }
     });
-
-    // --- SIMPLE CUMULATIVE BONUS LOGIC (User Request) ---
-    // Formula: (Past Days + Current Days) * 35
-    // Display: Show the Full Cumulative Amount (Lock it)
-
-    let attendanceBonus = bonusAmount; // Default to input (saved value)
-
-    // If we have past stats, we are in "Preview Mode" (or calculating for save)
-    // We calculate the CUMULATIVE total.
-    if (pastStats) {
-        const totalPresentDays = (pastStats.days || 0) + presentDays;
-        attendanceBonus = totalPresentDays * 35;
-    } else {
-        // Fallback for first period or no history available
-        if (bonusAmount === 0 && presentDays > 0) {
-            attendanceBonus = presentDays * 35;
-        }
-    }
 
     // --- STRICT DEDUCTION RULE (User Request) ---
     // 'loanDeduction' input is treated as "Deduction This Period"
@@ -300,14 +268,24 @@ export const calculatePayrollTotals = (
     // "in Gross Pay amount is basic salary dont add anything init."
     const grossPay = originalBasic;
 
-    // 3. Net = (Adjusted Basic + OT + Bonus) - Advance
-    // Net Pay must still include everything the employee earned + deductions.
-    const netPay = (adjustedBasic + totalOTPay + attendanceBonus) - advanceDeduction;
+    // 3. Net Pay = (Adjusted Basic + OT) - Advance - Loan Deduction (if treated as deduction)
+    // User requested "Net Pay = Basic Salary + OT - Advance - Loan deduction".
+    // "Note: don't add bonus in the Net pay".
+
+    // Note: adjustedBasic already has loanDeduction subtracted if we followed strict rule.
+    // Let's re-verify the request: "Net Pay = Basic Salary + OT - Advance - Loan deduction"
+    // If 'Loan Deduction' is input separately, and we subtract it from Basic to get Adjusted Basic,
+    // then Net Pay = Adjusted Basic + OT - Advance.
+    // (Because Adjusted = Basic - Loan).
+
+    // So: (Basic - Loan) + OT - Advance.
+    // This matches user formula.
+
+    const netPay = (adjustedBasic + totalOTPay) - advanceDeduction;
 
     return {
         totalDays: dailyRecords.length,
         presentDays,
-        attendanceBonus: Math.round(attendanceBonus),
         totalNormalHours,
         totalOTHours,
         totalBasicPay: Math.round(originalBasic),
@@ -316,11 +294,7 @@ export const calculatePayrollTotals = (
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
         loanDeduction: Math.round(loanDeduction),
-        loanBalanceForward: 0,
-        bonusAmount: Math.round(attendanceBonus),
-        bonusBalanceForward: 0,
-        accumulatedBonus: Math.round(attendanceBonus), // This IS the cumulative amount now
-        projectedCumulativeBonus: Math.round(attendanceBonus)
+        loanBalanceForward: 0
     };
 };
 

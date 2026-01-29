@@ -75,7 +75,10 @@ class PayrollService {
                 // 3. Generate Records
                 for (const emp of employees) {
                     // Logic: Net = Base + 0 - 0 (MVP V1)
-                    const base = emp.base_salary;
+                    // --- SALARY HISTORY RESOLUTION ---
+                    // Use Period Start Date to resolve effective salary
+                    const effectiveSalary = PayrollService.getEffectiveSalary(emp, period.start_date);
+                    const base = effectiveSalary;
                     const additions = 0;
                     const deductions = 0;
                     const net = base + additions - deductions;
@@ -132,7 +135,9 @@ class PayrollService {
                 const base = record.base_salary;
                 const currentAdds = record.total_additions;
                 const currentDeds = record.total_deductions;
-                const newAdds = data.total_additions !== undefined ? data.total_additions : currentAdds;
+                // STRICT RULE: total_additions must be 0 for Net Pay.
+                // Ignore valid data.total_additions if it's passed.
+                const newAdds = 0;
                 const newDeds = data.total_deductions !== undefined ? data.total_deductions : currentDeds;
                 const newNet = base + newAdds - newDeds;
                 if (newNet < 0)
@@ -165,6 +170,31 @@ class PayrollService {
         });
     }
     /**
+     * Helper: Get Effective Salary based on Period Start Date
+     * - Looks at History.
+     * - Finds the latest record where effective_date <= periodStartDate.
+     * - Fallback to current base/per_day if no history found (migration safety).
+     */
+    static getEffectiveSalary(emp, periodStartDate) {
+        const pDate = new Date(periodStartDate);
+        // Safety: If no history, use current
+        if (!emp.salary_history || emp.salary_history.length === 0) {
+            return emp.per_day_salary || emp.base_salary || 0;
+        }
+        // Sort history descending by effective date
+        const sorted = [...emp.salary_history].sort((a, b) => new Date(b.effective_date).getTime() - new Date(a.effective_date).getTime());
+        // Find match
+        const match = sorted.find((rec) => new Date(rec.effective_date) <= pDate);
+        if (match) {
+            return match.amount;
+        }
+        // If all history is in future relative to this period?
+        // Fallback to the oldest record? Or current?
+        // Logic: If period is Jan 2024, and first salary record starts Feb 2024.
+        // Technically undefined. We return current as fallback.
+        return emp.per_day_salary || emp.base_salary || 0;
+    }
+    /**
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
      */
@@ -182,7 +212,11 @@ class PayrollService {
                 const emp = yield Employee_1.default.findById(record.employee_id);
                 if (!emp)
                     throw new Error('Employee profile not found');
-                const hourlyRate = this.getHourlyRate(emp);
+                // --- SALARY HISTORY RESOLUTION ---
+                // Use Period Start Date to determine effective salary
+                const periodStartDate = record.payroll_period_id.start_date;
+                // Pass period start date to rate calculator
+                const hourlyRate = this.getHourlyRate(emp, periodStartDate);
                 // Recalculate Totals based on Timesheet
                 let totalAdditions = 0; // Keeping as 0 for now unless we sum allowances
                 let totalDeductions = 0; // Keeping as 0 unless loan/advance logic
@@ -212,21 +246,90 @@ class PayrollService {
                 // For now, let's stick to updating the Earnings based on Timesheet.
                 // We need to re-calculate Net Pay.
                 // Advances
+                let advanceTotal = 0;
                 if (data.advance_entries) {
                     record.advance_entries = data.advance_entries;
                     // Calculate total advance deduction
-                    const advanceTotal = data.advance_entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
+                    advanceTotal = data.advance_entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
                     totalDeductions += advanceTotal;
                 }
-                // Loan EMI Deduction
-                const loanEmiAmount = data.loan_emi_amount || 0;
+                else if (record.advance_entries && record.advance_entries.length > 0) {
+                    // Recalculate if not updated but exists?
+                    // For now assumes if data.advance_entries not passed, we don't update/recalc advanceTotal from it unless we read legacy
+                    advanceTotal = record.advance_entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
+                }
+                // Loan EMI / Deduction This Period (SERVER SIDE AUTHORITY)
+                // IGNORE data.loan_emi_amount from frontend to prevent client-side manipulation
+                const startDate = record.payroll_period_id.start_date;
+                const endDate = record.payroll_period_id.end_date;
+                const ledger = yield loan_service_1.LoanService.getOrInitLedger(record.employee_id, startDate, endDate);
+                const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
+                if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
+                    console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
+                }
+                // NEW STRICT RULE: 
+                // Deduction This Period reduces BASIC SALARY ONLY. 
+                // It is NOT a generic deduction.
+                const deductionThisPeriod = loanEmiAmount;
+                // 1. Calculate Split (Base vs OT)
+                // Note: processedTimesheet contains total earnings (Base+OT). We need to derive them.
+                // But we already summed `normalEarnings` and `otEarnings` during the loop above.
+                // normalEarnings = sum of (normalHours * rate)
+                // otEarnings = sum of (otHours * rate * 1.5)
+                // Wait, logic was: normalEarnings += (stats.earnings - (stats.otHours * hourlyRate * 1.5));
+                // Let's refine the loop variables first to be cleaner?
+                // Actually, we can just re-sum here for clarity.
+                let totalBasicPay = 0;
+                let totalOTPay = 0;
+                processedTimesheet.forEach((day) => {
+                    const nHours = day.normalHours || 0;
+                    const oHours = day.otHours || 0;
+                    totalBasicPay += nHours * hourlyRate;
+                    totalOTPay += oHours * (hourlyRate * 1.5);
+                });
+                const originalBasic = totalBasicPay;
+                const adjustedBasic = Math.max(0, originalBasic - deductionThisPeriod);
+                // 2. Gross = Adjusted Basic + OT
+                const grossPay = adjustedBasic + totalOTPay;
+                // 3. Net = Gross + Allowances - Advances
+                // (Total Deductions now only includes Advances + Others, NOT Loan)
                 record.loan_emi_amount = loanEmiAmount;
-                totalDeductions += loanEmiAmount;
-                record.total_additions = totalAdditions;
-                record.total_deductions = totalDeductions;
-                record.net_pay = totalEarnings + totalAdditions - totalDeductions;
+                record.deduction_this_period = deductionThisPeriod;
+                record.base_salary = originalBasic;
+                record.adjusted_base_salary = adjustedBasic;
+                // Update total_deductions to EXCLUDE loan_emi_amount because it's already subtracted from Basic
+                // But we keep it in the record for reference? No, double counting risk.
+                // Let's rely on `total_deductions` being strictly "Other Deductions" (Advance + Manual).
+                // Advances were calculated above into `totalDeductions`.
+                // We must RESET `totalDeductions` to just advances if we had added loan before.
+                // In the code above: `let totalDeductions = 0; ... totalDeductions += advanceTotal;`
+                // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
+                // 5. Update Status & Totals
+                // Net Pay = (Additions - Deductions) - Advance - Loan Deduction
+                // Additions: Manual Only (Bonus Removed)
+                const finalAdditions = (record.manual_additions || 0);
+                // Deductions: Manual Use Only (Loan/Advance are separate fields in net calc logic usually,
+                // but checked logic: `net_pay` calc might rely on `total_deductions`?
+                // Let's check `net_pay` calculation below.
+                // Existing logic: const netPay = (baseSalary + totalAdditions + totalOvertime) - (advanceTotal + totalDeductions + loanDeduction)
+                // Wait, we need to be careful with `totalDeductions`.
+                // In existing logic: `totalDeductions` accumulated `advanceTotal` recursively?
+                // No, `totalDeductions` was reset to `manual_deductions` then added `advanceTotal`.
+                // Let's use the standard formula:
+                const finalDeductions = (record.manual_deductions || 0) + advanceTotal; // including advance in total_deductions storage if that's the convention
+                record.timesheet = processedTimesheet;
+                // record.advance_entries already updated above if data.advance_entries provided
+                record.total_additions = finalAdditions;
+                record.total_deductions = finalDeductions;
+                // record.loan_emi_amount already set above
+                record.net_pay = Math.round((grossPay + finalAdditions) - finalDeductions);
+                // Auto-lock if period locked? (Handled by controller usually, or status check at top)
+                record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
+                // Using 'DRAFT' as default if not PAID.
                 yield record.save();
                 // Audit
+                // (Forced Update Trigger)
+                console.log(`--- STRICT NET PAY CALC: Emp ${record.employee_id} | Gross: ${grossPay} | Additions: ${finalAdditions} | Deductions: ${finalDeductions} | LoanDeduction: ${loanEmiAmount} | Net: ${record.net_pay} ---`);
                 yield AuditLog_1.default.create({
                     actor_user_id: actorId,
                     target_collection: 'payroll_records',
@@ -246,7 +349,13 @@ class PayrollService {
      * - Fixed Salary: Salary / 26 days / (Shift Hours - Break Hours)
      * - Per Day: Per Day Amount / (Shift Hours - Break Hours)
      */
-    static getHourlyRate(emp) {
+    /**
+     * Helper: Calculate Hourly Rate based on specific logic
+     * - Fixed Salary: Salary / 26 days / (Shift Hours - Break Hours)
+     * - Per Day: Per Day Amount / (Shift Hours - Break Hours)
+     * - USES EFFECTIVE SALARY from HISTORY
+     */
+    static getHourlyRate(emp, periodStartDate) {
         // 1. Determine Shift Duration (Hours)
         let hoursPerDay = 8; // Default fallback
         if (emp.shift_start_time && emp.shift_end_time) {
@@ -260,15 +369,36 @@ class PayrollService {
         }
         if (hoursPerDay === 0)
             return 0;
-        // 2. Calculate Rate
+        // 2. Resolve Effective Salary Amount
+        const effectiveSalary = periodStartDate
+            ? this.getEffectiveSalary(emp, periodStartDate)
+            : (emp.per_day_salary || emp.base_salary || 0); // Fallback if no date provided (e.g. general view)
+        // 3. Calculate Rate
+        // Note: We need to know if it is per-day or fixed.
+        // For now, checks if per_day field exists on root to guess type?
+        // Or we assume effectiveSalary IS the amount intended.
+        // If the original logic prioritized per_day_salary over base_salary:
+        // We should ideally store "type" in history too.
+        // MVP: Assume if `per_day_salary` is set on profile, it's per-day type.
         if (emp.per_day_salary) {
-            return emp.per_day_salary / hoursPerDay;
+            return effectiveSalary / hoursPerDay;
         }
         else if (emp.base_salary) {
             // Assume 26 working days for monthly salary
-            return (emp.base_salary / 26) / hoursPerDay;
+            return (effectiveSalary / 26) / hoursPerDay;
         }
-        return 0;
+        // Fallback: If we can't distinguish type from history yet (we just added amount),
+        // we assume the 'effectiveSalary' replaces whatever amount source was used.
+        // If emp has per_day_salary, effectiveSalary replaces IT.
+        // If emp has base_salary, effectiveSalary replaces IT.
+        // Refined Logic specific to current schema:
+        // The history amount is "The Salary".
+        // If the employee is configured as "Per Day" (has per_day_salary > 0), treat history as Per Day.
+        // If "Fixed" (base_salary > 0), treat history as Fixed.
+        if ((emp.per_day_salary || 0) > 0) {
+            return effectiveSalary / hoursPerDay;
+        }
+        return (effectiveSalary / 26) / hoursPerDay;
     }
     static timeToDecimal(time) {
         if (!time)
@@ -470,91 +600,67 @@ class PayrollService {
     }
     /**
      * Get Dashboard Statistics (Optimized)
-     * - Est. Cost (Unpaid Obligations) - Base Earnings ONLY
+     * - Est. Cost (Unpaid Obligations) - Uses Stored Net Pay (Source of Truth)
      * - Attendance Summary (Today)
-     * - Bonus Program (Total Earned This Period)
+     * - Bonus Program (Total Earned This Period) - Uses Stored Additions (Source of Truth)
      */
     static getDashboardStats() {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
+            var _a, _b;
             try {
-                // 1. Fetch Periods (Fast)
-                const periods = yield Payroll_1.PayrollPeriod.find().sort({ start_date: -1 }).limit(2);
-                if (!periods || periods.length === 0) {
+                // 1. Find the Period that CONTAINS TODAY (not just the most recent by start_date)
+                const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+                const todayDate = new Date(todayStr);
+                // Find period where today falls within start_date and end_date
+                let currentPeriod = yield Payroll_1.PayrollPeriod.findOne({
+                    start_date: { $lte: todayDate },
+                    end_date: { $gte: todayDate }
+                });
+                // Fallback: If no period contains today, use the most recent one
+                if (!currentPeriod) {
+                    const periods = yield Payroll_1.PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
+                    currentPeriod = periods[0] || null;
+                }
+                if (!currentPeriod) {
                     return {
-                        estCost: 0,
-                        attendance: { present: 0, absent: 0, total: 0 },
-                        bonusAmount: 0
+                        attendance: { present: 0, absent: 0, total: 0, details: [] }
                     };
                 }
-                // 2. Parallel Fetch: Records & Employees (Optimization)
-                const periodIds = periods.map(p => p._id);
-                const [records, allEmployees] = yield Promise.all([
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    Payroll_1.PayrollRecord.find({ payroll_period_id: { $in: periodIds } }),
-                    Employee_1.default.find({ deleted_at: null })
-                ]);
-                // 3. Pre-process Data into Maps for O(1) Access
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const employeeMap = new Map();
-                allEmployees.forEach(emp => employeeMap.set(emp._id.toString(), emp));
-                // Map: PeriodID -> EmployeeID -> Record
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const periodRecordMap = new Map();
-                records.forEach((r) => {
-                    var _a;
-                    const pId = r.payroll_period_id.toString();
-                    if (!periodRecordMap.has(pId)) {
-                        periodRecordMap.set(pId, new Map());
-                    }
-                    (_a = periodRecordMap.get(pId)) === null || _a === void 0 ? void 0 : _a.set(r.employee_id.toString(), r);
-                });
-                // 4. Calculate Stats
-                let totalBaseCost = 0;
-                let totalBonus = 0;
-                const currentPeriod = periods[0];
-                const currentPeriodId = currentPeriod._id.toString();
-                // Calculate Costs & Bonus (Iterate Records for Current Period directly)
-                const currentPeriodRecords = periodRecordMap.get(currentPeriodId);
-                if (currentPeriodRecords) {
-                    currentPeriodRecords.forEach((r) => {
-                        const emp = employeeMap.get(r.employee_id.toString());
-                        if (!emp)
-                            return; // Skip if employee deleted
-                        const rate = PayrollService.getHourlyRate(emp);
-                        let empTotal = 0;
-                        let presentDays = 0;
-                        if (r.timesheet && Array.isArray(r.timesheet)) {
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            r.timesheet.forEach((day) => {
-                                if (day.startTime && day.endTime) {
-                                    presentDays++;
-                                    if (r.status !== 'PAID') { // Only for unpaid obligations
-                                        const stats = PayrollService.calculateDailyEarnings(emp, day, rate);
-                                        empTotal += stats.earnings;
-                                    }
+                console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
+                // 2. Attendance Stats (removed estCost calculation)
+                // 2. Aggregate Need To Pay (Unpaid Liabilities)
+                const statsAggregation = yield Payroll_1.PayrollRecord.aggregate([
+                    { $match: { payroll_period_id: currentPeriod._id } },
+                    {
+                        $group: {
+                            _id: null,
+                            totalUnpaidLiabilities: {
+                                $sum: {
+                                    $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
                                 }
-                            });
+                            }
                         }
-                        // Net Estimation: Total Earnings - Deductions
-                        const netEstimation = Math.max(0, empTotal - (r.total_deductions || 0));
-                        totalBaseCost += netEstimation;
-                        totalBonus += (presentDays * 35);
-                    });
-                }
-                // 5. Calculate Attendance for TODAY (O(N) utilizing Maps)
+                    }
+                ]);
+                const needToPay = ((_a = statsAggregation[0]) === null || _a === void 0 ? void 0 : _a.totalUnpaidLiabilities) || 0;
+                // 3. Attendance for TODAY
+                const allEmployees = yield Employee_1.default.find({ deleted_at: null });
                 const totalEmployees = allEmployees.length;
-                const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+                // todayStr already defined at top of function
+                // Fetch lean records just for attendance check
+                const currentRecords = yield Payroll_1.PayrollRecord.find({
+                    payroll_period_id: currentPeriod._id
+                }).select('employee_id timesheet');
+                const recordMap = new Map();
+                currentRecords.forEach((r) => recordMap.set(r.employee_id.toString(), r));
                 let presentCount = 0;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const attendanceDetails = [];
-                // Iterate ALL employees to determine status
                 for (const emp of allEmployees) {
                     const empId = emp._id.toString();
-                    const record = currentPeriodRecords === null || currentPeriodRecords === void 0 ? void 0 : currentPeriodRecords.get(empId);
+                    const record = recordMap.get(empId);
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const dayEntry = (_a = record === null || record === void 0 ? void 0 : record.timesheet) === null || _a === void 0 ? void 0 : _a.find((t) => t.date === todayStr);
-                    const isPresent = dayEntry && dayEntry.startTime;
+                    const dayEntry = (_b = record === null || record === void 0 ? void 0 : record.timesheet) === null || _b === void 0 ? void 0 : _b.find((t) => t.date === todayStr);
+                    const isPresent = !!(dayEntry && dayEntry.startTime);
                     if (isPresent)
                         presentCount++;
                     attendanceDetails.push({
@@ -569,16 +675,14 @@ class PayrollService {
                 }
                 // Sort: Present first
                 attendanceDetails.sort((a, b) => (a.status === 'Present' ? -1 : 1));
-                const absentCount = totalEmployees - presentCount;
                 return {
-                    estCost: Math.round(totalBaseCost),
+                    needToPay: Math.round(needToPay),
                     attendance: {
                         present: presentCount,
-                        absent: Math.max(0, absentCount),
+                        absent: Math.max(0, totalEmployees - presentCount),
                         total: totalEmployees,
                         details: attendanceDetails
-                    },
-                    bonusAmount: totalBonus
+                    }
                 };
             }
             catch (error) {
@@ -652,50 +756,27 @@ class PayrollService {
      */
     static getAttendanceLogs(periodId) {
         return __awaiter(this, void 0, void 0, function* () {
-            // 1. Fetch PayrollRecords
+            // Fetch only timesheet and advance entries, mapped by Employee ID
             const records = yield Payroll_1.PayrollRecord.find({ payroll_period_id: periodId })
                 .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status');
-            // 2. Get the period dates to fetch loan deductions
-            const period = yield Payroll_1.PayrollPeriod.findById(periodId);
-            // 3. Fetch loan deductions from LoanLedger for this period
-            let loanDeductionMap = {};
-            if (period) {
-                loanDeductionMap = yield loan_service_1.LoanService.getLoanDeductionsForPeriod(period.start_date, period.end_date);
-            }
-            // 4. Transform into a Map-like structure for frontend
+            // Transform into a Map-like structure or Array for easy frontend consumption
             const logs = {};
             records.forEach((rec) => {
                 const empId = rec.employee_id.toString();
-                // Use saved loan_emi_amount if exists, otherwise use LoanLedger deduction
-                const loanEmi = rec.loan_emi_amount > 0 ? rec.loan_emi_amount : (loanDeductionMap[empId] || 0);
                 logs[empId] = {
                     recordId: rec._id,
                     timesheet: rec.timesheet || [],
                     advanceEntries: rec.advance_entries || [],
-                    loanEmiAmount: loanEmi,
+                    loanEmiAmount: rec.loan_emi_amount || 0,
                     totals: {
                         additions: rec.total_additions,
                         deductions: rec.total_deductions,
-                        loanEmiAmount: loanEmi,
+                        loanEmiAmount: rec.loan_emi_amount || 0,
                         netPay: rec.net_pay,
                         status: rec.status
                     }
                 };
             });
-            // 5. Also include employees with loan deductions but no payroll record yet
-            for (const empId in loanDeductionMap) {
-                if (!logs[empId]) {
-                    logs[empId] = {
-                        recordId: null,
-                        timesheet: [],
-                        advanceEntries: [],
-                        loanEmiAmount: loanDeductionMap[empId],
-                        totals: {
-                            loanEmiAmount: loanDeductionMap[empId]
-                        }
-                    };
-                }
-            }
             return logs;
         });
     }

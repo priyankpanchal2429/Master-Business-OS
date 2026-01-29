@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export const useCountUp = (end: number, duration: number = 2000) => {
+export const useCountUp = (end: number, duration: number = 500) => {
     const [count, setCount] = useState(0);
 
     useEffect(() => {

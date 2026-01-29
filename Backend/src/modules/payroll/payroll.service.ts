@@ -4,9 +4,7 @@ import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
 import { LoanService } from '../loans/loan.service';
 
-const BONUS_START = new Date('2025-10-27');
-const BONUS_END = new Date('2026-11-08');
-const BONUS_RATE = 35;
+
 
 export class PayrollService {
     /**
@@ -139,7 +137,9 @@ export class PayrollService {
             const currentAdds = record.total_additions;
             const currentDeds = record.total_deductions;
 
-            const newAdds = data.total_additions !== undefined ? data.total_additions : currentAdds;
+            // STRICT RULE: total_additions must be 0 for Net Pay.
+            // Ignore valid data.total_additions if it's passed.
+            const newAdds = 0;
             const newDeds = data.total_deductions !== undefined ? data.total_deductions : currentDeds;
             const newNet = base + newAdds - newDeds;
 
@@ -209,6 +209,8 @@ export class PayrollService {
         return emp.per_day_salary || emp.base_salary || 0;
     }
 
+
+
     /**
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
@@ -277,11 +279,16 @@ export class PayrollService {
             // We need to re-calculate Net Pay.
 
             // Advances
+            let advanceTotal = 0;
             if (data.advance_entries) {
                 record.advance_entries = data.advance_entries;
                 // Calculate total advance deduction
-                const advanceTotal = data.advance_entries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
+                advanceTotal = data.advance_entries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
                 totalDeductions += advanceTotal;
+            } else if (record.advance_entries && record.advance_entries.length > 0) {
+                // Recalculate if not updated but exists?
+                // For now assumes if data.advance_entries not passed, we don't update/recalc advanceTotal from it unless we read legacy
+                advanceTotal = record.advance_entries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
             }
 
             // Loan EMI / Deduction This Period (SERVER SIDE AUTHORITY)
@@ -344,82 +351,38 @@ export class PayrollService {
             // In the code above: `let totalDeductions = 0; ... totalDeductions += advanceTotal;`
             // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
 
-            // --- BONUS YEAR LOGIC (CUMULATIVE TRUE-UP) ---
-            // 1. Calculate Current Present Days (Strictly within Bonus Window)
-            let currentPresentDays = 0;
-            processedTimesheet.forEach((day: any) => {
-                if (day.startTime && day.endTime) {
-                    const d = new Date(day.date);
-                    if (d >= BONUS_START && d <= BONUS_END) {
-                        currentPresentDays++;
-                    }
-                }
-            });
+            // 5. Update Status & Totals
+            // Net Pay = (Additions - Deductions) - Advance - Loan Deduction
+            // Additions: Manual Only (Bonus Removed)
+            const finalAdditions = (record.manual_additions || 0);
 
-            // 2. Fetch Past Records in Bonus Window
-            const periodEnd = record.payroll_period_id.end_date;
+            // Deductions: Manual Use Only (Loan/Advance are separate fields in net calc logic usually,
+            // but checked logic: `net_pay` calc might rely on `total_deductions`?
+            // Let's check `net_pay` calculation below.
+            // Existing logic: const netPay = (baseSalary + totalAdditions + totalOvertime) - (advanceTotal + totalDeductions + loanDeduction)
+            // Wait, we need to be careful with `totalDeductions`.
+            // In existing logic: `totalDeductions` accumulated `advanceTotal` recursively?
+            // No, `totalDeductions` was reset to `manual_deductions` then added `advanceTotal`.
 
-            // Optimization: Fetch all periods that MIGHT overlap window (end_date >= START)
-            // We'll filter strict days in JS to be safe.
-            const validPeriods = await PayrollPeriod.find({
-                _id: { $ne: record.payroll_period_id._id }, // Exclude current
-                end_date: { $gte: BONUS_START } // Any period ending after start might have valid days
-            });
+            // Let's use the standard formula:
+            const finalDeductions = (record.manual_deductions || 0) + advanceTotal; // including advance in total_deductions storage if that's the convention
 
-            const validPeriodIds = validPeriods.map(p => p._id);
+            record.timesheet = processedTimesheet;
+            // record.advance_entries already updated above if data.advance_entries provided
+            record.total_additions = finalAdditions;
+            record.total_deductions = finalDeductions;
+            // record.loan_emi_amount already set above
+            record.net_pay = Math.round((grossPay + finalAdditions) - finalDeductions);
 
-            const pastRecords = await PayrollRecord.find({
-                employee_id: record.employee_id,
-                payroll_period_id: { $in: validPeriodIds }
-            });
-
-            // 3. Sum Past Present Days & Past Paid Bonus (additions)
-            let pastPresentDays = 0;
-            let pastBonusPaid = 0;
-
-            pastRecords.forEach((r: any) => {
-                // Count days in past record
-                if (r.timesheet) {
-                    r.timesheet.forEach((d: any) => {
-                        if (d.startTime && d.endTime) {
-                            const dateObj = new Date(d.date);
-                            // Strict Filter: Only count days within global Bonus Window
-                            if (dateObj >= BONUS_START && dateObj <= BONUS_END) {
-                                pastPresentDays++;
-                            }
-                        }
-                    });
-                }
-                // Assume total_additions IS the bonus paid (since we overwrite it).
-                // If there are other additions, this logic needs refinement, but for now we assume exclusive usage for bonus.
-                pastBonusPaid += (r.total_additions || 0);
-            });
-
-            // 4. Calculate Totals (SIMPLE CUMULATIVE)
-            const totalPresentDays = pastPresentDays + currentPresentDays;
-
-            // Formula: P_total * 35
-            const totalBonusValue = totalPresentDays * BONUS_RATE;
-
-            // Payout Logic: The User requested "Show ₹350". 
-            // We interpret this as the Total Additions for this period is the Cumulative Amount.
-            // (Note: This implies payment of the full cumulative amount each period).
-            const bonusForThisPeriod = totalBonusValue;
-
-            const accumulatedBonus = totalBonusValue; // Store the cumulative value
-
-            // Update Additions and Accumulated
-            record.accumulated_bonus = accumulatedBonus;
-            record.total_additions = bonusForThisPeriod; // Overwrites previous 0
-
-            // record.total_additions = totalAdditions; // Replaced by logic above
-            record.total_deductions = totalDeductions; // Advances Only
-
-            record.net_pay = grossPay + bonusForThisPeriod - totalDeductions;
+            // Auto-lock if period locked? (Handled by controller usually, or status check at top)
+            record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
+            // Using 'DRAFT' as default if not PAID.
 
             await record.save();
 
             // Audit
+            // (Forced Update Trigger)
+            console.log(`--- STRICT NET PAY CALC: Emp ${record.employee_id} | Gross: ${grossPay} | Additions: ${finalAdditions} | Deductions: ${finalDeductions} | LoanDeduction: ${loanEmiAmount} | Net: ${record.net_pay} ---`);
             await AuditLog.create({
                 actor_user_id: actorId,
                 target_collection: 'payroll_records',
@@ -469,7 +432,7 @@ export class PayrollService {
 
         // 3. Calculate Rate
         // Note: We need to know if it is per-day or fixed.
-        // For now, checks if per_day field exists on root to guess type? 
+        // For now, checks if per_day field exists on root to guess type?
         // Or we assume effectiveSalary IS the amount intended.
         // If the original logic prioritized per_day_salary over base_salary:
         // We should ideally store "type" in history too.
@@ -482,7 +445,7 @@ export class PayrollService {
             return (effectiveSalary / 26) / hoursPerDay;
         }
 
-        // Fallback: If we can't distinguish type from history yet (we just added amount), 
+        // Fallback: If we can't distinguish type from history yet (we just added amount),
         // we assume the 'effectiveSalary' replaces whatever amount source was used.
         // If emp has per_day_salary, effectiveSalary replaces IT.
         // If emp has base_salary, effectiveSalary replaces IT.
@@ -723,12 +686,6 @@ export class PayrollService {
 
     /**
      * Get Dashboard Statistics (Optimized)
-     * - Est. Cost (Unpaid Obligations) - Base Earnings ONLY
-     * - Attendance Summary (Today)
-     * - Bonus Program (Total Earned This Period)
-     */
-    /**
-     * Get Dashboard Statistics (Optimized)
      * - Est. Cost (Unpaid Obligations) - Uses Stored Net Pay (Source of Truth)
      * - Attendance Summary (Today)
      * - Bonus Program (Total Earned This Period) - Uses Stored Additions (Source of Truth)
@@ -753,31 +710,29 @@ export class PayrollService {
 
             if (!currentPeriod) {
                 return {
-                    estCost: 0,
-                    attendance: { present: 0, absent: 0, total: 0, details: [] },
-                    bonusAmount: 0
+                    attendance: { present: 0, absent: 0, total: 0, details: [] }
                 };
             }
             console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
 
-            // 2. Aggregate Cost & Bonus (Database Level - Fast)
+            // 2. Attendance Stats (removed estCost calculation)
+
+            // 2. Aggregate Need To Pay (Unpaid Liabilities)
             const statsAggregation = await PayrollRecord.aggregate([
                 { $match: { payroll_period_id: currentPeriod._id } },
                 {
                     $group: {
                         _id: null,
-                        totalNetPay: { $sum: "$net_pay" },
-                        totalBonus: { $sum: "$total_additions" }
+                        totalUnpaidLiabilities: {
+                            $sum: {
+                                $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+                            }
+                        }
                     }
                 }
             ]);
 
-            const totalNetPay = statsAggregation[0]?.totalNetPay || 0;
-            const totalBonus = statsAggregation[0]?.totalBonus || 0;
-
-            // EST COST = Salary Only = Net Pay - Bonus
-            // (Assuming Net Pay currently includes Bonus as additions)
-            const estCost = Math.max(0, totalNetPay - totalBonus);
+            const needToPay = statsAggregation[0]?.totalUnpaidLiabilities || 0;
 
             // 3. Attendance for TODAY
             const allEmployees = await Employee.find({ deleted_at: null });
@@ -820,14 +775,13 @@ export class PayrollService {
             attendanceDetails.sort((a, b) => (a.status === 'Present' ? -1 : 1));
 
             return {
-                estCost: Math.round(estCost),
+                needToPay: Math.round(needToPay),
                 attendance: {
                     present: presentCount,
                     absent: Math.max(0, totalEmployees - presentCount),
                     total: totalEmployees,
                     details: attendanceDetails
-                },
-                bonusAmount: Math.round(totalBonus)
+                }
             };
 
         } catch (error) {
@@ -901,45 +855,7 @@ export class PayrollService {
     static async getAttendanceLogs(periodId: string) {
         // Fetch only timesheet and advance entries, mapped by Employee ID
         const records = await PayrollRecord.find({ payroll_period_id: periodId })
-            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status accumulated_bonus');
-
-        // --- FETCH PAST BONUS STATS FOR LIVE PREVIEW ---
-        // 1. Identify valid past periods
-        const validPeriods = await PayrollPeriod.find({
-            _id: { $ne: periodId },
-            end_date: { $gte: BONUS_START } // Periods ending after start might have valid days
-        }).select('_id');
-        const validPeriodIds = validPeriods.map(p => p._id);
-
-        // 2. Aggregate Past Stats
-        const pastStatsMap: Record<string, { days: number; paid: number }> = {};
-
-        if (validPeriodIds.length > 0) {
-            const pastRecords = await PayrollRecord.find({
-                payroll_period_id: { $in: validPeriodIds }
-            }).select('employee_id timesheet total_additions');
-
-            pastRecords.forEach((rec: any) => {
-                const empId = rec.employee_id.toString();
-                if (!pastStatsMap[empId]) pastStatsMap[empId] = { days: 0, paid: 0 };
-
-                let pDays = 0;
-                if (rec.timesheet) {
-                    rec.timesheet.forEach((d: any) => {
-                        if (d.startTime && d.endTime) {
-                            const dateObj = new Date(d.date);
-                            // Strict Filter
-                            if (dateObj >= BONUS_START && dateObj <= BONUS_END) {
-                                pDays++;
-                            }
-                        }
-                    });
-                }
-                pastStatsMap[empId].days += pDays;
-                pastStatsMap[empId].paid += (rec.total_additions || 0);
-            });
-        }
-        // ----------------------------------------------
+            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status');
 
         // Transform into a Map-like structure or Array for easy frontend consumption
         const logs: Record<string, any> = {};
@@ -951,8 +867,6 @@ export class PayrollService {
                 timesheet: rec.timesheet || [],
                 advanceEntries: rec.advance_entries || [],
                 loanEmiAmount: rec.loan_emi_amount || 0,
-                accumulatedBonus: rec.accumulated_bonus || 0,
-                pastBonusStats: pastStatsMap[empId] || { days: 0, paid: 0 },
                 totals: {
                     additions: rec.total_additions,
                     deductions: rec.total_deductions,
@@ -965,127 +879,7 @@ export class PayrollService {
 
         return logs;
     }
-    /**
-     * Get Total Bonus Till Date (All Time)
-     * - Aggregates total_additions from ALL records (Paid or Unpaid)
-     */
-    static async getTotalBonusTillDate() {
-        const result = await PayrollRecord.aggregate([
-            {
-                $lookup: {
-                    from: 'payrollperiods',
-                    localField: 'payroll_period_id',
-                    foreignField: '_id',
-                    as: 'period'
-                }
-            },
-            {
-                $match: {
-                    'period.end_date': { $gte: BONUS_START, $lte: BONUS_END }
-                }
-            },
-            { $group: { _id: null, total: { $sum: '$total_additions' } } }
-        ]);
 
-        return result.length > 0 ? result[0].total : 0;
-    }
 
-    /**
-     * Get Bonus Breakdown by Employee
-     */
-    static async getBonusByEmployee() {
-        const result = await PayrollRecord.aggregate([
-            {
-                $lookup: {
-                    from: 'payrollperiods',
-                    localField: 'payroll_period_id',
-                    foreignField: '_id',
-                    as: 'period'
-                }
-            },
-            {
-                $match: {
-                    'period.end_date': { $gte: BONUS_START, $lte: BONUS_END }
-                }
-            },
-            {
-                $group: {
-                    _id: '$employee_id',
-                    totalBonus: { $sum: '$total_additions' }
-                }
-            },
-            {
-                $lookup: {
-                    from: 'employees',
-                    localField: '_id',
-                    foreignField: '_id',
-                    as: 'employee'
-                }
-            },
-            {
-                $unwind: '$employee'
-            },
-            {
-                $project: {
-                    _id: 0,
-                    employeeId: '$_id',
-                    employeeName: { $concat: ['$employee.first_name', ' ', '$employee.last_name'] },
-                    department: '$employee.department',
-                    profile_picture: '$employee.profile_picture',
-                    totalBonus: 1
-                }
-            },
-            { $sort: { totalBonus: -1 } }
-        ]);
-
-        return result;
-    }
-
-    /**
-     * Get Unpaid Obligations for a Specific Period
-     * - SUM of stored net_pay for records where status != 'PAID'
-     * - Includes negative net_pay values (they reduce the total)
-     * - Does NOT recalculate - uses stored values only
-     */
-    static async getUnpaidObligations(periodStart: string, periodEnd: string) {
-        try {
-            // 1. Find the Period by start_date and end_date
-            const period = await PayrollPeriod.findOne({
-                start_date: { $gte: new Date(periodStart), $lt: new Date(new Date(periodStart).getTime() + 24 * 60 * 60 * 1000) }
-            });
-
-            if (!period) {
-                return { totalUnpaidNetPay: 0, employeeCount: 0 };
-            }
-
-            // 2. Aggregate net_pay for UNPAID records (status != 'PAID')
-            const result = await PayrollRecord.aggregate([
-                {
-                    $match: {
-                        payroll_period_id: period._id,
-                        status: { $ne: 'PAID' } // DRAFT or APPROVED
-                    }
-                },
-                {
-                    $group: {
-                        _id: null,
-                        totalNetPay: { $sum: '$net_pay' },
-                        count: { $sum: 1 }
-                    }
-                }
-            ]);
-
-            if (result.length === 0) {
-                return { totalUnpaidNetPay: 0, employeeCount: 0 };
-            }
-
-            return {
-                totalUnpaidNetPay: Math.round(result[0].totalNetPay),
-                employeeCount: result[0].count
-            };
-        } catch (error) {
-            console.error('getUnpaidObligations Error:', error);
-            throw error;
-        }
-    }
+    // getUnpaidObligations removed as per cleanup task
 }

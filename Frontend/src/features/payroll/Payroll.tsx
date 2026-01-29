@@ -13,8 +13,7 @@ import {
     getPayrollEmployees,
     getAttendanceLogs,
     // finalizePayroll removed
-    updatePayrollRecord,
-    getUnpaidObligations
+    updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
@@ -32,6 +31,7 @@ interface UIEmployee {
     name: string;
     first_name: string;
     last_name: string;
+    email?: string;
     role: string;
     status: string;
     department: string;
@@ -171,12 +171,19 @@ export const Payroll: React.FC = () => {
     // Payslip View State
     const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
 
-    // Unpaid Obligations State (from API)
-    const [unpaidObligations, setUnpaidObligations] = useState<{ total: number; count: number } | null>(null);
-    const [unpaidLoading, setUnpaidLoading] = useState(true);
+    // Unpaid Obligations Logic REMOVED
 
-    // Paid Status State (Local for now)
-    const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(new Set());
+    // Paid Status State (Load from cache for instant display)
+    const cachedPaidIds = useMemo(() => {
+        try {
+            const stored = localStorage.getItem(CACHE_KEY_PAID_IDS);
+            if (stored && cachedPeriod === period.startStr) {
+                return new Set<string>(JSON.parse(stored));
+            }
+        } catch { /* ignore */ }
+        return new Set<string>();
+    }, [cachedPeriod, period.startStr]);
+    const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(cachedPaidIds);
 
     const togglePaidStatus = async (empId: string) => {
         const isCurrentlyPaid = paidEmployeeIds.has(empId);
@@ -206,6 +213,14 @@ export const Payroll: React.FC = () => {
         try {
             await updatePayrollRecord(recordId, { status: newStatus });
             showToast(isCurrentlyPaid ? "Marked as Unpaid" : "Marked as Paid", "success");
+
+            // Update Cache immediately for instant load on next mount
+            try {
+                const updatedIds = new Set(paidEmployeeIds);
+                if (isCurrentlyPaid) updatedIds.delete(empId);
+                else updatedIds.add(empId);
+                localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(updatedIds)));
+            } catch { /* ignore */ }
         } catch (error) {
             console.error("Failed to update status", error);
             showToast("Failed to update status", "error");
@@ -358,48 +373,9 @@ export const Payroll: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [period.startStr, showToast]); // Only run when period changes (or mount)
 
-    // Fetch Unpaid Obligations from API (separate call for accuracy)
-    useEffect(() => {
-        const fetchUnpaidObligations = async () => {
-            setUnpaidLoading(true);
-            try {
-                const res = await getUnpaidObligations(period.startStr, period.endStr);
-                const data = res.data || res;
-                setUnpaidObligations({
-                    total: data.totalUnpaidNetPay ?? 0,
-                    count: data.employeeCount ?? 0
-                });
-            } catch (err) {
-                console.error('Failed to fetch unpaid obligations:', err);
-                setUnpaidObligations({ total: 0, count: 0 });
-            } finally {
-                setUnpaidLoading(false);
-            }
-        };
-        fetchUnpaidObligations();
-    }, [period.startStr, period.endStr]);
+    // Unpaid Obligations Fetch Removed
 
-    // Count-up animation hook
-    const useCountUp = (target: number, duration: number = 800) => {
-        const [value, setValue] = React.useState(0);
-        React.useEffect(() => {
-            if (target === 0) { setValue(0); return; }
-            const startTime = performance.now();
-            const startValue = 0;
-            const animate = (currentTime: number) => {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                // Ease-out cubic
-                const eased = 1 - Math.pow(1 - progress, 3);
-                setValue(Math.round(startValue + (target - startValue) * eased));
-                if (progress < 1) requestAnimationFrame(animate);
-            };
-            requestAnimationFrame(animate);
-        }, [target, duration]);
-        return value;
-    };
-
-    const animatedUnpaid = useCountUp(unpaidObligations?.total ?? 0);
+    // animatedUnpaid removed
 
     // Helper function - MUST be defined before use in useMemo
     const getHourlyRate = (emp: UIEmployee) => {
@@ -438,20 +414,8 @@ export const Payroll: React.FC = () => {
                     data.records || [], // Safety check for records
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    0, // bonus
-                    data.loanEmiAmount || 0, // Use saved loan EMI
-                    data.pastBonusStats // Pass past stats
+                    data.loanEmiAmount || 0 // Use saved loan EMI
                 );
-                // Attach accumulatedBonus to totals for UI
-                totals.accumulatedBonus = data.accumulatedBonus || 0; // Saved value
-
-                // If we have projected value (from True-Up calculation inside calculatePayrollTotals), use it?
-                // Actually, let's let calculatePayrollTotals set 'accumulatedBonus' in the returned object directly.
-                // But here we overwrite it with 'data.accumulatedBonus'.
-                // If data.accumulatedBonus is 0 (unsaved), we want the projected value.
-                if ((totals.accumulatedBonus || 0) === 0 && (totals.projectedCumulativeBonus || 0) > 0) {
-                    totals.accumulatedBonus = totals.projectedCumulativeBonus;
-                }
 
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
@@ -592,7 +556,6 @@ export const Payroll: React.FC = () => {
                 data.records,
                 rate,
                 data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                0,
                 loanEmi
             );
 
@@ -601,10 +564,10 @@ export const Payroll: React.FC = () => {
             console.log("Sending save request...", { currentRecordId, totals, records: data.records, loanEmi });
             const response = await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
-                additions: totals.totalOTPay + totals.attendanceBonus,
+                additions: totals.totalOTPay,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
-                net: totals.netPay,
-            }, data.advanceEntries, totals.loanDeduction);
+                net: totals.netPay
+            }, data.advanceEntries);
 
             // 5. Update local state with saved loan EMI from BACKEND (Authoritative)
             // Backend ignores what we sent and enforces its own ledger value. We must sync UI.
@@ -642,7 +605,7 @@ export const Payroll: React.FC = () => {
         let totalUnpaid = 0;
         let totalPaid = 0;
         let totalAdvance = 0;
-        let totalBonus = 0;
+        // totalBonus removed
         let activeEmployees = 0;
 
         employees.forEach(emp => {
@@ -656,14 +619,12 @@ export const Payroll: React.FC = () => {
                     data.records || [],
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    0,
                     data.loanEmiAmount || 0
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
                 const netPay = isNaN(empTotals.netPay) ? 0 : empTotals.netPay;
                 const advDed = isNaN(empTotals.advanceDeduction) ? 0 : empTotals.advanceDeduction;
-                const bonus = isNaN(empTotals.attendanceBonus) ? 0 : empTotals.attendanceBonus;
 
                 if (isPaid) {
                     totalPaid += netPay;
@@ -672,13 +633,12 @@ export const Payroll: React.FC = () => {
                 }
 
                 totalAdvance += advDed;
-                totalBonus += bonus;
             } catch (err) {
                 console.error("Stats Calc Error for emp:", emp.id, err);
             }
         });
 
-        return { totalUnpaid, totalPaid, totalAdvance, totalBonus, activeEmployees };
+        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
     }, [employees, payrollData, paidEmployeeIds, isFinalized]);
 
     // Editing Employee Logic
@@ -693,10 +653,17 @@ export const Payroll: React.FC = () => {
             editingEmployeeData.records,
             rate,
             editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-            0,
             editingEmployeeData.loanEmiAmount || 0
         );
     }, [editingEmployee, editingEmployeeData]);
+
+    // Calculate Total Est. Cost (Sum of Net Pay for UNPAID employees only)
+    const totalEstCost = React.useMemo(() => {
+        return tableRows.reduce((sum, row) => {
+            if (!row || row.isPaid) return sum;
+            return sum + (row.totals?.netPay || 0);
+        }, 0);
+    }, [tableRows]);
 
 
     return (
@@ -763,24 +730,20 @@ export const Payroll: React.FC = () => {
                 {/* Period Selector & Dashboard Cards */}
                 <div className="mt-6 flex flex-col gap-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {/* Unpaid Obligations - Custom Card with Skeleton and Count-Up */}
-                        <div className="bg-gradient-to-br from-red-600/20 to-red-800/30 border border-red-500/20 rounded-2xl p-4 relative overflow-hidden">
+                        {/* Need to pay Card (Replaces Unpaid Obligations) */}
+                        <div className="bg-gradient-to-br from-red-600/20 to-red-800/30 border border-red-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
                             <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center">
-                                <Icons.Clock className="w-5 h-5 text-red-400" />
+                                <Icons.Rupee className="w-5 h-5 text-red-400" />
                             </div>
-                            <div className="text-xs font-medium text-red-300/70 uppercase tracking-wide mb-1">Unpaid Obligations</div>
-                            {unpaidLoading ? (
-                                <>
-                                    <div className="h-9 w-32 bg-red-500/20 rounded animate-pulse mb-1" />
-                                    <div className="h-4 w-24 bg-red-500/10 rounded animate-pulse" />
-                                </>
-                            ) : (
-                                <>
-                                    <div className="text-3xl font-black text-white mb-1">
-                                        ₹{animatedUnpaid.toLocaleString()}
-                                    </div>
-                                </>
-                            )}
+                            <div>
+                                <div className="text-xs font-medium text-red-300/70 uppercase tracking-wide mb-1">Need to pay</div>
+                                <div className="text-3xl font-black text-white mb-1">
+                                    ₹{totalEstCost.toLocaleString()}
+                                </div>
+                                <div className="text-xs text-red-300/60 mt-2">
+                                    remaining amount to pay
+                                </div>
+                            </div>
                         </div>
                         {/* Paid This Period - Custom Card with Profile Pics */}
                         <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden">
@@ -835,13 +798,7 @@ export const Payroll: React.FC = () => {
                             icon={Icons.Rupee}
                             theme="blue"
                         />
-                        <StatWidget
-                            label="Bonus Program"
-                            value={`₹${dashboardStats.totalBonus.toLocaleString()}`}
-                            subtext="Attendance Bonus This Period"
-                            icon={Icons.Wallet}
-                            theme="purple"
-                        />
+
                     </div>
                 </div>
             </div>
@@ -1055,7 +1012,6 @@ export const Payroll: React.FC = () => {
                     data.records,
                     rate,
                     data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                    0,
                     (emp.loan_weekly_deduction || 0) * 2
                 );
 
@@ -1064,10 +1020,11 @@ export const Payroll: React.FC = () => {
                     employee_id: string;
                     first_name: string;
                     last_name: string;
-                    email?: string;
-                    job_title?: string;
-                    department?: string;
-                    employee_status?: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+                    email: string;
+                    job_title: string;
+                    employee_status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+                    department: string;
+                    profile_picture: string | undefined;
                     period_start: string;
                     period_end: string;
                     base_salary: number;
@@ -1075,23 +1032,22 @@ export const Payroll: React.FC = () => {
                     total_deductions: number;
                     net_pay: number;
                     status: 'PAID' | 'DRAFT';
-                    payment_date?: string;
-                    profile_picture?: string;
+                    payment_date: string | undefined;
                 } = {
-                    id: 'preview',
+                    id: '',
                     employee_id: emp.id,
                     first_name: emp.first_name,
                     last_name: emp.last_name,
-                    email: '',
-                    job_title: emp.role,
+                    email: emp.email || '',
+                    job_title: emp.role || '',
                     employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
-                    department: emp.department,
+                    department: emp.department || '',
                     profile_picture: emp.profile_picture,
 
                     period_start: period.startStr,
                     period_end: period.endStr,
                     base_salary: totals.grossPay,
-                    total_additions: totals.totalOTPay + totals.attendanceBonus,
+                    total_additions: totals.totalOTPay,
                     total_deductions: totals.advanceDeduction,
                     net_pay: totals.netPay,
                     status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
@@ -1108,7 +1064,6 @@ export const Payroll: React.FC = () => {
                         dailyRecords={data.records}
                         periodLabel={period.label}
                         onClose={() => setViewingPayslip(null)}
-                        attendanceBonus={totals.attendanceBonus}
                         presentDays={totals.presentDays}
                         advanceDeduction={totals.advanceDeduction}
                         hourlyRate={rate}

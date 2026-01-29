@@ -6,9 +6,9 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
-import { useCountUp } from '../../hooks/useCountUp';
+// useCountUp removed
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
-import { BonusProgramCard } from './BonusProgramCard';
+
 
 // ... (rest of imports)
 
@@ -66,8 +66,8 @@ export const Dashboard: React.FC = () => {
     };
 
     // Dashboard Data State
-    const [payrollCost, setPayrollCost] = React.useState<number>(0);
-    const [bonusAmount, setBonusAmount] = React.useState<number>(0);
+    const [needToPay, setNeedToPay] = React.useState<number>(0);
+    // bonusAmount removed
     const [attendanceStats, setAttendanceStats] = React.useState({
         present: 0,
         absent: 0,
@@ -75,9 +75,8 @@ export const Dashboard: React.FC = () => {
     });
     const [isLoading, setIsLoading] = React.useState(true);
 
-    // Animated Values
-    const animatedCost = useCountUp(payrollCost);
-    const animatedBonus = useCountUp(bonusAmount);
+    // Animated Values removed
+
 
     // Calendar State
     const [calendarDate, setCalendarDate] = React.useState(new Date());
@@ -99,24 +98,32 @@ export const Dashboard: React.FC = () => {
     };
 
     // Fetch Stats
+    // Fetch Stats with Polling
     React.useEffect(() => {
         const fetchStats = async () => {
             try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
-                    const { estCost, attendance, bonusAmount } = response.data;
-                    setPayrollCost(estCost || 0);
-                    setBonusAmount(bonusAmount || 0);
+                    const { attendance, needToPay } = response.data;
+                    setNeedToPay(needToPay || 0);
+                    // setBonusAmount removed
                     setAttendanceStats(attendance || { present: 0, absent: 0, total: 0 });
                 }
             } catch (error) {
                 console.error("Failed to fetch dashboard stats", error);
             } finally {
+                // Ensure loading is set to false after first fetch
                 setIsLoading(false);
             }
         };
 
+        // Initial Fetch
         fetchStats();
+
+        // Poll every 5 seconds
+        const intervalId = setInterval(fetchStats, 5000);
+
+        return () => clearInterval(intervalId);
     }, []);
 
     const AnimatedNumberSkeleton = ({ value }: { value: string | number }) => {
@@ -232,39 +239,38 @@ export const Dashboard: React.FC = () => {
 
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:grid-rows-[13rem_auto] gap-6 mb-8">
-                    {/* Est. Payroll Cost Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
+
+                    {/* Need to Pay Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-red-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-red-500/10 rounded-full blur-2xl group-hover:bg-red-500/20 transition-all"></div>
 
                         <div className="relative z-10">
                             {/* Top: Header & Badge */}
                             <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Est. Cost</p>
-                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                                    Current Period
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Need to Pay</p>
+                                <span className="px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20">
+                                    Liability
                                 </span>
                             </div>
 
                             {/* Middle: Content */}
                             <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-emerald-500">₹</span>
-                                    <AnimatedNumberSkeleton value={animatedCost.toLocaleString()} />
+                                    <span className="text-2xl font-light text-red-500">₹</span>
+                                    <AnimatedNumberSkeleton value={needToPay.toLocaleString()} />
                                 </div>
-                                <p className="text-sm text-emerald-400 font-semibold mt-4">
-                                    Base Salary Earnings
+                                <p className="text-sm text-red-400 font-semibold mt-4">
+                                    Outstanding Payroll
                                 </p>
                             </div>
                         </div>
 
                         {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20">
                             <Icons.Rupee className="w-6 h-6" />
                         </div>
                     </GlassCard>
-
-                    {/* Custom Payday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
@@ -312,8 +318,6 @@ export const Dashboard: React.FC = () => {
                             <Icons.Calendar className="w-6 h-6" />
                         </div>
                     </GlassCard>
-
-                    <BonusProgramCard />
 
                     {/* Next Holiday Card */}
                     <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">

@@ -507,6 +507,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                             {initialData && (
                                 <div className="pt-2 border-t border-white/5">
                                     <SalaryHistory
+                                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                         history={(initialData as any).salary_history}
                                         currentSalary={Number(perDayAmount)}
                                     />

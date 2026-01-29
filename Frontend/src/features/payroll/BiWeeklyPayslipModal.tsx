@@ -49,7 +49,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
     // Financials / Manual Adjustments
     const [advanceDeduction, setAdvanceDeduction] = useState(0);
     const [loanWeeklyDeduction, setLoanWeeklyDeduction] = useState(500); // Default 500
-    const [bonusAmount, setBonusAmount] = useState(0);
+
 
     // Loan State (Simulated "carried forward" or manual entry for now)
     const [currentLoanBalance, setCurrentLoanBalance] = useState(0);
@@ -185,10 +185,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             }
         });
 
-        // Attendance Bonus (35 per day)
-        const attendanceBonus = presentDays * 35;
-
-        const grossPay = totalBasicPay + totalOTPay + bonusAmount;
+        const grossPay = totalBasicPay + totalOTPay;
         const netPay = grossPay - advanceDeduction - actualLoanDeduction;
 
         return {
@@ -201,13 +198,10 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             netPay,
             advanceDeduction,
             loanDeduction: actualLoanDeduction,
-            bonusAmount,
             loanBalanceForward: Math.max(0, currentLoanBalance - actualLoanDeduction),
-            bonusBalanceForward: 0,
-            presentDays,
-            attendanceBonus
+            presentDays
         };
-    }, [dailyRecords, advanceDeduction, loanWeeklyDeduction, bonusAmount, currentLoanBalance, startDate, endDate, employee]);
+    }, [dailyRecords, advanceDeduction, loanWeeklyDeduction, currentLoanBalance, startDate, endDate, employee]);
 
     if (!isOpen || !employee) return null;
 
@@ -374,20 +368,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                     </div>
                                 )}
 
-                                {/* 1. Bonus */}
-                                <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Bonus</label>
-                                    <div className="relative">
-                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</div>
-                                        <input
-                                            type="number"
-                                            value={bonusAmount}
-                                            onChange={e => setBonusAmount(Number(e.target.value))}
-                                            className="w-full pl-8 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-bold text-green-600 focus:ring-2 focus:ring-green-500/20 outline-none"
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                </div>
+
 
                                 {/* 2. Advance Deduction */}
                                 <div>
@@ -469,12 +450,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                         <span className="text-gray-600">OT Pay (1.5x)</span>
                                         <span className="font-bold text-amber-600">+₹{Math.round(totals.totalOTPay).toLocaleString()}</span>
                                     </div>
-                                    {totals.bonusAmount > 0 && (
-                                        <div className="flex justify-between">
-                                            <span className="text-gray-600">Bonus</span>
-                                            <span className="font-bold text-green-600">+₹{totals.bonusAmount.toLocaleString()}</span>
-                                        </div>
-                                    )}
+
                                     {totals.advanceDeduction > 0 && (
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">Advance</span>
