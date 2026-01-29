@@ -105,9 +105,11 @@ export const Dashboard: React.FC = () => {
                     const { attendance, totalSalary: newTotalSalary } = response.data;
                     // Only update if value changed to prevent unnecessary re-renders
                     setTotalSalary(prev => prev !== newTotalSalary ? (newTotalSalary || 0) : prev);
+                    // Only update attendance if data has actually changed
+                    const newStats = attendance || { present: 0, absent: 0, total: 0, details: [] };
                     setAttendanceStats(prev => {
-                        const newStats = attendance || { present: 0, absent: 0, total: 0 };
-                        if (prev.present !== newStats.present || prev.absent !== newStats.absent || prev.total !== newStats.total) {
+                        // Quick check on counts first
+                        if (prev.present !== newStats.present || prev.absent !== newStats.absent) {
                             return newStats;
                         }
                         return prev;

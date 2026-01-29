@@ -32,7 +32,7 @@ export const MagnifyingAvatar: React.FC<MagnifyingAvatarProps> = ({
         >
             <div className={`w-full h-full rounded-full flex items-center justify-center overflow-hidden bg-slate-700 shadow-lg border-2 border-white/10`}>
                 {src ? (
-                    <img src={src} alt={alt} className="w-full h-full object-cover" />
+                    <img src={src} alt={alt} loading="lazy" className="w-full h-full object-cover" />
                 ) : (
                     <span className="text-sm font-bold text-slate-400">
                         {fallback}

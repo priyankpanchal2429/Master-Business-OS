@@ -51,7 +51,7 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
 
     if (variant === 'simple') {
         if (src) {
-            return <img src={src} alt={name} className={`object-cover ${className}`} style={{ width: size, height: size }} />;
+            return <img src={src} alt={name} loading="lazy" className={`object-cover ${className}`} style={{ width: size, height: size }} />;
         }
         return (
             <div
