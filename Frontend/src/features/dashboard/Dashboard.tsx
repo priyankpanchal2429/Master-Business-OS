@@ -66,7 +66,7 @@ export const Dashboard: React.FC = () => {
     };
 
     // Dashboard Data State
-    const [needToPay, setNeedToPay] = React.useState<number>(0);
+    const [totalSalary, setTotalSalary] = React.useState<number>(0);
     // bonusAmount removed
     const [attendanceStats, setAttendanceStats] = React.useState({
         present: 0,
@@ -104,8 +104,8 @@ export const Dashboard: React.FC = () => {
             try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
-                    const { attendance, needToPay } = response.data;
-                    setNeedToPay(needToPay || 0);
+                    const { attendance, totalSalary } = response.data;
+                    setTotalSalary(totalSalary || 0);
                     // setBonusAmount removed
                     setAttendanceStats(attendance || { present: 0, absent: 0, total: 0 });
                 }
@@ -240,34 +240,34 @@ export const Dashboard: React.FC = () => {
                 {/* 2. Info Cards Grid (Replaces Big Metric) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:grid-rows-[13rem_auto] gap-6 mb-8">
 
-                    {/* Need to Pay Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-red-500/30 flex flex-col justify-between h-52">
+                    {/* Total Salary Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-red-500/10 rounded-full blur-2xl group-hover:bg-red-500/20 transition-all"></div>
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
 
                         <div className="relative z-10">
                             {/* Top: Header & Badge */}
                             <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Need to Pay</p>
-                                <span className="px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20">
-                                    Liability
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total Salary</p>
+                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                                    This Period
                                 </span>
                             </div>
 
                             {/* Middle: Content */}
                             <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-red-500">₹</span>
-                                    <AnimatedNumberSkeleton value={needToPay.toLocaleString()} />
+                                    <span className="text-2xl font-light text-emerald-500">₹</span>
+                                    <AnimatedNumberSkeleton value={totalSalary.toLocaleString()} />
                                 </div>
-                                <p className="text-sm text-red-400 font-semibold mt-4">
-                                    Outstanding Payroll
+                                <p className="text-sm text-emerald-400 font-semibold mt-4">
+                                    Total Payroll Cost
                                 </p>
                             </div>
                         </div>
 
                         {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20">
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                             <Icons.Rupee className="w-6 h-6" />
                         </div>
                     </GlassCard>

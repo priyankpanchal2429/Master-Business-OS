@@ -717,7 +717,6 @@ export class PayrollService {
 
             // 2. Attendance Stats (removed estCost calculation)
 
-            // 2. Aggregate Need To Pay (Unpaid Liabilities)
             const statsAggregation = await PayrollRecord.aggregate([
                 { $match: { payroll_period_id: currentPeriod._id } },
                 {
@@ -727,12 +726,16 @@ export class PayrollService {
                             $sum: {
                                 $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
                             }
+                        },
+                        totalSalary: {
+                            $sum: "$net_pay"
                         }
                     }
                 }
             ]);
 
             const needToPay = statsAggregation[0]?.totalUnpaidLiabilities || 0;
+            const totalSalary = statsAggregation[0]?.totalSalary || 0;
 
             // 3. Attendance for TODAY
             const allEmployees = await Employee.find({ deleted_at: null });
@@ -776,6 +779,7 @@ export class PayrollService {
 
             return {
                 needToPay: Math.round(needToPay),
+                totalSalary: Math.round(totalSalary),
                 attendance: {
                     present: presentCount,
                     absent: Math.max(0, totalEmployees - presentCount),

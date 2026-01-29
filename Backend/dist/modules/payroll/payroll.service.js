@@ -606,7 +606,7 @@ class PayrollService {
      */
     static getDashboardStats() {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
+            var _a, _b, _c;
             try {
                 // 1. Find the Period that CONTAINS TODAY (not just the most recent by start_date)
                 const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -628,7 +628,6 @@ class PayrollService {
                 }
                 console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
                 // 2. Attendance Stats (removed estCost calculation)
-                // 2. Aggregate Need To Pay (Unpaid Liabilities)
                 const statsAggregation = yield Payroll_1.PayrollRecord.aggregate([
                     { $match: { payroll_period_id: currentPeriod._id } },
                     {
@@ -638,11 +637,15 @@ class PayrollService {
                                 $sum: {
                                     $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
                                 }
+                            },
+                            totalSalary: {
+                                $sum: "$net_pay"
                             }
                         }
                     }
                 ]);
                 const needToPay = ((_a = statsAggregation[0]) === null || _a === void 0 ? void 0 : _a.totalUnpaidLiabilities) || 0;
+                const totalSalary = ((_b = statsAggregation[0]) === null || _b === void 0 ? void 0 : _b.totalSalary) || 0;
                 // 3. Attendance for TODAY
                 const allEmployees = yield Employee_1.default.find({ deleted_at: null });
                 const totalEmployees = allEmployees.length;
@@ -659,7 +662,7 @@ class PayrollService {
                     const empId = emp._id.toString();
                     const record = recordMap.get(empId);
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const dayEntry = (_b = record === null || record === void 0 ? void 0 : record.timesheet) === null || _b === void 0 ? void 0 : _b.find((t) => t.date === todayStr);
+                    const dayEntry = (_c = record === null || record === void 0 ? void 0 : record.timesheet) === null || _c === void 0 ? void 0 : _c.find((t) => t.date === todayStr);
                     const isPresent = !!(dayEntry && dayEntry.startTime);
                     if (isPresent)
                         presentCount++;
@@ -677,6 +680,7 @@ class PayrollService {
                 attendanceDetails.sort((a, b) => (a.status === 'Present' ? -1 : 1));
                 return {
                     needToPay: Math.round(needToPay),
+                    totalSalary: Math.round(totalSalary),
                     attendance: {
                         present: presentCount,
                         absent: Math.max(0, totalEmployees - presentCount),
