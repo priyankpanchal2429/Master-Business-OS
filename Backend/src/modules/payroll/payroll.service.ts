@@ -700,54 +700,56 @@ export class PayrollService {
             let currentPeriod = await PayrollPeriod.findOne({
                 start_date: { $lte: todayDate },
                 end_date: { $gte: todayDate }
-            });
+            }).lean();
 
             // Fallback: If no period contains today, use the most recent one
             if (!currentPeriod) {
-                const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
+                const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1).lean();
                 currentPeriod = periods[0] || null;
             }
 
             if (!currentPeriod) {
                 return {
+                    totalSalary: 0,
+                    needToPay: 0,
                     attendance: { present: 0, absent: 0, total: 0, details: [] }
                 };
             }
-            console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
 
-            // 2. Attendance Stats (removed estCost calculation)
-
-            const statsAggregation = await PayrollRecord.aggregate([
-                { $match: { payroll_period_id: currentPeriod._id } },
-                {
-                    $group: {
-                        _id: null,
-                        totalUnpaidLiabilities: {
-                            $sum: {
-                                $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+            // 2. Run all queries in parallel for speed
+            const [statsAggregation, allEmployees, currentRecords] = await Promise.all([
+                // Salary aggregation
+                PayrollRecord.aggregate([
+                    { $match: { payroll_period_id: currentPeriod._id } },
+                    {
+                        $group: {
+                            _id: null,
+                            totalUnpaidLiabilities: {
+                                $sum: {
+                                    $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+                                }
+                            },
+                            totalSalary: {
+                                $sum: "$net_pay"
                             }
-                        },
-                        totalSalary: {
-                            $sum: "$net_pay"
                         }
                     }
-                }
+                ]),
+                // Employees (only needed fields)
+                Employee.find({ deleted_at: null })
+                    .select('_id first_name last_name job_title profile_picture')
+                    .lean(),
+                // Payroll records for attendance
+                PayrollRecord.find({ payroll_period_id: currentPeriod._id })
+                    .select('employee_id timesheet')
+                    .lean()
             ]);
 
             const needToPay = statsAggregation[0]?.totalUnpaidLiabilities || 0;
             const totalSalary = statsAggregation[0]?.totalSalary || 0;
 
-            // 3. Attendance for TODAY
-            const allEmployees = await Employee.find({ deleted_at: null });
+            // 3. Build attendance details
             const totalEmployees = allEmployees.length;
-
-            // todayStr already defined at top of function
-
-            // Fetch lean records just for attendance check
-            const currentRecords = await PayrollRecord.find({
-                payroll_period_id: currentPeriod._id
-            }).select('employee_id timesheet');
-
             const recordMap = new Map();
             currentRecords.forEach((r: any) => recordMap.set(r.employee_id.toString(), r));
 
@@ -755,9 +757,8 @@ export class PayrollService {
             const attendanceDetails: any[] = [];
 
             for (const emp of allEmployees) {
-                const empId = emp._id.toString();
+                const empId = (emp._id as any).toString();
                 const record = recordMap.get(empId);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const dayEntry = record?.timesheet?.find((t: any) => t.date === todayStr);
                 const isPresent = !!(dayEntry && dayEntry.startTime);
 

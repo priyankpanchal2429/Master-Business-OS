@@ -615,45 +615,51 @@ class PayrollService {
                 let currentPeriod = yield Payroll_1.PayrollPeriod.findOne({
                     start_date: { $lte: todayDate },
                     end_date: { $gte: todayDate }
-                });
+                }).lean();
                 // Fallback: If no period contains today, use the most recent one
                 if (!currentPeriod) {
-                    const periods = yield Payroll_1.PayrollPeriod.find().sort({ start_date: -1 }).limit(1);
+                    const periods = yield Payroll_1.PayrollPeriod.find().sort({ start_date: -1 }).limit(1).lean();
                     currentPeriod = periods[0] || null;
                 }
                 if (!currentPeriod) {
                     return {
+                        totalSalary: 0,
+                        needToPay: 0,
                         attendance: { present: 0, absent: 0, total: 0, details: [] }
                     };
                 }
-                console.log("Dashboard Stats - Today:", todayStr, "Current Period:", currentPeriod._id, currentPeriod.start_date, "to", currentPeriod.end_date, "Status:", currentPeriod.status);
-                // 2. Attendance Stats (removed estCost calculation)
-                const statsAggregation = yield Payroll_1.PayrollRecord.aggregate([
-                    { $match: { payroll_period_id: currentPeriod._id } },
-                    {
-                        $group: {
-                            _id: null,
-                            totalUnpaidLiabilities: {
-                                $sum: {
-                                    $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+                // 2. Run all queries in parallel for speed
+                const [statsAggregation, allEmployees, currentRecords] = yield Promise.all([
+                    // Salary aggregation
+                    Payroll_1.PayrollRecord.aggregate([
+                        { $match: { payroll_period_id: currentPeriod._id } },
+                        {
+                            $group: {
+                                _id: null,
+                                totalUnpaidLiabilities: {
+                                    $sum: {
+                                        $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+                                    }
+                                },
+                                totalSalary: {
+                                    $sum: "$net_pay"
                                 }
-                            },
-                            totalSalary: {
-                                $sum: "$net_pay"
                             }
                         }
-                    }
+                    ]),
+                    // Employees (only needed fields)
+                    Employee_1.default.find({ deleted_at: null })
+                        .select('_id first_name last_name job_title profile_picture')
+                        .lean(),
+                    // Payroll records for attendance
+                    Payroll_1.PayrollRecord.find({ payroll_period_id: currentPeriod._id })
+                        .select('employee_id timesheet')
+                        .lean()
                 ]);
                 const needToPay = ((_a = statsAggregation[0]) === null || _a === void 0 ? void 0 : _a.totalUnpaidLiabilities) || 0;
                 const totalSalary = ((_b = statsAggregation[0]) === null || _b === void 0 ? void 0 : _b.totalSalary) || 0;
-                // 3. Attendance for TODAY
-                const allEmployees = yield Employee_1.default.find({ deleted_at: null });
+                // 3. Build attendance details
                 const totalEmployees = allEmployees.length;
-                // todayStr already defined at top of function
-                // Fetch lean records just for attendance check
-                const currentRecords = yield Payroll_1.PayrollRecord.find({
-                    payroll_period_id: currentPeriod._id
-                }).select('employee_id timesheet');
                 const recordMap = new Map();
                 currentRecords.forEach((r) => recordMap.set(r.employee_id.toString(), r));
                 let presentCount = 0;
@@ -661,7 +667,6 @@ class PayrollService {
                 for (const emp of allEmployees) {
                     const empId = emp._id.toString();
                     const record = recordMap.get(empId);
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const dayEntry = (_c = record === null || record === void 0 ? void 0 : record.timesheet) === null || _c === void 0 ? void 0 : _c.find((t) => t.date === todayStr);
                     const isPresent = !!(dayEntry && dayEntry.startTime);
                     if (isPresent)
