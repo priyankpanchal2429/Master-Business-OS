@@ -56,6 +56,7 @@ interface BackendEmployee {
         phone: string;
     };
     loan_active?: boolean;
+    loan_balance_amount?: number;
 }
 
 // Transform backend data to UI format
@@ -79,7 +80,7 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         salary_history: e.salary_history,
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
-        hasActiveLoan: e.loan_active || false,
+        hasActiveLoan: (e.loan_balance_amount || 0) > 0,
     }));
 };
 
