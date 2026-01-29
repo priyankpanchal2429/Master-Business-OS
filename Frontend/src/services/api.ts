@@ -16,15 +16,10 @@ const getApiBaseUrl = (): string => {
 
     // Development: Dynamic URL based on current hostname (supports LAN access)
     if (import.meta.env.DEV) {
-        // TEMPORARY: Force connection to Render Backend
-        return 'https://master-business-os.onrender.com/api';
-
-        /* 
         if (typeof window !== 'undefined') {
             return `http://${window.location.hostname}:5001/api`;
         }
         return 'http://localhost:5001/api';
-        */
     }
 
     // Fallback for production without env var (will likely fail, but provides clear error)

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { StatWidget } from '../../components/ui/StatWidget';
+
 import { useToast } from '../../components/ui/Toast';
 // updateEmployee import removed
 import {
@@ -154,6 +154,8 @@ export const Payroll: React.FC = () => {
         loanEmiAmount?: number;
         accumulatedBonus?: number;
         pastBonusStats?: { days: number; paid: number };
+        total_present_days_till_date?: number;
+        bonus_amount_till_date?: number;
     }>>(hasCacheForPeriod ? cachedData : {});
 
     // Editing State
@@ -283,7 +285,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number } }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -325,6 +327,8 @@ export const Payroll: React.FC = () => {
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
                                 accumulatedBonus: empLog.accumulatedBonus || 0,
                                 pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
+                                total_present_days_till_date: empLog.total_present_days_till_date || 0,
+                                bonus_amount_till_date: empLog.bonus_amount_till_date || 0,
                             };
                         } else {
                             // Initialize Empty
@@ -791,13 +795,21 @@ export const Payroll: React.FC = () => {
                                 )}
                             </div>
                         </div>
-                        <StatWidget
-                            label="Total Advance Salary"
-                            value={`₹${dashboardStats.totalAdvance.toLocaleString()}`}
-                            subtext="Issued this Period"
-                            icon={Icons.Rupee}
-                            theme="blue"
-                        />
+                        {/* Total Advance Salary - Custom Gradient Card */}
+                        <div className="bg-gradient-to-br from-blue-600/20 to-blue-800/30 border border-blue-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
+                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
+                                <Icons.Rupee className="w-5 h-5 text-blue-400" />
+                            </div>
+                            <div>
+                                <div className="text-xs font-medium text-blue-300/70 uppercase tracking-wide mb-1">Total Advance Salary</div>
+                                <div className="text-3xl font-black text-white mb-1">
+                                    ₹{dashboardStats.totalAdvance.toLocaleString()}
+                                </div>
+                                <div className="text-xs text-blue-300/60 mt-2">
+                                    Issued this Period
+                                </div>
+                            </div>
+                        </div>
 
                     </div>
                 </div>
@@ -823,6 +835,7 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4 text-center text-amber-300">Over Time</th>
                                 <th className="px-6 py-4 text-center">Advance</th>
                                 <th className="pl-6 pr-2 py-4 text-center text-red-400">Loan EMI</th>
+                                <th className="px-4 py-4 text-center text-emerald-400">Bonus (Till Date)</th>
                                 <th className="pl-2 pr-6 py-4 text-right">Net Pay</th>
                                 <th className="px-6 py-4 text-right pr-4">Status</th>
                                 <th className="px-6 py-4 text-center">Actions</th>
@@ -904,6 +917,14 @@ export const Payroll: React.FC = () => {
                                         <td className="pl-6 pr-2 py-4 text-center">
                                             <div className="font-bold text-red-400">
                                                 {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-4 text-center">
+                                            <div className="font-bold text-emerald-400">
+                                                {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
+                                            </div>
+                                            <div className="text-[10px] text-slate-500">
+                                                {payrollData[emp.id]?.total_present_days_till_date || 0} days
                                             </div>
                                         </td>
                                         <td className="pl-2 pr-6 py-4 text-right">

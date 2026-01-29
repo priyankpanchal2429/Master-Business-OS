@@ -27,6 +27,8 @@ export interface IPayrollRecord extends Document {
     loan_emi_amount: number;
     net_pay: number;
     accumulated_bonus: number;
+    total_present_days_till_date: number;
+    bonus_amount_till_date: number;
     timesheet: {
         date: string;
         startTime: string;
@@ -58,6 +60,9 @@ const PayrollRecordSchema: Schema = new Schema({
     deduction_this_period: { type: Number, default: 0 },
     loan_emi_amount: { type: Number, default: 0 },
     accumulated_bonus: { type: Number, default: 0 },
+    // NEW: Cumulative Bonus Fields
+    total_present_days_till_date: { type: Number, default: 0 },
+    bonus_amount_till_date: { type: Number, default: 0 },
     net_pay: { type: Number, required: true },
     timesheet: [{
         date: String,

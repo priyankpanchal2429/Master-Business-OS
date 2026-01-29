@@ -6,6 +6,7 @@ import { LoanService } from '../loans/loan.service';
 
 
 
+
 export class PayrollService {
     /**
      * Create a new Payroll Period (e.g., "Jan 2025")
@@ -377,6 +378,60 @@ export class PayrollService {
             // Auto-lock if period locked? (Handled by controller usually, or status check at top)
             record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
             // Using 'DRAFT' as default if not PAID.
+
+            // ===== CUMULATIVE YEARLY BONUS CALCULATION =====
+            // Bonus Year: 27/10/2025 to 08/11/2026
+            // Rate: ₹35 per PRESENT day
+            const BONUS_YEAR_START = new Date('2025-10-27');
+            const BONUS_YEAR_END = new Date('2026-11-08');
+            const BONUS_RATE = 35;
+
+            const currentPeriodEndDate = new Date(endDate);
+
+            // Only calculate if within bonus year
+            if (currentPeriodEndDate >= BONUS_YEAR_START && currentPeriodEndDate <= BONUS_YEAR_END) {
+                // 1. Count PRESENT days in CURRENT period's timesheet
+                let currentPeriodPresentDays = 0;
+                processedTimesheet.forEach((day: any) => {
+                    // A day is "present" if it has a startTime (meaning the employee worked)
+                    if (day.startTime && day.startTime.trim() !== '') {
+                        currentPeriodPresentDays++;
+                    }
+                });
+
+                // 2. Find the previous period's record for this employee (within the bonus year)
+                // Chain from the immediately preceding period
+                const previousPeriod = await PayrollPeriod.findOne({
+                    end_date: { $lt: startDate, $gte: BONUS_YEAR_START }
+                }).sort({ end_date: -1 });
+
+                let previousTotalDays = 0;
+                if (previousPeriod) {
+                    const previousRecord = await PayrollRecord.findOne({
+                        payroll_period_id: previousPeriod._id,
+                        employee_id: record.employee_id
+                    }).select('total_present_days_till_date');
+
+                    if (previousRecord) {
+                        previousTotalDays = previousRecord.total_present_days_till_date || 0;
+                    }
+                }
+
+                // 3. Calculate cumulative totals
+                const totalPresentDaysTillDate = previousTotalDays + currentPeriodPresentDays;
+                const bonusAmountTillDate = totalPresentDaysTillDate * BONUS_RATE;
+
+                // 4. LOCK and STORE (These values are now immutable for this record)
+                record.total_present_days_till_date = totalPresentDaysTillDate;
+                record.bonus_amount_till_date = bonusAmountTillDate;
+
+                console.log(`[BONUS] Emp ${record.employee_id} | Period End: ${endDate} | This Period: ${currentPeriodPresentDays} days | Cumulative: ${totalPresentDaysTillDate} days | Bonus: ₹${bonusAmountTillDate}`);
+            } else {
+                // Outside bonus year - reset or leave as 0
+                record.total_present_days_till_date = 0;
+                record.bonus_amount_till_date = 0;
+            }
+            // ===== END BONUS CALCULATION =====
 
             await record.save();
 
@@ -856,22 +911,70 @@ export class PayrollService {
 
     /**
      * Get Attendance Logs for a specific period
+     * Enhanced: Pre-populates bonus data from previous period for unsaved timesheets
      */
     static async getAttendanceLogs(periodId: string) {
         // Fetch only timesheet and advance entries, mapped by Employee ID
         const records = await PayrollRecord.find({ payroll_period_id: periodId })
-            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status');
+            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status total_present_days_till_date bonus_amount_till_date');
+
+        // Get current period to find previous period
+        const currentPeriod = await PayrollPeriod.findById(periodId);
+
+        // Bonus Year Constants
+        const BONUS_YEAR_START = new Date('2025-10-27');
+        const BONUS_YEAR_END = new Date('2026-11-08');
+        const BONUS_RATE = 35;
+
+        // Find previous period within bonus year
+        let previousPeriodRecords: Map<string, any> = new Map();
+        if (currentPeriod) {
+            const previousPeriod = await PayrollPeriod.findOne({
+                end_date: { $lt: currentPeriod.start_date, $gte: BONUS_YEAR_START }
+            }).sort({ end_date: -1 });
+
+            if (previousPeriod) {
+                const prevRecords = await PayrollRecord.find({ payroll_period_id: previousPeriod._id })
+                    .select('employee_id total_present_days_till_date bonus_amount_till_date');
+                prevRecords.forEach((rec: any) => {
+                    previousPeriodRecords.set(rec.employee_id.toString(), rec);
+                });
+            }
+        }
 
         // Transform into a Map-like structure or Array for easy frontend consumption
         const logs: Record<string, any> = {};
 
         records.forEach((rec: any) => {
             const empId = rec.employee_id.toString();
+
+            // Check if timesheet has been saved (has any entries with startTime)
+            const timesheetSaved = (rec.timesheet || []).some((day: any) => day.startTime && day.startTime.trim() !== '');
+
+            let bonusDays = rec.total_present_days_till_date || 0;
+            let bonusAmount = rec.bonus_amount_till_date || 0;
+
+            // DEBUG LOG
+            console.log(`[DEBUG] Emp ${empId}: DB Days=${rec.total_present_days_till_date}, DB Bonus=${rec.bonus_amount_till_date}`);
+            // ...
+
+            // If timesheet not saved yet and has no bonus data, use previous period's data
+            if (!timesheetSaved && bonusDays === 0 && bonusAmount === 0) {
+                const prevRec = previousPeriodRecords.get(empId);
+                if (prevRec) {
+                    bonusDays = prevRec.total_present_days_till_date || 0;
+                    bonusAmount = prevRec.bonus_amount_till_date || 0;
+                    console.log(`[DEBUG] Emp ${empId}: Copied previous stats Days=${bonusDays}`);
+                }
+            }
+
             logs[empId] = {
                 recordId: rec._id,
                 timesheet: rec.timesheet || [],
                 advanceEntries: rec.advance_entries || [],
                 loanEmiAmount: rec.loan_emi_amount || 0,
+                total_present_days_till_date: bonusDays,
+                bonus_amount_till_date: bonusAmount,
                 totals: {
                     additions: rec.total_additions,
                     deductions: rec.total_deductions,

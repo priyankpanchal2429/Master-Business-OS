@@ -97,6 +97,15 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         const holidayName = getHolidayName(day.date);
         const isHolidayDate = !!holidayName;
 
+        // Helper: Convert 24-hour to 12-hour format
+        const formatTo12Hr = (time: string): string => {
+            if (!time) return '-';
+            const [hours, minutes] = time.split(':').map(Number);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const hour12 = hours % 12 || 12;
+            return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
+        };
+
         let bg = 'bg-white';
         if (isHolidayDate) bg = 'bg-emerald-50';
         else if (isSunday) bg = 'bg-red-50';
@@ -117,8 +126,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         {holidayName && <div className="text-[9px] text-emerald-600 font-bold leading-tight">{holidayName}</div>}
                     </div>
                 </td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime || '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.endTime || '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
                 <td className="px-2 py-1.5 text-center border border-slate-300 text-xs text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
                 <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? day.normalHours.toFixed(1) : '-'}</td>
                 <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-amber-600">{hasOT ? day.otHours.toFixed(1) : '-'}</td>
