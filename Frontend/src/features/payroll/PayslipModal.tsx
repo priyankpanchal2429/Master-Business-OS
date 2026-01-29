@@ -47,6 +47,8 @@ interface PayslipModalProps {
     advanceEntries?: AdvanceEntry[];
     loanDeduction?: number;
     perDaySalary?: number;
+    bonusDays?: number;
+    bonusAmount?: number;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
@@ -62,7 +64,9 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     otAmount,
     advanceEntries = [],
     loanDeduction = 0,
-    perDaySalary
+    perDaySalary,
+    bonusDays = 0,
+    bonusAmount = 0
 }) => {
     const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
     const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -322,8 +326,19 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                         )}
 
-                        {/* Bonus */}
                         {/* Bonus Program Stats */}
+                        {(bonusAmount > 0 || bonusDays > 0) && (
+                            <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                                <div className="flex items-center justify-between mb-1">
+                                    <div className="flex items-center gap-2">
+                                        <Icons.Zap className="w-4 h-4 text-purple-600" />
+                                        <span className="text-[10px] font-bold text-purple-700 uppercase">Bonus (Till Date)</span>
+                                    </div>
+                                    <span className="text-base font-black text-purple-600">{formatCurrency(bonusAmount)}</span>
+                                </div>
+                                <div className="text-[9px] text-purple-600 font-medium">{bonusDays} Days accumulated</div>
+                            </div>
+                        )}
 
                     </div>
 

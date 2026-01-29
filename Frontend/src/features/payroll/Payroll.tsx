@@ -581,7 +581,10 @@ export const Payroll: React.FC = () => {
                 ...prev,
                 [empId]: {
                     ...prev[empId],
-                    loanEmiAmount: authoritativeRecord.loan_emi_amount
+                    loanEmiAmount: authoritativeRecord.loan_emi_amount,
+                    // Sync Bonus Stats from Backend Response
+                    total_present_days_till_date: authoritativeRecord.total_present_days_till_date,
+                    bonus_amount_till_date: authoritativeRecord.bonus_amount_till_date
                 }
             }));
 
@@ -1093,6 +1096,8 @@ export const Payroll: React.FC = () => {
                         advanceEntries={data.advanceEntries}
                         perDaySalary={emp.per_day_salary || 0}
                         loanDeduction={totals.loanDeduction}
+                        bonusDays={data.total_present_days_till_date}
+                        bonusAmount={data.bonus_amount_till_date}
                     />
                 );
             })()}
