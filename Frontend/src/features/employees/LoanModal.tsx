@@ -202,17 +202,30 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                 </div>
                                 <div>
                                     <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1.5">Loan Date</label>
-                                    <input
-                                        type="date"
-                                        required
-                                        value={editingLoan ? editingLoan.date.split('T')[0] : date}
-                                        onChange={e => {
-                                            const val = e.target.value;
-                                            if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
-                                            else setDate(val);
-                                        }}
-                                        className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-2.5 text-white font-medium focus:outline-none focus:ring-2 focus:ring-violet-500/50"
-                                    />
+                                    <div className="relative">
+                                        <input
+                                            type="date"
+                                            required
+                                            value={editingLoan ? editingLoan.date.split('T')[0] : date}
+                                            onChange={e => {
+                                                const val = e.target.value;
+                                                if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
+                                                else setDate(val);
+                                            }}
+                                            className="absolute inset-0 w-full opacity-0 cursor-pointer z-10"
+                                        />
+                                        <div className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-2.5 text-white font-bold focus-within:ring-2 focus-within:ring-violet-500/50 pointer-events-none">
+                                            {(() => {
+                                                const dateVal = editingLoan ? editingLoan.date.split('T')[0] : date;
+                                                if (!dateVal) return <span className="text-slate-500">Select date</span>;
+                                                const d = new Date(dateVal);
+                                                const day = d.getDate().toString().padStart(2, '0');
+                                                const month = d.toLocaleString('en-GB', { month: 'short' });
+                                                const year = d.getFullYear();
+                                                return `${day}/${month}/${year}`;
+                                            })()}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
