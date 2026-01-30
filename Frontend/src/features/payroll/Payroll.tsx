@@ -612,7 +612,7 @@ export const Payroll: React.FC = () => {
         let totalUnpaid = 0;
         let totalPaid = 0;
         let totalAdvance = 0;
-        // totalBonus removed
+        let totalBonus = 0;
         let activeEmployees = 0;
 
         employees.forEach(emp => {
@@ -640,12 +640,14 @@ export const Payroll: React.FC = () => {
                 }
 
                 totalAdvance += advDed;
+                totalBonus += data.bonus_amount_till_date || 0;
+
             } catch (err) {
                 console.error("Stats Calc Error for emp:", emp.id, err);
             }
         });
 
-        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees };
+        return { totalUnpaid, totalPaid, totalAdvance, activeEmployees, totalBonus };
     }, [employees, payrollData, paidEmployeeIds, isFinalized]);
 
     // Editing Employee Logic
@@ -752,20 +754,39 @@ export const Payroll: React.FC = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Total Bonus Card */}
+                        <div className="bg-gradient-to-br from-amber-600/20 to-amber-800/30 border border-amber-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
+                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center">
+                                <Icons.Star className="w-5 h-5 text-amber-400" />
+                            </div>
+                            <div>
+                                <div className="text-xs font-medium text-amber-300/70 uppercase tracking-wide mb-1">Total Bonus</div>
+                                <div className="text-3xl font-black text-white mb-1">
+                                    ₹{(dashboardStats.totalBonus || 0).toLocaleString()}
+                                </div>
+                                <div className="text-xs text-amber-300/60 mt-2">
+                                    accumulated till date
+                                </div>
+                            </div>
+                        </div>
+
                         {/* Paid This Period - Custom Card with Profile Pics */}
-                        <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden">
+                        <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
                             <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
                                 <Icons.Check className="w-5 h-5 text-emerald-400" />
                             </div>
-                            <div className="text-xs font-medium text-emerald-300/70 uppercase tracking-wide mb-1">Paid This Period</div>
-                            <div className="text-3xl font-black text-white mb-1">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</div>
-                            <div className="text-xs text-emerald-300/60 mb-3">Successfully Disbursed</div>
+                            <div>
+                                <div className="text-xs font-medium text-emerald-300/70 uppercase tracking-wide mb-1">Paid This Period</div>
+                                <div className="text-3xl font-black text-white mb-1">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</div>
+                                <div className="text-xs text-emerald-300/60 mb-3">Successfully Disbursed</div>
+                            </div>
 
                             {/* Apple Dock Style Profile Pics */}
                             <div className="flex items-end gap-1 h-10">
                                 {employees
                                     .filter(emp => paidEmployeeIds.has(emp.id))
-                                    .slice(0, 8)
+                                    .slice(0, 5)
                                     .map((emp, idx) => (
                                         <div
                                             key={emp.id}
@@ -788,9 +809,9 @@ export const Payroll: React.FC = () => {
                                         </div>
                                     ))
                                 }
-                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length > 8 && (
+                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length > 5 && (
                                     <div className="w-8 h-8 rounded-full bg-emerald-700/50 border-2 border-emerald-500/30 flex items-center justify-center text-[10px] font-bold text-emerald-300">
-                                        +{employees.filter(emp => paidEmployeeIds.has(emp.id)).length - 8}
+                                        +{employees.filter(emp => paidEmployeeIds.has(emp.id)).length - 5}
                                     </div>
                                 )}
                                 {employees.filter(emp => paidEmployeeIds.has(emp.id)).length === 0 && (
@@ -798,6 +819,7 @@ export const Payroll: React.FC = () => {
                                 )}
                             </div>
                         </div>
+
                         {/* Total Advance Salary - Custom Gradient Card */}
                         <div className="bg-gradient-to-br from-blue-600/20 to-blue-800/30 border border-blue-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
                             <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">

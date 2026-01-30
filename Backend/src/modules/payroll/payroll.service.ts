@@ -786,6 +786,9 @@ export class PayrollService {
                             },
                             totalSalary: {
                                 $sum: "$net_pay"
+                            },
+                            totalBonus: {
+                                $sum: "$bonus_amount_till_date"
                             }
                         }
                     }
@@ -801,7 +804,9 @@ export class PayrollService {
             ]);
 
             const needToPay = statsAggregation[0]?.totalUnpaidLiabilities || 0;
+
             const totalSalary = statsAggregation[0]?.totalSalary || 0;
+            const totalBonus = statsAggregation[0]?.totalBonus || 0;
 
             // 3. Build attendance details
             const totalEmployees = allEmployees.length;
@@ -835,7 +840,9 @@ export class PayrollService {
 
             return {
                 needToPay: Math.round(needToPay),
+
                 totalSalary: Math.round(totalSalary),
+                totalBonus: Math.round(totalBonus),
                 attendance: {
                     present: presentCount,
                     absent: Math.max(0, totalEmployees - presentCount),

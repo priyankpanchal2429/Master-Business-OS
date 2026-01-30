@@ -67,7 +67,7 @@ export const Dashboard: React.FC = () => {
 
     // Dashboard Data State
     const [totalSalary, setTotalSalary] = React.useState<number>(0);
-    // bonusAmount removed
+    const [totalBonus, setTotalBonus] = React.useState<number>(0);
     const [attendanceStats, setAttendanceStats] = React.useState({
         present: 0,
         absent: 0,
@@ -102,9 +102,10 @@ export const Dashboard: React.FC = () => {
             try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
-                    const { attendance, totalSalary: newTotalSalary } = response.data;
+                    const { attendance, totalSalary: newTotalSalary, totalBonus: newTotalBonus } = response.data;
                     // Only update if value changed to prevent unnecessary re-renders
                     setTotalSalary(prev => prev !== newTotalSalary ? (newTotalSalary || 0) : prev);
+                    setTotalBonus(prev => prev !== newTotalBonus ? (newTotalBonus || 0) : prev);
                     // Only update attendance if data has actually changed
                     const newStats = attendance || { present: 0, absent: 0, total: 0, details: [] };
                     setAttendanceStats(prev => {
@@ -286,18 +287,33 @@ export const Dashboard: React.FC = () => {
 
                             {/* Middle: Content */}
                             <div className="mt-3">
-                                <div className="flex items-baseline gap-2">
-                                    <h3 className="text-5xl font-black text-white tracking-tight">
-                                        {(() => {
-                                            const now = new Date();
-                                            // Last day of current month
-                                            const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-                                            const diff = Math.ceil((payday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-                                            return diff;
-                                        })()}
-                                    </h3>
-                                    <span className="text-xl text-slate-500 font-bold">Days Left</span>
-                                </div>
+                                {(() => {
+                                    const now = new Date();
+                                    const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                                    const diff = Math.ceil((payday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+                                    if (diff <= 0) {
+                                        return (
+                                            <div className="flex items-baseline gap-2">
+                                                <h3 className="text-4xl font-black text-emerald-400 tracking-tight">Today</h3>
+                                                <span className="text-sm text-slate-500 font-bold uppercase tracking-wider">Is Payday!</span>
+                                            </div>
+                                        );
+                                    }
+                                    if (diff === 1) {
+                                        return (
+                                            <div className="flex items-baseline gap-2">
+                                                <h3 className="text-4xl font-black text-white tracking-tight">Tomorrow</h3>
+                                            </div>
+                                        );
+                                    }
+                                    return (
+                                        <div className="flex items-baseline gap-2">
+                                            <h3 className="text-5xl font-black text-white tracking-tight">{diff}</h3>
+                                            <span className="text-xl text-slate-500 font-bold">Days Left</span>
+                                        </div>
+                                    );
+                                })()}
                                 <p className="text-sm text-blue-400 font-semibold mt-4">
                                     {(() => {
                                         const now = new Date();
@@ -316,6 +332,38 @@ export const Dashboard: React.FC = () => {
                         {/* Bottom Right: Icon */}
                         <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
                             <Icons.Calendar className="w-6 h-6" />
+                        </div>
+                    </GlassCard>
+
+                    {/* Total Bonus Card */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">
+                        {/* Background Glow */}
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+
+                        <div className="relative z-10">
+                            {/* Top: Header & Badge */}
+                            <div className="flex justify-between items-start mb-1">
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total Bonus</p>
+                                <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
+                                    Accumulated
+                                </span>
+                            </div>
+
+                            {/* Middle: Content */}
+                            <div className="mt-4">
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-2xl font-light text-amber-500">₹</span>
+                                    <h3 className="text-4xl font-black text-white tracking-tight">{totalBonus.toLocaleString()}</h3>
+                                </div>
+                                <p className="text-sm text-amber-400 font-semibold mt-4">
+                                    Yearly Bonus
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Bottom Right: Icon */}
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <Icons.Star className="w-6 h-6" />
                         </div>
                     </GlassCard>
 
