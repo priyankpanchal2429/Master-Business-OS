@@ -435,7 +435,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                             </div>
                                                             <div>
                                                                 <div className="text-sm font-bold text-white">{entry.reason || 'Advance'}</div>
-                                                                <div className="text-[10px] font-medium text-slate-500">{new Date(entry.date).toLocaleDateString()}</div>
+                                                                <div className="text-[10px] font-medium text-slate-500">{format(new Date(entry.date), 'dd/MMM/yyyy')}</div>
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-3">

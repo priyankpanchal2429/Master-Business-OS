@@ -251,7 +251,15 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                         </div>
                                         <div>
                                             <div className="font-bold text-white">₹{loan.amount.toLocaleString()}</div>
-                                            <div className="text-xs text-slate-400">{new Date(loan.date).toLocaleDateString()}</div>
+                                            <div className="text-xs text-slate-400">
+                                                {(() => {
+                                                    const d = new Date(loan.date);
+                                                    const day = d.getDate().toString().padStart(2, '0');
+                                                    const month = d.toLocaleString('en-GB', { month: 'short' });
+                                                    const year = d.getFullYear();
+                                                    return `${day}/${month}/${year}`;
+                                                })()}
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
