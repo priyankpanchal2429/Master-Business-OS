@@ -980,6 +980,8 @@ export class PayrollService {
                 timesheet: rec.timesheet || [],
                 advanceEntries: rec.advance_entries || [],
                 loanEmiAmount: rec.loan_emi_amount || 0,
+                manualAdditions: rec.manual_additions || 0,
+                manualDeductions: rec.manual_deductions || 0,
                 total_present_days_till_date: bonusDays,
                 bonus_amount_till_date: bonusAmount,
                 totals: {

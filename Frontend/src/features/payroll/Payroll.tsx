@@ -152,6 +152,8 @@ export const Payroll: React.FC = () => {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
         loanEmiAmount?: number;
+        manualAdditions?: number;
+        manualDeductions?: number;
         accumulatedBonus?: number;
         pastBonusStats?: { days: number; paid: number };
         total_present_days_till_date?: number;
@@ -329,6 +331,8 @@ export const Payroll: React.FC = () => {
                                 pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
                                 total_present_days_till_date: empLog.total_present_days_till_date || 0,
                                 bonus_amount_till_date: empLog.bonus_amount_till_date || 0,
+                                manualAdditions: empLog.manualAdditions || 0,
+                                manualDeductions: empLog.manualDeductions || 0,
                             };
                         } else {
                             // Initialize Empty
@@ -357,7 +361,17 @@ export const Payroll: React.FC = () => {
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number } }> = {};
+                    const nextData: Record<string, {
+                        records: DailyWorkRecord[];
+                        advanceEntries: AdvanceEntry[];
+                        loanEmiAmount?: number;
+                        manualAdditions?: number;
+                        manualDeductions?: number;
+                        accumulatedBonus?: number;
+                        pastBonusStats?: { days: number; paid: number };
+                        total_present_days_till_date?: number;
+                        bonus_amount_till_date?: number;
+                    }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
@@ -418,7 +432,9 @@ export const Payroll: React.FC = () => {
                     data.records || [], // Safety check for records
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
-                    data.loanEmiAmount || 0 // Use saved loan EMI
+                    data.loanEmiAmount || 0, // Use saved loan EMI
+                    data.manualAdditions || 0,
+                    data.manualDeductions || 0
                 );
 
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };

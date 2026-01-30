@@ -233,7 +233,9 @@ export const calculatePayrollTotals = (
     dailyRecords: DailyWorkRecord[],
     hourlyRate: number,
     advanceDeduction: number,
-    loanDeduction: number = 0
+    loanDeduction: number = 0,
+    manualAdditions: number = 0,
+    manualDeductions: number = 0
 ) => {
     let totalNormalHours = 0;
     let totalOTHours = 0;
@@ -268,20 +270,17 @@ export const calculatePayrollTotals = (
     // "in Gross Pay amount is basic salary dont add anything init."
     const grossPay = originalBasic;
 
-    // 3. Net Pay = (Adjusted Basic + OT) - Advance - Loan Deduction (if treated as deduction)
-    // User requested "Net Pay = Basic Salary + OT - Advance - Loan deduction".
-    // "Note: don't add bonus in the Net pay".
+    // 3. Net Pay = (Adjusted Basic + OT + ManualAdd) - (Advance + ManualDed)
+    // Adjusted Basic has loan deducted.
 
-    // Note: adjustedBasic already has loanDeduction subtracted if we followed strict rule.
-    // Let's re-verify the request: "Net Pay = Basic Salary + OT - Advance - Loan deduction"
-    // If 'Loan Deduction' is input separately, and we subtract it from Basic to get Adjusted Basic,
-    // then Net Pay = Adjusted Basic + OT - Advance.
-    // (Because Adjusted = Basic - Loan).
+    // Note: Gross Pay definition is "Basic".
+    // Theoretically Gross should be Basic + OT.
+    // Backend logic: grossPay = adjustedBasic + totalOTPay.
+    // Let's stick to consistent matching with backend formula:
+    // Backend Net = (grossPay + manualAdd) - (manualDed + advanceTotal)
+    //             = (adjustedBasic + totalOTPay + manualAdd) - (manualDed + advanceDeduction)
 
-    // So: (Basic - Loan) + OT - Advance.
-    // This matches user formula.
-
-    const netPay = (adjustedBasic + totalOTPay) - advanceDeduction;
+    const netPay = (adjustedBasic + totalOTPay + manualAdditions) - (advanceDeduction + manualDeductions);
 
     return {
         totalDays: dailyRecords.length,

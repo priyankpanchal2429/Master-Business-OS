@@ -14,8 +14,23 @@ async function batchRecalc() {
         await mongoose.connect(MONGODB_URI);
         console.log('Connected to MongoDB');
 
-        // Target Period: Jan 19 - Feb 1
-        const PERIOD_ID = '696d68b8fb4b8f78bb3dac6e';
+        // Find dynamic period containing "Today" (2026-01-30)
+        const todayStr = '2026-01-30'; // Hardcoded to match verified date for safety in this context
+        const todayDate = new Date(todayStr);
+
+        const { PayrollPeriod } = require('../models/Payroll');
+        const period = await PayrollPeriod.findOne({
+            start_date: { $lte: todayDate },
+            end_date: { $gte: todayDate }
+        });
+
+        if (!period) {
+            console.error("No active period found for " + todayStr);
+            process.exit(1);
+        }
+
+        const PERIOD_ID = period._id;
+        console.log(`Target Period: ${period.start_date} - ${period.end_date} (ID: ${PERIOD_ID})`);
 
         const records = await PayrollRecord.find({ payroll_period_id: PERIOD_ID });
         console.log(`Found ${records.length} records to recalculate.`);
