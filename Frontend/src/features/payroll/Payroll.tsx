@@ -287,7 +287,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; manualAdditions?: number; manualDeductions?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -1074,7 +1074,9 @@ export const Payroll: React.FC = () => {
                     data.records,
                     rate,
                     data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                    (emp.loan_weekly_deduction || 0) * 2
+                    data.loanEmiAmount || 0,
+                    data.manualAdditions || 0,
+                    data.manualDeductions || 0
                 );
 
                 const mockRecord: {

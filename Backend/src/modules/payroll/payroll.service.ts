@@ -129,6 +129,24 @@ export class PayrollService {
             const record: any = await PayrollRecord.findById(recordId).populate('payroll_period_id');
             if (!record) throw new Error('Payslip not found');
 
+            // SHORT-CIRCUIT: If ONLY updating STATUS, skip all recalculations
+            // This prevents "Net Pay cannot be negative" errors when simply marking as Paid,
+            // because the recalculation logic violates the strict formula if some fields (like OT) are missing from 'data'.
+            const keys = Object.keys(data);
+            if (keys.length === 1 && keys[0] === 'status') {
+                record.status = data.status;
+                await record.save();
+
+                await AuditLog.create({
+                    actor_user_id: actorId,
+                    target_collection: 'payroll_records',
+                    target_record_id: recordId,
+                    action_type: 'UPDATE_STATUS', // Specific action type
+                    new_values: { status: data.status }
+                });
+                return record;
+            }
+
             const periodStatus = record.payroll_period_id.status;
             // Relaxed check: Allow edits even if period is PAID, if we are just toggling status or fixing data.
             // if (periodStatus === 'PAID') throw new Error('Cannot edit a PAID payslip');
