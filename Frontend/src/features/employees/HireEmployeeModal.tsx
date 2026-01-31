@@ -235,6 +235,12 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
                 // Fix: Pass the raw result to match type (Employee)
                 onSuccess(result as Employee);
+
+                // Trigger global event to refresh avatars instantly across the app
+                window.dispatchEvent(new CustomEvent('EMP_AVATAR_UPDATE', {
+                    detail: { employeeId: initialData.id }
+                }));
+
                 onClose();
             } else {
                 // For new employees, wait for server response to get ID

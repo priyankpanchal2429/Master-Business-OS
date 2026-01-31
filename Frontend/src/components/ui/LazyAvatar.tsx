@@ -18,21 +18,19 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
 
         const fetchAvatar = async () => {
             try {
-                // Check sessionStorage first (Custom simple cache)
-                const cached = sessionStorage.getItem(`avatar_${employeeId}`);
-                if (cached) {
-                    setSrc(cached);
-                    return;
-                }
-
+                // Removed sessionStorage cache to ensure latest profile pic is always shown
                 const response = await api.get(`/employees/${employeeId}/avatar`);
                 if (isMounted && response.data?.data?.profile_picture) {
                     const pic = response.data.data.profile_picture;
-                    setSrc(pic);
-                    try {
-                        sessionStorage.setItem(`avatar_${employeeId}`, pic);
-                    } catch {
-                        // Quota exceeded, ignore
+
+                    // Only append timestamp for HTTP URLs (not data URIs or relative paths that might be problematic)
+                    if (pic.startsWith('http')) {
+                        const timestamp = new Date().getTime();
+                        const urlWithCacheBust = pic.includes('?') ? `${pic}&t=${timestamp}` : `${pic}?t=${timestamp}`;
+                        setSrc(urlWithCacheBust);
+                    } else {
+                        // Data URIs or other formats - use as is
+                        setSrc(pic);
                     }
                 }
             } catch {
@@ -40,12 +38,22 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
             }
         };
 
-        // Optimization: Small delay to prioritize text
+        // Initial fetch
         const timer = setTimeout(fetchAvatar, 100);
+
+        // Listen for global update events
+        const handleUpdate = (e: CustomEvent) => {
+            if (e.detail?.employeeId === employeeId) {
+                fetchAvatar();
+            }
+        };
+
+        window.addEventListener('EMP_AVATAR_UPDATE', handleUpdate as EventListener);
 
         return () => {
             isMounted = false;
             clearTimeout(timer);
+            window.removeEventListener('EMP_AVATAR_UPDATE', handleUpdate as EventListener);
         };
     }, [employeeId]);
 
