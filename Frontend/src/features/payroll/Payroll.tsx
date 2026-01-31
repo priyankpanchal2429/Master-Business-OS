@@ -817,40 +817,34 @@ export const Payroll: React.FC = () => {
                                 <div className="text-xs text-emerald-300/60 mb-3">Successfully Disbursed</div>
                             </div>
 
-                            {/* Apple Dock Style Profile Pics */}
-                            <div className="flex items-end gap-1 h-10">
+                            {/* Apple Dock Style Profile Pics - Full Width Overlap */}
+                            <div className="flex items-center -space-x-3 mt-4 w-full px-2">
                                 {employees
                                     .filter(emp => paidEmployeeIds.has(emp.id))
-                                    .slice(0, 5)
                                     .map((emp, idx) => (
                                         <div
                                             key={emp.id}
-                                            className="relative group cursor-pointer"
+                                            className="relative group cursor-pointer flex-shrink-0 transition-all duration-200 ease-out hover:!z-50 hover:scale-[1.8] hover:-translate-y-2"
                                             style={{ zIndex: 10 + idx }}
                                         >
-                                            <div className="w-8 h-8 rounded-full bg-slate-700 border-2 border-emerald-500/50 overflow-hidden transition-all duration-200 ease-out group-hover:scale-[1.8] group-hover:-translate-y-3 group-hover:border-emerald-400 group-hover:shadow-lg group-hover:shadow-emerald-500/30">
+                                            <div className="w-10 h-10 rounded-full bg-slate-700 border-2 border-[#064e3b] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] group-hover:border-emerald-400">
                                                 <LazyAvatar
                                                     employeeId={emp.id}
                                                     name={emp.first_name}
-                                                    size={32}
+                                                    size={40}
                                                     className="w-full h-full"
                                                     variant="simple"
                                                 />
                                             </div>
                                             {/* Tooltip */}
-                                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
                                                 {emp.first_name} {emp.last_name}
                                             </div>
                                         </div>
                                     ))
                                 }
-                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length > 5 && (
-                                    <div className="w-8 h-8 rounded-full bg-emerald-700/50 border-2 border-emerald-500/30 flex items-center justify-center text-[10px] font-bold text-emerald-300">
-                                        +{employees.filter(emp => paidEmployeeIds.has(emp.id)).length - 5}
-                                    </div>
-                                )}
                                 {employees.filter(emp => paidEmployeeIds.has(emp.id)).length === 0 && (
-                                    <div className="text-xs text-emerald-300/40 italic">No payments yet</div>
+                                    <div className="text-xs text-emerald-300/40 italic pl-1">No payments yet</div>
                                 )}
                             </div>
                         </div>
