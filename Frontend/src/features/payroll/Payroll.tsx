@@ -189,7 +189,27 @@ export const Payroll: React.FC = () => {
     }, [cachedPeriod, period.startStr]);
     const [paidEmployeeIds, setPaidEmployeeIds] = useState<Set<string>>(cachedPaidIds);
 
-    const togglePaidStatus = async (empId: string) => {
+    // Confirmation Modal State
+    const [confirmingAction, setConfirmingAction] = useState<{ type: 'PAID' | 'UNPAID'; empId: string; empName: string } | null>(null);
+
+    const togglePaidStatus = (empId: string) => {
+        const isCurrentlyPaid = paidEmployeeIds.has(empId);
+        const emp = employees.find(e => e.id === empId);
+        if (!emp) return;
+
+        setConfirmingAction({
+            type: isCurrentlyPaid ? 'UNPAID' : 'PAID',
+            empId,
+            empName: emp.name
+        });
+    };
+
+    const executeTogglePaidStatus = async () => {
+        if (!confirmingAction) return;
+        const { empId } = confirmingAction;
+        setConfirmingAction(null);
+
+
         const isCurrentlyPaid = paidEmployeeIds.has(empId);
         const newStatus = isCurrentlyPaid ? 'DRAFT' : 'PAID';
 
@@ -1030,6 +1050,46 @@ export const Payroll: React.FC = () => {
                     )}
                 </div>
             </GlassCard>
+
+            {/* Confirmation Modal */}
+            {confirmingAction && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
+                    <div className="bg-[#1e293b] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+                        <div className="flex flex-col items-center text-center gap-4">
+                            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                                {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
+                            </div>
+
+                            <div>
+                                <h3 className="text-lg font-bold text-white mb-1">
+                                    {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
+                                </h3>
+                                <p className="text-slate-400 text-sm leading-relaxed">
+                                    Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-white font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
+                                </p>
+                            </div>
+
+                            <div className="flex gap-3 w-full mt-2">
+                                <button
+                                    onClick={() => setConfirmingAction(null)}
+                                    className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl font-bold transition-colors text-sm"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={executeTogglePaidStatus}
+                                    className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-lg ${confirmingAction.type === 'PAID'
+                                        ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20'
+                                        : 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20'
+                                        }`}
+                                >
+                                    Confirm
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Timesheet Modal */}
             {editingEmployeeId && editingEmployeeData && editingEmployee && editingEmployeeTotals && (
