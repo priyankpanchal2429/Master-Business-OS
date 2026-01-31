@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
+import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
@@ -245,7 +246,7 @@ export const EmployeeList: React.FC = () => {
             (emp.mobile_number && emp.mobile_number.includes(search));
 
         return matchesTab && matchesSearch;
-    });
+    }).sort((a, b) => a.name.localeCompare(b.name));
 
 
 
@@ -430,51 +431,58 @@ export const EmployeeList: React.FC = () => {
                             </div>
                         ) : (
                             /* Grid View */
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                 {filteredEmployees.map((emp) => (
                                     <div
                                         key={emp.id}
-                                        className={`bg-[#1e293b]/50 rounded-xl border border-white/10 p-5 hover:bg-[#1e293b] transition-colors group ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''}`}
+                                        className={`group relative overflow-hidden bg-[#0f172a]/80 backdrop-blur-xl rounded-3xl border border-white/5 p-5 transition-all duration-300 hover:border-white/10 hover:shadow-2xl hover:-translate-y-1 ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''}`}
                                     >
-                                        {/* Avatar & Name */}
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="w-14 h-14 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center font-bold text-lg overflow-hidden flex-shrink-0">
-                                                {emp.profile_picture ? (
-                                                    <img src={emp.profile_picture} alt={emp.name} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    emp.name.split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')
-                                                )}
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                                <h3 className="font-bold text-white text-sm truncate">{emp.name}</h3>
-                                                {emp.mobile_number && (
-                                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-1">
-                                                        <Icons.Phone className="w-3 h-3 text-slate-500" />
-                                                        {emp.mobile_number}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold border ${emp.status === 'Active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : emp.status === 'Resigned' ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-400'}`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${emp.status === 'Active' ? 'bg-emerald-500 animate-pulse' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></span>
-                                                {emp.status}
-                                            </div>
-                                        </div>
+                                        {/* Glow Background */}
+                                        <div className={`absolute -left-10 -top-10 w-40 h-40 blur-[60px] rounded-full pointer-events-none opacity-20 group-hover:opacity-30 transition-opacity ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`} />
 
-                                        {/* Info Grid */}
-                                        <div className="grid grid-cols-2 gap-3 text-xs mb-4">
-                                            <div>
-                                                <p className="text-slate-500 uppercase tracking-wide text-[10px] mb-1">Shift</p>
-                                                <p className="text-slate-200 font-medium">
-                                                    {emp.shift_start_time && emp.shift_end_time
-                                                        ? `${emp.shift_start_time} - ${emp.shift_end_time}`
-                                                        : '-'}
-                                                </p>
+                                        <div className="relative z-10 flex gap-5 items-center">
+                                            {/* Left: Avatar with Ring */}
+                                            <div className="flex-shrink-0 relative">
+                                                <div className={`absolute inset-0 rounded-2xl opacity-20 blur-md ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></div>
+                                                <MagnifyingAvatar
+                                                    src={emp.profile_picture}
+                                                    fallback={emp.name.split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')}
+                                                    alt={emp.name}
+                                                    size={96}
+                                                    className={`rounded-2xl border-2 ${emp.status === 'Active' ? 'border-emerald-500/30' : emp.status === 'Resigned' ? 'border-red-500/30' : 'border-amber-500/30'}`}
+                                                    shape="square"
+                                                />
+                                                <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-bold border shadow-lg whitespace-nowrap ${emp.status === 'Active' ? 'bg-emerald-500 text-white border-emerald-400' : emp.status === 'Resigned' ? 'bg-red-500 text-white border-red-400' : 'bg-amber-500 text-white border-amber-400'}`}>
+                                                    {emp.status}
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p className="text-slate-500 uppercase tracking-wide text-[10px] mb-1">Salary</p>
-                                                <p className="text-white font-bold">
-                                                    {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()} / day` : '-'}
-                                                </p>
+
+                                            {/* Right: Info */}
+                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                                <div className="mb-2.5">
+                                                    <h3 className="font-bold text-white text-xl truncate leading-tight tracking-tight hover:text-emerald-400 transition-colors cursor-pointer">{emp.name}</h3>
+                                                    {emp.mobile_number && (
+                                                        <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 font-medium">
+                                                            <Icons.Phone className="w-3 h-3 text-emerald-500/70" />
+                                                            {emp.mobile_number}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="space-y-1.5">
+                                                    <div className="flex items-center gap-2 text-xs">
+                                                        <Icons.Clock className="w-3.5 h-3.5 text-slate-500" />
+                                                        <span className="text-slate-300 font-medium">
+                                                            {emp.shift_start_time ? `${emp.shift_start_time} - ${emp.shift_end_time}` : 'No Shift'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-xs">
+                                                        <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
+                                                        <span className="text-white font-bold">
+                                                            {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()}` : '-'} <span className="text-slate-500 font-normal">/ day</span>
+                                                        </span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -506,23 +514,25 @@ export const EmployeeList: React.FC = () => {
                             </div>
                         )}
                     </div>
-                </div>
+                </div >
             </GlassCard >
 
             {/* Add Modal */}
             {/* NEW HIRE MODAL */}
-            {(showAddModal || showEditModal) && (
-                <HireEmployeeModal
-                    isOpen={true}
-                    onClose={() => {
-                        setShowAddModal(false);
-                        setShowEditModal(false);
-                        setEditingEmployee(null);
-                    }}
-                    onSuccess={handleSaveSuccess}
-                    initialData={editingEmployee || undefined}
-                />
-            )}
+            {
+                (showAddModal || showEditModal) && (
+                    <HireEmployeeModal
+                        isOpen={true}
+                        onClose={() => {
+                            setShowAddModal(false);
+                            setShowEditModal(false);
+                            setEditingEmployee(null);
+                        }}
+                        onSuccess={handleSaveSuccess}
+                        initialData={editingEmployee || undefined}
+                    />
+                )
+            }
 
             {/* Delete Confirmation Modal */}
             {
@@ -568,16 +578,18 @@ export const EmployeeList: React.FC = () => {
             }
 
             {/* Loan Modal */}
-            {showLoanModal && loanEmployee && (
-                <LoanModal
-                    employeeId={loanEmployee.id}
-                    employeeName={loanEmployee.name}
-                    onClose={() => {
-                        setShowLoanModal(false);
-                        setLoanEmployee(null);
-                    }}
-                />
-            )}
+            {
+                showLoanModal && loanEmployee && (
+                    <LoanModal
+                        employeeId={loanEmployee.id}
+                        employeeName={loanEmployee.name}
+                        onClose={() => {
+                            setShowLoanModal(false);
+                            setLoanEmployee(null);
+                        }}
+                    />
+                )
+            }
 
             {/* Resignation Modal */}
             {
@@ -650,6 +662,6 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 )
             }
-        </div>
+        </div >
     );
 };

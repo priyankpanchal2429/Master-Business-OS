@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 
+import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
+
 interface EmployeeCardProps {
     employee: {
         id: string;
@@ -84,29 +86,15 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 {/* 1. Name & Contact (Col Spread: 3) */}
                 <div className="col-span-3 flex items-center gap-4">
                     {/* Avatar */}
-                    <div className={`
-                        w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0
-                        bg-blue-500/10 text-blue-400 font-bold text-lg
-                        border border-blue-500/20 overflow-hidden
-                    `}>
-                        {employee.profile_picture ? (
-                            <img
-                                src={employee.profile_picture}
-                                alt={employee.name}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    const target = e.currentTarget;
-                                    target.style.display = 'none';
-                                    const parent = target.parentElement;
-                                    if (parent) {
-                                        parent.classList.add('bg-blue-500/10', 'text-blue-400');
-                                        parent.textContent = getInitials(employee.name);
-                                    }
-                                }}
-                            />
-                        ) : (
-                            getInitials(employee.name)
-                        )}
+                    <div className="relative z-10">
+                        <MagnifyingAvatar
+                            src={employee.profile_picture}
+                            fallback={getInitials(employee.name)}
+                            alt={employee.name}
+                            size={48}
+                            shape="square"
+                            className="rounded-xl border border-blue-500/20 shadow-md bg-[#0f172a]"
+                        />
                     </div>
 
                     <div className="min-w-0">

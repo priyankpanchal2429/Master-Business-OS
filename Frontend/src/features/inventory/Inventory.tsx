@@ -380,16 +380,17 @@ export const Inventory: React.FC = () => {
                             <thead>
                                 <tr className="text-slate-400 text-xs font-bold uppercase border-b border-white/5 tracking-wider">
                                     <th className="pb-4 pl-4 w-auto">Product</th>
-                                    <th className="pb-4 text-left min-w-[240px] pr-[80px]">Vendor</th>
-                                    <th className="pb-4 text-left min-w-[180px] pr-[80px]">Category</th>
-                                    <th className="pb-4 text-left min-w-[140px] pr-[80px]">IN USE</th>
+                                    <th className="pb-4 text-left min-w-[240px] pr-[40px]">Description</th>
+                                    <th className="pb-4 text-left min-w-[180px] pr-[40px]">Vendor</th>
+                                    <th className="pb-4 text-left min-w-[140px] pr-[40px]">Category</th>
+                                    <th className="pb-4 text-left min-w-[100px] pr-[40px]">IN USE</th>
                                     <th className="pb-4 text-center pr-4 whitespace-nowrap">ACTION</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5">
                                 {filteredItems.map((item) => (
                                     <tr key={item._id} className="group hover:bg-white/5 transition-colors">
-                                        <td className="py-4 pl-4">
+                                        <td className="py-4 pl-4 align-top">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-lg bg-[#0f172a] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                     {item.image_url ? (
@@ -403,13 +404,20 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-sm font-medium text-slate-400 min-w-[240px] pr-[80px]">
+                                        <td className="py-4 text-sm text-slate-400 min-w-[240px] pr-[40px] align-top">
+                                            <p className="line-clamp-2 leading-relaxed" title={item.description || ''}>
+                                                {item.description || <span className="text-slate-600 italic">No description</span>}
+                                            </p>
+                                        </td>
+                                        <td className="py-4 text-sm font-medium text-slate-400 min-w-[180px] pr-[40px] align-top">
                                             {item.vendor_name || <span className="text-slate-600 italic">No Vendor</span>}
                                         </td>
-                                        <td className="py-4 text-sm text-slate-400 min-w-[180px] pr-[80px]">
-                                            <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded text-xs font-mono border border-white/5">{item.category}</span>
+                                        <td className="py-4 text-sm text-slate-400 min-w-[140px] pr-[40px] align-top">
+                                            <span className="bg-white/5 text-slate-300 px-2 py-1 rounded text-xs font-mono border border-white/10 decoration-clone box-decoration-clone">
+                                                {item.category}
+                                            </span>
                                         </td>
-                                        <td className="py-4 min-w-[140px] pr-[80px]">
+                                        <td className="py-4 min-w-[100px] pr-[40px] align-top">
                                             {item.in_use ? (
                                                 <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{item.in_use}</span>
                                             ) : (
@@ -515,14 +523,14 @@ export const Inventory: React.FC = () => {
                 </div>
             </GlassCard>
 
-            {/* Modal (Simplified for brevity, kept largely same logic but updated UI classes) */}
+            {/* Modal */}
             {
                 showModal && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200">
-                            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                                <h3 className="text-xl font-black text-gray-900">{editingItem ? 'Edit Product' : 'New Product'}</h3>
-                                <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 transition-colors">&times;</button>
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                        <div className="bg-[#1e293b] rounded-3xl w-full max-w-2xl shadow-2xl border border-white/10 flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200">
+                            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-[#0f172a]/30">
+                                <h3 className="text-xl font-black text-white">{editingItem ? 'Edit Product' : 'New Product'}</h3>
+                                <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">&times;</button>
                             </div>
                             <InventoryForm
                                 initialData={editingItem || undefined}
@@ -538,27 +546,27 @@ export const Inventory: React.FC = () => {
             {/* Delete Confirmation Modal */}
             {
                 itemToDelete && (
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-                        <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
+                        <div className="bg-[#1e293b] rounded-3xl w-full max-w-sm shadow-2xl border border-white/10 overflow-hidden animate-in zoom-in-95 duration-200">
                             <div className="p-8 text-center">
-                                <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <div className="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
                                     <Icons.Alert className="w-8 h-8" />
                                 </div>
-                                <h3 className="text-xl font-black text-gray-900 mb-2">Delete Product?</h3>
-                                <p className="text-sm text-gray-500 mb-8">
-                                    Are you sure you want to delete <span className="font-bold text-gray-800">"{itemToDelete.name}"</span>?
+                                <h3 className="text-xl font-black text-white mb-2">Delete Product?</h3>
+                                <p className="text-sm text-slate-400 mb-8">
+                                    Are you sure you want to delete <span className="font-bold text-white">"{itemToDelete.name}"</span>?
                                     <br />This action cannot be undone.
                                 </p>
                                 <div className="flex gap-3">
                                     <button
                                         onClick={() => setItemToDelete(null)}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 bg-white/5 hover:bg-white/10 transition-colors"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={confirmDelete}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-200 transition-all transform hover:scale-105"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-500 shadow-lg shadow-red-500/20 transition-all transform hover:scale-105"
                                     >
                                         Delete
                                     </button>

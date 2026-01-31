@@ -523,7 +523,6 @@ export const Payroll: React.FC = () => {
     // Save Timesheet Handler
     const handleSaveTimesheet = async (empId: string) => {
         console.log("Saving timesheet for:", empId);
-        showToast("Saving...", "info");
 
         const data = payrollData[empId];
         const emp = employees.find(e => e.id === empId);
@@ -945,20 +944,20 @@ export const Payroll: React.FC = () => {
 
                                 return (
                                     <tr key={emp.id} className="hover:bg-white/5 transition-colors group">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden">
+                                        <td className="px-6 py-5">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300">
                                                     <LazyAvatar
                                                         employeeId={emp.id}
                                                         name={emp.first_name || emp.name}
-                                                        size={40}
+                                                        size={64}
                                                         variant="simple"
                                                         className="w-full h-full object-cover"
                                                     />
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-white">{emp.name}</div>
-                                                    <div className="text-xs text-slate-500">{emp.role}</div>
+                                                    <div className="font-bold text-white text-base">{emp.name}</div>
+                                                    <div className="text-sm text-slate-500 mt-0.5">{emp.role}</div>
                                                 </div>
                                             </div>
                                         </td>
