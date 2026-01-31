@@ -289,43 +289,59 @@ export const Dashboard: React.FC = () => {
                             <div className="mt-3">
                                 {(() => {
                                     const now = new Date();
-                                    const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                                    now.setHours(0, 0, 0, 0);
+
+                                    // 1. Calculate Next Bi-Weekly Payday
+                                    // Anchor: Jan 31, 2026 (Known bi-weekly Saturday payday)
+                                    const anchor = new Date(2026, 0, 31);
+                                    const payday = new Date(anchor);
+
+                                    // Find next date >= today
+                                    while (payday < now) {
+                                        payday.setDate(payday.getDate() + 14);
+                                    }
+
                                     const diff = Math.ceil((payday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
-                                    if (diff <= 0) {
+                                    const renderCountdown = () => {
+                                        if (diff <= 0) {
+                                            return (
+                                                <div className="flex items-baseline gap-2">
+                                                    <h3 className="text-4xl font-black text-emerald-400 tracking-tight">Today</h3>
+                                                    <span className="text-sm text-slate-500 font-bold uppercase tracking-wider">Is Payday!</span>
+                                                </div>
+                                            );
+                                        }
+                                        if (diff === 1) {
+                                            return (
+                                                <div className="flex items-baseline gap-2">
+                                                    <h3 className="text-4xl font-black text-white tracking-tight">Tomorrow</h3>
+                                                </div>
+                                            );
+                                        }
                                         return (
                                             <div className="flex items-baseline gap-2">
-                                                <h3 className="text-4xl font-black text-emerald-400 tracking-tight">Today</h3>
-                                                <span className="text-sm text-slate-500 font-bold uppercase tracking-wider">Is Payday!</span>
+                                                <h3 className="text-5xl font-black text-white tracking-tight">{diff}</h3>
+                                                <span className="text-xl text-slate-500 font-bold">Days Left</span>
                                             </div>
                                         );
-                                    }
-                                    if (diff === 1) {
-                                        return (
-                                            <div className="flex items-baseline gap-2">
-                                                <h3 className="text-4xl font-black text-white tracking-tight">Tomorrow</h3>
-                                            </div>
-                                        );
-                                    }
+                                    };
+
+                                    const day = payday.toLocaleDateString('en-GB', { day: '2-digit' });
+                                    const month = payday.toLocaleDateString('en-GB', { month: 'short' });
+                                    const year = payday.toLocaleDateString('en-GB', { year: '2-digit' });
+                                    const weekday = payday.toLocaleDateString('en-GB', { weekday: 'short' });
+                                    const dateStr = `${day} ${month} ${year} (${weekday})`;
+
                                     return (
-                                        <div className="flex items-baseline gap-2">
-                                            <h3 className="text-5xl font-black text-white tracking-tight">{diff}</h3>
-                                            <span className="text-xl text-slate-500 font-bold">Days Left</span>
-                                        </div>
+                                        <>
+                                            {renderCountdown()}
+                                            <p className="text-sm text-blue-400 font-semibold mt-4">
+                                                {dateStr}
+                                            </p>
+                                        </>
                                     );
                                 })()}
-                                <p className="text-sm text-blue-400 font-semibold mt-4">
-                                    {(() => {
-                                        const now = new Date();
-                                        // Last day of current month
-                                        const payday = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-                                        const day = payday.toLocaleDateString('en-GB', { day: '2-digit' });
-                                        const month = payday.toLocaleDateString('en-GB', { month: 'short' });
-                                        const year = payday.toLocaleDateString('en-GB', { year: '2-digit' });
-                                        const weekday = payday.toLocaleDateString('en-GB', { weekday: 'short' });
-                                        return `${day} ${month} ${year} (${weekday})`;
-                                    })()}
-                                </p>
                             </div>
                         </div>
 
