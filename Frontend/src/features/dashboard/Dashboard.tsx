@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
+import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
 // useCountUp removed
@@ -717,10 +717,9 @@ export const Dashboard: React.FC = () => {
                                             }`}></div>
 
                                         {/* Avatar */}
-                                        <MagnifyingAvatar
-                                            src={emp.profile_picture}
-                                            alt={emp.name}
-                                            fallback={emp.name?.charAt(0)}
+                                        <LazyAvatar
+                                            employeeId={emp.empId || emp.id} // Handle potential ID field differences
+                                            name={emp.name}
                                             size={64}
                                             shape="square"
                                             className="rounded-xl shadow-sm"

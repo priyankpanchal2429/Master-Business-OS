@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Icons } from '../../components/Icons';
 
-import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
+import { LazyAvatar } from '../../components/ui/LazyAvatar';
 
 interface EmployeeCardProps {
     employee: {
@@ -47,15 +47,6 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [showMenu]);
 
-    // Get initials for avatar fallback
-    const getInitials = (name: string) => {
-        return name
-            .split(' ')
-            .map(n => n[0]?.toUpperCase() || '')
-            .slice(0, 2)
-            .join('');
-    };
-
     // Status indicator - Dark Theme
     const getStatusStyles = (status: string) => {
         if (status === 'Active') return { dot: 'bg-emerald-500', text: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' };
@@ -87,10 +78,9 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 <div className="col-span-3 flex items-center gap-4">
                     {/* Avatar */}
                     <div className="relative z-10">
-                        <MagnifyingAvatar
-                            src={employee.profile_picture}
-                            fallback={getInitials(employee.name)}
-                            alt={employee.name}
+                        <LazyAvatar
+                            employeeId={employee.id}
+                            name={employee.name}
                             size={48}
                             shape="square"
                             className="rounded-xl border border-blue-500/20 shadow-md bg-[#0f172a]"

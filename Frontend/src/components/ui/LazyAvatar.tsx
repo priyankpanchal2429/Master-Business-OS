@@ -8,9 +8,10 @@ interface LazyAvatarProps {
     size?: number;
     className?: string;
     variant?: 'magnifying' | 'simple';
+    shape?: 'circle' | 'square';
 }
 
-export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size = 48, className, variant = 'magnifying' }) => {
+export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size = 48, className, variant = 'magnifying', ...props }) => {
     const [src, setSrc] = useState<string | null>(null);
 
     useEffect(() => {
@@ -78,6 +79,7 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
             alt={name}
             size={size}
             className={className}
+            shape={props.shape || 'circle'}
         />
     );
 };
