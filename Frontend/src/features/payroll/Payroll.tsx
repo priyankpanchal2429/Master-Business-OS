@@ -197,20 +197,37 @@ export const Payroll: React.FC = () => {
         const emp = employees.find(e => e.id === empId);
         if (!emp) return;
 
-        setConfirmingAction({
-            type: isCurrentlyPaid ? 'UNPAID' : 'PAID',
-            empId,
-            empName: emp.name
-        });
+        // If currently PAID, we are "Reverting" -> Show Confirmation
+        if (isCurrentlyPaid) {
+            setConfirmingAction({
+                type: 'UNPAID',
+                empId,
+                empName: emp.name
+            });
+        }
+        else {
+            // If currently UNPAID, we are "Marking Paid" -> Do it immediately (No Popup)
+            // Just simulate the confirmation object and execute immediately?
+            // Or better, set state such that we can trigger it.
+            // But executeTogglePaidStatus depends on 'confirmingAction' state.
+            // Let's modify executeTogglePaidStatus to accept args or just set state and auto-trigger?
+            // Easier: just call the logic directly? logic is inside executeTogglePaidStatus.
+            // I will refactor logic to a shared function or...
+            // Actually, I can just set the state and have a useEffect trigger it? No that's messy.
+            // Let's split changes.
+            // New approach: I will modify togglePaidStatus to directly CALL the update function if it's "Mark Paid".
+            // But I need to refactor executeToggleTogglePaidStatus to take arguments or handle both cases.
+
+            // Let's refactor executeTogglePaidStatus to be reusable or just call it directly.
+            // Wait, executeTogglePaidStatus uses 'confirmingAction' state variable.
+            // I should make a standalone function 'performStatusUpdate(empId, isCurrentlyPaid)' 
+            // and call it from both places.
+
+            performStatusUpdate(empId, isCurrentlyPaid);
+        }
     };
 
-    const executeTogglePaidStatus = async () => {
-        if (!confirmingAction) return;
-        const { empId } = confirmingAction;
-        setConfirmingAction(null);
-
-
-        const isCurrentlyPaid = paidEmployeeIds.has(empId);
+    const performStatusUpdate = async (empId: string, isCurrentlyPaid: boolean) => {
         const newStatus = isCurrentlyPaid ? 'DRAFT' : 'PAID';
 
         // Optimistic Update
@@ -240,10 +257,13 @@ export const Payroll: React.FC = () => {
 
             // Update Cache immediately for instant load on next mount
             try {
-                const updatedIds = new Set(paidEmployeeIds);
-                if (isCurrentlyPaid) updatedIds.delete(empId);
-                else updatedIds.add(empId);
-                localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(updatedIds)));
+                // Re-reading from localStorage is safest for cache update consistency
+                const stored = localStorage.getItem(CACHE_KEY_PAID_IDS);
+                const currentSet = stored ? new Set<string>(JSON.parse(stored)) : new Set<string>();
+                if (isCurrentlyPaid) currentSet.delete(empId);
+                else currentSet.add(empId);
+                localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(currentSet)));
+
             } catch { /* ignore */ }
         } catch (error) {
             console.error("Failed to update status", error);
@@ -256,6 +276,20 @@ export const Payroll: React.FC = () => {
                 return next;
             });
         }
+    };
+
+    const executeTogglePaidStatus = async () => {
+        if (!confirmingAction) return;
+        const { empId } = confirmingAction;
+        // Determine isCurrentlyPaid based on TYPE in action.
+        // Action type 'UNPAID' means we are switching TO Unpaid, so currently it IS Paid.
+        // Action type 'PAID' means we are switching TO Paid, so currently it is Unpaid.
+        // But my toggle logic sets type = isCurrentlyPaid ? 'UNPAID' : 'PAID'
+        // So type 'UNPAID' => isCurrentlyPaid = true.
+        const isCurrentlyPaid = confirmingAction.type === 'UNPAID';
+
+        setConfirmingAction(null);
+        performStatusUpdate(empId, isCurrentlyPaid);
     };
 
     // Load Initial Data (Optimized Parallel Loading)
