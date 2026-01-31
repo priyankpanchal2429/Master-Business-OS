@@ -93,7 +93,7 @@ export class PayrollService {
                         advanceEntries.push({
                             id: 'carryforward_prev_period',
                             amount: carryforwardAmount,
-                            reason: 'Previous Week Carryforward',
+                            reason: 'Prev. Balance',
                             date: period.start_date.toISOString() // Use ISO string for consistency
                         });
                         deductions += carryforwardAmount;
@@ -338,7 +338,7 @@ export class PayrollService {
                     finalAdvanceEntries.push({
                         id: 'carryforward_prev_period',
                         amount: Math.abs(prevRecord.net_pay),
-                        reason: 'Previous Week Carryforward',
+                        reason: 'Prev. Balance',
                         date: record.payroll_period_id.start_date.toISOString()
                     });
                 }
