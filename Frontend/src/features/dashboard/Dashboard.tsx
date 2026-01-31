@@ -102,9 +102,9 @@ export const Dashboard: React.FC = () => {
             try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
-                    const { attendance, totalSalary: newTotalSalary, totalBonus: newTotalBonus } = response.data;
-                    // Only update if value changed to prevent unnecessary re-renders
-                    setTotalSalary(prev => prev !== newTotalSalary ? (newTotalSalary || 0) : prev);
+                    const { attendance, needToPay, totalBonus: newTotalBonus } = response.data;
+                    // User Request: "Total Salary" card should show "Need to pay" amount
+                    setTotalSalary(prev => prev !== needToPay ? (needToPay || 0) : prev);
                     setTotalBonus(prev => prev !== newTotalBonus ? (newTotalBonus || 0) : prev);
                     // Only update attendance if data has actually changed
                     const newStats = attendance || { present: 0, absent: 0, total: 0, details: [] };

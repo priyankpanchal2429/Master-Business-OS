@@ -891,11 +891,15 @@ export class PayrollService {
                             _id: null,
                             totalUnpaidLiabilities: {
                                 $sum: {
-                                    $cond: [{ $ne: ["$status", "PAID"] }, "$net_pay", 0]
+                                    $cond: [
+                                        { $ne: ["$status", "PAID"] },
+                                        { $max: ["$net_pay", 0] }, // Clamp negative to 0
+                                        0
+                                    ]
                                 }
                             },
                             totalSalary: {
-                                $sum: "$net_pay"
+                                $sum: { $max: ["$net_pay", 0] } // Clamp negative to 0
                             },
                             totalBonus: {
                                 $sum: "$bonus_amount_till_date"

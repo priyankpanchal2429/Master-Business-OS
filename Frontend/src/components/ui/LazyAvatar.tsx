@@ -20,7 +20,8 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
         const fetchAvatar = async () => {
             try {
                 // Removed sessionStorage cache to ensure latest profile pic is always shown
-                const response = await api.get(`/employees/${employeeId}/avatar`);
+                // Add timestamp to API call to prevent browser caching of the JSON response itself
+                const response = await api.get(`/employees/${employeeId}/avatar?t=${Date.now()}`);
                 if (isMounted && response.data?.data?.profile_picture) {
                     const pic = response.data.data.profile_picture;
 
