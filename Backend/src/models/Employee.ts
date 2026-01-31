@@ -15,6 +15,9 @@ export interface IEmployee extends Document {
     loan_total_amount?: number;
     loan_balance_amount?: number;
     loan_weekly_deduction?: number;
+    // Carry Forward Balance
+    carry_forward_balance?: number;
+    last_carry_forward_date?: Date;
     // New Fields
     profile_picture?: string;
     mobile_number?: string;
@@ -57,6 +60,10 @@ const EmployeeSchema: Schema = new Schema({
     loan_total_amount: { type: Number, default: 0 },
     loan_balance_amount: { type: Number, default: 0 },
     loan_weekly_deduction: { type: Number, default: 0 },
+
+    // Carry Forward Balance (Advance Salary due to Negative Net Pay)
+    carry_forward_balance: { type: Number, default: 0 },
+    last_carry_forward_date: { type: Date },
 
     // New Fields
     profile_picture: { type: String },

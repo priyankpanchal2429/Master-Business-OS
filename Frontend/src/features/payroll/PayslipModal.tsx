@@ -21,7 +21,7 @@ interface PayslipRecord {
     status: 'PAID' | 'DRAFT';
     payment_date?: string;
     profile_picture?: string;
-
+    carry_forward_balance?: number;
 }
 
 interface AdvanceEntry {
@@ -68,7 +68,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     bonusDays = 0,
     bonusAmount = 0
 }) => {
-    const formatCurrency = (amount: number) => `₹${Number(amount).toLocaleString()}`;
+    const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
     const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     // Use the actual per day salary from employee, and calculate per hour
@@ -364,11 +364,24 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         </div>
                     </div>
 
-                    {/* FOOTER */}
-                    <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400">
-                        <span>System Generated Payslip</span>
-                        <span>Generated: {paidDate}</span>
-                    </div>
+                    {/* CARRY FORWARD NOTICE */}
+                    {record.carry_forward_balance && record.carry_forward_balance > 0 && (
+                        <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-start gap-3">
+                            <Icons.AlertTriangle className="w-4 h-4 text-red-400 mt-0.5" />
+                            <div>
+                                <div className="text-[10px] font-bold text-red-400 uppercase mb-0.5">Negative Balance Carried Forward</div>
+                                <p className="text-[10px] text-slate-300 leading-relaxed">
+                                    The net pay for this period was negative. The outstanding amount of <strong className="text-white">₹{record.carry_forward_balance.toLocaleString()}</strong> has been carried forward to the next payroll cycle as an advance deduction.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* FOOTER */}
+                <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400">
+                    <span>System Generated Payslip</span>
+                    <span>Generated: {paidDate}</span>
                 </div>
             </div>
         </div>

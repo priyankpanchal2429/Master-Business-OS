@@ -334,13 +334,26 @@ export class PayrollService {
                     employee_id: record.employee_id
                 });
 
-                if (prevRecord && prevRecord.net_pay < 0) {
-                    finalAdvanceEntries.push({
-                        id: 'carryforward_prev_period',
-                        amount: Math.abs(prevRecord.net_pay),
-                        reason: 'Prev. Balance',
-                        date: record.payroll_period_id.start_date.toISOString()
-                    });
+                if (prevRecord) {
+                    // Check logic:
+                    // 1. Explicit Carry Forward field (New System)
+                    // 2. Negative Net Pay (Old System / Migration)
+                    let amountToCarry = 0;
+
+                    if (prevRecord.carry_forward_balance && prevRecord.carry_forward_balance > 0) {
+                        amountToCarry = prevRecord.carry_forward_balance;
+                    } else if (prevRecord.net_pay < 0) {
+                        amountToCarry = Math.abs(prevRecord.net_pay);
+                    }
+
+                    if (amountToCarry > 0) {
+                        finalAdvanceEntries.push({
+                            id: 'carryforward_prev_period',
+                            amount: amountToCarry,
+                            reason: 'Previous Balance', // Renamed for clarity
+                            date: record.payroll_period_id.start_date.toISOString()
+                        });
+                    }
                 }
             }
 
@@ -435,14 +448,42 @@ export class PayrollService {
             // No, `totalDeductions` was reset to `manual_deductions` then added `advanceTotal`.
 
             // Let's use the standard formula:
-            const finalDeductions = (record.manual_deductions || 0) + advanceTotal; // including advance in total_deductions storage if that's the convention
+            let finalDeductions = (record.manual_deductions || 0) + advanceTotal;
+
+            // --- 6. HANDLE NEGATIVE NET PAY CARRY FORWARD ---
+            // Requirement: "Employee never sees negative payout".
+            // If Net Pay is negative, Convert to Carry Forward.
+
+            // Calculate "Real" Net Pay first
+            const realNetPay = Math.round((grossPay + finalAdditions) - finalDeductions);
+
+            let displayNetPay = realNetPay;
+            let carryForwardBalance = 0;
+
+            if (realNetPay < 0) {
+                // Negative!
+                carryForwardBalance = Math.abs(realNetPay);
+                displayNetPay = 0; // Show 0 on payslip
+
+                // Store this automated deduction for the audit/logic
+                // Ideally, we should add an "Advance Entry" for the NEXT period?
+                // No, we store it in `carry_forward_balance` on this record.
+                // The NEXT period will look at this record's `carry_forward_balance`.
+            }
 
             record.timesheet = processedTimesheet;
-            // record.advance_entries already updated above if data.advance_entries provided
             record.total_additions = finalAdditions;
-            record.total_deductions = finalDeductions;
-            // record.loan_emi_amount already set above
-            record.net_pay = Math.round((grossPay + finalAdditions) - finalDeductions);
+            record.total_deductions = finalDeductions; // Includes the "Previous Balance" deduction if it was in advance_entries
+            record.net_pay = displayNetPay;
+            record.carry_forward_balance = carryForwardBalance;
+
+            // Update Employee Model with the LATEST status
+            // This allows the frontend to show a badge "Current Debt: 896"
+            // We update this safely.
+            await Employee.findByIdAndUpdate(record.employee_id, {
+                carry_forward_balance: carryForwardBalance,
+                last_carry_forward_date: new Date()
+            });
 
             // Auto-lock if period locked? (Handled by controller usually, or status check at top)
             record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
