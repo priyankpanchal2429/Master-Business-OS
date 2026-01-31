@@ -988,7 +988,7 @@ export const Payroll: React.FC = () => {
                                             </div>
                                         </td>
                                         <td className="pl-2 pr-6 py-4 text-right">
-                                            <div className="font-black text-blue-400 text-base">₹{totals.netPay.toLocaleString()}</div>
+                                            <div className="font-black text-blue-400 text-base">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
                                         </td>
                                         <td className="px-6 py-4 text-right pr-4">
                                             {isPaid ? (

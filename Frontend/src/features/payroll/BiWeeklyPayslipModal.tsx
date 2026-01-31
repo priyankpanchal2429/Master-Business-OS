@@ -475,7 +475,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                     <div className="text-sm text-gray-500">For {totals.totalDays} Days</div>
                                 </div>
                                 <div className="text-3xl font-black text-gray-900">
-                                    ₹{Math.round(totals.netPay).toLocaleString()}
+                                    ₹{(Math.abs(Math.round(totals.netPay)) < 0.01 ? 0 : Math.round(totals.netPay)).toLocaleString()}
                                 </div>
                             </div>
 
