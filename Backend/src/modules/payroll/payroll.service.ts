@@ -54,9 +54,14 @@ export class PayrollService {
             }
 
             // 2b. Ledger Chain Setup
+            const lookbackDate = new Date(period.start_date.getTime() - 45 * 24 * 60 * 60 * 1000);
+            console.log(`[Debug] Looking for period with end_date < ${period.start_date} and >= ${lookbackDate}`);
+
             const prevPeriod = await PayrollPeriod.findOne({
-                end_date: { $lt: period.start_date }
+                end_date: { $lt: period.start_date, $gte: lookbackDate }
             }).sort({ end_date: -1 });
+
+
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const prevRecordMap = new Map<string, any>();
@@ -64,6 +69,7 @@ export class PayrollService {
                 const prevRecords = await PayrollRecord.find({ payroll_period_id: prevPeriod._id });
                 prevRecords.forEach(r => prevRecordMap.set(r.employee_id.toString(), r));
             }
+
 
             // 3. Generate Records
             for (const emp of employees) {
@@ -75,18 +81,29 @@ export class PayrollService {
 
                 const base = effectiveSalary;
                 const additions = 0;
-                const deductions = 0;
+                let deductions = 0;
+                let advanceEntries: any[] = [];
+
+                // --- CARRYFORWARD CHECK ---
+                if (prevRecordMap.has(emp._id.toString())) {
+                    const prevRecord = prevRecordMap.get(emp._id.toString());
+                    if (prevRecord.net_pay < 0) {
+                        const carryforwardAmount = Math.abs(prevRecord.net_pay);
+                        // Add as Advance Entry
+                        advanceEntries.push({
+                            id: 'carryforward_prev_period',
+                            amount: carryforwardAmount,
+                            reason: 'Previous Week Carryforward',
+                            date: period.start_date.toISOString() // Use ISO string for consistency
+                        });
+                        deductions += carryforwardAmount;
+                    }
+                }
+
                 const net = base + additions - deductions;
 
-                if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
-
-                // Ledger Logic - REMOVED
-                // let openingBalance = emp.loan_balance_amount || 0;
-                // Try chain
-                // const prevRecord = prevRecordMap.get(emp._id.toString());
-                // if (prevRecord) {
-                //     openingBalance = prevRecord.closing_loan_balance || (prevRecord.opening_loan_balance - (prevRecord.processed_loan_deduction || 0));
-                // }
+                // REMOVED NEGATIVE CHECK
+                // if (net < 0) throw new Error(`Negative Net Pay calculated for employee ${emp._id}`);
 
                 // Upsert Record (Recalculate)
                 await PayrollRecord.findOneAndUpdate(
@@ -96,6 +113,7 @@ export class PayrollService {
                         total_additions: additions,
                         total_deductions: deductions,
                         net_pay: net,
+                        advance_entries: advanceEntries,
                         status: 'DRAFT',
                         updatedAt: new Date()
                     },
@@ -162,7 +180,11 @@ export class PayrollService {
             const newDeds = data.total_deductions !== undefined ? data.total_deductions : currentDeds;
             const newNet = base + newAdds - newDeds;
 
-            if (newNet < 0) throw new Error('Net Pay cannot be negative');
+            if (newNet < 0) {
+                // Warn but allow
+                console.warn(`[Payroll] Negative Net Pay for record ${recordId}: ${newNet}`);
+            }
+
 
             const oldRecord = record.toObject();
 
@@ -299,16 +321,45 @@ export class PayrollService {
 
             // Advances
             let advanceTotal = 0;
-            if (data.advance_entries) {
-                record.advance_entries = data.advance_entries;
-                // Calculate total advance deduction
-                advanceTotal = data.advance_entries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
-                totalDeductions += advanceTotal;
-            } else if (record.advance_entries && record.advance_entries.length > 0) {
-                // Recalculate if not updated but exists?
-                // For now assumes if data.advance_entries not passed, we don't update/recalc advanceTotal from it unless we read legacy
-                advanceTotal = record.advance_entries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
+            let finalAdvanceEntries: any[] = [];
+
+            // 1. Get Previous Period Carryforward (Server Authority)
+            const prevPeriod = await PayrollPeriod.findOne({
+                end_date: { $lt: record.payroll_period_id.start_date, $gte: new Date(record.payroll_period_id.start_date.getTime() - 45 * 24 * 60 * 60 * 1000) }
+            }).sort({ end_date: -1 });
+
+            if (prevPeriod) {
+                const prevRecord: any = await PayrollRecord.findOne({
+                    payroll_period_id: prevPeriod._id,
+                    employee_id: record.employee_id
+                });
+
+                if (prevRecord && prevRecord.net_pay < 0) {
+                    finalAdvanceEntries.push({
+                        id: 'carryforward_prev_period',
+                        amount: Math.abs(prevRecord.net_pay),
+                        reason: 'Previous Week Carryforward',
+                        date: record.payroll_period_id.start_date.toISOString()
+                    });
+                }
             }
+
+            // 2. Merge with User provided advances (if any) or existing non-carryforward ones
+            if (data.advance_entries) {
+                // Filter out any client-sent carryforward to avoid spoofing (though we could trust it if we want to allow editing)
+                // Better to Append user entries to the server-calculated carryforward
+                const userEntries = data.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
+                finalAdvanceEntries = [...finalAdvanceEntries, ...userEntries];
+            } else if (record.advance_entries && record.advance_entries.length > 0) {
+                // User didn't send updates, keep existing USER entries
+                const existingUserEntries = record.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
+                finalAdvanceEntries = [...finalAdvanceEntries, ...existingUserEntries];
+            }
+
+            record.advance_entries = finalAdvanceEntries;
+            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
+            totalDeductions += advanceTotal;
+
 
             // Loan EMI / Deduction This Period (SERVER SIDE AUTHORITY)
             // IGNORE data.loan_emi_amount from frontend to prevent client-side manipulation
