@@ -34,7 +34,7 @@ export const MagnifyingAvatar: React.FC<MagnifyingAvatarProps> = ({
             whileHover={{ scale: 1.5 }} // The "Magnification"
             transition={{ type: "spring", stiffness: 300, damping: 20, mass: 0.8 }}
         >
-            <div className={`w-full h-full ${radiusClass} flex items-center justify-center overflow-hidden bg-slate-700 shadow-lg border-2 border-white/10`}>
+            <div className={`w-full h-full ${radiusClass} flex items-center justify-center overflow-hidden bg-slate-700 shadow-lg`}>
                 {src ? (
                     <img src={src} alt={alt} loading="lazy" className="w-full h-full object-cover" />
                 ) : (

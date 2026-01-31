@@ -721,7 +721,9 @@ export const Dashboard: React.FC = () => {
                                             src={emp.profile_picture}
                                             alt={emp.name}
                                             fallback={emp.name?.charAt(0)}
-                                            size={48}
+                                            size={64}
+                                            shape="square"
+                                            className="rounded-xl shadow-sm"
                                         />
 
                                         {/* Info */}

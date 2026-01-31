@@ -1,53 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/ui/Toast';
 
 export const Settings: React.FC = () => {
-    const navigate = useNavigate();
+
     const { showToast } = useToast();
 
     // Basic state for navigation tabs
     const [activeTab, setActiveTab] = React.useState('profile');
 
     // Form State
-    const [companyName, setCompanyName] = useState('Master Business Inc.');
-    const [taxId, setTaxId] = useState('GSTIN-PENDING-001');
-    const [region, setRegion] = useState('IST (Indian Standard Time)');
+    const [companyName, setCompanyName] = useState(() => localStorage.getItem('settings_org_name') || 'Master Business Inc.');
+    const [taxId, setTaxId] = useState(() => localStorage.getItem('settings_tax_id') || 'GSTIN-PENDING-001');
+    const [region, setRegion] = useState(() => localStorage.getItem('settings_region') || 'IST (Indian Standard Time)');
 
     // Notifications State
-    const [emailAlerts, setEmailAlerts] = useState(true);
-    const [browserAlerts, setBrowserAlerts] = useState(true);
+    const [emailAlerts, setEmailAlerts] = useState(() => localStorage.getItem('settings_email_alerts') !== 'false');
+    const [browserAlerts, setBrowserAlerts] = useState(() => localStorage.getItem('settings_browser_alerts') !== 'false');
 
     // Security State
-    const [twoFactor, setTwoFactor] = useState(false);
+    const [twoFactor, setTwoFactor] = useState(() => localStorage.getItem('settings_2fa') === 'true');
 
     // Password State (Temporary)
     const [currentPass, setCurrentPass] = useState('');
     const [newPass, setNewPass] = useState('');
     const [confirmPass, setConfirmPass] = useState('');
-
-    // Load from LocalStorage on mount
-    useEffect(() => {
-        const savedName = localStorage.getItem('settings_org_name');
-        const savedTaxId = localStorage.getItem('settings_tax_id');
-        const savedRegion = localStorage.getItem('settings_region');
-
-        const savedEmail = localStorage.getItem('settings_email_alerts');
-        const savedBrowser = localStorage.getItem('settings_browser_alerts');
-        const saved2FA = localStorage.getItem('settings_2fa');
-
-        if (savedName) setCompanyName(savedName);
-        if (savedTaxId) setTaxId(savedTaxId);
-        if (savedRegion) setRegion(savedRegion);
-
-        if (savedEmail !== null) setEmailAlerts(savedEmail === 'true');
-        if (savedBrowser !== null) setBrowserAlerts(savedBrowser === 'true');
-        if (saved2FA !== null) setTwoFactor(saved2FA === 'true');
-    }, []);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleSave = (e: any) => {
