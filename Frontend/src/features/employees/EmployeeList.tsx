@@ -81,7 +81,7 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         salary_history: e.salary_history,
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
-        hasActiveLoan: (e.loan_balance_amount || 0) > 0,
+        hasActiveLoan: e.loan_active === true || (e.loan_balance_amount || 0) > 0,
     }));
 };
 

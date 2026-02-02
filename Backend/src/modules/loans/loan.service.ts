@@ -7,6 +7,9 @@ export class LoanService {
     // ---------------------------------------------------------
     // 1. ADD NEW LOAN
     // ---------------------------------------------------------
+    // ---------------------------------------------------------
+    // 1. ADD NEW LOAN
+    // ---------------------------------------------------------
     static async addLoan(data: { employeeId: string; amount: number; date: string; reason?: string }) {
         const loanDate = new Date(data.date);
 
@@ -17,6 +20,16 @@ export class LoanService {
             date: loanDate,
             reason: data.reason,
             status: 'ACTIVE'
+        });
+
+        // 1.5 Update Employee Cache Fields
+        // This ensures the Employee List shows "Active Loan" status correctly
+        await Employee.findByIdAndUpdate(data.employeeId, {
+            $inc: {
+                loan_total_amount: data.amount,
+                loan_balance_amount: data.amount
+            },
+            $set: { loan_active: true }
         });
 
         // 2. Find or Init the Ledger for the period covering this loan date
@@ -46,8 +59,32 @@ export class LoanService {
 
     // Update a loan
     static async updateLoan(loanId: string, updates: Partial<{ amount: number; date: string; reason: string }>) {
+        // 1. Get Old Loan to calc diff
+        const oldLoan = await Loan.findById(loanId);
+        if (!oldLoan) throw new Error('Loan not found');
+
         const loan = await Loan.findByIdAndUpdate(loanId, updates, { new: true });
-        if (!loan) throw new Error('Loan not found');
+
+        // 2. Sync with Employee if Amount Changed
+        if (updates.amount !== undefined && updates.amount !== oldLoan.amount) {
+            const diff = updates.amount - oldLoan.amount;
+            const emp = await Employee.findByIdAndUpdate(oldLoan.employeeId, {
+                $inc: {
+                    loan_total_amount: diff,
+                    loan_balance_amount: diff
+                }
+            }, { new: true });
+
+            // Auto-fix active status
+            if (emp && (emp.loan_balance_amount || 0) <= 0) {
+                emp.loan_active = false;
+                await emp.save();
+            } else if (emp && !emp.loan_active && (emp.loan_balance_amount || 0) > 0) {
+                emp.loan_active = true;
+                await emp.save();
+            }
+        }
+
         return loan;
     }
 
@@ -55,6 +92,24 @@ export class LoanService {
     static async deleteLoan(loanId: string) {
         const loan = await Loan.findByIdAndDelete(loanId);
         if (!loan) throw new Error('Loan not found');
+
+        // Sync with Employee (Revert amount)
+        const emp = await Employee.findByIdAndUpdate(loan.employeeId, {
+            $inc: {
+                loan_total_amount: -loan.amount,
+                loan_balance_amount: -loan.amount
+            }
+        }, { new: true });
+
+        // Auto-fix active status
+        if (emp && (emp.loan_balance_amount || 0) <= 0) {
+            emp.loan_active = false;
+            // Ensure no negative balance
+            if ((emp.loan_balance_amount || 0) < 0) emp.loan_balance_amount = 0;
+            if ((emp.loan_total_amount || 0) < 0) emp.loan_total_amount = 0;
+            await emp.save();
+        }
+
         return loan;
     }
 
