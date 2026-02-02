@@ -751,22 +751,23 @@ export const Payroll: React.FC = () => {
                             {/* Text Info - Defensive Date Parsing */}
                             <div className="flex flex-col mr-6">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
-                                    Current Period
-                                </span>
-                                <span className="text-xl font-black text-white tracking-tight tabular-nums">
+                                    {/* Subtitle: Actual Date Range */}
                                     {(function () {
                                         try {
                                             const s = new Date(period.startStr);
                                             const e = new Date(period.endStr);
-                                            // Fallback if Invalid Date
                                             if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${period.startStr} - ${period.endStr}`;
-
-                                            const format = (d: Date) => `${d.getDate()}/${d.toLocaleString('en-GB', { month: 'short' })}/${d.getFullYear().toString().slice(-2)}`;
+                                            const format = (d: Date) => `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
                                             return `${format(s)} — ${format(e)}`
                                         } catch {
                                             return `${period.startStr} — ${period.endStr}`;
                                         }
                                     })()}
+                                </span>
+                                <span className="text-xl font-black text-white tracking-tight tabular-nums">
+                                    {/* Main Title: Week XX - YY */}
+                                    {/* Extract just the Week part from the label I made: "MMM YYYY • Week X - Y" -> "Week X - Y" */}
+                                    {period.label.split('• ')[1] || period.label}
                                 </span>
                             </div>
 
