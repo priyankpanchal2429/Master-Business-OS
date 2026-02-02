@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 
 import { useToast } from '../../components/ui/Toast';
-// updateEmployee import removed
+
 import {
     getPayrollPeriods,
     createPayrollPeriod,
@@ -12,7 +12,7 @@ import {
     ensurePayrollRecord,
     getPayrollEmployees,
     getAttendanceLogs,
-    // finalizePayroll removed
+
     updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
@@ -21,9 +21,7 @@ import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
 
 
-// Icons for visual indicators
 
-// Icons for visual indicators
 
 
 interface UIEmployee {
@@ -53,41 +51,30 @@ interface AdvanceEntry {
     date: string;
 }
 
-import { startOfWeek, endOfWeek, addWeeks, getISOWeek, format, addDays, getYear, differenceInCalendarWeeks, startOfISOWeek } from 'date-fns';
+import { addWeeks, getISOWeek, format, addDays, getYear, differenceInCalendarWeeks } from 'date-fns';
 
 // Helper: Format date range logic
 const getBiWeeklyPeriod = (offset: number = 0) => {
     // Anchor Date: Feb 2, 2026 (Monday) - Known start of a period
+    // All calculation is anchored relative to this date for continuity.
     const anchorDate = new Date('2026-02-02T00:00:00');
     const today = new Date();
 
     // Calculate difference in weeks from anchor to today
-    // We want 2-week chunks.
     const diffWeeks = differenceInCalendarWeeks(today, anchorDate, { weekStartsOn: 1 });
 
-    // Floor to nearest 2-week interval
-    // If diff is 0 or 1 -> period 0
-    // If diff is 2 or 3 -> period 1 (which is +2 weeks)
-    // If diff is -1 or -2 -> period -1
+    // Floor to nearest 2-week interval to find current period
     const currentPeriodIndex = Math.floor(diffWeeks / 2);
 
-    // Apply the User's manual offset (navigation) on top of the current period index
+    // Apply User's manual offset (navigation)
     const totalOffset = currentPeriodIndex + offset;
 
     const periodStart = addWeeks(anchorDate, totalOffset * 2);
     const periodEnd = addDays(periodStart, 13); // 14 days total
-
-    // Pay Date: 2nd Saturday? 
-    // Logic: Start (Mon) -> Sat (Day 6) -> Next Sat (Day 13)
-    // Actually, usually Pay Date is end of period or specifically calculated.
-    // Keeping "2nd Saturday" logic: Saturday of the second week.
-    // Start + 12 days? (Mon=0, Sat=5. Next Sat=12).
     const payDate = addDays(periodStart, 12); // The second Saturday
 
     const startWeek = getISOWeek(periodStart);
     const endWeek = getISOWeek(periodEnd);
-
-    // Handle year rollover for weeks (e.g. Week 52 - 01)
 
     const startStr = format(periodStart, 'yyyy-MM-dd');
     const endStr = format(periodEnd, 'yyyy-MM-dd');
@@ -154,19 +141,12 @@ export const Payroll: React.FC = () => {
     // Editing State
     const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
 
-    // Old single-employee states (keeping some for compatibility or cleaning up?)
-    // We will derive 'dailyRecords' from payrollData[editingEmployeeId] when needed.
-    // We can remove: dailyRecords, advanceEntries, bonusAmount (single) from top-level state
-    // but might need them if I don't fully refactor everything at once. 
-    // ideally, remove them to avoid confusion.
 
-    // New Loan Form State (if needed globally, otherwise remove)
-    // showLoanForm removed
 
     // Payslip View State
     const [viewingPayslip, setViewingPayslip] = useState<UIEmployee | null>(null);
 
-    // Unpaid Obligations Logic REMOVED
+
 
     // Paid Status State (Load from cache for instant display)
     const cachedPaidIds = useMemo(() => {
@@ -190,6 +170,7 @@ export const Payroll: React.FC = () => {
 
         // If currently PAID, we are "Reverting" -> Show Confirmation
         if (isCurrentlyPaid) {
+            // Reverting to Unpaid -> Show Confirmation
             setConfirmingAction({
                 type: 'UNPAID',
                 empId,
@@ -197,23 +178,7 @@ export const Payroll: React.FC = () => {
             });
         }
         else {
-            // If currently UNPAID, we are "Marking Paid" -> Do it immediately (No Popup)
-            // Just simulate the confirmation object and execute immediately?
-            // Or better, set state such that we can trigger it.
-            // But executeTogglePaidStatus depends on 'confirmingAction' state.
-            // Let's modify executeTogglePaidStatus to accept args or just set state and auto-trigger?
-            // Easier: just call the logic directly? logic is inside executeTogglePaidStatus.
-            // I will refactor logic to a shared function or...
-            // Actually, I can just set the state and have a useEffect trigger it? No that's messy.
-            // Let's split changes.
-            // New approach: I will modify togglePaidStatus to directly CALL the update function if it's "Mark Paid".
-            // But I need to refactor executeToggleTogglePaidStatus to take arguments or handle both cases.
-
-            // Let's refactor executeTogglePaidStatus to be reusable or just call it directly.
-            // Wait, executeTogglePaidStatus uses 'confirmingAction' state variable.
-            // I should make a standalone function 'performStatusUpdate(empId, isCurrentlyPaid)' 
-            // and call it from both places.
-
+            // Marking as Paid -> Execute Immediately
             performStatusUpdate(empId, isCurrentlyPaid);
         }
     };
@@ -272,11 +237,8 @@ export const Payroll: React.FC = () => {
     const executeTogglePaidStatus = async () => {
         if (!confirmingAction) return;
         const { empId } = confirmingAction;
-        // Determine isCurrentlyPaid based on TYPE in action.
-        // Action type 'UNPAID' means we are switching TO Unpaid, so currently it IS Paid.
-        // Action type 'PAID' means we are switching TO Paid, so currently it is Unpaid.
-        // But my toggle logic sets type = isCurrentlyPaid ? 'UNPAID' : 'PAID'
-        // So type 'UNPAID' => isCurrentlyPaid = true.
+
+        // Confirming 'UNPAID' action means we are reverting FROM Paid status
         const isCurrentlyPaid = confirmingAction.type === 'UNPAID';
 
         setConfirmingAction(null);
@@ -404,8 +366,6 @@ export const Payroll: React.FC = () => {
                     // New/Uncreated Period
                     setBackendPeriodId(null);
                     setEmpRecordMap({});
-                    setBackendPeriodId(null);
-                    setEmpRecordMap({});
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const nextData: Record<string, {
                         records: DailyWorkRecord[];
@@ -437,9 +397,7 @@ export const Payroll: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [period.startStr, showToast]); // Only run when period changes (or mount)
 
-    // Unpaid Obligations Fetch Removed
 
-    // animatedUnpaid removed
 
     // Helper function - MUST be defined before use in useMemo
     const getHourlyRate = (emp: UIEmployee) => {
@@ -625,7 +583,6 @@ export const Payroll: React.FC = () => {
             );
 
             // 4. Save
-            // 4. Save
             console.log("Sending save request...", { currentRecordId, totals, records: data.records, loanEmi });
             const response = await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
@@ -660,13 +617,7 @@ export const Payroll: React.FC = () => {
         }
     };
 
-    // handleFinalize removed
 
-    // Loan Creation (Global or per employee?)
-    // This looks like it writes to backend directly, so it persists.
-    // handleCreateLoan REMOVED
-
-    // handleCreateLoan tail removed
 
     // Calculate Dashboard Stats
     const dashboardStats = React.useMemo(() => {
