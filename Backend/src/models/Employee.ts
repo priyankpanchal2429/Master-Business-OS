@@ -9,6 +9,7 @@ export interface IEmployee extends Document {
     base_salary: number;
     currency: string;
     salary_frequency: string;
+    sequence?: number;
 
     // Loan Fields
     loan_active?: boolean;
@@ -37,6 +38,7 @@ export interface IEmployee extends Document {
         amount: number;
         currency: string;
         effective_date: Date;
+        end_date?: Date;
         created_at: Date;
     }[];
 
@@ -60,6 +62,9 @@ const EmployeeSchema: Schema = new Schema({
     loan_total_amount: { type: Number, default: 0 },
     loan_balance_amount: { type: Number, default: 0 },
     loan_weekly_deduction: { type: Number, default: 0 },
+
+    // Sequence for custom ordering
+    sequence: { type: Number, default: 0 },
 
     // Carry Forward Balance (Advance Salary due to Negative Net Pay)
     carry_forward_balance: { type: Number, default: 0 },
@@ -86,6 +91,7 @@ const EmployeeSchema: Schema = new Schema({
             amount: { type: Number, required: true },
             currency: { type: String, default: 'INR' },
             effective_date: { type: Date, required: true },
+            end_date: { type: Date }, // Optional end date for temporary rates
             created_at: { type: Date, default: Date.now }
         }
     ],

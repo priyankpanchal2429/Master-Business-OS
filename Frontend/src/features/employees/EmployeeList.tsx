@@ -1,4 +1,8 @@
 import React, { useState, useCallback } from 'react';
+import { DndContext, closestCenter, DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable';
+import { SortableItem } from '../../components/ui/SortableItem';
+import { reorderEmployees as reorderEmployeesApi } from './employee.service';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -246,7 +250,68 @@ export const EmployeeList: React.FC = () => {
             (emp.mobile_number && emp.mobile_number.includes(search));
 
         return matchesTab && matchesSearch;
-    }).sort((a, b) => a.name.localeCompare(b.name));
+    });
+
+    // Drag and Drop Logic
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 8, // Prevent accidental drags
+            },
+        })
+    );
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (!over || active.id === over.id || !employees) return;
+
+        // Optimistic Update
+        const oldIndex = filteredEmployees.findIndex(e => e.id === active.id);
+        const newIndex = filteredEmployees.findIndex(e => e.id === over.id);
+
+        const newOrder = arrayMove(filteredEmployees, oldIndex, newIndex);
+
+        // Update Local State (We need to update the main 'employees' list, not just filtered)
+        // But since we only allow DnD when filtered is likely same as main (if we restrict), 
+        // or we just find indices in main list.
+
+        // Let's assume reordering works on the current view.
+        // We need to construct the new full list. 
+        // If sorting is filtered, it's tricky. 
+        // Best approach: Only allow sorting when !search.
+
+        if (search) {
+            showToast("Clear search to reorder", "info");
+            return;
+        }
+
+        const fullListOldIndex = employees.findIndex(e => e.id === active.id);
+        const fullListNewIndex = employees.findIndex(e => e.id === over.id); // This might be approximate if filtering by tab
+
+        // Actually, we should just reorder the visible list and send those IDs to backend?
+        // Backend `reorderEmployees` takes a list of IDs and sets sequence 0..N.
+        // If we send a subset (Active tab), then Resigned employees might lose their sequence or clash?
+        // Usually, we reorder within the whole scope or just update the sequence of the moved item relative to others.
+        // My backend uses "bulk write sequence = index". So I MUST send the FULL LIST of IDs in desired order.
+
+        // So, if we are in 'Active' tab, we are only seeing active employees.
+        // If we move A below B. We want A to have a higher sequence than B.
+        // This is complex if we don't see Resigned employees.
+        // Simplified: The backend list is sorted by sequence.
+        // We reorder the 'employees' array locally using arrayMove.
+
+        const newEmployees = arrayMove(employees, fullListOldIndex, fullListNewIndex);
+        setEmployees(newEmployees); // Optimistic
+
+        // Send new order of IDs to backend
+        try {
+            await reorderEmployeesApi(newEmployees.map(e => e.id));
+        } catch (err) {
+            console.error("Reorder failed", err);
+            showToast("Failed to save order", "error");
+            loadData(); // Revert
+        }
+    };
 
 
 
@@ -416,102 +481,126 @@ export const EmployeeList: React.FC = () => {
                                 )}
                             </div>
                         ) : viewMode === 'list' ? (
-                            <div className="space-y-3">
-                                {filteredEmployees.map((emp) => (
-                                    <EmployeeCard
-                                        key={emp.id}
-                                        employee={emp}
-                                        onEdit={() => handleEditClick(emp)}
-                                        onManageLoans={() => handleManageLoans(emp)}
-                                        onResign={() => openResignModal(emp)}
-                                        onDelete={() => handleDeleteClick(emp)}
-                                        isResignedView={activeTab === 'resigned'}
-                                    />
-                                ))}
-                            </div>
+                            <DndContext
+                                sensors={sensors}
+                                collisionDetection={closestCenter}
+                                onDragEnd={handleDragEnd}
+                            >
+                                <SortableContext
+                                    items={filteredEmployees.map(e => e.id)}
+                                    strategy={verticalListSortingStrategy}
+                                >
+                                    <div className="space-y-3">
+                                        {filteredEmployees.map((emp) => (
+                                            <SortableItem key={emp.id} id={emp.id} disabled={!!search}>
+                                                <EmployeeCard
+                                                    employee={emp}
+                                                    onEdit={() => handleEditClick(emp)}
+                                                    onManageLoans={() => handleManageLoans(emp)}
+                                                    onResign={() => openResignModal(emp)}
+                                                    onDelete={() => handleDeleteClick(emp)}
+                                                    isResignedView={activeTab === 'resigned'}
+                                                />
+                                            </SortableItem>
+                                        ))}
+                                    </div>
+                                </SortableContext>
+                            </DndContext>
                         ) : (
                             /* Grid View */
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                {filteredEmployees.map((emp) => (
-                                    <div
-                                        key={emp.id}
-                                        className={`group relative overflow-hidden bg-[#0f172a]/80 backdrop-blur-xl rounded-3xl border border-white/5 p-5 transition-all duration-300 hover:border-white/10 hover:shadow-2xl hover:-translate-y-1 ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''}`}
-                                    >
-                                        {/* Glow Background */}
-                                        <div className={`absolute -left-10 -top-10 w-40 h-40 blur-[60px] rounded-full pointer-events-none opacity-20 group-hover:opacity-30 transition-opacity ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`} />
-
-                                        <div className="relative z-10 flex gap-5 items-center">
-                                            {/* Left: Avatar with Ring */}
-                                            <div className="flex-shrink-0 relative">
-                                                <div className={`absolute inset-0 rounded-2xl opacity-20 blur-md ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></div>
-                                                <MagnifyingAvatar
-                                                    src={emp.profile_picture}
-                                                    fallback={emp.name.split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')}
-                                                    alt={emp.name}
-                                                    size={96}
-                                                    className={`rounded-2xl border-2 ${emp.status === 'Active' ? 'border-emerald-500/30' : emp.status === 'Resigned' ? 'border-red-500/30' : 'border-amber-500/30'}`}
-                                                    shape="square"
-                                                />
-                                                <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-bold border shadow-lg whitespace-nowrap ${emp.status === 'Active' ? 'bg-emerald-500 text-white border-emerald-400' : emp.status === 'Resigned' ? 'bg-red-500 text-white border-red-400' : 'bg-amber-500 text-white border-amber-400'}`}>
-                                                    {emp.status}
-                                                </div>
-                                            </div>
-
-                                            {/* Right: Info */}
-                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                                <div className="mb-2.5">
-                                                    <h3 className="font-bold text-white text-xl truncate leading-tight tracking-tight hover:text-emerald-400 transition-colors cursor-pointer">{emp.name}</h3>
-                                                    {emp.mobile_number && (
-                                                        <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 font-medium">
-                                                            <Icons.Phone className="w-3 h-3 text-emerald-500/70" />
-                                                            {emp.mobile_number}
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <div className="space-y-1.5">
-                                                    <div className="flex items-center gap-2 text-xs">
-                                                        <Icons.Clock className="w-3.5 h-3.5 text-slate-500" />
-                                                        <span className="text-slate-300 font-medium">
-                                                            {emp.shift_start_time ? `${emp.shift_start_time} - ${emp.shift_end_time}` : 'No Shift'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2 text-xs">
-                                                        <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
-                                                        <span className="text-white font-bold">
-                                                            {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()}` : '-'} <span className="text-slate-500 font-normal">/ day</span>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Actions */}
-                                        <div className="flex items-center gap-2 pt-3 border-t border-white/5">
-                                            <button
-                                                onClick={() => handleEditClick(emp)}
-                                                className="flex-1 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                                            >
-                                                <Icons.Edit className="w-3.5 h-3.5" /> Edit
-                                            </button>
-                                            {activeTab !== 'resigned' && (
-                                                <button
-                                                    onClick={() => openResignModal(emp)}
-                                                    className="flex-1 px-3 py-2 text-xs font-medium text-amber-400 hover:bg-amber-500/10 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                            <DndContext
+                                sensors={sensors}
+                                collisionDetection={closestCenter}
+                                onDragEnd={handleDragEnd}
+                            >
+                                <SortableContext
+                                    items={filteredEmployees.map(e => e.id)}
+                                    strategy={rectSortingStrategy}
+                                >
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                        {filteredEmployees.map((emp) => (
+                                            <SortableItem key={emp.id} id={emp.id} disabled={!!search} className="h-full">
+                                                <div
+                                                    className={`group relative overflow-hidden bg-[#0f172a]/80 backdrop-blur-xl rounded-3xl border border-white/5 p-5 transition-all duration-300 hover:border-white/10 hover:shadow-2xl hover:-translate-y-1 ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''} h-full`}
                                                 >
-                                                    <Icons.LogOut className="w-3.5 h-3.5" /> Resign
-                                                </button>
-                                            )}
-                                            <button
-                                                onClick={() => handleDeleteClick(emp)}
-                                                className="px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex items-center justify-center"
-                                            >
-                                                <Icons.Trash className="w-3.5 h-3.5" />
-                                            </button>
-                                        </div>
+                                                    {/* Glow Background */}
+                                                    <div className={`absolute -left-10 -top-10 w-40 h-40 blur-[60px] rounded-full pointer-events-none opacity-20 group-hover:opacity-30 transition-opacity ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`} />
+
+                                                    <div className="relative z-10 flex gap-5 items-center">
+                                                        {/* Left: Avatar with Ring */}
+                                                        <div className="flex-shrink-0 relative">
+                                                            <div className={`absolute inset-0 rounded-2xl opacity-20 blur-md ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></div>
+                                                            <MagnifyingAvatar
+                                                                src={emp.profile_picture}
+                                                                fallback={emp.name.split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')}
+                                                                alt={emp.name}
+                                                                size={96}
+                                                                className={`rounded-2xl border-2 ${emp.status === 'Active' ? 'border-emerald-500/30' : emp.status === 'Resigned' ? 'border-red-500/30' : 'border-amber-500/30'}`}
+                                                                shape="square"
+                                                            />
+                                                            <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-bold border shadow-lg whitespace-nowrap ${emp.status === 'Active' ? 'bg-emerald-500 text-white border-emerald-400' : emp.status === 'Resigned' ? 'bg-red-500 text-white border-red-400' : 'bg-amber-500 text-white border-amber-400'}`}>
+                                                                {emp.status}
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Right: Info */}
+                                                        <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                                            <div className="mb-2.5">
+                                                                <h3 className="font-bold text-white text-xl truncate leading-tight tracking-tight hover:text-emerald-400 transition-colors cursor-pointer">{emp.name}</h3>
+                                                                {emp.mobile_number && (
+                                                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 font-medium">
+                                                                        <Icons.Phone className="w-3 h-3 text-emerald-500/70" />
+                                                                        {emp.mobile_number}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            <div className="space-y-1.5">
+                                                                <div className="flex items-center gap-2 text-xs">
+                                                                    <Icons.Clock className="w-3.5 h-3.5 text-slate-500" />
+                                                                    <span className="text-slate-300 font-medium">
+                                                                        {emp.shift_start_time ? `${emp.shift_start_time} - ${emp.shift_end_time}` : 'No Shift'}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="flex items-center gap-2 text-xs">
+                                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
+                                                                    <span className="text-white font-bold">
+                                                                        {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()}` : '-'} <span className="text-slate-500 font-normal">/ day</span>
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Actions */}
+                                                    <div className="flex items-center gap-2 pt-3 border-t border-white/5">
+                                                        <button
+                                                            onClick={() => handleEditClick(emp)}
+                                                            className="flex-1 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                                                        >
+                                                            <Icons.Edit className="w-3.5 h-3.5" /> Edit
+                                                        </button>
+                                                        {activeTab !== 'resigned' && (
+                                                            <button
+                                                                onClick={() => openResignModal(emp)}
+                                                                className="flex-1 px-3 py-2 text-xs font-medium text-amber-400 hover:bg-amber-500/10 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                                                            >
+                                                                <Icons.LogOut className="w-3.5 h-3.5" /> Resign
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            onClick={() => handleDeleteClick(emp)}
+                                                            className="px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex items-center justify-center"
+                                                        >
+                                                            <Icons.Trash className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </SortableItem>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                </SortableContext>
+                            </DndContext>
                         )}
                     </div>
                 </div >

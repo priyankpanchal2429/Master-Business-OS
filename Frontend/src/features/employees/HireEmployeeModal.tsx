@@ -45,6 +45,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
     // Salary History State
     const [effectiveDate, setEffectiveDate] = useState('');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [salaryHistory, setSalaryHistory] = useState<any[]>([]);
 
     // Emergency Contact
     const [emergencyName, setEmergencyName] = useState('');
@@ -115,6 +117,10 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setEmergencyName(initialData.emergency_contact?.name || '');
             setEmergencyPhone(initialData.emergency_contact?.phone || '');
 
+            // Allow managing full history
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setSalaryHistory((initialData as any).salary_history || []);
+
             // Default effective date to today for convenience
             setEffectiveDate(new Date().toISOString().split('T')[0]);
 
@@ -135,6 +141,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setEmergencyName('');
             setEmergencyPhone('');
             setEffectiveDate('');
+            setSalaryHistory([]);
             // Reset loan states REMOVED
         }
     }, [isOpen, initialData]);
@@ -211,6 +218,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             per_day_salary: perShiftAmount,
             base_salary: perShiftAmount * 26,
             effective_date: effectiveDate || undefined, // Send effective date
+
+            // Explicit History Override
+            salary_history: salaryHistory,
 
             // Emergency Contact
             emergency_contact: emergencyName && emergencyPhone ? {
@@ -516,6 +526,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                         history={(initialData as any).salary_history}
                                         currentSalary={Number(perDayAmount)}
+                                        onUpdateHistory={setSalaryHistory}
                                     />
                                 </div>
                             )}

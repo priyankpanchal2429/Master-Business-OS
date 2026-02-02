@@ -132,7 +132,7 @@ export class EmployeeService {
         // Populate user details to flatten structure slightly if needed or just return nested
         const employees = await Employee.find({ deleted_at: null })
             .populate('user_id', 'email status')
-            .sort({ createdAt: -1 });
+            .sort({ sequence: 1, createdAt: 1 });
 
         // Transform to match previous structure key expectations if frontend relies on flat object
         return employees.map((emp: any) => ({
@@ -217,6 +217,11 @@ export class EmployeeService {
                 });
             }
 
+            // Explicit Salary History Update (Full Replacement)
+            if ((data as any).salary_history) {
+                oldEmployee.salary_history = (data as any).salary_history;
+            }
+
             const employee = await oldEmployee.save();
 
             // 3. Audit Log
@@ -283,5 +288,27 @@ export class EmployeeService {
             profile_picture: emp.profile_picture,
             initials: `${emp.first_name.charAt(0)}${emp.last_name.charAt(0)}`
         };
+    }
+    /**
+     * Reorder Employees
+     */
+    static async reorderEmployees(orderedIds: string[]) {
+        try {
+            // Bulk Write for Performance
+            const operations = orderedIds.map((id, index) => ({
+                updateOne: {
+                    filter: { _id: id },
+                    update: { $set: { sequence: index } }
+                }
+            }));
+
+            if (operations.length > 0) {
+                await Employee.bulkWrite(operations);
+            }
+
+            return true;
+        } catch (error) {
+            throw error;
+        }
     }
 }

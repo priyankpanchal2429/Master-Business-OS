@@ -75,8 +75,9 @@ export const getDashboardStats = async () => {
     const response = await api.get(`/payroll/dashboard-stats?_=${Date.now()}`);
     return response.data;
 };
-export const getPayrollEmployees = async () => {
-    const response = await api.get('/payroll/employees');
+export const getPayrollEmployees = async (periodStartDate?: string) => {
+    const params = periodStartDate ? `?periodStartDate=${periodStartDate}` : '';
+    const response = await api.get(`/payroll/employees${params}`);
     return response.data;
 };
 

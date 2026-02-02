@@ -231,22 +231,47 @@ export class PayrollService {
             return emp.per_day_salary || emp.base_salary || 0;
         }
 
+        // 1. Check for Specific Date Range Match (High Priority)
+        // Used for "Week 44-50" overrides
+        const rangeMatch = emp.salary_history.find((rec: any) => {
+            if (!rec.effective_date || !rec.end_date) return false;
+            const start = new Date(rec.effective_date);
+            const end = new Date(rec.end_date);
+            // Check inclusive range
+            return pDate >= start && pDate <= end;
+        });
+
+        if (rangeMatch) {
+            console.log(`[Payroll] Found Range Match for Emp ${emp._id}: ${rangeMatch.amount} (${rangeMatch.effective_date} - ${rangeMatch.end_date})`);
+            return rangeMatch.amount;
+        }
+
+        // 2. Standard Logic (Descending Effective Date)
         // Sort history descending by effective date
         const sorted = [...emp.salary_history].sort((a: any, b: any) =>
             new Date(b.effective_date).getTime() - new Date(a.effective_date).getTime()
         );
 
-        // Find match
-        const match = sorted.find((rec: any) => new Date(rec.effective_date) <= pDate);
+        // Find match where effective_date <= periodStartDate AND (no end_date OR end_date >= periodStartDate)
+        // Actually, for standard "effective from X", we just need the latest record <= X.
+        // But we should ignore records that have an explicit end_date in the past?
+        // Logic: Standard records usually don't have end_date. They are "effective until replaced".
+        // Records WITH end_date are "temporary overrides".
+
+        const match = sorted.find((rec: any) => {
+            const startDate = new Date(rec.effective_date);
+            // If it has an end_date, and our pDate is AFTER it, this record is EXPIRED.
+            if (rec.end_date && pDate > new Date(rec.end_date)) return false;
+
+            return startDate <= pDate;
+        });
 
         if (match) {
             return match.amount;
         }
 
-        // If all history is in future relative to this period?
-        // Fallback to the oldest record? Or current?
-        // Logic: If period is Jan 2024, and first salary record starts Feb 2024.
-        // Technically undefined. We return current as fallback.
+        // If all history is in future or expired?
+        // Fallback to current base/per_day if no history found (migration safety).
         return emp.per_day_salary || emp.base_salary || 0;
     }
 
@@ -370,7 +395,7 @@ export class PayrollService {
             }
 
             record.advance_entries = finalAdvanceEntries;
-            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: any) => sum + (Number(entry.amount) || 0), 0);
+            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: any) => sum + Math.max(0, Number(entry.amount) || 0), 0);
             totalDeductions += advanceTotal;
 
 
@@ -1002,33 +1027,47 @@ export class PayrollService {
     /**
      * Get Optimized Employee List for Payroll (No Images/History)
      */
-    static async getPayrollEmployees() {
-        // Select specific fields for lightweight response
+    static async getPayrollEmployees(periodStartDate?: string) {
+        // Select specific fields for lightweight response + salary_history for effective rate calculation
         const employees = await Employee.find({ deleted_at: null })
-            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount mobile_number')
+            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount mobile_number sequence salary_history')
             .populate('user_id', 'email status')
-            .sort({ first_name: 1 });
+            .sort({ sequence: 1, first_name: 1 });
 
-        return employees.map((emp: any) => ({
-            id: emp._id,
-            name: `${emp.first_name} ${emp.last_name}`,
-            first_name: emp.first_name,
-            last_name: emp.last_name,
-            job_title: emp.job_title,
-            department: emp.department,
-            status: emp.user_id?.status || 'ACTIVE',
-            email: emp.user_id?.email,
-            mobile_number: emp.mobile_number,
-            shift_start_time: emp.shift_start_time,
-            shift_end_time: emp.shift_end_time,
-            per_day_salary: emp.per_day_salary,
-            base_salary: emp.base_salary,
-            break_time: emp.break_time,
-            loan_active: emp.loan_active,
-            loan_total_amount: emp.loan_total_amount,
-            loan_balance_amount: emp.loan_balance_amount,
-            loan_weekly_deduction: emp.loan_weekly_deduction
-        }));
+        return employees.map((emp: any) => {
+            // Calculate effective salary if period is provided
+            let effectivePerDaySalary = emp.per_day_salary;
+            if (periodStartDate) {
+                effectivePerDaySalary = this.getEffectiveSalary(emp, periodStartDate);
+                // Debug log for Dev
+                if (emp.first_name === 'Dev') {
+                    console.log(`[DEBUG] Dev Vansiya - PeriodStart: ${periodStartDate}, EffectiveSalary: ${effectivePerDaySalary}, RawPerDay: ${emp.per_day_salary}, HistoryCount: ${emp.salary_history?.length || 0}`);
+                    console.log(`[DEBUG] Dev Salary History:`, JSON.stringify(emp.salary_history, null, 2));
+                }
+            }
+
+            return {
+                id: emp._id,
+                name: `${emp.first_name} ${emp.last_name}`,
+                first_name: emp.first_name,
+                last_name: emp.last_name,
+                job_title: emp.job_title,
+                department: emp.department,
+                status: emp.user_id?.status || 'ACTIVE',
+                email: emp.user_id?.email,
+                mobile_number: emp.mobile_number,
+                shift_start_time: emp.shift_start_time,
+                shift_end_time: emp.shift_end_time,
+                per_day_salary: effectivePerDaySalary, // Uses effective salary!
+                base_salary: emp.base_salary,
+                break_time: emp.break_time,
+                loan_active: emp.loan_active,
+                loan_total_amount: emp.loan_total_amount,
+                loan_balance_amount: emp.loan_balance_amount,
+                loan_weekly_deduction: emp.loan_weekly_deduction,
+                sequence: emp.sequence
+            };
+        });
     }
 
     /**

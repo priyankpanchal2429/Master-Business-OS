@@ -81,3 +81,18 @@ export const getEmployeeAvatar = async (req: Request, res: Response, next: NextF
         next(error);
     }
 };
+
+export const reorderEmployees = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { orderedIds } = req.body;
+
+        if (!Array.isArray(orderedIds)) {
+            return res.status(400).json({ error: 'Invalid data format. Expected orderedIds array.' });
+        }
+
+        await EmployeeService.reorderEmployees(orderedIds);
+        res.status(200).json({ success: true, message: 'Employees reordered successfully' });
+    } catch (error) {
+        next(error);
+    }
+};

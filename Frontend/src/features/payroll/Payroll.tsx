@@ -19,6 +19,10 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
+import { DndContext, closestCenter, DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
+import { SortableRow } from '../../components/ui/SortableRow';
+import { reorderEmployees as reorderEmployeesApi } from '../employees/employee.service';
 
 
 
@@ -141,6 +145,33 @@ export const Payroll: React.FC = () => {
     // Editing State
     const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
 
+    // DnD Logic
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 8,
+            },
+        })
+    );
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (!over || active.id === over.id || !employees) return;
+
+        const oldIndex = employees.findIndex(e => e.id === active.id);
+        const newIndex = employees.findIndex(e => e.id === over.id);
+
+        const newEmployees = arrayMove(employees, oldIndex, newIndex);
+        setEmployees(newEmployees);
+
+        try {
+            await reorderEmployeesApi(newEmployees.map(e => e.id));
+        } catch (err) {
+            console.error("Reorder failed", err);
+            showToast("Failed to save order", "error");
+        }
+    };
+
 
 
     // Payslip View State
@@ -251,13 +282,17 @@ export const Payroll: React.FC = () => {
             setLoading(true);
 
             try {
-                // 1. Fetch Lightweight Employees & Periods Parallely
-                const [empRes, periodsRes] = await Promise.all([
-                    getPayrollEmployees(),
-                    getPayrollPeriods()
-                ]);
+                // 1. Fetch Periods FIRST (to get periodStartDate for effective salary)
+                const periodsRes = await getPayrollPeriods();
+                const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
-                // 2. Process Employees (Fast Render)
+                // 2. Now fetch employees WITH period start date (for effective salary)
+                const periodStartDate = match?.start_date?.split('T')[0] || period.startStr;
+                const empRes = await getPayrollEmployees(periodStartDate);
+
+                // 3. Process Employees (Fast Render)
                 const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const mapped = list.map((e: any) => ({
@@ -269,7 +304,7 @@ export const Payroll: React.FC = () => {
                     status: e.status,
                     department: e.department,
                     // profile_picture: REMOVED (Lazy Loaded)
-                    per_day_salary: e.per_day_salary,
+                    per_day_salary: e.per_day_salary, // NOW this is the EFFECTIVE salary for the period!
                     base_salary: e.base_salary,
                     shift_start_time: e.shift_start_time,
                     shift_end_time: e.shift_end_time,
@@ -280,11 +315,7 @@ export const Payroll: React.FC = () => {
 
                 setEmployees(mapped);
 
-                // 3. Determine Period
-                const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
-
+                // 4. Determine Period (reusing match from step 1)
                 let currentPeriodId = null;
                 if (match) {
                     currentPeriodId = match._id;
@@ -435,7 +466,7 @@ export const Payroll: React.FC = () => {
                 const totals = calculatePayrollTotals(
                     data.records || [], // Safety check for records
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
+                    (data.advanceEntries || []).reduce((sum, e) => sum + Math.max(0, e.amount || 0), 0),
                     data.loanEmiAmount || 0, // Use saved loan EMI
                     data.manualAdditions || 0,
                     data.manualDeductions || 0
@@ -578,7 +609,7 @@ export const Payroll: React.FC = () => {
             const totals = calculatePayrollTotals(
                 data.records,
                 rate,
-                data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+                data.advanceEntries.reduce((sum, e) => sum + Math.max(0, e.amount), 0),
                 loanEmi
             );
 
@@ -637,7 +668,7 @@ export const Payroll: React.FC = () => {
                 const empTotals = calculatePayrollTotals(
                     data.records || [],
                     rate || 0,
-                    (data.advanceEntries || []).reduce((sum, e) => sum + (e.amount || 0), 0),
+                    (data.advanceEntries || []).reduce((sum, e) => sum + Math.max(0, e.amount || 0), 0),
                     data.loanEmiAmount || 0
                 );
 
@@ -646,9 +677,9 @@ export const Payroll: React.FC = () => {
                 const advDed = isNaN(empTotals.advanceDeduction) ? 0 : empTotals.advanceDeduction;
 
                 if (isPaid) {
-                    totalPaid += Math.max(0, netPay);
+                    totalPaid += netPay; // Include negative values (they subtract from total)
                 } else {
-                    totalUnpaid += Math.max(0, netPay);
+                    totalUnpaid += netPay; // Include negative values (they subtract from total)
                 }
 
                 totalAdvance += advDed;
@@ -673,7 +704,7 @@ export const Payroll: React.FC = () => {
         return calculatePayrollTotals(
             editingEmployeeData.records,
             rate,
-            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
+            editingEmployeeData.advanceEntries.reduce((sum, e) => sum + Math.max(0, e.amount), 0),
             editingEmployeeData.loanEmiAmount || 0
         );
     }, [editingEmployee, editingEmployeeData]);
@@ -873,145 +904,152 @@ export const Payroll: React.FC = () => {
                                 <th className="px-6 py-4 text-center">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
-                            {loading ? (
-                                // Skeleton loading rows for instant visual feedback
-                                [...Array(5)].map((_, i) => (
-                                    <tr key={`skeleton-${i}`} className="animate-pulse">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-10 h-10 rounded-full bg-slate-700/50"></div>
-                                                <div className="space-y-2">
-                                                    <div className="h-4 w-32 bg-slate-700/50 rounded"></div>
-                                                    <div className="h-3 w-20 bg-slate-700/30 rounded"></div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
-                                        <td className="px-6 py-4 text-center"><div className="h-6 w-16 bg-slate-700/50 rounded mx-auto"></div></td>
-                                        <td className="px-6 py-4 text-center"><div className="h-8 w-20 bg-slate-700/50 rounded mx-auto"></div></td>
-                                    </tr>
-                                ))
-                            ) : tableRows.map((row) => {
-                                if (!row) {
-                                    // Fallback for loading state of individual rows if needed, though 'loading' covers mostly.
-                                    return null;
-                                }
-                                const { emp, totals, isPaid } = row;
+                        <DndContext
+                            sensors={sensors}
+                            collisionDetection={closestCenter}
+                            onDragEnd={handleDragEnd}
+                        >
+                            <tbody className="divide-y divide-white/5">
+                                <SortableContext
+                                    items={employees.map(e => e.id)}
+                                    strategy={verticalListSortingStrategy}
+                                >
+                                    {loading ? (
+                                        // Skeleton loading rows for instant visual feedback
+                                        [...Array(5)].map((_, i) => (
+                                            <tr key={`skeleton-${i}`} className="animate-pulse">
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="w-10 h-10 rounded-full bg-slate-700/50"></div>
+                                                        <div className="space-y-2">
+                                                            <div className="h-4 w-32 bg-slate-700/50 rounded"></div>
+                                                            <div className="h-3 w-20 bg-slate-700/30 rounded"></div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                                <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
+                                                <td className="px-6 py-4 text-right"><div className="h-4 w-12 bg-slate-700/50 rounded ml-auto"></div></td>
+                                                <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                                <td className="px-6 py-4 text-right"><div className="h-4 w-16 bg-slate-700/50 rounded ml-auto"></div></td>
+                                                <td className="px-6 py-4 text-center"><div className="h-6 w-16 bg-slate-700/50 rounded mx-auto"></div></td>
+                                                <td className="px-6 py-4 text-center"><div className="h-8 w-20 bg-slate-700/50 rounded mx-auto"></div></td>
+                                            </tr>
+                                        ))
+                                    ) : tableRows.map((row) => {
+                                        if (!row) return null;
+                                        const { emp, totals, isPaid } = row;
 
-                                if (!totals) {
-                                    // Should handle data loading per row if logic allows, but currently we block on global loading
-                                    return (
-                                        <tr key={emp.id}>
-                                            <td colSpan={6} className="px-6 py-4 text-center text-slate-500 text-xs animate-pulse">
-                                                Loading payroll data...
-                                            </td>
-                                        </tr>
-                                    );
-                                }
+                                        if (!totals) {
+                                            return (
+                                                <tr key={emp.id}>
+                                                    <td colSpan={6} className="px-6 py-4 text-center text-slate-500 text-xs animate-pulse">
+                                                        Loading payroll data...
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }
 
-                                return (
-                                    <tr key={emp.id} className="hover:bg-white/5 transition-colors group">
-                                        <td className="px-6 py-5">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300">
-                                                    <LazyAvatar
-                                                        employeeId={emp.id}
-                                                        name={emp.first_name || emp.name}
-                                                        size={64}
-                                                        variant="simple"
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <div className="font-bold text-white text-base">{emp.name}</div>
-                                                    <div className="text-sm text-slate-500 mt-0.5">{emp.role}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="font-bold text-white">₹{totals.grossPay.toLocaleString()}</div>
-                                            <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="font-bold text-amber-300">
-                                                {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
-                                            </div>
-                                            <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${totals.totalOTHours} Hrs` : ''}</div>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
-                                        </td>
-                                        <td className="pl-6 pr-2 py-4 text-center">
-                                            <div className="font-bold text-red-400">
-                                                {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-4 text-center">
-                                            <div className="font-bold text-emerald-400">
-                                                {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
-                                            </div>
-                                            <div className="text-[10px] text-slate-500">
-                                                {payrollData[emp.id]?.total_present_days_till_date || 0} days
-                                            </div>
-                                        </td>
-                                        <td className="pl-2 pr-6 py-4 text-right">
-                                            <div className="font-black text-blue-400 text-base">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
-                                        </td>
-                                        <td className="px-6 py-4 text-right pr-4">
-                                            {isPaid ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
-                                                    Paid
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-sm shadow-amber-900/10">
-                                                    Unpaid
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex items-center justify-center gap-2">
-                                                <button
-                                                    onClick={() => setEditingEmployeeId(emp.id)}
-                                                    className="p-2 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400 rounded-lg transition-colors"
-                                                    title="Edit Timesheet"
-                                                >
-                                                    <Icons.Calendar className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    onClick={() => setViewingPayslip(emp)}
-                                                    className="p-2 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors"
-                                                    title="View Payslip"
-                                                >
-                                                    <Icons.Eye className="w-4 h-4" />
-                                                </button>
-                                                {!isPaid ? (
-                                                    <button
-                                                        onClick={() => togglePaidStatus(emp.id)}
-                                                        className="p-2 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
-                                                        title="Mark as Paid"
-                                                    >
-                                                        <Icons.Rupee className="w-4 h-4" />
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => togglePaidStatus(emp.id)} // Allow toggling back to unpaid?
-                                                        className="p-2 text-slate-600 hover:text-red-400 transition-colors"
-                                                        title="Paid (Click to undo)"
-                                                    >
-                                                        <Icons.Check className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
+                                        return (
+                                            <SortableRow key={emp.id} id={emp.id}>
+                                                <td className="px-6 py-5">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300">
+                                                            <LazyAvatar
+                                                                employeeId={emp.id}
+                                                                name={emp.first_name || emp.name}
+                                                                size={64}
+                                                                variant="simple"
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <div className="font-bold text-white text-base">{emp.name}</div>
+                                                            <div className="text-sm text-slate-500 mt-0.5">{emp.role}</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <div className="font-bold text-white">₹{totals.grossPay.toLocaleString()}</div>
+                                                    <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
+                                                </td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <div className="font-bold text-amber-300">
+                                                        {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
+                                                    </div>
+                                                    <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${totals.totalOTHours} Hrs` : ''}</div>
+                                                </td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                                </td>
+                                                <td className="pl-6 pr-2 py-4 text-center">
+                                                    <div className="font-bold text-red-400">
+                                                        {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4 text-center">
+                                                    <div className="font-bold text-emerald-400">
+                                                        {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
+                                                    </div>
+                                                    <div className="text-[10px] text-slate-500">
+                                                        {payrollData[emp.id]?.total_present_days_till_date || 0} days
+                                                    </div>
+                                                </td>
+                                                <td className="pl-2 pr-6 py-4 text-right">
+                                                    <div className="font-black text-blue-400 text-base">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
+                                                </td>
+                                                <td className="px-6 py-4 text-right pr-4">
+                                                    {isPaid ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
+                                                            Paid
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-sm shadow-amber-900/10">
+                                                            Unpaid
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <div className="flex items-center justify-center gap-2">
+                                                        <button
+                                                            onClick={() => setEditingEmployeeId(emp.id)}
+                                                            className="p-2 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400 rounded-lg transition-colors"
+                                                            title="Edit Timesheet"
+                                                        >
+                                                            <Icons.Calendar className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setViewingPayslip(emp)}
+                                                            className="p-2 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors"
+                                                            title="View Payslip"
+                                                        >
+                                                            <Icons.Eye className="w-4 h-4" />
+                                                        </button>
+                                                        {!isPaid ? (
+                                                            <button
+                                                                onClick={() => togglePaidStatus(emp.id)}
+                                                                className="p-2 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                                                title="Mark as Paid"
+                                                            >
+                                                                <Icons.Rupee className="w-4 h-4" />
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => togglePaidStatus(emp.id)} // Allow toggling back to unpaid?
+                                                                className="p-2 text-slate-600 hover:text-red-400 transition-colors"
+                                                                title="Paid (Click to undo)"
+                                                            >
+                                                                <Icons.Check className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </SortableRow>
+                                        );
+                                    })}
+                                </SortableContext>
+                            </tbody>
+                        </DndContext>
                     </table>
 
                     {employees.length === 0 && !loading && (
@@ -1023,157 +1061,163 @@ export const Payroll: React.FC = () => {
             </GlassCard>
 
             {/* Confirmation Modal */}
-            {confirmingAction && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
-                    <div className="bg-[#1e293b] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
-                        <div className="flex flex-col items-center text-center gap-4">
-                            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                                {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
-                            </div>
+            {
+                confirmingAction && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
+                        <div className="bg-[#1e293b] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+                            <div className="flex flex-col items-center text-center gap-4">
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                                    {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
+                                </div>
 
-                            <div>
-                                <h3 className="text-lg font-bold text-white mb-1">
-                                    {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
-                                </h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">
-                                    Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-white font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
-                                </p>
-                            </div>
+                                <div>
+                                    <h3 className="text-lg font-bold text-white mb-1">
+                                        {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
+                                    </h3>
+                                    <p className="text-slate-400 text-sm leading-relaxed">
+                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-white font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
+                                    </p>
+                                </div>
 
-                            <div className="flex gap-3 w-full mt-2">
-                                <button
-                                    onClick={() => setConfirmingAction(null)}
-                                    className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl font-bold transition-colors text-sm"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={executeTogglePaidStatus}
-                                    className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-lg ${confirmingAction.type === 'PAID'
-                                        ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20'
-                                        : 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20'
-                                        }`}
-                                >
-                                    Confirm
-                                </button>
+                                <div className="flex gap-3 w-full mt-2">
+                                    <button
+                                        onClick={() => setConfirmingAction(null)}
+                                        className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl font-bold transition-colors text-sm"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={executeTogglePaidStatus}
+                                        className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-lg ${confirmingAction.type === 'PAID'
+                                            ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20'
+                                            : 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20'
+                                            }`}
+                                    >
+                                        Confirm
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Timesheet Modal */}
-            {editingEmployeeId && editingEmployeeData && editingEmployee && editingEmployeeTotals && (
-                <TimesheetModal
-                    employee={editingEmployee}
-                    dailyRecords={editingEmployeeData.records}
-                    updateRecord={(index, field, value) => updateRecord(editingEmployee.id, index, field, value)}
-                    advanceEntries={editingEmployeeData.advanceEntries}
-                    setAdvanceEntries={(newEntries) => {
-                        if (typeof newEntries === 'function') {
-                            handleUpdateAdvances(editingEmployee.id, newEntries);
-                        } else {
-                            handleUpdateAdvances(editingEmployee.id, () => newEntries);
-                        }
-                    }}
-                    totals={editingEmployeeTotals}
-                    isFinalized={isFinalized}
-                    onClose={() => setEditingEmployeeId(null)}
-                    onSave={() => handleSaveTimesheet(editingEmployee.id)}
-                    onLoanDeductionChange={(amount) => {
-                        console.log("Payroll.tsx: onLoanDeductionChange called with:", amount);
-                        setPayrollData(prev => {
-                            console.log("Payroll.tsx: Updating state for emp", editingEmployee.id, "amount", amount);
-                            return {
-                                ...prev,
-                                [editingEmployee.id]: {
-                                    ...prev[editingEmployee.id],
-                                    loanEmiAmount: amount
-                                }
-                            };
-                        });
-                    }}
-                />
-            )}
+            {
+                editingEmployeeId && editingEmployeeData && editingEmployee && editingEmployeeTotals && (
+                    <TimesheetModal
+                        employee={editingEmployee}
+                        dailyRecords={editingEmployeeData.records}
+                        updateRecord={(index, field, value) => updateRecord(editingEmployee.id, index, field, value)}
+                        advanceEntries={editingEmployeeData.advanceEntries}
+                        setAdvanceEntries={(newEntries) => {
+                            if (typeof newEntries === 'function') {
+                                handleUpdateAdvances(editingEmployee.id, newEntries);
+                            } else {
+                                handleUpdateAdvances(editingEmployee.id, () => newEntries);
+                            }
+                        }}
+                        totals={editingEmployeeTotals}
+                        isFinalized={isFinalized}
+                        onClose={() => setEditingEmployeeId(null)}
+                        onSave={() => handleSaveTimesheet(editingEmployee.id)}
+                        onLoanDeductionChange={(amount) => {
+                            console.log("Payroll.tsx: onLoanDeductionChange called with:", amount);
+                            setPayrollData(prev => {
+                                console.log("Payroll.tsx: Updating state for emp", editingEmployee.id, "amount", amount);
+                                return {
+                                    ...prev,
+                                    [editingEmployee.id]: {
+                                        ...prev[editingEmployee.id],
+                                        loanEmiAmount: amount
+                                    }
+                                };
+                            });
+                        }}
+                    />
+                )
+            }
 
             {/* Payslip View Modal */}
-            {viewingPayslip && payrollData[viewingPayslip.id] && (() => {
-                const emp = viewingPayslip;
-                const data = payrollData[emp.id];
-                const rate = getHourlyRate(emp);
-                const totals = calculatePayrollTotals(
-                    data.records,
-                    rate,
-                    data.advanceEntries.reduce((sum, e) => sum + e.amount, 0),
-                    data.loanEmiAmount || 0,
-                    data.manualAdditions || 0,
-                    data.manualDeductions || 0
-                );
+            {
+                viewingPayslip && payrollData[viewingPayslip.id] && (() => {
+                    const emp = viewingPayslip;
+                    const data = payrollData[emp.id];
+                    const rate = getHourlyRate(emp);
+                    const totals = calculatePayrollTotals(
+                        data.records,
+                        rate,
+                        data.advanceEntries.reduce((sum, e) => sum + Math.max(0, e.amount), 0),
+                        data.loanEmiAmount || 0,
+                        data.manualAdditions || 0,
+                        data.manualDeductions || 0
+                    );
 
-                const mockRecord: {
-                    id: string;
-                    employee_id: string;
-                    first_name: string;
-                    last_name: string;
-                    email: string;
-                    job_title: string;
-                    employee_status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
-                    department: string;
-                    profile_picture: string | undefined;
-                    mobile_number: string | undefined;
-                    period_start: string;
-                    period_end: string;
-                    base_salary: number;
-                    total_additions: number;
-                    total_deductions: number;
-                    net_pay: number;
-                    status: 'PAID' | 'DRAFT';
-                    payment_date: string | undefined;
-                } = {
-                    id: '',
-                    employee_id: emp.id,
-                    first_name: emp.first_name,
-                    last_name: emp.last_name,
-                    email: emp.email || '',
-                    job_title: emp.role || '',
-                    employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
-                    department: emp.department || '',
-                    profile_picture: emp.profile_picture,
-                    mobile_number: emp.mobile_number,
+                    const mockRecord: {
+                        id: string;
+                        employee_id: string;
+                        first_name: string;
+                        last_name: string;
+                        email: string;
+                        job_title: string;
+                        employee_status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
+                        department: string;
+                        profile_picture: string | undefined;
+                        mobile_number: string | undefined;
+                        period_start: string;
+                        period_end: string;
+                        base_salary: number;
+                        total_additions: number;
+                        total_deductions: number;
+                        net_pay: number;
+                        status: 'PAID' | 'DRAFT';
+                        payment_date: string | undefined;
+                    } = {
+                        id: '',
+                        employee_id: emp.id,
+                        first_name: emp.first_name,
+                        last_name: emp.last_name,
+                        email: emp.email || '',
+                        job_title: emp.role || '',
+                        employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
+                        department: emp.department || '',
+                        profile_picture: emp.profile_picture,
+                        mobile_number: emp.mobile_number,
 
-                    period_start: period.startStr,
-                    period_end: period.endStr,
-                    base_salary: totals.grossPay,
-                    total_additions: totals.totalOTPay,
-                    total_deductions: totals.advanceDeduction,
-                    net_pay: totals.netPay,
-                    status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
-                    payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
-                };
+                        period_start: period.startStr,
+                        period_end: period.endStr,
+                        base_salary: totals.grossPay,
+                        total_additions: totals.totalOTPay,
+                        total_deductions: totals.advanceDeduction,
+                        net_pay: totals.netPay,
+                        status: (isFinalized || paidEmployeeIds.has(emp.id) ? 'PAID' : 'DRAFT') as 'PAID' | 'DRAFT',
+                        payment_date: isFinalized || paidEmployeeIds.has(emp.id) ? new Date().toISOString() : undefined
+                    };
 
-                // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
-                mockRecord.base_salary = totals.totalBasicPay;
-                mockRecord.total_additions = totals.totalOTPay; // STRICTLY OT ONLY
+                    // PayslipModal uses: record.base_salary, record.total_additions, record.total_deductions
+                    mockRecord.base_salary = totals.totalBasicPay;
+                    mockRecord.total_additions = totals.totalOTPay; // STRICTLY OT ONLY
 
-                return (
-                    <PayslipModal
-                        record={mockRecord}
-                        dailyRecords={data.records}
-                        periodLabel={period.label}
-                        onClose={() => setViewingPayslip(null)}
-                        presentDays={totals.presentDays}
-                        advanceDeduction={totals.advanceDeduction}
-                        hourlyRate={rate}
-                        otHours={totals.totalOTHours}
-                        otAmount={totals.totalOTPay}
-                        advanceEntries={data.advanceEntries}
-                        perDaySalary={emp.per_day_salary || 0}
-                        loanDeduction={totals.loanDeduction}
-                        bonusDays={data.total_present_days_till_date}
-                        bonusAmount={data.bonus_amount_till_date}
-                    />
-                );
-            })()}
-        </div>
+                    return (
+                        <PayslipModal
+                            record={mockRecord}
+                            dailyRecords={data.records}
+                            periodLabel={period.label}
+                            onClose={() => setViewingPayslip(null)}
+                            presentDays={totals.presentDays}
+                            advanceDeduction={totals.advanceDeduction}
+                            hourlyRate={rate}
+                            otHours={totals.totalOTHours}
+                            otAmount={totals.totalOTPay}
+                            advanceEntries={data.advanceEntries}
+                            perDaySalary={emp.per_day_salary || 0}
+                            loanDeduction={totals.loanDeduction}
+                            bonusDays={data.total_present_days_till_date}
+                            bonusAmount={data.bonus_amount_till_date}
+                        />
+                    );
+                })()
+            }
+        </div >
     );
 };

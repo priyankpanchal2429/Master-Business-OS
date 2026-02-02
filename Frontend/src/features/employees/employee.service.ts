@@ -13,6 +13,7 @@ export interface Employee {
     salary_frequency?: 'BI-WEEKLY' | 'MONTHLY';
     status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
     role?: string;
+    sequence?: number;
     // Extended properties
     profile_picture?: string;
     mobile_number?: string;
@@ -65,5 +66,10 @@ export const updateEmployee = async (id: string, data: Partial<Employee>) => {
 
 export const deleteEmployee = async (id: string) => {
     const response = await api.delete(`/employees/${id}`);
+    return response.data;
+};
+
+export const reorderEmployees = async (orderedIds: string[]) => {
+    const response = await api.put('/employees/reorder', { orderedIds });
     return response.data;
 };

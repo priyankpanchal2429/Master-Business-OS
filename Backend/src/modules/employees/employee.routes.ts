@@ -5,7 +5,8 @@ import {
     getEmployeeById,
     updateEmployee,
     deleteEmployee,
-    getEmployeeAvatar
+    getEmployeeAvatar,
+    reorderEmployees
 } from './employee.controller';
 import { protect } from '../../middlewares/auth.middleware';
 import { LoanController } from '../loans/loan.controller';
@@ -27,6 +28,7 @@ router.put('/:employeeId/loans/ledger/:id', LoanController.updateDeduction);
 // Routes
 router.post('/', createEmployee);
 router.get('/', getEmployees); // Controller handles filtering
+router.put('/reorder', reorderEmployees); // Bulk Reorder
 router.get('/:id/avatar', getEmployeeAvatar); // Lazy Avatar Load
 router.get('/:id', getEmployeeById);
 

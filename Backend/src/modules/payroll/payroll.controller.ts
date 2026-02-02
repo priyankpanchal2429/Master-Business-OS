@@ -103,10 +103,12 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
 
 export const getPayrollEmployees = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const employees = await PayrollService.getPayrollEmployees();
+        // Optional: periodStartDate for effective salary calculation
+        const periodStartDate = req.query.periodStartDate ? String(req.query.periodStartDate) : undefined;
+        const employees = await PayrollService.getPayrollEmployees(periodStartDate);
         res.status(200).json({ success: true, data: employees });
     } catch (error) {
-        next(error);
+        next(error)
     }
 };
 
