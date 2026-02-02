@@ -52,67 +52,57 @@ interface AdvanceEntry {
     date: string;
 }
 
-// Helper: Calculate 2nd Saturday of the period
-const getSecondSaturday = (periodStart: Date): Date => {
-    let saturdayCount = 0;
-    const currentDate = new Date(periodStart);
+import { startOfWeek, endOfWeek, addWeeks, getISOWeek, format, addDays, getYear, differenceInCalendarWeeks, startOfISOWeek } from 'date-fns';
 
-    while (saturdayCount < 2) {
-        if (currentDate.getDay() === 6) { // Saturday
-            saturdayCount++;
-            if (saturdayCount === 2) {
-                return new Date(currentDate);
-            }
-        }
-        currentDate.setDate(currentDate.getDate() + 1);
-    }
-    return currentDate;
-};
-
-// Helper to format local date as YYYY-MM-DD
-const toLocalISO = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
-
-// Helper: Get bi-weekly period
+// Helper: Format date range logic
 const getBiWeeklyPeriod = (offset: number = 0) => {
+    // Anchor Date: Feb 2, 2026 (Monday) - Known start of a period
+    const anchorDate = new Date('2026-02-02T00:00:00');
     const today = new Date();
-    const dayOfMonth = today.getDate();
-    let periodStart: Date;
 
-    // Current period: 5th to 18th
-    if (dayOfMonth >= 5 && dayOfMonth <= 18) {
-        periodStart = new Date(today.getFullYear(), today.getMonth(), 5);
-    } else if (dayOfMonth < 5) {
-        // Before 5th - show previous month's 19th onwards period
-        periodStart = new Date(today.getFullYear(), today.getMonth() - 1, 19);
-    } else {
-        // After 18th - show 19th onwards period
-        periodStart = new Date(today.getFullYear(), today.getMonth(), 19);
-    }
+    // Calculate difference in weeks from anchor to today
+    // We want 2-week chunks.
+    const diffWeeks = differenceInCalendarWeeks(today, anchorDate, { weekStartsOn: 1 });
 
-    // Apply offset
-    periodStart.setDate(periodStart.getDate() + (offset * 14));
+    // Floor to nearest 2-week interval
+    // If diff is 0 or 1 -> period 0
+    // If diff is 2 or 3 -> period 1 (which is +2 weeks)
+    // If diff is -1 or -2 -> period -1
+    const currentPeriodIndex = Math.floor(diffWeeks / 2);
 
-    const periodEnd = new Date(periodStart);
-    periodEnd.setDate(periodStart.getDate() + 13);
+    // Apply the User's manual offset (navigation) on top of the current period index
+    const totalOffset = currentPeriodIndex + offset;
 
-    const payDate = getSecondSaturday(periodStart);
+    const periodStart = addWeeks(anchorDate, totalOffset * 2);
+    const periodEnd = addDays(periodStart, 13); // 14 days total
 
-    const weekNum = periodStart.getDate() <= 15 ? 'Week 1-2' : 'Week 3-4';
-    const monthName = periodStart.toLocaleString('default', { month: 'short' });
+    // Pay Date: 2nd Saturday? 
+    // Logic: Start (Mon) -> Sat (Day 6) -> Next Sat (Day 13)
+    // Actually, usually Pay Date is end of period or specifically calculated.
+    // Keeping "2nd Saturday" logic: Saturday of the second week.
+    // Start + 12 days? (Mon=0, Sat=5. Next Sat=12).
+    const payDate = addDays(periodStart, 12); // The second Saturday
+
+    const startWeek = getISOWeek(periodStart);
+    const endWeek = getISOWeek(periodEnd);
+
+    // Handle year rollover for weeks (e.g. Week 52 - 01)
+
+    const startStr = format(periodStart, 'yyyy-MM-dd');
+    const endStr = format(periodEnd, 'yyyy-MM-dd');
+    const payDateStr = format(payDate, 'yyyy-MM-dd');
+
+    const monthName = format(periodStart, 'MMM');
+    const year = getYear(periodStart);
 
     return {
         start: periodStart,
         end: periodEnd,
         payDate,
-        label: `${weekNum} • ${monthName} ${periodStart.getFullYear()}`,
-        startStr: toLocalISO(periodStart),
-        endStr: toLocalISO(periodEnd),
-        payDateStr: toLocalISO(payDate)
+        label: `${monthName} ${year} • Week ${String(startWeek).padStart(2, '0')} - ${String(endWeek).padStart(2, '0')}`,
+        startStr,
+        endStr,
+        payDateStr
     };
 };
 
