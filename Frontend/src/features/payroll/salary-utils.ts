@@ -104,17 +104,13 @@ export const calculateDailyStats = (
     // normalShiftHours removed
 
     // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
-    // Clamp ActualIn to ShiftStart for OT safety (as per backend logic decision)
-    const effectiveIn = Math.max(actualIn, shiftStart);
-    // But for "Actual Working Hours" we should usually count what they worked?
-    // Backend logic: "effectiveIn = Math.max(actualIn, shiftStart)" was the decision to satisfy "No OT before Shift Start".
-    // We will mirror backend exactly.
+    // For TRAVEL days: Count from actual start time (no clamping)
+    // For NON-travel days: Clamp to shift start for OT safety
+    const effectiveIn = isTravel ? actualIn : Math.max(actualIn, shiftStart);
 
     // Total Duration considering the effective start
     const actualDurationGross = actualOut - effectiveIn;
-    // Note: If they arrived EARLY (e.g. 8am for 9am shift), effectiveIn=9am. actualDuration is 9am-End.
-    // If they arrived LATE (10am), effectiveIn=10am. actualDuration is 10am-End.
-    // This is correct.
+    // Note: If they arrived EARLY (e.g. 6am for 9am shift), effectiveIn=6am on travel, 9am otherwise.
 
     const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
 
@@ -127,7 +123,7 @@ export const calculateDailyStats = (
     const hasLightNightBreak = actualOut > 21; // Works past 9 PM
 
     if (isTravel) {
-        // Special Case: Travel Days has NO OVERTIME.
+        // Special Case: Travel Days has NO OVERTIME - ALL hours are normal
         normalHours = actualWorkingHours;
         overtimeHours = 0;
     } else {

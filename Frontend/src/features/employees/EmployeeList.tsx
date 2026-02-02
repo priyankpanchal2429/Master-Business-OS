@@ -269,7 +269,7 @@ export const EmployeeList: React.FC = () => {
         const oldIndex = filteredEmployees.findIndex(e => e.id === active.id);
         const newIndex = filteredEmployees.findIndex(e => e.id === over.id);
 
-        const newOrder = arrayMove(filteredEmployees, oldIndex, newIndex);
+        arrayMove(filteredEmployees, oldIndex, newIndex);
 
         // Update Local State (We need to update the main 'employees' list, not just filtered)
         // But since we only allow DnD when filtered is likely same as main (if we restrict), 

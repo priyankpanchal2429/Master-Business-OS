@@ -14,7 +14,7 @@ interface SalaryHistoryProps {
     history?: SalaryRecord[];
     currentSalary: number;
     currency?: string;
-    onUpdateHistory: (newHistory: any[]) => void;
+    onUpdateHistory: (newHistory: SalaryRecord[]) => void;
 }
 
 // Week Helper Functions
@@ -40,7 +40,7 @@ const getWeekDate = (year: number, week: number, isEnd = false) => {
 // Main Component
 export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSalary, currency = 'INR', onUpdateHistory }) => {
     const [editing, setEditing] = useState(false);
-    const [tempHistory, setTempHistory] = useState<any[]>(history || []);
+    const [tempHistory, setTempHistory] = useState<SalaryRecord[]>(history || []);
     const [formState, setFormState] = useState<{
         amount: number;
         effective_date: string;

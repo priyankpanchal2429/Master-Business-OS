@@ -23,8 +23,8 @@ const run = async () => {
         // if user input matches strict period boundaries.
         // Let's try to find a period that overlaps or matches.
 
-        const start = new Date('2026-01-19');
-        const end = new Date('2026-02-01');
+        const start = new Date('2025-11-10');
+        const end = new Date('2025-11-24');
 
         console.log(`Searching for period: ${start.toDateString()} to ${end.toDateString()}`);
 
