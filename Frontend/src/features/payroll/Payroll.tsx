@@ -36,6 +36,7 @@ interface UIEmployee {
     status: string;
     department: string;
     profile_picture?: string;
+    mobile_number?: string; // Added mobile number
     per_day_salary?: number;
     base_salary?: number;
     shift_start_time?: string;
@@ -312,6 +313,7 @@ export const Payroll: React.FC = () => {
                     shift_end_time: e.shift_end_time,
                     break_time: e.break_time,
                     loan_weekly_deduction: e.loan_weekly_deduction || 0,
+                    mobile_number: e.mobile_number,
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
                 setEmployees(mapped);
@@ -1167,6 +1169,7 @@ export const Payroll: React.FC = () => {
                     employee_status: 'ACTIVE' | 'INACTIVE' | 'RESIGNED';
                     department: string;
                     profile_picture: string | undefined;
+                    mobile_number: string | undefined;
                     period_start: string;
                     period_end: string;
                     base_salary: number;
@@ -1185,6 +1188,7 @@ export const Payroll: React.FC = () => {
                     employee_status: emp.status as 'ACTIVE' | 'INACTIVE' | 'RESIGNED',
                     department: emp.department || '',
                     profile_picture: emp.profile_picture,
+                    mobile_number: emp.mobile_number,
 
                     period_start: period.startStr,
                     period_end: period.endStr,

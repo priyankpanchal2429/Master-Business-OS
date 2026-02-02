@@ -21,6 +21,7 @@ interface PayslipRecord {
     status: 'PAID' | 'DRAFT';
     payment_date?: string;
     profile_picture?: string;
+    mobile_number?: string;
     carry_forward_balance?: number;
 }
 
@@ -86,8 +87,18 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
     // WhatsApp share
     const handleWhatsAppShare = () => {
+        let phone = '';
+        if (record.mobile_number) {
+            // Remove non-numeric
+            let clean = record.mobile_number.replace(/\D/g, '');
+            // If 10 digits, assume India +91
+            if (clean.length === 10) clean = '91' + clean;
+            phone = clean;
+        }
+
         const text = `*PAYSLIP - ${record.first_name} ${record.last_name}*%0A%0A📅 Period: ${periodLabel}%0A💰 Basic: ${formatCurrency(basicSalary)}%0A⏰ OT: ${formatCurrency(otAmount)}%0A➖ Deductions: ${formatCurrency(totalDeductions)}%0A%0A✅ *Net Pay: ${formatCurrency(netPay)}*`;
-        window.open(`https://wa.me/?text=${text}`, '_blank');
+
+        window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
     };
 
 

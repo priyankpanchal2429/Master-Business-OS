@@ -1005,7 +1005,7 @@ export class PayrollService {
     static async getPayrollEmployees() {
         // Select specific fields for lightweight response
         const employees = await Employee.find({ deleted_at: null })
-            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount')
+            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount mobile_number')
             .populate('user_id', 'email status')
             .sort({ first_name: 1 });
 
@@ -1018,6 +1018,7 @@ export class PayrollService {
             department: emp.department,
             status: emp.user_id?.status || 'ACTIVE',
             email: emp.user_id?.email,
+            mobile_number: emp.mobile_number,
             shift_start_time: emp.shift_start_time,
             shift_end_time: emp.shift_end_time,
             per_day_salary: emp.per_day_salary,
