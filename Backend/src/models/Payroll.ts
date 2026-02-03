@@ -29,8 +29,7 @@ export interface IPayrollRecord extends Document {
     accumulated_bonus: number;
     total_present_days_till_date: number;
     bonus_amount_till_date: number;
-    // Carry Forward
-    carry_forward_balance: number;
+    // Carry Forward REMOVED
     timesheet: {
         date: string;
         startTime: string;
@@ -66,7 +65,7 @@ const PayrollRecordSchema: Schema = new Schema({
     total_present_days_till_date: { type: Number, default: 0 },
     bonus_amount_till_date: { type: Number, default: 0 },
 
-    carry_forward_balance: { type: Number, default: 0 },
+    // Carry Forward REMOVED
 
     net_pay: { type: Number, required: true },
     timesheet: [{

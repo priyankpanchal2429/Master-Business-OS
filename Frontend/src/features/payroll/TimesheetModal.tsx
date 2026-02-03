@@ -43,7 +43,7 @@ interface UIEmployee {
     shift_start_time?: string;
     shift_end_time?: string;
     break_time?: number;
-    carry_forward_balance?: number;
+    // carry_forward_balance REMOVED
 }
 
 export interface AdvanceEntry {
@@ -170,14 +170,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             <div className="flex items-center gap-6 mb-1.5">
                                 <div className="flex items-center gap-3">
                                     <h2 className="text-3xl font-black text-white tracking-tight leading-none">{employee.name}</h2>
-                                    {employee.carry_forward_balance && employee.carry_forward_balance > 0 ? (
-                                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-red-500/10 border border-red-500/20 rounded-lg animate-pulse">
-                                            <Icons.AlertTriangle className="w-3.5 h-3.5 text-red-400" />
-                                            <span className="text-[10px] font-bold text-red-400 uppercase tracking-wide">
-                                                Due: ₹{employee.carry_forward_balance.toLocaleString()}
-                                            </span>
-                                        </div>
-                                    ) : null}
+                                    {/* Carry forward badge REMOVED */}
                                 </div>
 
                                 {/* Period Badge */}

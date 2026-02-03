@@ -22,7 +22,7 @@ interface PayslipRecord {
     payment_date?: string;
     profile_picture?: string;
     mobile_number?: string;
-    carry_forward_balance?: number;
+    // carry_forward_balance REMOVED
 }
 
 interface AdvanceEntry {
@@ -375,18 +375,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         </div>
                     </div>
 
-                    {/* CARRY FORWARD NOTICE */}
-                    {record.carry_forward_balance && record.carry_forward_balance > 0 && (
-                        <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-start gap-3">
-                            <Icons.AlertTriangle className="w-4 h-4 text-red-400 mt-0.5" />
-                            <div>
-                                <div className="text-[10px] font-bold text-red-400 uppercase mb-0.5">Negative Balance Carried Forward</div>
-                                <p className="text-[10px] text-slate-300 leading-relaxed">
-                                    The net pay for this period was negative. The outstanding amount of <strong className="text-white">₹{record.carry_forward_balance.toLocaleString()}</strong> has been carried forward to the next payroll cycle as an advance deduction.
-                                </p>
-                            </div>
-                        </div>
-                    )}
+                    {/* CARRY FORWARD NOTICE REMOVED */}
                 </div>
 
                 {/* FOOTER */}

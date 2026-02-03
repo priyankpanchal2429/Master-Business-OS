@@ -53,22 +53,8 @@ export class PayrollService {
                 return { message: 'No employees to process', count: 0 };
             }
 
-            // 2b. Ledger Chain Setup
-            const lookbackDate = new Date(period.start_date.getTime() - 45 * 24 * 60 * 60 * 1000);
-            console.log(`[Debug] Looking for period with end_date < ${period.start_date} and >= ${lookbackDate}`);
-
-            const prevPeriod = await PayrollPeriod.findOne({
-                end_date: { $lt: period.start_date, $gte: lookbackDate }
-            }).sort({ end_date: -1 });
-
-
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const prevRecordMap = new Map<string, any>();
-            if (prevPeriod) {
-                const prevRecords = await PayrollRecord.find({ payroll_period_id: prevPeriod._id });
-                prevRecords.forEach(r => prevRecordMap.set(r.employee_id.toString(), r));
-            }
+            // 2b. Ledger Chain Setup - REMOVED
+            // Previous logic for finding prevPeriod and prevRecords removed.
 
 
             // 3. Generate Records
@@ -84,21 +70,7 @@ export class PayrollService {
                 let deductions = 0;
                 let advanceEntries: any[] = [];
 
-                // --- CARRYFORWARD CHECK ---
-                if (prevRecordMap.has(emp._id.toString())) {
-                    const prevRecord = prevRecordMap.get(emp._id.toString());
-                    if (prevRecord.net_pay < 0) {
-                        const carryforwardAmount = Math.abs(prevRecord.net_pay);
-                        // Add as Advance Entry
-                        advanceEntries.push({
-                            id: 'carryforward_prev_period',
-                            amount: carryforwardAmount,
-                            reason: 'Prev. Balance',
-                            date: period.start_date.toISOString() // Use ISO string for consistency
-                        });
-                        deductions += carryforwardAmount;
-                    }
-                }
+                // --- CARRYFORWARD CHECK --- REMOVED
 
                 const net = base + additions - deductions;
 
@@ -348,48 +320,16 @@ export class PayrollService {
             let advanceTotal = 0;
             let finalAdvanceEntries: any[] = [];
 
-            // 1. Get Previous Period Carryforward (Server Authority)
-            const prevPeriod = await PayrollPeriod.findOne({
-                end_date: { $lt: record.payroll_period_id.start_date, $gte: new Date(record.payroll_period_id.start_date.getTime() - 45 * 24 * 60 * 60 * 1000) }
-            }).sort({ end_date: -1 });
-
-            if (prevPeriod) {
-                const prevRecord: any = await PayrollRecord.findOne({
-                    payroll_period_id: prevPeriod._id,
-                    employee_id: record.employee_id
-                });
-
-                if (prevRecord) {
-                    // Check logic:
-                    // 1. Explicit Carry Forward field (New System)
-                    // 2. Negative Net Pay (Old System / Migration)
-                    let amountToCarry = 0;
-
-                    if (prevRecord.carry_forward_balance && prevRecord.carry_forward_balance > 0) {
-                        amountToCarry = prevRecord.carry_forward_balance;
-                    } else if (prevRecord.net_pay < 0) {
-                        amountToCarry = Math.abs(prevRecord.net_pay);
-                    }
-
-                    if (amountToCarry > 0) {
-                        finalAdvanceEntries.push({
-                            id: 'carryforward_prev_period',
-                            amount: amountToCarry,
-                            reason: 'Previous Balance', // Renamed for clarity
-                            date: record.payroll_period_id.start_date.toISOString()
-                        });
-                    }
-                }
-            }
+            // 1. Get Previous Period Carryforward (Server Authority) - REMOVED
 
             // 2. Merge with User provided advances (if any) or existing non-carryforward ones
+            // Since we removed automated carryforward, we just take user entries.
             if (data.advance_entries) {
-                // Filter out any client-sent carryforward to avoid spoofing (though we could trust it if we want to allow editing)
-                // Better to Append user entries to the server-calculated carryforward
+                // Filter out any client-sent carryforward to avoid tampering if it was sent
                 const userEntries = data.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
                 finalAdvanceEntries = [...finalAdvanceEntries, ...userEntries];
             } else if (record.advance_entries && record.advance_entries.length > 0) {
-                // User didn't send updates, keep existing USER entries
+                // Keep existing entries
                 const existingUserEntries = record.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
                 finalAdvanceEntries = [...finalAdvanceEntries, ...existingUserEntries];
             }
@@ -482,33 +422,23 @@ export class PayrollService {
             // Calculate "Real" Net Pay first
             const realNetPay = Math.round((grossPay + finalAdditions) - finalDeductions);
 
-            let displayNetPay = realNetPay;
-            let carryForwardBalance = 0;
+            // Logic Changed: We no longer carry forward. Net Pay can be negative or just negative
+            // If requirement is "Employee never sees negative payout" but we removed "Previous Balance" function?
+            // "remove the previous balance function... remove the code as well... everything will work fine."
+            // Assuming we just show negative net pay now? Or 0?
+            // Usually if we remove carry forward, we just let net pay be whatever it is.
+            // But if it's negative, it means they owe money.
 
-            if (realNetPay < 0) {
-                // Negative!
-                carryForwardBalance = Math.abs(realNetPay);
-                displayNetPay = 0; // Show 0 on payslip
-
-                // Store this automated deduction for the audit/logic
-                // Ideally, we should add an "Advance Entry" for the NEXT period?
-                // No, we store it in `carry_forward_balance` on this record.
-                // The NEXT period will look at this record's `carry_forward_balance`.
-            }
+            const displayNetPay = realNetPay;
+            // Removed carryForwardBalance logic.
 
             record.timesheet = processedTimesheet;
             record.total_additions = finalAdditions;
-            record.total_deductions = finalDeductions; // Includes the "Previous Balance" deduction if it was in advance_entries
+            record.total_deductions = finalDeductions;
             record.net_pay = displayNetPay;
-            record.carry_forward_balance = carryForwardBalance;
+            // record.carry_forward_balance = carryForwardBalance; // REMOVED
 
-            // Update Employee Model with the LATEST status
-            // This allows the frontend to show a badge "Current Debt: 896"
-            // We update this safely.
-            await Employee.findByIdAndUpdate(record.employee_id, {
-                carry_forward_balance: carryForwardBalance,
-                last_carry_forward_date: new Date()
-            });
+            // Update Employee Model with the LATEST status - REMOVED updating carry_forward_balance
 
             // Auto-lock if period locked? (Handled by controller usually, or status check at top)
             record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
@@ -700,7 +630,8 @@ export class PayrollService {
         }
 
         const breakMinutes = emp.break_time || 60;
-        const breakHours = breakMinutes / 60;
+        // Travel Day: No break deduction
+        const breakHours = dayRecord.isTravel ? 0 : (breakMinutes / 60);
 
         const normalShiftHours = Math.max(0, (shiftEnd - shiftStart) - breakHours);
 

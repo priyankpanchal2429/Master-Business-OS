@@ -100,7 +100,7 @@ export const calculateDailyStats = (
     let shiftEnd = timeToDecimal(shiftEndTime);
     if (shiftEnd < shiftStart) shiftEnd += 24;
 
-    const breakHours = (breakMinutes ?? 60) / 60;
+    const breakHours = isTravel ? 0 : (breakMinutes ?? 60) / 60;
     // normalShiftHours removed
 
     // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
