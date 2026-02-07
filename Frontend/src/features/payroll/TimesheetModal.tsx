@@ -64,6 +64,8 @@ interface TimesheetModalProps {
     onSave?: () => void;
     onClose: () => void;
     onLoanDeductionChange?: (amount: number) => void;
+    bonusAmount?: number;
+    bonusDays?: number;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -76,7 +78,9 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     isFinalized,
     onClose,
     onSave,
-    onLoanDeductionChange
+    onLoanDeductionChange,
+    bonusAmount = 0,
+    bonusDays = 0
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -634,6 +638,29 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Bonus Program Stats */}
+                            {(bonusAmount > 0 || bonusDays > 0) && (
+                                <div className="mt-6">
+                                    <h3 className="font-bold text-white mb-4">Bonus Program</h3>
+                                    <div className="p-3 bg-gradient-to-br from-purple-500/10 to-fuchsia-500/5 rounded-xl border border-purple-500/20">
+                                        <div className="flex items-center justify-between mb-1">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
+                                                    <Icons.Zap className="w-4 h-4 text-purple-400" />
+                                                </div>
+                                                <div>
+                                                    <div className="text-[10px] text-purple-400/80 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
+                                                    <div className="text-xs text-slate-300 font-medium">
+                                                        {bonusDays} Days <span className="text-slate-500">accumulated</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-xl font-black text-white">₹{bonusAmount.toLocaleString()}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
 
 
