@@ -161,6 +161,16 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         <span className="text-[10px] text-slate-500 font-normal ml-0.5">h</span>
                     </div>
                 </div>
+                <div className="text-center">
+                    {rec.otHours > 0 ? (
+                        <div className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1">
+                            {formatDecimalAsTime(rec.otHours)}
+                            <span className="text-[10px] text-amber-500/80 font-normal ml-0.5">h</span>
+                        </div>
+                    ) : (
+                        <div className="text-sm text-slate-600 font-medium">-</div>
+                    )}
+                </div>
                 <div className="text-right pr-2">
                     <div className="text-lg font-bold text-white tracking-tight">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
                 </div>
