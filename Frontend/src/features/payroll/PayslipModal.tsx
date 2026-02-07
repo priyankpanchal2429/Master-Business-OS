@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
-import { DailyWorkRecord, formatDecimalAsTime, formatTimeEquation } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 
 interface PayslipRecord {
@@ -22,7 +22,6 @@ interface PayslipRecord {
     payment_date?: string;
     profile_picture?: string;
     mobile_number?: string;
-    // carry_forward_balance REMOVED
 }
 
 interface AdvanceEntry {
@@ -40,8 +39,6 @@ interface PayslipModalProps {
 
     presentDays: number;
     advanceDeduction: number;
-    // loanDeduction: number; // REMOVED
-    // loanBalance: number;    // REMOVED
     hourlyRate: number;
     otHours: number;
     otAmount: number;
@@ -144,11 +141,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 </td>
                 <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
                 <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 text-sm text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-bold text-sm text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-bold text-sm text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-right border border-slate-300 font-bold text-sm text-slate-800">{hasTime ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '-'}</td>
-            </tr>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono font-bold text-sm text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-right border border-slate-300 font-mono font-bold text-sm text-slate-800">{hasTime ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '-'}</td>
+            </tr >
         );
     };
 
@@ -169,22 +166,25 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <div id="payslip-document" className="bg-white w-full max-w-[800px] shadow-2xl relative text-xs">
 
                 {/* TOP BAR */}
-                <div className="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
+                <div className="bg-blue-950 text-white px-5 py-3 flex justify-between items-center">
                     <div>
                         <h1 className="text-lg font-black">2 Week Payslip</h1>
-                        <p className="text-slate-400 text-xs">{periodLabel}</p>
-                        <p className="text-slate-300 text-[10px]">{new Date(record.period_start).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} - {new Date(record.period_end).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                        <p className="text-blue-200 text-xs">{periodLabel}</p>
+                        <p className="text-blue-100 text-[10px]">{new Date(record.period_start).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} - {new Date(record.period_end).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="no-print flex gap-2">
-                            <button onClick={handleWhatsAppShare} className="w-9 h-9 bg-emerald-500 hover:bg-emerald-600 rounded-full flex items-center justify-center">
-                                <Icons.Whatsapp className="w-4 h-4" />
+                            <button onClick={handleWhatsAppShare} className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors">
+                                <Icons.Whatsapp className="w-3.5 h-3.5" />
+                                <span className="font-bold">Share</span>
                             </button>
-                            <button onClick={() => window.print()} className="w-9 h-9 bg-blue-500 hover:bg-blue-600 rounded-full flex items-center justify-center">
-                                <Icons.Download className="w-4 h-4" />
+                            <button onClick={() => window.print()} className="flex items-center gap-2 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                                <Icons.Download className="w-3.5 h-3.5" />
+                                <span className="font-bold">Download</span>
                             </button>
-                            <button onClick={onClose} className="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center">
-                                <Icons.X className="w-4 h-4" />
+                            <button onClick={onClose} className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors">
+                                <Icons.X className="w-3.5 h-3.5" />
+                                <span className="font-bold">Close</span>
                             </button>
                         </div>
                         <div className="text-right border-l border-white/20 pl-3">
@@ -211,19 +211,22 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                             <div>
                                 <h2 className="text-xl font-black text-slate-900">{record.first_name} {record.last_name}</h2>
-                                <p className="text-xs text-slate-500">{record.job_title} {record.department ? `- ${record.department}` : ''}</p>
+                                <p className="text-xs text-slate-500 mb-2">{record.job_title} {record.department ? `- ${record.department}` : ''}</p>
+
+                                <div className="flex gap-2">
+                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded border border-blue-100">
+                                        <span className="text-[9px] text-blue-600 uppercase font-bold">Day:</span>
+                                        <span className="text-xs font-black text-blue-700">{formatCurrency(perDaySalary || 0)}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 rounded border border-amber-100">
+                                        <span className="text-[9px] text-amber-600 uppercase font-bold">Hour:</span>
+                                        <span className="text-xs font-black text-amber-700">{formatCurrency(perHourSalary)}</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div className="flex gap-3">
-                            <div className="text-center px-3 py-2 bg-blue-50 rounded-lg border border-blue-100">
-                                <div className="text-[9px] text-blue-600 uppercase font-bold">Per Day</div>
-                                <div className="text-base font-black text-blue-700">{formatCurrency(perDaySalary || 0)}</div>
-                            </div>
-                            <div className="text-center px-3 py-2 bg-amber-50 rounded-lg border border-amber-100">
-                                <div className="text-[9px] text-amber-600 uppercase font-bold">Per Hour</div>
-                                <div className="text-base font-black text-amber-700">{formatCurrency(perHourSalary)}</div>
-                            </div>
                             <div className={`text-center px-3 py-2 rounded-lg ${record.status === 'PAID' ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
                                 <div className="text-[9px] uppercase font-bold text-slate-500">Status</div>
                                 <div className={`text-base font-black ${record.status === 'PAID' ? 'text-emerald-600' : 'text-amber-600'}`}>{record.status}</div>
@@ -241,7 +244,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <div className="space-y-3">
                             {/* Week 1 */}
                             <div>
-                                <div className="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 1</div>
+                                <div className="bg-blue-900 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 1</div>
                                 <table className="w-full border-collapse">
                                     <thead>
                                         <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
@@ -260,7 +263,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                             {/* Week 2 */}
                             <div>
-                                <div className="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 2</div>
+                                <div className="bg-blue-900 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 2</div>
                                 <table className="w-full border-collapse">
                                     <thead>
                                         <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
@@ -344,18 +347,18 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         )}</div>
 
                     {/* FINAL SUMMARY */}
-                    <div className="bg-slate-900 text-white rounded-lg p-4">
+                    <div className="bg-blue-950 text-white rounded-lg p-4">
                         <div className="grid grid-cols-4 gap-3 text-center">
                             <div>
-                                <div className="text-[9px] text-slate-400 uppercase">Basic Salary</div>
+                                <div className="text-[9px] text-blue-200 uppercase">Basic Salary</div>
                                 <div className="text-lg font-black">{formatCurrency(basicSalary)}</div>
                             </div>
                             <div>
-                                <div className="text-[9px] text-slate-400 uppercase">+ Additions</div>
+                                <div className="text-[9px] text-blue-200 uppercase">+ Additions</div>
                                 <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount)}</div>
                             </div>
                             <div>
-                                <div className="text-[9px] text-slate-400 uppercase">- Deductions</div>
+                                <div className="text-[9px] text-blue-200 uppercase">- Deductions</div>
                                 <div className="text-lg font-black text-red-400">-{formatCurrency(totalDeductions)}</div>
                             </div>
                             <div className="bg-emerald-500/20 rounded-lg py-1">
@@ -364,12 +367,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                         </div>
                     </div>
-
-                    {/* CARRY FORWARD NOTICE REMOVED */}
                 </div>
 
                 {/* FOOTER */}
-                <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400">
+                <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400 px-5 pb-5">
                     <span>System Generated Payslip</span>
                     <span>Generated: {paidDate}</span>
                 </div>

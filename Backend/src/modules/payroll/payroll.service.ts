@@ -629,7 +629,10 @@ export class PayrollService {
             if (shiftEnd < shiftStart) shiftEnd += 24;
         }
 
-        const breakMinutes = emp.break_time || 60;
+        const breakMinutes = (dayRecord.breakMinutes !== undefined && dayRecord.breakMinutes !== null)
+            ? dayRecord.breakMinutes
+            : (emp.break_time || 60);
+
         // Travel Day: No break deduction
         const breakHours = dayRecord.isTravel ? 0 : (breakMinutes / 60);
 
@@ -837,52 +840,52 @@ export class PayrollService {
                 };
             }
 
-            // 2. Run all queries in parallel for speed
-            const [statsAggregation, allEmployees, currentRecords] = await Promise.all([
-                // Salary aggregation
-                PayrollRecord.aggregate([
-                    { $match: { payroll_period_id: currentPeriod._id } },
-                    {
-                        $group: {
-                            _id: null,
-                            totalUnpaidLiabilities: {
-                                $sum: {
-                                    $cond: [
-                                        { $ne: ["$status", "PAID"] },
-                                        { $max: ["$net_pay", 0] }, // Clamp negative to 0
-                                        0
-                                    ]
-                                }
-                            },
-                            totalSalary: {
-                                $sum: { $max: ["$net_pay", 0] } // Clamp negative to 0
-                            },
-                            totalBonus: {
-                                $sum: "$bonus_amount_till_date"
-                            }
-                        }
-                    }
-                ]),
+            // 2. Run queries
+            const [allEmployees, currentRecords] = await Promise.all([
                 // Employees (only needed fields)
                 Employee.find({ deleted_at: null })
                     .select('_id first_name last_name job_title profile_picture')
                     .lean(),
-                // Payroll records for attendance
+                // Payroll records with all necessary fields for calculation
                 PayrollRecord.find({ payroll_period_id: currentPeriod._id })
-                    .select('employee_id timesheet')
+                    .select('employee_id timesheet net_pay status bonus_amount_till_date')
                     .lean()
             ]);
 
-            const needToPay = statsAggregation[0]?.totalUnpaidLiabilities || 0;
+            // 3. Calculate Stats in Memory (Fix for Uninitialized Net Pay)
+            let needToPay = 0;
+            let totalSalary = 0;
+            let totalBonus = 0;
 
-            const totalSalary = statsAggregation[0]?.totalSalary || 0;
-            const totalBonus = statsAggregation[0]?.totalBonus || 0;
-
-            // 3. Build attendance details
-            const totalEmployees = allEmployees.length;
             const recordMap = new Map();
-            currentRecords.forEach((r: any) => recordMap.set(r.employee_id.toString(), r));
 
+            // Build calculations from records
+            currentRecords.forEach((r: any) => {
+                recordMap.set(r.employee_id.toString(), r);
+
+                // Bonus is simple sum
+                totalBonus += (r.bonus_amount_till_date || 0);
+
+                // For Salary/NeedToPay, check if timesheet has activity
+                // "Draft" records (created by ensureRecord) have Full Salary as net_pay but Empty Timesheet.
+                // We must treat those as 0 for "Accumulated Salary" logic.
+                const hasWork = r.timesheet && r.timesheet.some((day: any) => day.startTime && day.startTime.trim() !== '');
+
+                if (hasWork) {
+                    const pay = r.net_pay || 0;
+
+                    // Total Salary (Accumulated Cost)
+                    totalSalary += pay;
+
+                    // Need To Pay (Unpaid Liabilities)
+                    if (r.status !== 'PAID') {
+                        needToPay += pay;
+                    }
+                }
+            });
+
+            // 4. Build attendance details
+            const totalEmployees = allEmployees.length;
             let presentCount = 0;
             const attendanceDetails: any[] = [];
 
@@ -910,7 +913,6 @@ export class PayrollService {
 
             return {
                 needToPay: Math.round(needToPay),
-
                 totalSalary: Math.round(totalSalary),
                 totalBonus: Math.round(totalBonus),
                 attendance: {

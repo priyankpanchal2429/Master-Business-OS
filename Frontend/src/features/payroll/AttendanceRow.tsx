@@ -1,5 +1,5 @@
 import React from 'react';
-import { DailyWorkRecord, formatDecimalAsTime, formatTimeEquation } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { Icons } from '../../components/Icons';
 import { getHolidayName } from './holiday-utils';
 
@@ -15,12 +15,7 @@ interface AttendanceRowProps {
     defaultBreakMinutes?: number;
 }
 
-const formatDisplayDuration = (hours: number): string => {
-    if (hours === 0) return '0:00min';
-    const h = Math.floor(hours);
-    const m = Math.round((hours - h) * 60);
-    return `${h}:${m.toString().padStart(2, '0')}min`;
-};
+
 
 export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     record: rec,

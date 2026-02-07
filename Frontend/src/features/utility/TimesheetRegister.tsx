@@ -45,10 +45,7 @@ const getDaysInMonth = (year: number, month: number): Date[] => {
     return days;
 };
 
-const formatDate = (date: Date): string => {
-    // Print Format: 01-Jan-2024
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).split(' ').join('-');
-};
+
 
 const getDayName = (date: Date): string => {
     return date.toLocaleDateString('en-IN', { weekday: 'short' });
