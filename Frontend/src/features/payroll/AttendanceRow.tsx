@@ -155,17 +155,10 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 </div>
 
                 {/* Calculated Values */}
-                {/* Calculated Values - Using Equation */}
-                <div className="col-span-2 text-center flex flex-col items-center justify-center">
-                    <div className="text-xs font-bold text-white tracking-tight">
+                <div className="text-center">
+                    <div className="text-sm font-bold text-slate-300">
                         {formatDecimalAsTime(rec.normalHours + rec.otHours)}
-                        <span className="text-[10px] text-slate-500 font-normal ml-1">Hrs</span>
-                    </div>
-                    {/* Equation Formula */}
-                    <div className="text-[9px] text-slate-500 whitespace-nowrap scale-90 origin-center">
-                        {rec.startTime && rec.endTime ? (
-                            formatTimeEquation(rec.startTime, rec.endTime, rec.breakMinutes, rec.normalHours, rec.otHours)
-                        ) : '-'}
+                        <span className="text-[10px] text-slate-500 font-normal ml-0.5">h</span>
                     </div>
                 </div>
                 <div className="text-right pr-2">

@@ -141,13 +141,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         {holidayName && <div className="text-[9px] text-emerald-600 font-bold leading-tight">{holidayName}</div>}
                     </div>
                 </td>
-                <td className="px-2 py-1.5 text-left border border-slate-300 font-mono text-[10px] text-slate-700 w-[55%] whitespace-nowrap">
-                    {formatTimeEquation(day.startTime, day.endTime, day.breakMinutes, day.normalHours, day.otHours)}
-                </td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-slate-800 w-[15%]">
-                    {hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}
-                </td>
-                <td className="px-2 py-1.5 text-right border border-slate-300 font-bold text-xs text-slate-800 w-[15%]">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 text-xs text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
+                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
+                <td className="px-2 py-1.5 text-right border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
             </tr>
         );
     };
@@ -246,9 +245,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     <thead>
                                         <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
                                             <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Time Detail</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Total</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
                                             <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
                                         </tr>
                                     </thead>
@@ -263,9 +264,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     <thead>
                                         <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
                                             <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Time Detail</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Total</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
+                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
                                             <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
                                         </tr>
                                     </thead>
