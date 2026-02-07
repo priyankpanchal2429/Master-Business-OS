@@ -130,13 +130,14 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
         return (
             <tr key={i} className={bg}>
-                <td className="px-2 py-1.5 border border-slate-300 text-xs w-[15%]">
-                    <div className="flex flex-col justify-center h-full">
-                        <div className="flex items-center gap-1">
+                <td className="px-2 py-1.5 align-middle border border-slate-300 w-[15%]">
+                    <div className="flex flex-col">
+                        <div className="flex items-center gap-1.5">
+                            <span className={`font-bold font-mono text-xs ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-800'}`}>
+                                {day.dayName}: {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '.')}
+                            </span>
                             {hasOT && <Icons.Moon className="w-3 h-3 text-amber-500" />}
                             {isTravel && <Icons.Plane className="w-3 h-3 text-blue-500" />}
-                            <span className={`font-bold ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-800'}`}>{day.dayName}</span>
-                            <span className="text-slate-600 font-medium">{new Date(day.date).getDate()}</span>
                         </div>
                         {holidayName && <div className="text-[9px] text-emerald-600 font-bold leading-tight">{holidayName}</div>}
                     </div>
