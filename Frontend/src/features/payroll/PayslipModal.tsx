@@ -303,84 +303,77 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* LOAN DETAILS */}
                         {loanDeduction > 0 && (
-                            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Icons.Wallet className="w-4 h-4 text-red-600" />
-                                        <span className="text-[10px] font-bold text-red-700 uppercase">Loan EMI</span>
+                            <div className="p-2 bg-red-50 border border-red-200 rounded-lg">
+                                <div className="flex items-center justify-between mb-1">
+                                    <div className="flex items-center gap-1.5">
+                                        <Icons.Wallet className="w-3.5 h-3.5 text-red-600" />
+                                        <span className="text-[9px] font-bold text-red-700 uppercase">Loan EMI</span>
                                     </div>
-                                    <span className="text-base font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
-                                    <div className="p-2 bg-red-50 border border-red-200 rounded-lg">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <Icons.Wallet className="w-3.5 h-3.5 text-red-600" />
-                                                <span className="text-[9px] font-bold text-red-700 uppercase">Loan EMI</span>
-                                            </div>
-                                            <span className="text-xs font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
-                                        </div>
-                                        <div className="text-[9px] text-red-500">Loan EMI deducted this period</div>
-                                    </div>
+                                    <span className="text-xs font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
+                                </div>
+                                <div className="text-[9px] text-red-600 font-medium pl-5">EMI Deduction</div>
+                            </div>
                         )}
 
-                                    {/* OVERTIME */}
-                                    {otHours > 0 && (
-                                        <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Icons.Moon className="w-3.5 h-3.5 text-amber-600" />
-                                                    <span className="text-[9px] font-bold text-amber-700 uppercase">Overtime</span>
-                                                </div>
-                                                <span className="text-xs font-black text-amber-700">{formatCurrency(otPay)}</span>
-                                            </div>
-                                            <div className="text-[9px] text-amber-600 font-medium pl-5">{formatDecimalAsTime(otHours)} Hrs</div>
-                                        </div>
-                                    )}
-
-                                    {/* BONUS */}
-                                    {(bonusAmount > 0 || bonusDays > 0) && (
-                                        <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Icons.Zap className="w-3.5 h-3.5 text-purple-600" />
-                                                    <span className="text-[9px] font-bold text-purple-700 uppercase">Bonus</span>
-                                                </div>
-                                                <span className="text-xs font-black text-purple-700">₹{bonusAmount.toLocaleString()}</span>
-                                            </div>
-                                            <div className="text-[9px] text-purple-600 font-medium pl-5">{bonusDays} Days (Till Date)</div>
-                                        </div>
-                                    )}</div>
-
-                                {/* FINAL SUMMARY */}
-                                <div className="bg-slate-900 text-white rounded-lg p-4">
-                                    <div className="grid grid-cols-4 gap-3 text-center">
-                                        <div>
-                                            <div className="text-[9px] text-slate-400 uppercase">Basic Salary</div>
-                                            <div className="text-lg font-black">{formatCurrency(basicSalary)}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-[9px] text-slate-400 uppercase">+ Additions</div>
-                                            <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount)}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-[9px] text-slate-400 uppercase">- Deductions</div>
-                                            <div className="text-lg font-black text-red-400">-{formatCurrency(totalDeductions)}</div>
-                                        </div>
-                                        <div className="bg-emerald-500/20 rounded-lg py-1">
-                                            <div className="text-[9px] text-emerald-300 uppercase">Net Pay</div>
-                                            <div className="text-xl font-black text-emerald-400">{formatCurrency(netPay)}</div>
-                                        </div>
+                        {/* OVERTIME */}
+                        {otHours > 0 && (
+                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                <div className="flex items-center justify-between mb-1">
+                                    <div className="flex items-center gap-1.5">
+                                        <Icons.Moon className="w-3.5 h-3.5 text-amber-600" />
+                                        <span className="text-[9px] font-bold text-amber-700 uppercase">Overtime</span>
                                     </div>
+                                    <span className="text-xs font-black text-amber-700">{formatCurrency(otAmount)}</span>
                                 </div>
-
-                                {/* CARRY FORWARD NOTICE REMOVED */}
+                                <div className="text-[9px] text-amber-600 font-medium pl-5">{formatDecimalAsTime(otHours)} Hrs</div>
                             </div>
+                        )}
 
-                {/* FOOTER */}
-                        <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400">
-                            <span>System Generated Payslip</span>
-                            <span>Generated: {paidDate}</span>
+                        {/* BONUS */}
+                        {(bonusAmount > 0 || bonusDays > 0) && (
+                            <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg">
+                                <div className="flex items-center justify-between mb-1">
+                                    <div className="flex items-center gap-1.5">
+                                        <Icons.Zap className="w-3.5 h-3.5 text-purple-600" />
+                                        <span className="text-[9px] font-bold text-purple-700 uppercase">Bonus</span>
+                                    </div>
+                                    <span className="text-xs font-black text-purple-700">₹{bonusAmount.toLocaleString()}</span>
+                                </div>
+                                <div className="text-[9px] text-purple-600 font-medium pl-5">{bonusDays} Days (Till Date)</div>
+                            </div>
+                        )}</div>
+
+                    {/* FINAL SUMMARY */}
+                    <div className="bg-slate-900 text-white rounded-lg p-4">
+                        <div className="grid grid-cols-4 gap-3 text-center">
+                            <div>
+                                <div className="text-[9px] text-slate-400 uppercase">Basic Salary</div>
+                                <div className="text-lg font-black">{formatCurrency(basicSalary)}</div>
+                            </div>
+                            <div>
+                                <div className="text-[9px] text-slate-400 uppercase">+ Additions</div>
+                                <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount)}</div>
+                            </div>
+                            <div>
+                                <div className="text-[9px] text-slate-400 uppercase">- Deductions</div>
+                                <div className="text-lg font-black text-red-400">-{formatCurrency(totalDeductions)}</div>
+                            </div>
+                            <div className="bg-emerald-500/20 rounded-lg py-1">
+                                <div className="text-[9px] text-emerald-300 uppercase">Net Pay</div>
+                                <div className="text-xl font-black text-emerald-400">{formatCurrency(netPay)}</div>
+                            </div>
                         </div>
                     </div>
+
+                    {/* CARRY FORWARD NOTICE REMOVED */}
                 </div>
-                );
+
+                {/* FOOTER */}
+                <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400">
+                    <span>System Generated Payslip</span>
+                    <span>Generated: {paidDate}</span>
+                </div>
+            </div>
+        </div>
+    );
 };
