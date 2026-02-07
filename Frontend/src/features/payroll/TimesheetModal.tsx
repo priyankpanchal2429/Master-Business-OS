@@ -66,6 +66,7 @@ interface TimesheetModalProps {
     onLoanDeductionChange?: (amount: number) => void;
     bonusAmount?: number;
     bonusDays?: number;
+    hourlyRate?: number;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -80,7 +81,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     onSave,
     onLoanDeductionChange,
     bonusAmount = 0,
-    bonusDays = 0
+    bonusDays = 0,
+    hourlyRate = 0
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -186,7 +188,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             <div className="flex items-center gap-2">
                                 <span className="text-sm font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md border border-emerald-400/20">
-                                    ₹{employee.per_day_salary?.toLocaleString()}/Day • ₹{Math.round((employee.per_day_salary || 0) / 9).toLocaleString()}/Hr
+                                    ₹{employee.per_day_salary?.toLocaleString()}/Day • ₹{Math.round(hourlyRate).toLocaleString()}/Hr
                                 </span>
                             </div>
                         </div>

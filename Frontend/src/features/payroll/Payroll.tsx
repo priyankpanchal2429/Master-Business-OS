@@ -1136,6 +1136,7 @@ export const Payroll: React.FC = () => {
                         }}
                         bonusAmount={editingEmployeeData.bonus_amount_till_date}
                         bonusDays={editingEmployeeData.total_present_days_till_date}
+                        hourlyRate={getHourlyRate(editingEmployee)}
                     />
                 )
             }
