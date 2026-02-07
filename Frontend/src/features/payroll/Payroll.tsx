@@ -713,7 +713,7 @@ export const Payroll: React.FC = () => {
     const totalEstCost = React.useMemo(() => {
         return tableRows.reduce((sum, row) => {
             if (!row || row.isPaid) return sum;
-            return sum + Math.max(0, row.totals?.netPay || 0);
+            return sum + (row.totals?.netPay || 0);
         }, 0);
     }, [tableRows]);
 
