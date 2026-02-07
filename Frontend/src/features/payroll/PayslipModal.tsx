@@ -130,24 +130,24 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
         return (
             <tr key={i} className={bg}>
-                <td className="px-2 py-1.5 align-middle border border-slate-300 w-[15%]">
+                <td className="px-2 py-2 align-middle border border-slate-300 w-[25%] whitespace-nowrap">
                     <div className="flex flex-col">
                         <div className="flex items-center gap-1.5">
                             <span className={`font-bold font-mono text-xs ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-800'}`}>
-                                {day.dayName}: {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '.')}
+                                {new Date(day.date).toLocaleDateString('en-GB', { weekday: 'long' })}: {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '.')}
                             </span>
-                            {hasOT && <Icons.Moon className="w-3 h-3 text-amber-500" />}
-                            {isTravel && <Icons.Plane className="w-3 h-3 text-blue-500" />}
+                            {hasOT && <Icons.Moon className="w-3.5 h-3.5 text-amber-500" />}
+                            {isTravel && <Icons.Plane className="w-3.5 h-3.5 text-blue-500" />}
                         </div>
-                        {holidayName && <div className="text-[9px] text-emerald-600 font-bold leading-tight">{holidayName}</div>}
+                        {holidayName && <div className="text-[10px] text-emerald-600 font-bold leading-tight mt-0.5">{holidayName}</div>}
                     </div>
                 </td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-mono text-xs text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 text-xs text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
-                <td className="px-2 py-1.5 text-center border border-slate-300 font-bold text-xs text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
-                <td className="px-2 py-1.5 text-right border border-slate-300 font-bold text-xs text-slate-800">{hasTime ? formatCurrency(day.dailyEarnings) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 text-sm text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-bold text-sm text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-bold text-sm text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
+                <td className="px-2 py-2 align-middle text-right border border-slate-300 font-bold text-sm text-slate-800">{hasTime ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '-'}</td>
             </tr>
         );
     };
