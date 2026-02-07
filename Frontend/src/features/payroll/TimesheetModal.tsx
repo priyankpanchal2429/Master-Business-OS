@@ -282,8 +282,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     <div>Break</div>
                                     <div>Actions</div>
                                     <div className="text-center">Status</div>
-                                    <div className="text-center">Hours</div>
-                                    <div className="text-center">OT</div>
+                                    <div className="text-center col-span-2">Total Hours / OT</div>
                                     <div className="text-right pr-2">Pay</div>
                                 </div>
 

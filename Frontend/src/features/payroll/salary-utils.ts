@@ -14,6 +14,49 @@ export interface DailyWorkRecord {
     hasLightNightBreak: boolean; // 8-9 PM deduction
 }
 
+// Helper: Format decimal hours to H.MM (e.g., 8.75 -> "8.45")
+export const formatDecimalAsTime = (hours: number): string => {
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+    return `${h}.${m.toString().padStart(2, '0')}`;
+};
+
+// Helper: Format Time Equation
+// "8:15 am - 6:00 pm - 60m BRK = 8.45"
+// If OT > 0: "8:15 am - 6:00 pm - 60m BRK + 1h OT = 9.45"
+export const formatTimeEquation = (
+    startTime: string | undefined,
+    endTime: string | undefined,
+    breakMinutes: number,
+    normalHours: number,
+    otHours: number
+): string => {
+    if (!startTime || !endTime) return '-';
+
+    const format12 = (t: string) => {
+        const [h, m] = t.split(':').map(Number);
+        const p = h >= 12 ? 'pm' : 'am';
+        const h12 = h % 12 || 12;
+        return `${h12}:${m.toString().padStart(2, '0')} ${p}`;
+    };
+
+    const s = format12(startTime);
+    const e = format12(endTime);
+    // Total decimal hours = normalHours + otHours
+    // Note: 'normalHours' from DailyWorkRecord usually excludes Break but excludes OT?
+    // User logic: "8:15 - 6:00 - 60m = 8.45". 
+    // And "add 1 OT = 9.45". 
+    // So Total = Normal + OT.
+    const total = normalHours + otHours;
+
+    let eq = `${s} - ${e} - ${breakMinutes}m break`;
+    if (otHours > 0) {
+        eq += ` + ${formatDecimalAsTime(otHours)} OT`;
+    }
+    eq += ` = ${formatDecimalAsTime(total)}`;
+    return eq;
+};
+
 export interface PayslipTotals {
     totalDays: number;
     totalNormalHours: number;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { DailyWorkRecord } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime, formatTimeEquation } from './salary-utils';
 import { Icons } from '../../components/Icons';
 import { getHolidayName } from './holiday-utils';
 
@@ -155,18 +155,18 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 </div>
 
                 {/* Calculated Values */}
-                <div className="text-center">
-                    <div className="text-sm font-bold text-slate-300">{formatDisplayDuration(rec.normalHours)}</div>
-                </div>
-                <div className="text-center">
-                    {rec.otHours > 0 ? (
-                        <div className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1">
-                            {formatDisplayDuration(rec.otHours)}
-                            <Icons.Moon className="w-4 h-4" />
-                        </div>
-                    ) : (
-                        <div className="text-sm text-slate-600 font-medium">-</div>
-                    )}
+                {/* Calculated Values - Using Equation */}
+                <div className="col-span-2 text-center flex flex-col items-center justify-center">
+                    <div className="text-xs font-bold text-white tracking-tight">
+                        {formatDecimalAsTime(rec.normalHours + rec.otHours)}
+                        <span className="text-[10px] text-slate-500 font-normal ml-1">Hrs</span>
+                    </div>
+                    {/* Equation Formula */}
+                    <div className="text-[9px] text-slate-500 whitespace-nowrap scale-90 origin-center">
+                        {rec.startTime && rec.endTime ? (
+                            formatTimeEquation(rec.startTime, rec.endTime, rec.breakMinutes, rec.normalHours, rec.otHours)
+                        ) : '-'}
+                    </div>
                 </div>
                 <div className="text-right pr-2">
                     <div className="text-lg font-bold text-white tracking-tight">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
