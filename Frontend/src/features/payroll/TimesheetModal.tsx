@@ -589,7 +589,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         <div>
                                             <div className="text-[10px] text-amber-400/80 font-bold uppercase tracking-wider mb-0.5">Overtime Calculation</div>
                                             <div className="text-xs text-slate-300 font-medium">
-                                                {totals.totalOTHours} Hrs <span className="text-slate-500">x</span> ₹{Math.round(((employee.per_day_salary || 0) / 9) * 1.5).toLocaleString()}/hr
+                                                {totals.totalOTHours} Hrs <span className="text-slate-500">x</span> ₹{Math.round(hourlyRate * 1.5).toLocaleString()}/hr
                                             </div>
                                         </div>
                                     </div>
