@@ -351,16 +351,16 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </GlassCard>
 
-                    {/* Total Bonus Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">
+                    {/* Total Bonus Card - Updated to Purple */}
+                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-purple-500/30 flex flex-col justify-between h-52">
                         {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
 
                         <div className="relative z-10">
                             {/* Top: Header & Badge */}
                             <div className="flex justify-between items-start mb-1">
                                 <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total Bonus</p>
-                                <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
+                                <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-bold border border-purple-500/20">
                                     Accumulated
                                 </span>
                             </div>
@@ -368,17 +368,17 @@ export const Dashboard: React.FC = () => {
                             {/* Middle: Content */}
                             <div className="mt-4">
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-amber-500">₹</span>
+                                    <span className="text-2xl font-light text-purple-500">₹</span>
                                     <h3 className="text-4xl font-black text-white tracking-tight">{totalBonus.toLocaleString()}</h3>
                                 </div>
-                                <p className="text-sm text-amber-400 font-semibold mt-4">
+                                <p className="text-sm text-purple-400 font-semibold mt-4">
                                     Yearly Bonus
                                 </p>
                             </div>
                         </div>
 
                         {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
                             <Icons.Star className="w-6 h-6" />
                         </div>
                     </GlassCard>
