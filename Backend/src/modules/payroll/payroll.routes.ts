@@ -13,9 +13,11 @@ import {
     getPayrollEmployees,
     getAttendanceLogs,
 
-    // getUnpaidObligations removed
 } from './payroll.controller';
+// Middleware
 import { protect } from '../../middlewares/auth.middleware';
+import { checkResignedLock } from '../../middleware/lockResigned';
+import { getSettlement } from '../settlement/settlement.controller';
 
 const router = Router();
 
@@ -36,8 +38,12 @@ router.post('/runs/calculate', calculateRun);
 router.post('/runs/:id/finalize', finalizeRun);
 router.get('/runs/:periodId', getPayslips);
 
-router.post('/record/ensure', ensureRecord);
-router.put('/payslip/:id', updatePayslip);
-router.post('/payslip/:id/timesheet', saveTimesheet);
+// Routes from Settlement Module
+
+// Block creation/updates for Resigned Employees
+router.get('/settlement/:employeeId', getSettlement);
+router.post('/record/ensure', checkResignedLock, ensureRecord);
+router.put('/payslip/:id', checkResignedLock, updatePayslip);
+router.post('/payslip/:id/timesheet', checkResignedLock, saveTimesheet);
 
 export default router;

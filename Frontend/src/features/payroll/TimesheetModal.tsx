@@ -4,7 +4,7 @@ import { GlassCard } from '../../components/ui/GlassCard';
 import { AttendanceRow } from './AttendanceRow';
 import { DailyWorkRecord, PayslipTotals } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { format } from 'date-fns';
+import { format, getISOWeek } from 'date-fns';
 import api from '../../services/api';
 
 interface ILoanLedger {
@@ -67,6 +67,10 @@ interface TimesheetModalProps {
     bonusAmount?: number;
     bonusDays?: number;
     hourlyRate?: number;
+    manualAdditions: number;
+    manualDeductions: number;
+    manualReason: string;
+    onUpdateManualAdjustment: (type: 'add' | 'subtract', amount: number, reason: string) => void;
 }
 
 export const TimesheetModal: React.FC<TimesheetModalProps> = ({
@@ -82,7 +86,11 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     onLoanDeductionChange,
     bonusAmount = 0,
     bonusDays = 0,
-    hourlyRate = 0
+    hourlyRate = 0,
+    manualAdditions = 0,
+    manualDeductions = 0,
+    manualReason = '',
+    onUpdateManualAdjustment
 }) => {
     // Internal state for forms
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
@@ -101,6 +109,24 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [editAdvanceAmount, setEditAdvanceAmount] = useState<number>(0);
     const [editAdvanceReason, setEditAdvanceReason] = useState('');
     const [editAdvanceDate, setEditAdvanceDate] = useState('');
+
+    // Miscellaneous State
+    const [miscAmount, setMiscAmount] = useState<number>(manualAdditions || manualDeductions || 0);
+    const [miscReason, setMiscReason] = useState<string>(manualReason || '');
+    const [miscType, setMiscType] = useState<'add' | 'subtract'>(manualDeductions > 0 ? 'subtract' : 'add');
+    const [showMiscForm, setShowMiscForm] = useState(false);
+
+    // Update internal state when props change
+    React.useEffect(() => {
+        setMiscAmount(manualAdditions || manualDeductions || 0);
+        setMiscReason(manualReason || '');
+        setMiscType(manualDeductions > 0 ? 'subtract' : 'add');
+    }, [manualAdditions, manualDeductions, manualReason]);
+
+    const handleSaveMisc = () => {
+        onUpdateManualAdjustment(miscType, miscAmount, miscReason);
+        setShowMiscForm(false);
+    };
 
     // Loan System State
     const [loanLedger, setLoanLedger] = useState<ILoanLedger | null>(null);
@@ -149,7 +175,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
     return (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-6 overflow-hidden">
-            <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-[32px] w-full max-w-[1400px] h-[95vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ring-1 ring-white/10">
+            <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-[24px] w-full max-w-[1350px] h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ring-1 ring-white/10">
 
                 {/* Header */}
                 {/* Header */}
@@ -181,8 +207,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                                 {/* Period Badge */}
                                 <div className="flex flex-col border-l-2 border-white/10 pl-6 py-0.5">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1.5">Current Period</span>
-                                    <span className="text-sm font-bold text-slate-200 leading-none font-mono tracking-wide">{dateRangeString}</span>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Current Period</span>
+                                    <div className="flex flex-col">
+                                        <span className="text-2xl font-black text-white tracking-tight leading-tight">
+                                            Week {getISOWeek(startDate)}{getISOWeek(endDate) !== getISOWeek(startDate) ? `-${getISOWeek(endDate)}` : ''}
+                                        </span>
+                                        <span className="text-xs font-bold text-slate-400 font-mono tracking-wide">{dateRangeString}</span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -253,8 +284,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                 <div className="flex-1 overflow-hidden flex bg-[#0f172a]/20">
 
                     {/* LEFT COLUMN: Attendance (Scrollable) */}
-                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-                        <div className="max-w-4xl mx-auto space-y-8">
+                    <div className="flex-1 overflow-y-auto p-0 custom-scrollbar">
+                        <div className="w-full space-y-4 p-6">
 
                             <div className="flex items-center justify-between">
                                 <div>
@@ -275,15 +306,15 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             {/* Table Header */}
                             <GlassCard className="overflow-hidden border-0 bg-[#1e293b]/30 ring-1 ring-white/5">
-                                <div className="grid grid-cols-[0.8fr_1.3fr_1.3fr_0.9fr_1fr_1.3fr_0.9fr_0.7fr_1fr] gap-2 px-5 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <div className="grid grid-cols-[0.8fr_1.15fr_1.15fr_0.7fr_0.8fr_1.6fr_0.7fr_0.6fr_1fr] gap-2 px-4 py-3 bg-[#1e293b]/50 border-b border-white/5 text-[10px] font-bold text-slate-500 uppercase tracking-wider items-center">
                                     <div className="pl-1">Date</div>
-                                    <div>In</div>
-                                    <div>Out</div>
-                                    <div>Break</div>
-                                    <div>Actions</div>
-                                    <div className="text-center">Status</div>
+                                    <div className="text-center">In</div>
+                                    <div className="text-center">Out</div>
+                                    <div className="text-center">Break</div>
+                                    <div className="text-center">Actions</div>
+                                    <div className="text-center">Modifiers</div>
                                     <div className="text-center">Total Hrs</div>
-                                    <div className="text-center">OT</div>
+                                    <div className="text-right pr-2">OT</div>
                                     <div className="text-right pr-2">Pay</div>
                                 </div>
 
@@ -308,7 +339,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     </div>
 
                     {/* RIGHT COLUMN: Financials (Fixed Width) */}
-                    <div className="w-[420px] bg-[#111827]/80 border-l border-white/10 flex flex-col h-full overflow-y-auto custom-scrollbar shadow-2xl z-10 backdrop-blur-sm">
+                    <div className="w-[380px] bg-[#111827]/80 border-l border-white/10 flex flex-col h-full overflow-y-auto custom-scrollbar shadow-2xl z-10 backdrop-blur-sm">
                         <div className="p-8 space-y-8">
 
                             {/* Deductions Section */}
@@ -550,9 +581,14 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-red-400 text-sm font-bold">-₹</span>
                                                     <input
-                                                        type="number"
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
                                                         value={loanLedger.deductionAmount || ''}
-                                                        onChange={(e) => handleUpdateDeduction(Number(e.target.value))}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value.replace(/[^0-9]/g, '');
+                                                            handleUpdateDeduction(val === '' ? 0 : parseInt(val));
+                                                        }}
                                                         className="w-24 px-2 py-1 bg-[#0f172a] border border-white/10 rounded text-right text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-violet-500/50"
                                                         placeholder="0"
                                                     />
@@ -597,6 +633,120 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 </div>
                             </div>
 
+                            {/* Miscellaneous Section */}
+                            <div>
+                                <div className="flex items-center justify-between mb-4">
+                                    <h3 className="font-bold text-white">Miscellaneous</h3>
+                                    {(manualAdditions > 0 || manualDeductions > 0) && (
+                                        <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase rounded-md tracking-wider border ${manualAdditions > 0 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                                            Active
+                                        </span>
+                                    )}
+                                    {!isFinalized && !showMiscForm && manualAdditions === 0 && manualDeductions === 0 && (
+                                        <button
+                                            onClick={() => setShowMiscForm(true)}
+                                            className="text-xs bg-white/5 hover:bg-white/10 text-white px-3 py-1.5 rounded-lg font-bold transition-colors border border-white/5 flex items-center gap-1.5"
+                                        >
+                                            <Icons.Plus className="w-3.5 h-3.5" />
+                                            <span>Add</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {showMiscForm ? (
+                                    <div className="p-4 bg-[#1e293b]/50 rounded-xl mb-6 animate-in slide-in-from-top-2 border border-white/10">
+                                        <div className="flex gap-2 mb-3">
+                                            <button
+                                                onClick={() => setMiscType('add')}
+                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'add' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-[#0f172a] text-slate-400 border-white/5 hover:bg-white/5'}`}
+                                            >
+                                                Add (Pay)
+                                            </button>
+                                            <button
+                                                onClick={() => setMiscType('subtract')}
+                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'subtract' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-[#0f172a] text-slate-400 border-white/5 hover:bg-white/5'}`}
+                                            >
+                                                Subtract (Deduct)
+                                            </button>
+                                        </div>
+
+                                        <input
+                                            type="text"
+                                            value={miscReason}
+                                            onChange={e => setMiscReason(e.target.value)}
+                                            placeholder="Reason (e.g. Incentive, Fine)"
+                                            className="w-full mb-3 px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white placeholder:text-slate-600"
+                                        />
+
+                                        <input
+                                            type="number"
+                                            value={miscAmount || ''}
+                                            onChange={e => setMiscAmount(Number(e.target.value))}
+                                            placeholder="Amount (₹)"
+                                            className="w-full mb-3 px-3 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white placeholder:text-slate-600"
+                                        />
+
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => setShowMiscForm(false)}
+                                                className="flex-1 py-2 text-xs font-bold text-slate-400 hover:bg-white/5 rounded-lg"
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button
+                                                onClick={handleSaveMisc}
+                                                className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-blue-500/20"
+                                            >
+                                                Save
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    (manualAdditions > 0 || manualDeductions > 0) ? (
+                                        <div className={`p-3 rounded-xl border flex justify-between items-center mb-6 ${manualAdditions > 0 ? 'bg-gradient-to-br from-emerald-500/10 to-teal-500/5 border-emerald-500/20' : 'bg-gradient-to-br from-red-500/10 to-rose-500/5 border-red-500/20'}`}>
+                                            <div className="flex items-center gap-3">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${manualAdditions > 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+                                                    {manualAdditions > 0 ? <Icons.ArrowUpRight className="w-4 h-4 text-emerald-400" /> : <Icons.ArrowDownRight className="w-4 h-4 text-red-400" />}
+                                                </div>
+                                                <div>
+                                                    <div className={`text-[10px] font-bold uppercase tracking-wider mb-0.5 ${manualAdditions > 0 ? 'text-emerald-400/80' : 'text-red-400/80'}`}>
+                                                        {manualReason || 'Miscellaneous'}
+                                                    </div>
+                                                    <div className="text-xs text-slate-300 font-medium">
+                                                        {manualAdditions > 0 ? 'Addition' : 'Deduction'}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <div className="text-xl font-black text-white">
+                                                    {manualAdditions > 0 ? '+' : '-'}₹{(manualAdditions || manualDeductions).toLocaleString()}
+                                                </div>
+                                                {!isFinalized && (
+                                                    <div className="flex items-center gap-1">
+                                                        <button
+                                                            onClick={() => setShowMiscForm(true)}
+                                                            className="p-1.5 hover:bg-white/10 rounded-md text-slate-400 hover:text-blue-400 transition-colors"
+                                                        >
+                                                            <Icons.Edit className="w-3.5 h-3.5" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => onUpdateManualAdjustment('add', 0, '')}
+                                                            className="p-1.5 hover:bg-white/10 rounded-md text-slate-400 hover:text-red-400 transition-colors"
+                                                        >
+                                                            <Icons.Trash className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-6 border-2 border-dashed border-white/5 rounded-xl bg-white/[0.02] mb-6 cursor-pointer hover:border-white/10 hover:bg-white/5 transition-all" onClick={() => !isFinalized && setShowMiscForm(true)}>
+                                            <p className="text-xs text-slate-500 font-medium">No miscellaneous adjustments</p>
+                                        </div>
+                                    )
+                                )}
+                            </div>
+
                             {/* Summary Widget */}
                             <div>
                                 <h3 className="font-bold text-white mb-4">Earnings Breakdown</h3>
@@ -626,6 +776,20 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 <div className="flex justify-between items-center text-sm">
                                                     <span className="font-bold text-red-400">Deduction this Period</span>
                                                     <span className="font-bold text-red-400">-₹{totals.loanDeduction.toLocaleString()}</span>
+                                                </div>
+                                            )}
+
+                                            {/* Miscellaneous Breakdown */}
+                                            {totals.manualAdditions > 0 && (
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-bold text-emerald-400">{manualReason || 'Misc Addition'}</span>
+                                                    <span className="font-bold text-emerald-400">+₹{totals.manualAdditions.toLocaleString()}</span>
+                                                </div>
+                                            )}
+                                            {totals.manualDeductions > 0 && (
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-bold text-red-400">{manualReason || 'Misc Deduction'}</span>
+                                                    <span className="font-bold text-red-400">-₹{totals.manualDeductions.toLocaleString()}</span>
                                                 </div>
                                             )}
 

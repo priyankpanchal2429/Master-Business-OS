@@ -46,8 +46,11 @@ export class PayrollService {
 
             if (period.status === 'PAID') throw new Error('Cannot recalculate a PAID period');
 
-            // 2. Get Active Employees
-            const employees = await Employee.find({ deleted_at: null });
+            // 2. Get Active Employees (Exclude RESIGNED)
+            // If we want to include RESIGNED for final settlement specifically, we should have a flag 
+            // e.g. `includeResigned` in DTO, or a separate settlement endpoint. 
+            // For regular batch runs, exclude them.
+            const employees = await Employee.find({ deleted_at: null, status: 'ACTIVE' });
 
             if (employees.length === 0) {
                 return { message: 'No employees to process', count: 0 };
@@ -611,87 +614,72 @@ export class PayrollService {
     }
 
     public static calculateDailyEarnings(emp: any, dayRecord: any, hourlyRate: number) {
-        if (!dayRecord || !dayRecord.startTime || !dayRecord.endTime) {
+        // Default to Regular if not specified
+        const regularStart = dayRecord.startTime;
+        const regularEnd = dayRecord.endTime;
+
+        // Travel Times
+        const travelStart = dayRecord.travelStartTime;
+        const travelEnd = dayRecord.travelEndTime;
+
+        // Overtime Times (Explicit)
+        const otStart = dayRecord.otStartTime;
+        const otEnd = dayRecord.otEndTime;
+
+        if (!regularStart && !travelStart && !otStart) {
             return { normalHours: 0, otHours: 0, earnings: 0 };
-        }
-
-        const actualIn = this.timeToDecimal(dayRecord.startTime);
-        let actualOut = this.timeToDecimal(dayRecord.endTime);
-        if (actualOut < actualIn) actualOut += 24;
-
-        // --- STEP 1: CALCULATE NORMAL SHIFT HOURS ---
-        // Inputs: Shift Start, Shift End, Break Duration
-        let shiftStart = 9.0; // Default 9 AM
-        let shiftEnd = 18.0;  // Default 6 PM
-        if (emp.shift_start_time) shiftStart = this.timeToDecimal(emp.shift_start_time);
-        if (emp.shift_end_time) {
-            shiftEnd = this.timeToDecimal(emp.shift_end_time);
-            if (shiftEnd < shiftStart) shiftEnd += 24;
         }
 
         const breakMinutes = (dayRecord.breakMinutes !== undefined && dayRecord.breakMinutes !== null)
             ? dayRecord.breakMinutes
             : (emp.break_time || 60);
 
-        // Travel Day: No break deduction
-        const breakHours = dayRecord.isTravel ? 0 : (breakMinutes / 60);
+        // --- 1. Calculate REGULAR Hours ---
+        let regularHours = 0;
+        if (regularStart && regularEnd) {
+            const rStart = this.timeToDecimal(regularStart);
+            let rEnd = this.timeToDecimal(regularEnd);
+            if (rEnd < rStart) rEnd += 24;
 
-        const normalShiftHours = Math.max(0, (shiftEnd - shiftStart) - breakHours);
-
-        // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
-        // Inputs: Actual Time In, Actual Time Out
-        const actualDurationGross = actualOut - actualIn;
-        const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
-
-        // --- STEP 3: SPLIT HOURS (STRICT OVERTIME AFTER SHIFT END) ---
-        // User Rule: "Count the OT time after the shift time end".
-
-        let normalHours = 0;
-        let overtimeHours = 0;
-
-        if (dayRecord.isTravel) {
-            // Special Case: Travel Days has NO OVERTIME.
-            normalHours = actualWorkingHours;
-            overtimeHours = 0;
-        } else {
-            // 1. Calculate raw time after shift end
-            let timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
-
-            // Dinner Break Logic (8 PM - 9 PM)
-            if (actualOut > 21) {
-                const breakStart = 20;
-                const breakEnd = 21;
-
-                const overlapStart = Math.max(shiftEnd, breakStart);
-                const overlapEnd = Math.min(actualOut, breakEnd);
-
-                if (overlapEnd > overlapStart) {
-                    const deduction = overlapEnd - overlapStart;
-                    timeAfterShiftEnd = Math.max(0, timeAfterShiftEnd - deduction);
-                }
-            }
-
-            // 2. OT cannot exceed total actual working hours
-            let adjustedActualHours = actualWorkingHours;
-            if (actualOut > 21) {
-                adjustedActualHours = Math.max(0, adjustedActualHours - 1);
-            }
-
-            overtimeHours = Math.min(adjustedActualHours, timeAfterShiftEnd);
-
-            // 3. Normal Hours is the remainder
-            normalHours = Math.max(0, adjustedActualHours - overtimeHours);
+            const grossRegular = rEnd - rStart;
+            const breakHours = breakMinutes / 60;
+            regularHours = Math.max(0, grossRegular - breakHours);
         }
 
-        // --- STEP 4: SALARY CALCULATION ---
+        // --- 2. Calculate TRAVEL Hours (1x Rate) ---
+        let travelHours = 0;
+        if (travelStart && travelEnd) {
+            const tStart = this.timeToDecimal(travelStart);
+            let tEnd = this.timeToDecimal(travelEnd);
+            if (tEnd < tStart) tEnd += 24;
+
+            // Travel is usually continuous, no break deduction by default unless specified
+            travelHours = Math.max(0, tEnd - tStart);
+        }
+
+        // --- 3. Calculate OVERTIME Hours (1.5x Rate) ---
+        let otHours = 0;
+        if (otStart && otEnd) {
+            const oStart = this.timeToDecimal(otStart);
+            let oEnd = this.timeToDecimal(otEnd);
+            if (oEnd < oStart) oEnd += 24;
+
+            // OT is pure work, no break deduction
+            otHours = Math.max(0, oEnd - oStart);
+        }
+
+        // --- 4. Totals ---
+        // Normal Hours = Regular + Travel
+        const normalHours = regularHours + travelHours;
+
+        // Overtime Hours = Explicit OT Input
+
         const normalPay = normalHours * hourlyRate;
-        // Overtime Rate = 1.5x
-        const overtimePay = overtimeHours * (hourlyRate * 1.5);
-        // Note: Logic logic moved to Step 3. No further refinement needed.
+        const overtimePay = otHours * (hourlyRate * 1.5);
 
         return {
             normalHours: Number(normalHours.toFixed(2)),
-            otHours: Number(overtimeHours.toFixed(2)),
+            otHours: Number(otHours.toFixed(2)),
             earnings: Number((normalPay + overtimePay).toFixed(2))
         };
     }
@@ -1086,4 +1074,77 @@ export class PayrollService {
 
 
     // getUnpaidObligations removed as per cleanup task
+
+    /**
+     * Calculate Final Settlement for Resigned Employee
+     */
+    static async calculateSettlement(employeeId: string) {
+        const employee = await Employee.findById(employeeId);
+        if (!employee) throw new Error('Employee not found');
+        if (employee.status !== 'RESIGNED') throw new Error('Employee is not resigned');
+
+        const lastWorkingDay = employee.last_working_day || new Date();
+        const resignDate = employee.resign_date || new Date();
+
+        // 1. Outstanding Loan
+        const outstandingLoan = employee.loan_balance_amount || 0;
+
+        // 2. Unpaid Bonus (Accumulated)
+        // Find latest payroll record to get cumulative bonus
+        // We need to look at the LAST finalized record or ANY record with bonus data
+        const latestRecord = await PayrollRecord.findOne({ employee_id: employeeId })
+            .sort({ createdAt: -1 })
+            .lean();
+
+        let unpaidBonus = latestRecord?.bonus_amount_till_date || 0;
+
+        // 3. Current Month Salary (Pro-rated Estimate)
+        // Find the period covering the Last Working Day
+        const lastWorkingDateObj = new Date(lastWorkingDay);
+        // Reset time to avoid mismatch
+        lastWorkingDateObj.setHours(0, 0, 0, 0);
+
+        const currentPeriod = await PayrollPeriod.findOne({
+            start_date: { $lte: lastWorkingDateObj },
+            end_date: { $gte: lastWorkingDateObj }
+        });
+
+        let currentMonthSalary = 0;
+
+        if (currentPeriod) {
+            // Check if this period is already paid?
+            if (currentPeriod.status === 'PAID') {
+                // If paid, assuming they were included (unlikely for resigned), or already settled.
+                // If resigned employee was excluded from run, then they are NOT paid for this period.
+                // So we should calculate it.
+            }
+
+            // Calculate working days from start of period to LWD
+            // Simple approach: Count days inclusive
+            const startDate = new Date(currentPeriod.start_date);
+            const daysInPeriod = Math.floor((lastWorkingDateObj.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+            // Cap days at month length to be safe, though LWD should be within period
+            const effectiveDays = Math.max(0, daysInPeriod);
+
+            // Basic Rate
+            const perDay = employee.per_day_salary || 0;
+            currentMonthSalary = effectiveDays * perDay;
+        }
+
+        // 4. Net Payable
+        // Logic: (Unpaid Salary + Bonus) - Loan
+        const netPayable = (currentMonthSalary + unpaidBonus) - outstandingLoan;
+
+        return {
+            employeeId,
+            resignDate,
+            lastWorkingDay,
+            outstandingLoan,
+            unpaidBonus,
+            currentMonthSalary,
+            netPayable,
+            currency: 'INR'
+        };
+    }
 }

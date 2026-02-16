@@ -33,8 +33,11 @@ export interface Employee {
     }[];
     date_of_birth?: string;
     break_time?: number; // minutes
-    resignation_date?: string;
+
+    // Resignation Fields
+    resign_date?: string;
     last_working_day?: string;
+    resignation_reason?: string;
 
     // Loan Fields
     loan_total_amount?: number;

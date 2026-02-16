@@ -7,6 +7,8 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
+import { ResignedEmployeeProfile } from './ResignedEmployeeProfile';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
@@ -35,6 +37,9 @@ interface UIEmployee {
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
     hasActiveLoan?: boolean;
+    resign_date?: string;
+    last_working_day?: string;
+    resignation_reason?: string;
 }
 
 interface BackendEmployee {
@@ -62,6 +67,9 @@ interface BackendEmployee {
     };
     loan_active?: boolean;
     loan_balance_amount?: number;
+    resign_date?: string;
+    last_working_day?: string;
+    resignation_reason?: string;
 }
 
 // Transform backend data to UI format
@@ -86,6 +94,9 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         emergency_contact_name: e.emergency_contact?.name,
         emergency_contact_phone: e.emergency_contact?.phone,
         hasActiveLoan: e.loan_active === true || (e.loan_balance_amount || 0) > 0,
+        resign_date: e.resign_date,
+        last_working_day: e.last_working_day,
+        resignation_reason: e.resignation_reason,
     }));
 };
 
@@ -107,6 +118,8 @@ export const EmployeeList: React.FC = () => {
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<Partial<Employee> | null>(null);
+    const [viewingResignedEmployee, setViewingResignedEmployee] = useState<UIEmployee | null>(null);
+
     // Loan Modal State
     const [showLoanModal, setShowLoanModal] = useState(false);
     const [loanEmployee, setLoanEmployee] = useState<UIEmployee | null>(null);
@@ -122,6 +135,7 @@ export const EmployeeList: React.FC = () => {
     const [resigningEmployee, setResigningEmployee] = useState<UIEmployee | null>(null);
     const [resignationDate, setResignationDate] = useState(new Date().toISOString().split('T')[0]);
     const [lastWorkingDay, setLastWorkingDay] = useState(new Date().toISOString().split('T')[0]);
+    const [resignationReason, setResignationReason] = useState('');
 
     // Delete Modal State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -135,6 +149,11 @@ export const EmployeeList: React.FC = () => {
     };
 
     const handleEditClick = (emp: UIEmployee) => {
+        if (emp.status === 'Resigned') {
+            setViewingResignedEmployee(emp);
+            return;
+        }
+
         // Transform UIEmployee to format expected by EmployeeForm
         const nameParts = emp.name.trim().split(' ');
         const first_name = nameParts[0] || '';
@@ -145,7 +164,7 @@ export const EmployeeList: React.FC = () => {
             first_name,
             last_name,
             role: emp.role,
-            status: emp.status === 'Active' ? 'ACTIVE' : (emp.status === 'Resigned' ? 'RESIGNED' : 'INACTIVE'),
+            status: (emp.status === 'Active' ? 'ACTIVE' : ((emp.status as any) === 'Resigned' ? 'RESIGNED' : 'INACTIVE')),
             department: emp.department,
             email: emp.email,
             profile_picture: emp.profile_picture,
@@ -208,6 +227,7 @@ export const EmployeeList: React.FC = () => {
     // Resignation Handlers
     const openResignModal = (emp: UIEmployee) => {
         setResigningEmployee(emp);
+        setResignationReason('');
         setShowResignModal(true);
     };
 
@@ -218,8 +238,9 @@ export const EmployeeList: React.FC = () => {
         try {
             await updateEmployee(resigningEmployee.id, {
                 status: 'RESIGNED',
-                resignation_date: resignationDate,
-                last_working_day: lastWorkingDay
+                resign_date: resignationDate,
+                last_working_day: lastWorkingDay,
+                resignation_reason: resignationReason
             });
             await loadData();
             setShowResignModal(false);
@@ -729,6 +750,16 @@ export const EmployeeList: React.FC = () => {
                                             className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:dark]"
                                         />
                                     </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Resignation Reason (Optional)</label>
+                                        <textarea
+                                            value={resignationReason}
+                                            onChange={(e) => setResignationReason(e.target.value)}
+                                            rows={3}
+                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all resize-none placeholder-slate-600"
+                                            placeholder="Enter reason for resignation..."
+                                        />
+                                    </div>
                                 </div>
 
                                 <div className="flex gap-3 pt-2">
@@ -751,6 +782,13 @@ export const EmployeeList: React.FC = () => {
                     </div>
                 )
             }
+
+            {viewingResignedEmployee && (
+                <ResignedEmployeeProfile
+                    employee={viewingResignedEmployee}
+                    onClose={() => setViewingResignedEmployee(null)}
+                />
+            )}
         </div >
     );
 };

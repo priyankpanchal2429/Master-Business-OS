@@ -136,6 +136,7 @@ export const Payroll: React.FC = () => {
         loanEmiAmount?: number;
         manualAdditions?: number;
         manualDeductions?: number;
+        manualReason?: string;
         accumulatedBonus?: number;
         pastBonusStats?: { days: number; paid: number };
         total_present_days_till_date?: number;
@@ -326,7 +327,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; manualAdditions?: number; manualDeductions?: number; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; manualAdditions?: number; manualDeductions?: number; manualReason?: string; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -372,6 +373,7 @@ export const Payroll: React.FC = () => {
                                 bonus_amount_till_date: empLog.bonus_amount_till_date || 0,
                                 manualAdditions: empLog.manualAdditions || 0,
                                 manualDeductions: empLog.manualDeductions || 0,
+                                manualReason: empLog.manualReason || '',
                             };
                         } else {
                             // Initialize Empty
@@ -404,6 +406,7 @@ export const Payroll: React.FC = () => {
                         loanEmiAmount?: number;
                         manualAdditions?: number;
                         manualDeductions?: number;
+                        manualReason?: string;
                         accumulatedBonus?: number;
                         pastBonusStats?: { days: number; paid: number };
                         total_present_days_till_date?: number;
@@ -500,8 +503,12 @@ export const Payroll: React.FC = () => {
                 newRec.breakMinutes,
                 newRec.isTravel,
                 rate,
-                emp?.shift_start_time,
-                emp?.shift_end_time
+                // emp?.shift_start_time removed
+                emp?.shift_end_time,
+                newRec.travelStartTime,
+                newRec.travelEndTime,
+                newRec.otStartTime,
+                newRec.otEndTime
             );
             updatedRecords[index] = stats;
 
@@ -705,7 +712,9 @@ export const Payroll: React.FC = () => {
             editingEmployeeData.records,
             rate,
             editingEmployeeData.advanceEntries.reduce((sum, e) => sum + Math.max(0, e.amount), 0),
-            editingEmployeeData.loanEmiAmount || 0
+            editingEmployeeData.loanEmiAmount || 0,
+            editingEmployeeData.manualAdditions || 0,
+            editingEmployeeData.manualDeductions || 0
         );
     }, [editingEmployee, editingEmployeeData]);
 
@@ -890,18 +899,19 @@ export const Payroll: React.FC = () => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto bg-[#0f172a]/20">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse table-fixed">
                         <thead className="bg-[#1e293b]/50 sticky top-0 z-10 text-xs uppercase text-slate-400 font-bold tracking-wider backdrop-blur-sm border-b border-white/5">
                             <tr>
-                                <th className="px-6 py-4">Employee</th>
-                                <th className="px-6 py-4 text-center">Gross Pay</th>
-                                <th className="px-6 py-4 text-center text-amber-300">Over Time</th>
-                                <th className="px-6 py-4 text-center">Advance</th>
-                                <th className="pl-6 pr-2 py-4 text-center text-red-400">Loan EMI</th>
-                                <th className="px-4 py-4 text-center text-emerald-400">Bonus (Till Date)</th>
-                                <th className="pl-2 pr-6 py-4 text-right">Net Pay</th>
-                                <th className="px-6 py-4 text-right pr-4">Status</th>
-                                <th className="px-6 py-4 text-center">Actions</th>
+                                <th className="px-4 py-4 w-[16%]">Employee</th>
+                                <th className="px-2 py-4 text-center w-[9%]">Gross Pay</th>
+                                <th className="px-2 py-4 text-center text-amber-300 w-[9%]">Over Time</th>
+                                <th className="px-2 py-4 text-center w-[9%]">Advance</th>
+                                <th className="px-2 py-4 text-center text-red-400 w-[9%]">Loan EMI</th>
+                                <th className="px-2 py-4 text-center text-blue-400 w-[9%]">Misc</th>
+                                <th className="px-2 py-4 text-center text-emerald-400 w-[9%]">Bonus</th>
+                                <th className="px-2 py-4 text-center w-[10%]">Net Pay</th>
+                                <th className="px-2 py-4 text-center w-[8%]">Status</th>
+                                <th className="px-2 py-4 text-center w-[12%]">Actions</th>
                             </tr>
                         </thead>
                         <DndContext
@@ -952,94 +962,106 @@ export const Payroll: React.FC = () => {
 
                                         return (
                                             <SortableRow key={emp.id} id={emp.id}>
-                                                <td className="px-6 py-5">
-                                                    <div className="flex items-center gap-4">
-                                                        <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300">
+                                                <td className="px-4 py-5">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300 flex-shrink-0">
                                                             <LazyAvatar
                                                                 employeeId={emp.id}
                                                                 name={emp.first_name || emp.name}
-                                                                size={64}
+                                                                size={48}
                                                                 variant="simple"
                                                                 className="w-full h-full object-cover"
                                                             />
                                                         </div>
-                                                        <div>
-                                                            <div className="font-bold text-white text-base">{emp.name}</div>
-                                                            <div className="text-sm text-slate-500 mt-0.5">{emp.role}</div>
+                                                        <div className="min-w-0">
+                                                            <div className="font-bold text-white text-sm truncate">{emp.name}</div>
+                                                            <div className="text-xs text-slate-500 mt-0.5 truncate">{emp.role}</div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <div className="font-bold text-white">₹{totals.grossPay.toLocaleString()}</div>
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-bold text-white text-sm">₹{totals.grossPay.toLocaleString()}</div>
                                                     <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
                                                 </td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <div className="font-bold text-amber-300">
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-bold text-amber-300 text-sm">
                                                         {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
                                                     </div>
                                                     <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${totals.totalOTHours} Hrs` : ''}</div>
                                                 </td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <div className="font-bold text-slate-400">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-bold text-slate-400 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>
                                                 </td>
-                                                <td className="pl-6 pr-2 py-4 text-center">
-                                                    <div className="font-bold text-red-400">
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-bold text-red-400 text-sm">
                                                         {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-4 text-center">
-                                                    <div className="font-bold text-emerald-400">
+                                                <td className="px-2 py-4 text-center">
+                                                    {(totals.manualAdditions > 0 || totals.manualDeductions > 0) ? (
+                                                        <div className="flex flex-col items-center">
+                                                            <span className={`text-sm font-bold ${totals.manualAdditions > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                                                {totals.manualAdditions > 0 ? '+' : '-'}₹{(totals.manualAdditions || totals.manualDeductions).toLocaleString()}
+                                                            </span>
+                                                            <span className="text-[10px] text-slate-500 max-w-[80px] truncate" title={payrollData[emp.id]?.manualReason}>
+                                                                {payrollData[emp.id]?.manualReason || 'Misc'}
+                                                            </span>
+                                                        </div>
+                                                    ) : '-'}
+                                                </td>
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-bold text-emerald-400 text-sm">
                                                         {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
                                                     </div>
                                                     <div className="text-[10px] text-slate-500">
                                                         {payrollData[emp.id]?.total_present_days_till_date || 0} days
                                                     </div>
                                                 </td>
-                                                <td className="pl-2 pr-6 py-4 text-right">
-                                                    <div className="font-black text-blue-400 text-base">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="font-black text-blue-400 text-sm">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
                                                 </td>
-                                                <td className="px-6 py-4 text-right pr-4">
+                                                <td className="px-2 py-4 text-center">
                                                     {isPaid ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
                                                             Paid
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-sm shadow-amber-900/10">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-sm shadow-amber-900/10">
                                                             Unpaid
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <div className="flex items-center justify-center gap-2">
+                                                <td className="px-2 py-4 text-center">
+                                                    <div className="flex items-center justify-center gap-1">
                                                         <button
                                                             onClick={() => setEditingEmployeeId(emp.id)}
-                                                            className="p-2 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400 rounded-lg transition-colors"
+                                                            className="p-1.5 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400 rounded-lg transition-colors"
                                                             title="Edit Timesheet"
                                                         >
-                                                            <Icons.Calendar className="w-4 h-4" />
+                                                            <Icons.Calendar className="w-3.5 h-3.5" />
                                                         </button>
                                                         <button
                                                             onClick={() => setViewingPayslip(emp)}
-                                                            className="p-2 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors"
+                                                            className="p-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors"
                                                             title="View Payslip"
                                                         >
-                                                            <Icons.Eye className="w-4 h-4" />
+                                                            <Icons.Eye className="w-3.5 h-3.5" />
                                                         </button>
                                                         {!isPaid ? (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="p-2 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                                                className="p-1.5 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
                                                                 title="Mark as Paid"
                                                             >
-                                                                <Icons.Rupee className="w-4 h-4" />
+                                                                <Icons.Rupee className="w-3.5 h-3.5" />
                                                             </button>
                                                         ) : (
                                                             <button
-                                                                onClick={() => togglePaidStatus(emp.id)} // Allow toggling back to unpaid?
-                                                                className="p-2 text-slate-600 hover:text-red-400 transition-colors"
+                                                                onClick={() => togglePaidStatus(emp.id)}
+                                                                className="p-1.5 text-slate-600 hover:text-red-400 transition-colors"
                                                                 title="Paid (Click to undo)"
                                                             >
-                                                                <Icons.Check className="w-4 h-4" />
+                                                                <Icons.Check className="w-3.5 h-3.5" />
                                                             </button>
                                                         )}
                                                     </div>
@@ -1134,6 +1156,22 @@ export const Payroll: React.FC = () => {
                                 };
                             });
                         }}
+                        manualAdditions={editingEmployeeData.manualAdditions || 0}
+                        manualDeductions={editingEmployeeData.manualDeductions || 0}
+                        manualReason={editingEmployeeData.manualReason || ''}
+                        onUpdateManualAdjustment={(type, amount, reason) => {
+                            setPayrollData(prev => {
+                                return {
+                                    ...prev,
+                                    [editingEmployee.id]: {
+                                        ...prev[editingEmployee.id],
+                                        manualAdditions: type === 'add' ? amount : 0,
+                                        manualDeductions: type === 'subtract' ? amount : 0,
+                                        manualReason: reason
+                                    }
+                                };
+                            });
+                        }}
                         bonusAmount={editingEmployeeData.bonus_amount_till_date}
                         bonusDays={editingEmployeeData.total_present_days_till_date}
                         hourlyRate={getHourlyRate(editingEmployee)}
@@ -1217,6 +1255,9 @@ export const Payroll: React.FC = () => {
                             loanDeduction={totals.loanDeduction}
                             bonusDays={data.total_present_days_till_date}
                             bonusAmount={data.bonus_amount_till_date}
+                            manualAdditions={data.manualAdditions}
+                            manualDeductions={data.manualDeductions}
+                            manualReason={data.manualReason}
                         />
                     );
                 })()

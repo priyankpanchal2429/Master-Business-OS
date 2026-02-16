@@ -40,6 +40,12 @@ export interface IEmployee extends Document {
         created_at: Date;
     }[];
 
+    // Resignation Fields
+    resign_date?: Date;
+    last_working_day?: Date;
+    resignation_reason?: string;
+    status: 'ACTIVE' | 'RESIGNED' | 'TERMINATED' | 'ON_HOLD';
+
     deleted_at?: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -91,6 +97,17 @@ const EmployeeSchema: Schema = new Schema({
             created_at: { type: Date, default: Date.now }
         }
     ],
+
+    // Resignation Fields
+    resign_date: { type: Date },
+    last_working_day: { type: Date },
+    resignation_reason: { type: String },
+    status: {
+        type: String,
+        enum: ['ACTIVE', 'RESIGNED', 'TERMINATED', 'ON_HOLD'],
+        default: 'ACTIVE',
+        index: true
+    },
 
     deleted_at: { type: Date, default: null }
 }, {

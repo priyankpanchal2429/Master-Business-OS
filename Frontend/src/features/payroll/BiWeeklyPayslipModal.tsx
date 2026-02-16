@@ -199,7 +199,9 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             advanceDeduction,
             loanDeduction: actualLoanDeduction,
             loanBalanceForward: Math.max(0, currentLoanBalance - actualLoanDeduction),
-            presentDays
+            presentDays,
+            manualAdditions: 0,
+            manualDeductions: 0
         };
     }, [dailyRecords, advanceDeduction, loanWeeklyDeduction, currentLoanBalance, startDate, endDate, employee]);
 

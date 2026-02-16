@@ -47,6 +47,9 @@ interface PayslipModalProps {
     perDaySalary?: number;
     bonusDays?: number;
     bonusAmount?: number;
+    manualAdditions?: number;
+    manualDeductions?: number;
+    manualReason?: string;
 }
 
 export const PayslipModal: React.FC<PayslipModalProps> = ({
@@ -64,7 +67,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     loanDeduction = 0,
     perDaySalary,
     bonusDays = 0,
-    bonusAmount = 0
+    bonusAmount = 0,
+    manualAdditions = 0,
+    manualDeductions = 0,
+    manualReason = ''
 }) => {
     const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
     const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -74,8 +80,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
     // Calculations
     const basicSalary = record.base_salary;
-    const totalDeductions = advanceDeduction + loanDeduction;
-    const netPay = basicSalary + otAmount - totalDeductions;
+    const totalDeductions = advanceDeduction + loanDeduction + manualDeductions;
+    const netPay = basicSalary + otAmount + manualAdditions - totalDeductions;
     const totalDays = dailyRecords.length;
 
     // Split into Week 1 and Week 2
@@ -284,11 +290,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                     {/* DETAILED SECTIONS */}
                     {/* DETAILED SECTIONS - 4 Cols */}
-                    <div className="grid grid-cols-4 gap-2 mb-4">
+                    {/* DETAILED SECTIONS - Flexible Width */}
+                    <div className="flex flex-wrap gap-2 mb-4">
 
                         {/* ADVANCE DETAILS */}
                         {advanceDeduction > 0 && (
-                            <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg min-w-[140px]">
                                 <div className="flex items-center justify-between mb-1">
                                     <div className="flex items-center gap-1.5">
                                         <Icons.Wallet className="w-3.5 h-3.5 text-slate-600" />
@@ -306,7 +313,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* LOAN DETAILS */}
                         {loanDeduction > 0 && (
-                            <div className="p-2 bg-red-50 border border-red-200 rounded-lg">
+                            <div className="p-2 bg-red-50 border border-red-200 rounded-lg min-w-[140px]">
                                 <div className="flex items-center justify-between mb-1">
                                     <div className="flex items-center gap-1.5">
                                         <Icons.Wallet className="w-3.5 h-3.5 text-red-600" />
@@ -320,7 +327,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* OVERTIME */}
                         {otHours > 0 && (
-                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg min-w-[140px]">
                                 <div className="flex items-center justify-between mb-1">
                                     <div className="flex items-center gap-1.5">
                                         <Icons.Moon className="w-3.5 h-3.5 text-amber-600" />
@@ -334,7 +341,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* BONUS */}
                         {(bonusAmount > 0 || bonusDays > 0) && (
-                            <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg">
+                            <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg min-w-[140px]">
                                 <div className="flex items-center justify-between mb-1">
                                     <div className="flex items-center gap-1.5">
                                         <Icons.Zap className="w-3.5 h-3.5 text-purple-600" />
@@ -343,6 +350,24 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                     <span className="text-xs font-black text-purple-700">₹{bonusAmount.toLocaleString()}</span>
                                 </div>
                                 <div className="text-[9px] text-purple-600 font-medium pl-5">{bonusDays} Days (Till Date)</div>
+                            </div>
+                        )}
+
+                        {/* MISCELLANEOUS */}
+                        {(manualAdditions > 0 || manualDeductions > 0) && (
+                            <div className={`p-2 border rounded-lg min-w-[140px] ${manualAdditions > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+                                <div className="flex items-center justify-between mb-1">
+                                    <div className="flex items-center gap-1.5">
+                                        {manualAdditions > 0 ? <Icons.ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" /> : <Icons.ArrowDownRight className="w-3.5 h-3.5 text-red-600" />}
+                                        <span className={`text-[9px] font-bold uppercase ${manualAdditions > 0 ? 'text-emerald-700' : 'text-red-700'}`}>{manualReason || 'Misc'}</span>
+                                    </div>
+                                    <span className={`text-xs font-black ${manualAdditions > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                                        {manualAdditions > 0 ? '+' : '-'}₹{(manualAdditions || manualDeductions).toLocaleString()}
+                                    </span>
+                                </div>
+                                <div className={`text-[9px] font-medium pl-5 ${manualAdditions > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                                    {manualAdditions > 0 ? 'Addition' : 'Deduction'}
+                                </div>
                             </div>
                         )}</div>
 
@@ -355,7 +380,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             </div>
                             <div>
                                 <div className="text-[9px] text-blue-200 uppercase">+ Additions</div>
-                                <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount)}</div>
+                                <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount + manualAdditions)}</div>
                             </div>
                             <div>
                                 <div className="text-[9px] text-blue-200 uppercase">- Deductions</div>

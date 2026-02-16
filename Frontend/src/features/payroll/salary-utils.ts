@@ -2,16 +2,27 @@
 export interface DailyWorkRecord {
     date: string; // YYYY-MM-DD
     dayName: string; // Mon, Tue...
+
+    // Regular
     startTime: string; // HH:mm
     endTime: string; // HH:mm
+
+    // Travel
+    travelStartTime?: string;
+    travelEndTime?: string;
+
+    // Overtime (Explicit)
+    otStartTime?: string;
+    otEndTime?: string;
+
     breakMinutes: number;
-    isTravel: boolean;
+    isTravel: boolean; // Deprecated but kept for compatibility/UI logic if needed
 
     // Computed
     normalHours: number;
     otHours: number;
     dailyEarnings: number;
-    hasLightNightBreak: boolean; // 8-9 PM deduction
+    hasLightNightBreak: boolean; // Deprecated
 }
 
 // Helper: Format decimal hours to H.MM (e.g., 8.75 -> "8.45")
@@ -69,8 +80,10 @@ export interface PayslipTotals {
     // Deductions/Additions
     advanceDeduction: number;
     loanDeduction: number;
-    loanBalanceForward: number;
     presentDays: number;
+    manualAdditions: number;
+    manualDeductions: number;
+    loanBalanceForward: number;
 }
 
 export const toLocalISO = (d: Date) => {
@@ -117,154 +130,115 @@ export const calculateDailyStats = (
     breakMinutes: number,
     isTravel: boolean,
     hourlyRate: number,
-    shiftStartTime: string = '09:00',
-    shiftEndTime: string = '18:00'
+    // shiftStartTime removed (unused)
+    shiftEndTime: string = '18:00',
+    travelStartTime?: string,
+    travelEndTime?: string,
+    otStartTime?: string,
+    otEndTime?: string
 ): DailyWorkRecord => {
     const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
 
-    if (!startTime || !endTime) {
+    // Defensive default
+    if (!startTime && !travelStartTime && !otStartTime) {
         return {
             date,
             dayName,
-            startTime: startTime || '',
-            endTime: endTime || '',
+            startTime: '', endTime: '',
+            travelStartTime: '', travelEndTime: '',
+            otStartTime: '', otEndTime: '',
             breakMinutes,
             isTravel,
             normalHours: 0, otHours: 0, dailyEarnings: 0, hasLightNightBreak: false
         };
     }
 
-    const actualIn = timeToDecimal(startTime);
-    let actualOut = timeToDecimal(endTime);
-    if (actualOut < actualIn) actualOut += 24;
+    // --- 1. Calculate REGULAR Hours (1x Rate) ---
+    // Inputs: startTime, endTime, breakMinutes
+    // Logic: Duration - Break
 
-    // --- STEP 1: CALCULATE NORMAL SHIFT HOURS ---
-    const shiftStart = timeToDecimal(shiftStartTime);
-    let shiftEnd = timeToDecimal(shiftEndTime);
-    if (shiftEnd < shiftStart) shiftEnd += 24;
+    let regularHours = 0;
+    let autoOTHours = 0;
 
-    const breakHours = isTravel ? 0 : (breakMinutes ?? 60) / 60;
-    // normalShiftHours removed
+    if (startTime && endTime) {
+        const rStart = timeToDecimal(startTime);
+        let rEnd = timeToDecimal(endTime);
+        if (rEnd < rStart) rEnd += 24;
 
-    // --- STEP 2: CALCULATE ACTUAL WORKING HOURS ---
-    // For TRAVEL days: Count from actual start time (no clamping)
-    // For NON-travel days: Clamp to shift start for OT safety
-    const effectiveIn = isTravel ? actualIn : Math.max(actualIn, shiftStart);
+        // Auto-OT Logic: Split work into Regular (before shiftEnd) and OT (after shiftEnd)
+        // Default shift end is 18:00 (6 PM)
+        const shiftEndDec = timeToDecimal(shiftEndTime);
 
-    // Total Duration considering the effective start
-    const actualDurationGross = actualOut - effectiveIn;
-    // Note: If they arrived EARLY (e.g. 6am for 9am shift), effectiveIn=6am on travel, 9am otherwise.
+        // Regular Interval: [Start, End] intersect [Start, ShiftEnd]
+        // Effectively: End of Regular = min(WorkEnd, ShiftEnd)
+        // If WorkStart > ShiftEnd, then Regular Duration is 0.
+        const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
+        const grossRegular = Math.max(0, effectiveRegEnd - rStart);
 
-    const actualWorkingHours = Math.max(0, actualDurationGross - breakHours);
+        // OT Interval: [Start, End] intersect [ShiftEnd, WorkEnd]
+        // Effectively: Start of OT = max(WorkStart, ShiftEnd)
+        const effectiveOTStart = Math.max(rStart, shiftEndDec);
+        const grossAutoOT = Math.max(0, rEnd - effectiveOTStart);
 
-    // --- STEP 3: SPLIT HOURS (STRICT OVERTIME AFTER SHIFT END) ---
-    // User Rule: "Count the OT time after the shift time end".
-    // OT is exactly the duration worked AFTER shift end.
+        // Break Logic: Deduct from Regular Hours first
+        const breakHours = (breakMinutes || 0) / 60;
+        regularHours = Math.max(0, grossRegular - breakHours);
 
-    let normalHours = 0;
-    let overtimeHours = 0;
-    const hasLightNightBreak = actualOut > 21; // Works past 9 PM
-
-    if (isTravel) {
-        // Special Case: Travel Days has NO OVERTIME - ALL hours are normal
-        normalHours = actualWorkingHours;
-        overtimeHours = 0;
-    } else {
-        // 1. Calculate raw time after shift end
-        let timeAfterShiftEnd = Math.max(0, actualOut - shiftEnd);
-
-        // Dinner Break Logic (8 PM - 9 PM)
-        // If they worked past 9 PM, they took a break from 8-9.
-        // We must DEDUCT this 1 hour from OT if that hour was "After Shift End".
-        if (hasLightNightBreak) {
-            // Check overlap of [20, 21] with [shiftEnd, actualOut]
-            // We know actualOut > 21, so the break [20, 21] is fully before actualOut.
-            // We just need to check if it matches "After Shift End".
-
-            // Overlap Start = Max(ShiftEnd, 20)
-            // Overlap End = Min(ActualOut, 21) -> Which is 21 since ActualOut > 21
-
-            const breakStart = 20;
-            const breakEnd = 21;
-
-            const overlapStart = Math.max(shiftEnd, breakStart);
-            const overlapEnd = Math.min(actualOut, breakEnd);
-
-            if (overlapEnd > overlapStart) {
-                const deduction = overlapEnd - overlapStart;
-                timeAfterShiftEnd = Math.max(0, timeAfterShiftEnd - deduction);
-
-                // Also reduce Actual Working Hours? User said "dont add in OT".
-                // Usually implies they are physically not working.
-                // But for safety, let's just reduce the OT potential.
-            }
-        }
-
-        // 2. OT cannot exceed total actual working hours (e.g. if they just arrived 1h ago)
-        // Note: If we deducted from timeAfterShiftEnd, we might need to deduct from ActualWorkingHours too 
-        // if we want to be mathematically consistent (Total Pay = Normal + OT).
-        // If we don't reduce ActualWorkingHours, the deducted OT hour implicitly becomes Normal Hour 
-        // (because Normal = Actual - OT).
-        // User said: "dont add... in the OT". 
-        // If I move it to Normal, does it matter?
-        // Shift 6pm end. Work till 12am. 6h duration.
-        // Break 8-9.
-        // OT (6-12) = 6h. Deduct 1h = 5h OT.
-        // Actual Work (Theory) = 6h.
-        // Normal = 6 - 5 = 1h ??? 
-        // No, Normal should be capped at NormalShiftHours.
-        // So Normal stays at NormalShift.
-        // So effectively we just lost 1h of Pay. Correct.
-        // BUT `normalHours` logic below: `Math.max(0, actualWorkingHours - overtimeHours)`
-        // If Actual=6, OT=5. Normal=1 ??
-        // Normal Shift is 9-6 (8h).
-        // Actual (arrived 9am) -> 15h gross. 1h break (standard). Actual=14h.
-        // Normal=8. OT=6.
-        // Adjusted OT=5.
-        // New Normal = 14 - 5 = 9h.
-        // BUT Normal IS CAPPED at NormalShiftHours elsewhere?
-        // No, `normalHours` logic here is purely remainder.
-        // Wait, Steps 1-3 logic I wrote previously:
-        // `normalHours = Math.max(0, actualWorkingHours - overtimeHours);`
-        // This allows Normal to exceed Shift if OT is reduced!
-        // This is WRONG if we imply Strict Shift.
-        // BUT `timeAfterShiftEnd` is usually the limiting factor.
-        // If OT is "After Shift End", then "During Shift" is Normal.
-        // If I remove 1h from OT (Dinner), it means that 1h was NOT worked.
-        // So I should ALSO reduce `actualWorkingHours`.
-
-        let adjustedActualHours = actualWorkingHours;
-        if (hasLightNightBreak) {
-            // Deduct the break duration (1h) from Actual Working Hours too, 
-            // because they were eating, not working.
-            // But valid only if they didn't punch out? 
-            // User implies auto-deduction.
-            adjustedActualHours = Math.max(0, adjustedActualHours - 1);
-        }
-
-        overtimeHours = Math.min(adjustedActualHours, timeAfterShiftEnd);
-        normalHours = Math.max(0, adjustedActualHours - overtimeHours);
+        // Auto OT (No break deduction usually for OT)
+        autoOTHours = grossAutoOT;
     }
 
-    // --- STEP 4: SALARY CALCULATION ---
-    // Refine OT logic moved to Step 3.
+    // --- 2. Calculate TRAVEL Hours (1x Rate) ---
+    // Inputs: travelStartTime, travelEndTime
+    // Logic: Duration (No break by default)
 
+    let travelHours = 0;
+    if (travelStartTime && travelEndTime) {
+        const tStart = timeToDecimal(travelStartTime);
+        let tEnd = timeToDecimal(travelEndTime);
+        if (tEnd < tStart) tEnd += 24;
+
+        travelHours = Math.max(0, tEnd - tStart);
+    }
+
+    // --- 3. Calculate OVERTIME Hours (1.5x Rate) ---
+    // Inputs: otStartTime, otEndTime
+    // Logic: Duration (No break by default)
+    // NOTE: Explicit OT + Auto-calculated OT (post-shift)
+
+    let otHours = 0;
+    if (otStartTime && otEndTime) {
+        const oStart = timeToDecimal(otStartTime);
+        let oEnd = timeToDecimal(otEndTime);
+        if (oEnd < oStart) oEnd += 24;
+
+        otHours = Math.max(0, oEnd - oStart);
+    }
+
+    // --- 4. Totals & Pay ---
+    // Total OT = Explicit OT + Auto OT
+    const finalOTHours = otHours + autoOTHours;
+    const normalHours = regularHours + travelHours;
 
     const normalPay = normalHours * hourlyRate;
-    const otPay = overtimeHours * (hourlyRate * 1.5);
-    const dailyEarnings = Number((normalPay + otPay).toFixed(2));
+    const overtimePay = finalOTHours * (hourlyRate * 1.5);
+    const dailyEarnings = Number((normalPay + overtimePay).toFixed(2));
 
     return {
         date,
         dayName,
-        startTime,
-        endTime,
+        startTime: startTime || '',
+        endTime: endTime || '',
+        travelStartTime: travelStartTime || '',
+        travelEndTime: travelEndTime || '',
+        otStartTime: otStartTime || '',
+        otEndTime: otEndTime || '',
         breakMinutes,
         isTravel,
         normalHours: Number(normalHours.toFixed(2)),
-        otHours: Number(overtimeHours.toFixed(2)),
+        otHours: Number(finalOTHours.toFixed(2)),
         dailyEarnings,
-        hasLightNightBreak: false // Deprecated/Removed from logic
+        hasLightNightBreak: false
     };
 };
 
@@ -291,7 +265,7 @@ export const calculatePayrollTotals = (
         totalOTHours += ot;
         totalBasicPay += norm * rate;
         totalOTPay += ot * (rate * 1.5);
-        if (r.startTime && r.endTime) {
+        if (r.startTime || r.travelStartTime || r.otStartTime) {
             presentDays++;
             // Strict Bonus Window Check removed
         }
@@ -332,7 +306,9 @@ export const calculatePayrollTotals = (
         netPay: Math.round(netPay),
         advanceDeduction: Math.round(advanceDeduction),
         loanDeduction: Math.round(loanDeduction),
-        loanBalanceForward: 0
+        loanBalanceForward: 0,
+        manualAdditions: Math.round(manualAdditions),
+        manualDeductions: Math.round(manualDeductions)
     };
 };
 

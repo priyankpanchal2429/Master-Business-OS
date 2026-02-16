@@ -170,7 +170,15 @@ export class EmployeeService {
 
             // 2. Handle Status Update on User
             if (data.status) {
-                await User.findByIdAndUpdate(oldEmployee.user_id, { status: data.status });
+                let userStatus = 'ACTIVE';
+                if (data.status === 'INACTIVE' || data.status === 'RESIGNED') {
+                    userStatus = 'INACTIVE';
+                }
+
+                // If status is becoming RESIGNED, ensure employee status is updated
+                // The employee update below via Object.assign handles it, 
+                // but we need to ensure the mapped User status is correct.
+                await User.findByIdAndUpdate(oldEmployee.user_id, { status: userStatus });
             }
 
             // 3. Handle Salary History Logic

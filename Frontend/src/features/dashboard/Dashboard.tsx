@@ -389,9 +389,8 @@ export const Dashboard: React.FC = () => {
                         <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
 
                         <div className="relative z-10">
-                            {/* Top: Header & Badge */}
                             <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Public Holiday</p>
+                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Next Holiday</p>
                                 <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
                                     Upcoming
                                 </span>

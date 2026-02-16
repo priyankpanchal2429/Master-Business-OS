@@ -364,7 +364,9 @@ h2 {
     }
 
     /* Ensure grid lines are visible but not forced black everywhere */
-    .table-container, .table th, .table td {
+    .table-container,
+    .table th,
+    .table td {
         border-color: #000 !important;
     }
 

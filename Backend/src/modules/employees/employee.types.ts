@@ -71,4 +71,9 @@ export interface UpdateEmployeeDTO {
     per_day_salary?: number;
     date_of_birth?: string;
     break_time?: number;
+
+    // Resignation Fields
+    resign_date?: string;
+    last_working_day?: string;
+    resignation_reason?: string;
 }
