@@ -8,7 +8,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
 import { ResignedEmployeeProfile } from './ResignedEmployeeProfile';
-import { useNavigate } from 'react-router-dom';
+
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getEmployees, updateEmployee, deleteEmployee, Employee } from './employee.service';
@@ -19,6 +19,8 @@ import { EmployeeCard } from './EmployeeCard';
 // UI Interface (Mapped from Backend)
 interface UIEmployee {
     id: string;
+    first_name: string;
+    last_name: string;
     name: string;
     role: string;
     status: 'Active' | 'Inactive' | 'Resigned';
@@ -77,6 +79,8 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
     const list = Array.isArray(data) ? data : (data.data || []);
     return list.map((e: BackendEmployee) => ({
         id: e.id || e._id || '',
+        first_name: e.first_name,
+        last_name: e.last_name,
         name: e.first_name + ' ' + e.last_name,
         role: e.role,
         status: (e.status === 'ACTIVE' ? 'Active' : (e.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
@@ -164,7 +168,7 @@ export const EmployeeList: React.FC = () => {
             first_name,
             last_name,
             role: emp.role,
-            status: (emp.status === 'Active' ? 'ACTIVE' : ((emp.status as any) === 'Resigned' ? 'RESIGNED' : 'INACTIVE')),
+            status: (emp.status === 'Active' ? 'ACTIVE' : 'INACTIVE'),
             department: emp.department,
             email: emp.email,
             profile_picture: emp.profile_picture,

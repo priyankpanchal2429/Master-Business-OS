@@ -45,6 +45,8 @@ interface UIEmployee {
     shift_end_time?: string;
     break_time?: number;
     loan_weekly_deduction?: number;
+    loan_balance_amount?: number;
+    loan_total_amount?: number;
 }
 
 // Advance Entry interface for multiple advances
@@ -134,6 +136,7 @@ export const Payroll: React.FC = () => {
         records: DailyWorkRecord[];
         advanceEntries: AdvanceEntry[];
         loanEmiAmount?: number;
+        loanOpeningBalance?: number;
         manualAdditions?: number;
         manualDeductions?: number;
         manualReason?: string;
@@ -311,6 +314,8 @@ export const Payroll: React.FC = () => {
                     shift_end_time: e.shift_end_time,
                     break_time: e.break_time,
                     loan_weekly_deduction: e.loan_weekly_deduction || 0,
+                    loan_balance_amount: e.loan_balance_amount || 0,
+                    loan_total_amount: e.loan_total_amount || 0,
                     mobile_number: e.mobile_number,
                 })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
@@ -356,11 +361,14 @@ export const Payroll: React.FC = () => {
                                         saved.breakMinutes ?? 0,
                                         saved.isTravel || false,
                                         rate,
-                                        emp.shift_start_time,
-                                        emp.shift_end_time
+                                        emp.shift_end_time,
+                                        saved.travelStartTime,
+                                        saved.travelEndTime,
+                                        saved.otStartTime,
+                                        saved.otEndTime
                                     );
                                 }
-                                return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time);
+                                return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time);
                             });
 
                             nextData[emp.id] = {
@@ -378,7 +386,7 @@ export const Payroll: React.FC = () => {
                         } else {
                             // Initialize Empty
                             const rate = getHourlyRate(emp);
-                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
+                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
                             nextData[emp.id] = { records, advanceEntries: [] };
                         }
                     });
@@ -414,7 +422,7 @@ export const Payroll: React.FC = () => {
                     }> = {};
                     mapped.forEach((emp: UIEmployee) => {
                         const rate = getHourlyRate(emp);
-                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_start_time, emp.shift_end_time));
+                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
                         nextData[emp.id] = { records, advanceEntries: [] };
                     });
                     setPayrollData(nextData);
@@ -1143,15 +1151,15 @@ export const Payroll: React.FC = () => {
                         isFinalized={isFinalized}
                         onClose={() => setEditingEmployeeId(null)}
                         onSave={() => handleSaveTimesheet(editingEmployee.id)}
-                        onLoanDeductionChange={(amount) => {
-                            console.log("Payroll.tsx: onLoanDeductionChange called with:", amount);
+                        onLoanDeductionChange={(amount, openingBalance) => {
+                            console.log("Payroll.tsx: onLoanDeductionChange called with:", amount, openingBalance);
                             setPayrollData(prev => {
-                                console.log("Payroll.tsx: Updating state for emp", editingEmployee.id, "amount", amount);
                                 return {
                                     ...prev,
                                     [editingEmployee.id]: {
                                         ...prev[editingEmployee.id],
-                                        loanEmiAmount: amount
+                                        loanEmiAmount: amount,
+                                        loanOpeningBalance: openingBalance
                                     }
                                 };
                             });
@@ -1253,6 +1261,8 @@ export const Payroll: React.FC = () => {
                             advanceEntries={data.advanceEntries}
                             perDaySalary={emp.per_day_salary || 0}
                             loanDeduction={totals.loanDeduction}
+                            loanOpeningBalance={payrollData[emp.id]?.loanOpeningBalance || emp.loan_balance_amount || 0}
+                            loanTotalAmount={emp.loan_total_amount || 0}
                             bonusDays={data.total_present_days_till_date}
                             bonusAmount={data.bonus_amount_till_date}
                             manualAdditions={data.manualAdditions}

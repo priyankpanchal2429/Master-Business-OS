@@ -39,7 +39,7 @@ interface UIEmployee {
     profile_picture?: string;
     per_day_salary?: number;
     base_salary?: number;
-    // loan fields removed
+    loan_total_amount?: number;
     shift_start_time?: string;
     shift_end_time?: string;
     break_time?: number;
@@ -63,7 +63,7 @@ interface TimesheetModalProps {
     isFinalized: boolean;
     onSave?: () => void;
     onClose: () => void;
-    onLoanDeductionChange?: (amount: number) => void;
+    onLoanDeductionChange?: (amount: number, openingBalance: number) => void;
     bonusAmount?: number;
     bonusDays?: number;
     hourlyRate?: number;
@@ -132,6 +132,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [loanLedger, setLoanLedger] = useState<ILoanLedger | null>(null);
 
 
+    // Use a ref for the callback to avoid infinite re-render loops
+    // (inline arrow function from parent gets new reference every render)
+    const loanDeductionChangeRef = React.useRef(onLoanDeductionChange);
+    React.useEffect(() => {
+        loanDeductionChangeRef.current = onLoanDeductionChange;
+    }, [onLoanDeductionChange]);
+
     const fetchLedger = useCallback(async () => {
         try {
             if (!dailyRecords.length) return;
@@ -144,7 +151,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     endDate
                 }
             });
-            setLoanLedger(response.data);
+            const ledgerData = response.data;
+            setLoanLedger(ledgerData);
+            // Propagate authoritative deduction amount and opening balance to parent
+            if (loanDeductionChangeRef.current && ledgerData) {
+                loanDeductionChangeRef.current(ledgerData.deductionAmount || 0, ledgerData.openingBalance || 0);
+            }
         } catch (error) {
             console.error('Failed to fetch loan ledger:', error);
         }
@@ -167,7 +179,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         setLoanLedger(updatedLedger);
 
         if (onLoanDeductionChange) {
-            onLoanDeductionChange(amount);
+            onLoanDeductionChange(amount, loanLedger.openingBalance);
         }
     };
 
@@ -571,6 +583,14 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             )}
                                         </div>
 
+                                        {/* Original Loan Total */}
+                                        {(employee.loan_total_amount || 0) > 0 && (
+                                            <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5 border-dashed">
+                                                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Original Loan Amount</span>
+                                                <span className="text-xs font-bold text-slate-400">₹{((employee.loan_total_amount || 0)).toLocaleString()}</span>
+                                            </div>
+                                        )}
+
                                         <div className="h-px bg-white/5 my-3"></div>
 
                                         <div className="flex items-center justify-between">
@@ -834,6 +854,6 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };

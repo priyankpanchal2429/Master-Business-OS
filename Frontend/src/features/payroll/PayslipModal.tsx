@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
@@ -14,7 +15,7 @@ interface PayslipRecord {
     employee_status?: string;
     period_start: string;
     period_end: string;
-    base_salary: number;
+    base_salary: number; // This is actually Total Basic Pay for the period check Payroll.tsx
     total_additions: number;
     total_deductions: number;
     net_pay: number;
@@ -44,6 +45,8 @@ interface PayslipModalProps {
     otAmount: number;
     advanceEntries?: AdvanceEntry[];
     loanDeduction?: number;
+    loanOpeningBalance?: number;
+    loanTotalAmount?: number;
     perDaySalary?: number;
     bonusDays?: number;
     bonusAmount?: number;
@@ -65,6 +68,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     otAmount,
     advanceEntries = [],
     loanDeduction = 0,
+    loanOpeningBalance = 0,
+    loanTotalAmount = 0,
     perDaySalary,
     bonusDays = 0,
     bonusAmount = 0,
@@ -73,42 +78,40 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     manualReason = ''
 }) => {
     const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
-    const paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const paidDate = record.payment_date
+        ? new Date(record.payment_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     // Use the actual per day salary from employee, and calculate per hour
+    // (Props already pass hourlyRate calculated in parent)
     const perHourSalary = Math.round(hourlyRate);
 
-    // Calculations
-    const basicSalary = record.base_salary;
+    // Derived Calculations
+    const basicSalary = record.base_salary; // From Payroll.tsx which passes totalBasicPay
+    const totalEarnings = basicSalary + otAmount + manualAdditions;
     const totalDeductions = advanceDeduction + loanDeduction + manualDeductions;
-    const netPay = basicSalary + otAmount + manualAdditions - totalDeductions;
+    const netPay = totalEarnings + bonusAmount - totalDeductions;
     const totalDays = dailyRecords.length;
 
-    // Split into Week 1 and Week 2
+    // Split records into weeks for display
     const week1 = dailyRecords.slice(0, 7);
     const week2 = dailyRecords.slice(7, 14);
 
-    // WhatsApp share
-    const handleWhatsAppShare = () => {
-        let phone = '';
-        if (record.mobile_number) {
-            // Remove non-numeric
-            let clean = record.mobile_number.replace(/\D/g, '');
-            // If 10 digits, assume India +91
-            if (clean.length === 10) clean = '91' + clean;
-            phone = clean;
-        }
-
-        const text = `*PAYSLIP - ${record.first_name} ${record.last_name}*%0A%0A📅 Period: ${periodLabel}%0A💰 Basic: ${formatCurrency(basicSalary)}%0A⏰ OT: ${formatCurrency(otAmount)}%0A➖ Deductions: ${formatCurrency(totalDeductions)}%0A%0A✅ *Net Pay: ${formatCurrency(netPay)}*`;
-
-        window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+    // Compute ISO week number from a date string
+    const getISOWeekNumber = (dateStr: string): string => {
+        const date = new Date(dateStr);
+        const temp = new Date(date.valueOf());
+        temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
+        const week1Jan = new Date(temp.getFullYear(), 0, 4);
+        const weekNum = 1 + Math.round(((temp.getTime() - week1Jan.getTime()) / 86400000 - 3 + ((week1Jan.getDay() + 6) % 7)) / 7);
+        return String(weekNum).padStart(2, '0');
     };
-
-
+    const week1Num = week1.length > 0 ? getISOWeekNumber(week1[0].date) : '01';
+    const week2Num = week2.length > 0 ? getISOWeekNumber(week2[0].date) : '02';
 
     // Render attendance row
     const renderRow = (day: DailyWorkRecord, i: number) => {
-        const hasTime = day.startTime && day.endTime;
+        const hasTime = !!day.startTime && !!day.endTime;
         const hasOT = day.otHours > 0;
         const isTravel = day.isTravel;
         const isSunday = day.dayName === 'Sun';
@@ -124,282 +127,325 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
         };
 
+        // Logic to determine what time to display (Regular vs Travel vs OT)
+        let displayStart = day.startTime;
+        let displayEnd = day.endTime;
+
+        // If no regular time, check for Travel
+        if (!displayStart && isTravel && day.travelStartTime) {
+            displayStart = day.travelStartTime;
+            displayEnd = day.travelEndTime || '';
+        }
+        // If still no time, check for OT (if it's an OT-only day)
+        else if (!displayStart && hasOT && day.otStartTime) {
+            displayStart = day.otStartTime;
+            displayEnd = day.otEndTime || '';
+        }
+
+        const hasDisplayTime = !!(displayStart && displayEnd);
+
+        // Row Background Logic
         let bg = 'bg-white';
-        if (isHolidayDate) bg = 'bg-emerald-50';
-        else if (isSunday) bg = 'bg-red-50';
-        else if (!hasTime) bg = 'bg-slate-50';
-        else if (hasOT) bg = 'bg-amber-50';
-        else if (isTravel) bg = 'bg-blue-50';
+        if (isHolidayDate) bg = 'bg-emerald-50/50';
+        else if (isSunday) bg = 'bg-red-50/50';
+        else if (isTravel) bg = 'bg-blue-50/50'; // Travel Blue
+        else if (hasOT) bg = 'bg-amber-50/50';   // OT Yellow
+        else if (!hasTime && !hasDisplayTime) bg = 'bg-slate-50'; // Absent/No Data
+
+
 
         return (
-            <tr key={i} className={bg}>
-                <td className="px-2 py-2 align-middle border border-slate-300 w-[25%] whitespace-nowrap">
-                    <div className="flex flex-col">
-                        <div className="flex items-center gap-1.5">
-                            <span className={`font-bold font-mono text-xs ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-800'}`}>
-                                {new Date(day.date).toLocaleDateString('en-GB', { weekday: 'long' })}: {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '.')}
-                            </span>
-                            {hasOT && <Icons.Moon className="w-3.5 h-3.5 text-amber-500" />}
-                            {isTravel && <Icons.Plane className="w-3.5 h-3.5 text-blue-500" />}
-                        </div>
-                        {holidayName && <div className="text-[10px] text-emerald-600 font-bold leading-tight mt-0.5">{holidayName}</div>}
-                    </div>
+            <tr key={i} className={`border-b border-slate-200 last:border-0 ${bg}`}>
+                <td className="px-1.5 py-0.5 text-left border-r border-slate-200">
+                    <span className={`font-bold font-mono text-[10px] ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-700'}`}>
+                        {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </span>
+                    <span className="text-[8px] text-slate-400 ml-0.5">{day.dayName?.slice(0, 3)}</span>
                 </td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.startTime ? formatTo12Hr(day.startTime) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{day.endTime ? formatTo12Hr(day.endTime) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-700">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono text-sm text-slate-800">{hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-center border border-slate-300 font-mono font-bold text-sm text-amber-600">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
-                <td className="px-2 py-2 align-middle text-right border border-slate-300 font-mono font-bold text-sm text-slate-800">{hasTime ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '-'}</td>
+                <td className="px-1 py-0.5 text-center font-mono text-[10px] text-slate-600 border-r border-slate-200">{displayStart ? formatTo12Hr(displayStart) : '-'}</td>
+                <td className="px-1 py-0.5 text-center font-mono text-[10px] text-slate-600 border-r border-slate-200">{displayEnd ? formatTo12Hr(displayEnd) : '-'}</td>
+                <td className="px-1 py-0.5 text-center font-mono text-[10px] text-slate-500 border-r border-slate-200">{day.breakMinutes > 0 ? `${day.breakMinutes}m` : '-'}</td>
+                <td className="px-1 py-0.5 text-center font-mono text-[10px] font-bold text-slate-700 border-r border-slate-200">
+                    {hasDisplayTime || hasTime ? formatDecimalAsTime(day.normalHours + day.otHours) : '-'}
+                </td>
+                <td className="px-1 py-0.5 text-center font-mono text-[10px] font-bold text-amber-600 border-r border-slate-200">{hasOT ? formatDecimalAsTime(day.otHours) : '-'}</td>
+                <td className="px-1 py-0.5 text-right font-mono text-[10px] font-bold text-slate-700">
+                    {(hasDisplayTime || hasTime) ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '-'}
+                </td>
             </tr >
         );
     };
 
-    return (
-        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-4">
+    return createPortal(
+        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-8 print:p-0 print:bg-white print:static print:block">
             <style>
                 {`@media print { 
-                    @page { size: A4 portrait; margin: 10mm; } 
-                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; margin: 0; padding: 0; }
+                    @page { size: A4 portrait; margin: 0; } 
+                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
                     body * { visibility: hidden; }
                     #payslip-print-area, #payslip-print-area * { visibility: visible; }
-                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 0; display: block; }
+                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                     .no-print { display: none !important; }
-                    #payslip-document { box-shadow: none !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+                    #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 8mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; }
                 }`}
             </style>
 
-            <div id="payslip-document" className="bg-white w-full max-w-[800px] shadow-2xl relative text-xs">
+            <div id="payslip-card" className="bg-white w-[210mm] shadow-2xl relative text-slate-800 flex flex-col p-[8mm]">
 
-                {/* TOP BAR */}
-                <div className="bg-blue-950 text-white px-5 py-3 flex justify-between items-center">
+                {/* TOOLBAR (No Print) */}
+                <div className="absolute top-0 right-[-60px] flex flex-col gap-2 no-print">
+                    <button onClick={onClose} className="p-2 bg-white/20 hover:bg-white/40 text-white rounded-full backdrop-blur-md transition-all">
+                        <Icons.X className="w-5 h-5" />
+                    </button>
+                    <button onClick={() => window.print()} className="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all">
+                        <Icons.Download className="w-5 h-5" />
+                    </button>
+                </div>
+
+                {/* 1. HEADER section */}
+                <header className="flex justify-between items-start border-b-2 border-slate-800 pb-2 mb-3">
                     <div>
-                        <h1 className="text-lg font-black">2 Week Payslip</h1>
-                        <p className="text-blue-200 text-xs">{periodLabel}</p>
-                        <p className="text-blue-100 text-[10px]">{new Date(record.period_start).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} - {new Date(record.period_end).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                        <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">2 Week Payslip</h1>
+                        <p className="text-sm font-bold text-slate-500 mt-1 uppercase tracking-wider">{periodLabel}</p>
+                        <div className="mt-1 text-[10px] text-slate-400 font-medium">Generated on {paidDate}</div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="no-print flex gap-2">
-                            <button onClick={handleWhatsAppShare} className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors">
-                                <Icons.Whatsapp className="w-3.5 h-3.5" />
-                                <span className="font-bold">Share</span>
-                            </button>
-                            <button onClick={() => window.print()} className="flex items-center gap-2 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
-                                <Icons.Download className="w-3.5 h-3.5" />
-                                <span className="font-bold">Download</span>
-                            </button>
-                            <button onClick={onClose} className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors">
-                                <Icons.X className="w-3.5 h-3.5" />
-                                <span className="font-bold">Close</span>
-                            </button>
+                    <div className="text-right flex flex-col items-end">
+                        {/* Employee Details in Header */}
+                        <div className="text-xl font-black text-slate-900">{record.first_name} {record.last_name}</div>
+                        <div className="flex gap-4 text-xs font-bold text-slate-600 mt-1 uppercase tracking-wide">
+                            <span><span className="text-slate-400">Rate:</span> ₹{perDaySalary?.toLocaleString()}/Day</span>
+                            <span>₹{perHourSalary.toLocaleString()}/Hr</span>
                         </div>
-                        <div className="text-right border-l border-white/20 pl-3">
-                            <div className="text-[9px] text-slate-400 uppercase">Paid Date</div>
-                            <div className="font-bold text-sm">{paidDate}</div>
+                        <div className="text-xs font-medium text-slate-500 mt-1">
+                            <b className="text-slate-900">{presentDays}</b> / {totalDays} Days Present
+                            {otHours > 0 && <span className="ml-2 text-amber-600 font-bold">• {formatDecimalAsTime(otHours)} Hrs OT</span>}
                         </div>
+                    </div>
+                </header>
+
+
+
+                {/* 2. ATTENDANCE DETAIL — Compact bordered tables */}
+                <div className="mb-3 flex-grow flex flex-col gap-2">
+
+                    {/* Week 1 */}
+                    <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/30">
+                        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1">
+                            <span className="bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded font-black shadow-sm">Week {week1Num}</span>
+                        </div>
+                        <table className="w-full text-[10px] border-collapse border border-slate-200 rounded-lg overflow-hidden bg-white">
+                            <thead>
+                                <tr className="bg-slate-50 text-slate-500">
+                                    <th className="px-2 py-1 text-left text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[110px]">Date</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[65px]">In</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[65px]">Out</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200">Brk</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200">Hrs</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider text-amber-600 border-b border-r border-slate-200">OT</th>
+                                    <th className="px-1 py-1 text-right text-xs font-bold uppercase tracking-wider border-b border-slate-200">Pay</th>
+                                </tr>
+                            </thead>
+                            <tbody>{week1.map(renderRow)}</tbody>
+                        </table>
+                    </div>
+
+                    {/* Week 2 */}
+                    <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/30">
+                        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1">
+                            <span className="bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded font-black shadow-sm">Week {week2Num}</span>
+                        </div>
+                        <table className="w-full text-[10px] border-collapse border border-slate-200 rounded-lg overflow-hidden bg-white">
+                            <thead>
+                                <tr className="bg-slate-50 text-slate-500">
+                                    <th className="px-2 py-1 text-left text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[110px]">Date</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[65px]">In</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200 w-[65px]">Out</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200">Brk</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider border-b border-r border-slate-200">Hrs</th>
+                                    <th className="px-1 py-1 text-center text-xs font-bold uppercase tracking-wider text-amber-600 border-b border-r border-slate-200">OT</th>
+                                    <th className="px-1 py-1 text-right text-xs font-bold uppercase tracking-wider border-b border-slate-200">Pay</th>
+                                </tr>
+                            </thead>
+                            <tbody>{week2.map(renderRow)}</tbody>
+                        </table>
                     </div>
                 </div>
 
-                <div className="p-5">
+                {/* ═══════════════════════════════════════════════════════════ */}
+                {/* 3. FINANCIAL SUMMARY — Redesigned Layout                     */}
+                {/* ═══════════════════════════════════════════════════════════ */}
 
-                    {/* EMPLOYEE INFO */}
-                    <div className="flex justify-between items-start mb-4 pb-3 border-b-2 border-slate-200">
-                        <div className="flex items-center gap-3">
-                            {/* Employee Photo */}
-                            <div className="w-16 h-16 rounded-lg bg-slate-200 flex items-center justify-center overflow-hidden border-2 border-slate-300">
-                                {record.profile_picture ? (
-                                    <img src={record.profile_picture} alt="" className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-xl font-bold text-slate-500">
-                                        {record.first_name?.charAt(0)}{record.last_name?.charAt(0)}
-                                    </span>
-                                )}
-                            </div>
-                            <div>
-                                <h2 className="text-xl font-black text-slate-900">{record.first_name} {record.last_name}</h2>
-                                <p className="text-xs text-slate-500 mb-2">{record.job_title} {record.department ? `- ${record.department}` : ''}</p>
-
-                                <div className="flex gap-2">
-                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded border border-blue-100">
-                                        <span className="text-[9px] text-blue-600 uppercase font-bold">Day:</span>
-                                        <span className="text-xs font-black text-blue-700">{formatCurrency(perDaySalary || 0)}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 rounded border border-amber-100">
-                                        <span className="text-[9px] text-amber-600 uppercase font-bold">Hour:</span>
-                                        <span className="text-xs font-black text-amber-700">{formatCurrency(perHourSalary)}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex gap-3">
-                            <div className={`text-center px-3 py-2 rounded-lg ${record.status === 'PAID' ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
-                                <div className="text-[9px] uppercase font-bold text-slate-500">Status</div>
-                                <div className={`text-base font-black ${record.status === 'PAID' ? 'text-emerald-600' : 'text-amber-600'}`}>{record.status}</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ATTENDANCE - WEEK 1 THEN WEEK 2 */}
-                    <div className="mb-4">
-                        <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-[10px] font-black text-slate-600 uppercase">Attendance Record</h3>
-                            <span className="text-[10px] text-slate-500"><b className="text-slate-700">{presentDays}</b>/{totalDays} Days</span>
-                        </div>
-
-                        <div className="space-y-3">
-                            {/* Week 1 */}
-                            <div>
-                                <div className="bg-blue-900 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 1</div>
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
-                                            <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>{week1.map(renderRow)}</tbody>
-                                </table>
-                            </div>
-
-                            {/* Week 2 */}
-                            <div>
-                                <div className="bg-blue-900 text-white text-xs font-bold px-3 py-1.5 rounded-t">WEEK 2</div>
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr className="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
-                                            <th className="px-2 py-1.5 text-left border border-slate-200">Day</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">In</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Out</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Brk</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">Hrs</th>
-                                            <th className="px-2 py-1.5 text-center border border-slate-200">OT</th>
-                                            <th className="px-2 py-1.5 text-right border border-slate-200">Pay</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>{week2.map(renderRow)}</tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* DETAILED SECTIONS */}
-                    {/* DETAILED SECTIONS - 4 Cols */}
-                    {/* DETAILED SECTIONS - Flexible Width */}
-                    <div className="flex flex-wrap gap-2 mb-4">
-
-                        {/* ADVANCE DETAILS */}
-                        {advanceDeduction > 0 && (
-                            <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg min-w-[140px]">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <Icons.Wallet className="w-3.5 h-3.5 text-slate-600" />
-                                        <span className="text-[9px] font-bold text-slate-700 uppercase">Advance</span>
-                                    </div>
-                                    <span className="text-xs font-black text-red-600">-{formatCurrency(advanceDeduction)}</span>
-                                </div>
-                                {advanceEntries.length > 0 && (
-                                    <div className="pl-5 text-[9px] text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {advanceEntries[0].reason || 'Advance'}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* LOAN DETAILS */}
-                        {loanDeduction > 0 && (
-                            <div className="p-2 bg-red-50 border border-red-200 rounded-lg min-w-[140px]">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <Icons.Wallet className="w-3.5 h-3.5 text-red-600" />
-                                        <span className="text-[9px] font-bold text-red-700 uppercase">Loan EMI</span>
-                                    </div>
-                                    <span className="text-xs font-black text-red-600">-{formatCurrency(loanDeduction)}</span>
-                                </div>
-                                <div className="text-[9px] text-red-600 font-medium pl-5">EMI Deduction</div>
-                            </div>
-                        )}
-
-                        {/* OVERTIME */}
+                {/* Row 1: Compact info strip — OT | Loan | Bonus */}
+                {(otHours > 0 || loanDeduction > 0 || bonusAmount > 0) && (
+                    <div className="flex gap-2 mb-2">
                         {otHours > 0 && (
-                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg min-w-[140px]">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <Icons.Moon className="w-3.5 h-3.5 text-amber-600" />
-                                        <span className="text-[9px] font-bold text-amber-700 uppercase">Overtime</span>
-                                    </div>
-                                    <span className="text-xs font-black text-amber-700">{formatCurrency(otAmount)}</span>
+                            <div className="flex-1 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-lg px-3 py-1.5">
+                                <div className="flex items-center gap-1 mb-0.5">
+                                    <Icons.Clock className="w-3 h-3 text-amber-500" />
+                                    <span className="text-[9px] font-bold text-amber-700 uppercase tracking-wider">Overtime</span>
                                 </div>
-                                <div className="text-[9px] text-amber-600 font-medium pl-5">{formatDecimalAsTime(otHours)} Hrs</div>
+                                <div className="flex justify-between items-baseline">
+                                    <span className="text-[10px] text-slate-500">{formatDecimalAsTime(otHours)}h × ₹{Math.round(hourlyRate).toLocaleString()}</span>
+                                    <span className="text-xs font-black text-amber-800">{formatCurrency(otAmount)}</span>
+                                </div>
                             </div>
                         )}
-
-                        {/* BONUS */}
-                        {(bonusAmount > 0 || bonusDays > 0) && (
-                            <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg min-w-[140px]">
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <Icons.Zap className="w-3.5 h-3.5 text-purple-600" />
-                                        <span className="text-[9px] font-bold text-purple-700 uppercase">Bonus</span>
-                                    </div>
-                                    <span className="text-xs font-black text-purple-700">₹{bonusAmount.toLocaleString()}</span>
+                        {loanDeduction > 0 && (
+                            <div className="flex-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-lg px-3 py-1.5">
+                                <div className="flex items-center gap-1 mb-0.5">
+                                    <Icons.CreditCard className="w-3 h-3 text-blue-500" />
+                                    <span className="text-[9px] font-bold text-blue-700 uppercase tracking-wider">Loan EMI</span>
                                 </div>
-                                <div className="text-[9px] text-purple-600 font-medium pl-5">{bonusDays} Days (Till Date)</div>
+                                <div className="space-y-0.5 text-[10px]">
+                                    {loanTotalAmount > 0 && (
+                                        <div className="flex justify-between text-slate-400">
+                                            <span>Original</span>
+                                            <span className="font-semibold">{formatCurrency(loanTotalAmount)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between text-slate-600">
+                                        <span>Open</span>
+                                        <span className="font-bold">{formatCurrency(loanOpeningBalance)}</span>
+                                    </div>
+                                    <div className="flex justify-between text-red-600">
+                                        <span>Deduction</span>
+                                        <span className="font-bold">-{formatCurrency(loanDeduction)}</span>
+                                    </div>
+                                    <div className="flex justify-between text-blue-800 border-t border-blue-200/60 pt-0.5">
+                                        <span className="font-bold">Close</span>
+                                        <span className="font-black">{formatCurrency(Math.max(0, loanOpeningBalance - loanDeduction))}</span>
+                                    </div>
+                                </div>
                             </div>
                         )}
-
-                        {/* MISCELLANEOUS */}
-                        {(manualAdditions > 0 || manualDeductions > 0) && (
-                            <div className={`p-2 border rounded-lg min-w-[140px] ${manualAdditions > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
-                                <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-1.5">
-                                        {manualAdditions > 0 ? <Icons.ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" /> : <Icons.ArrowDownRight className="w-3.5 h-3.5 text-red-600" />}
-                                        <span className={`text-[9px] font-bold uppercase ${manualAdditions > 0 ? 'text-emerald-700' : 'text-red-700'}`}>{manualReason || 'Misc'}</span>
-                                    </div>
-                                    <span className={`text-xs font-black ${manualAdditions > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                                        {manualAdditions > 0 ? '+' : '-'}₹{(manualAdditions || manualDeductions).toLocaleString()}
-                                    </span>
+                        {bonusAmount > 0 && (
+                            <div className="flex-1 bg-gradient-to-r from-purple-50 to-fuchsia-50 border border-purple-200/80 rounded-lg px-3 py-1.5">
+                                <div className="flex items-center gap-1 mb-0.5">
+                                    <Icons.Star className="w-3 h-3 text-purple-500" />
+                                    <span className="text-[9px] font-bold text-purple-700 uppercase tracking-wider">Bonus</span>
                                 </div>
-                                <div className={`text-[9px] font-medium pl-5 ${manualAdditions > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                                    {manualAdditions > 0 ? 'Addition' : 'Deduction'}
+                                <div className="flex justify-between items-baseline">
+                                    <span className="text-[10px] text-slate-500">{bonusDays} Days Present</span>
+                                    <span className="text-xs font-black text-purple-800">{formatCurrency(bonusAmount)}</span>
                                 </div>
                             </div>
-                        )}</div>
+                        )}
+                    </div>
+                )}
 
-                    {/* FINAL SUMMARY */}
-                    <div className="bg-blue-950 text-white rounded-lg p-4">
-                        <div className="grid grid-cols-4 gap-3 text-center">
-                            <div>
-                                <div className="text-[9px] text-blue-200 uppercase">Basic Salary</div>
-                                <div className="text-lg font-black">{formatCurrency(basicSalary)}</div>
-                            </div>
-                            <div>
-                                <div className="text-[9px] text-blue-200 uppercase">+ Additions</div>
-                                <div className="text-lg font-black text-emerald-400">+{formatCurrency(otAmount + manualAdditions)}</div>
-                            </div>
-                            <div>
-                                <div className="text-[9px] text-blue-200 uppercase">- Deductions</div>
-                                <div className="text-lg font-black text-red-400">-{formatCurrency(totalDeductions)}</div>
-                            </div>
-                            <div className="bg-emerald-500/20 rounded-lg py-1">
-                                <div className="text-[9px] text-emerald-300 uppercase">Net Pay</div>
-                                <div className="text-xl font-black text-emerald-400">{formatCurrency(netPay)}</div>
-                            </div>
+                <div className="grid grid-cols-2 gap-3 mb-2">
+                    {/* EARNINGS */}
+                    <div className="border border-emerald-200/80 rounded-lg overflow-hidden">
+                        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 px-3 py-1 border-b border-emerald-100 flex justify-between items-center">
+                            <h3 className="font-bold text-emerald-800 uppercase text-[10px] tracking-wider">Earnings</h3>
+                            <Icons.TrendingUp className="w-3 h-3 text-emerald-500" />
                         </div>
+                        <table className="w-full text-xs">
+                            <tbody>
+                                {/* Positive items */}
+                                <tr className="border-b border-slate-100/80">
+                                    <td className="px-3 py-1 text-slate-600">Basic Pay</td>
+                                    <td className="px-3 py-1 text-right font-bold text-slate-800">{formatCurrency(basicSalary)}</td>
+                                </tr>
+                                {otAmount > 0 && (
+                                    <tr className="border-b border-slate-100/80 bg-amber-50/30">
+                                        <td className="px-3 py-1 text-slate-600">Overtime Pay</td>
+                                        <td className="px-3 py-1 text-right font-bold text-amber-700">{formatCurrency(otAmount)}</td>
+                                    </tr>
+                                )}
+                                {manualAdditions > 0 && (
+                                    <tr className="border-b border-slate-100/80">
+                                        <td className="px-3 py-1 text-slate-600">{manualReason || 'Adjustment'}</td>
+                                        <td className="px-3 py-1 text-right font-bold text-emerald-600">{formatCurrency(manualAdditions)}</td>
+                                    </tr>
+                                )}
+
+                                {/* Negative items */}
+                                {loanDeduction > 0 && (
+                                    <tr className="border-b border-slate-100/80 bg-blue-50/20">
+                                        <td className="px-3 py-1 text-slate-600">Loan Deduction</td>
+                                        <td className="px-3 py-1 text-right font-bold text-red-600">-{formatCurrency(loanDeduction)}</td>
+                                    </tr>
+                                )}
+                                {(advanceDeduction > 0 || advanceEntries.length > 0) && (
+                                    <tr className="border-b border-slate-100/80 bg-red-50/20">
+                                        <td className="px-3 py-1 text-slate-600">Total Advance</td>
+                                        <td className="px-3 py-1 text-right font-bold text-red-600">-{formatCurrency(advanceDeduction)}</td>
+                                    </tr>
+                                )}
+                                {manualDeductions > 0 && (
+                                    <tr className="border-b border-slate-100/80 bg-red-50/20">
+                                        <td className="px-3 py-1 text-slate-600">{manualReason || 'Deduction'}</td>
+                                        <td className="px-3 py-1 text-right font-bold text-red-600">-{formatCurrency(manualDeductions)}</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                            <tfoot>
+                                <tr className="bg-emerald-50/50">
+                                    <td className="px-3 py-1.5 font-bold text-emerald-700 uppercase text-[10px]">Total Earnings</td>
+                                    <td className="px-3 py-1.5 text-right font-black text-emerald-800 text-sm">{formatCurrency(totalEarnings - totalDeductions)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    {/* ADVANCE SALARY */}
+                    <div className="border border-red-200/80 rounded-lg overflow-hidden">
+                        <div className="bg-gradient-to-r from-red-50 to-rose-50 px-3 py-1 border-b border-red-100 flex justify-between items-center">
+                            <h3 className="font-bold text-red-800 uppercase text-[10px] tracking-wider">Advance Salary</h3>
+                            <Icons.TrendingDown className="w-3 h-3 text-red-500" />
+                        </div>
+                        <table className="w-full text-xs">
+                            <tbody>
+                                {advanceEntries.length > 0 ? (
+                                    advanceEntries.map((entry, idx) => (
+                                        <tr key={idx} className="border-b border-slate-100/80">
+                                            <td className="px-3 py-1 text-slate-600">
+                                                Adv: {entry.reason}
+                                                {entry.date && (
+                                                    <span className="ml-1 text-[10px] text-slate-400">
+                                                        ({new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })})
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-1 text-right font-bold text-red-600">-{formatCurrency(entry.amount)}</td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr className="border-b border-slate-100/80">
+                                        <td className="px-3 py-1 text-slate-400 italic">No Advances</td>
+                                        <td className="px-3 py-1 text-right text-slate-400">—</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                            <tfoot>
+                                <tr className="bg-red-50/50">
+                                    <td className="px-3 py-1.5 font-bold text-red-700 uppercase text-[10px]">Total Advance</td>
+                                    <td className="px-3 py-1.5 text-right font-black text-red-700 text-sm">-{formatCurrency(advanceDeduction)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
 
-                {/* FOOTER */}
-                <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-400 px-5 pb-5">
-                    <span>System Generated Payslip</span>
-                    <span>Generated: {paidDate}</span>
+                {/* NET PAY BAR */}
+                <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white rounded-lg px-4 py-3 flex justify-between items-center shadow-lg print:bg-slate-900 print:text-white print-color-adjust-exact">
+                    <div>
+                        <div className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Net Payable Amount</div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                            Earnings{bonusAmount > 0 ? ' + Bonus' : ''} − Deductions
+                        </div>
+                    </div>
+                    <div className="text-2xl font-black tracking-tight text-emerald-400">
+                        {formatCurrency(netPay)}
+                    </div>
                 </div>
+
+                {/* 7. Footer */}
+
+
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };

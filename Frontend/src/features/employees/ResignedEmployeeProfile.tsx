@@ -2,35 +2,65 @@ import React, { useState, useEffect } from 'react';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { Employee } from './employee.service';
 import { getSettlement } from '../payroll/payroll.service'; // Import service
 
+interface SettlementData {
+    currentMonthSalary?: number;
+    unpaidBonus?: number;
+    outstandingLoan?: number;
+    netPayable?: number;
+}
+
+interface ResignedEmployee {
+    id: string;
+    first_name: string;
+    last_name: string;
+    job_title?: string;
+    role?: string;
+    department?: string;
+    email?: string;
+    mobile_number?: string;
+    address?: string;
+    date_of_joining?: string;
+    createdAt?: string;
+    resign_date?: string;
+    last_working_day?: string;
+    resignation_reason?: string;
+}
+
 interface ResignedEmployeeProfileProps {
-    employee: Employee | any; // Use any for now until we fully sync UI types
+    employee: ResignedEmployee;
     onClose: () => void;
 }
 
 export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = ({ employee, onClose }) => {
     const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'payroll' | 'settlement'>('overview');
-    const [settlementData, setSettlementData] = useState<any>(null);
+    const [settlementData, setSettlementData] = useState<SettlementData | null>(null);
     const [loadingSettlement, setLoadingSettlement] = useState(false);
 
     useEffect(() => {
+        let mounted = true;
         if (activeTab === 'settlement' && !settlementData) {
-            setLoadingSettlement(true);
-            getSettlement(employee.id)
-                .then(res => {
-                    if (res.success) {
+            const fetchSettlement = async () => {
+                if (mounted) setLoadingSettlement(true);
+                try {
+                    const res = await getSettlement(employee.id);
+                    if (mounted && res.success) {
                         setSettlementData(res.data);
                     }
-                })
-                .catch(err => console.error("Failed to load settlement", err))
-                .finally(() => setLoadingSettlement(false));
+                } catch (err) {
+                    console.error("Failed to load settlement", err);
+                } finally {
+                    if (mounted) setLoadingSettlement(false);
+                }
+            };
+            fetchSettlement();
         }
+        return () => { mounted = false; };
     }, [activeTab, employee.id, settlementData]);
 
     // Derived Dates
-    const joinDate = new Date(employee.date_of_joining || employee.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const joinDate = new Date(employee.date_of_joining || employee.createdAt || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const resignDate = employee.resign_date ? new Date(employee.resign_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
     const lastWorkingDay = employee.last_working_day ? new Date(employee.last_working_day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
 
@@ -57,7 +87,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         <div>
                             <h1 className="text-3xl font-black text-white tracking-tight">{employee.first_name} {employee.last_name}</h1>
                             <p className="text-slate-400 font-medium mt-1 flex items-center gap-2">
-                                {employee.job_title} <span className="w-1 h-1 rounded-full bg-slate-600"></span> {employee.department}
+                                {employee.role || employee.job_title} <span className="w-1 h-1 rounded-full bg-slate-600"></span> {employee.department}
                             </p>
                             <div className="flex items-center gap-4 mt-4 text-xs font-bold uppercase tracking-wider text-slate-500">
                                 <span className="flex items-center gap-2">
@@ -91,7 +121,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                     ].map(tab => (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTab(tab.id as any)}
+                            onClick={() => setActiveTab(tab.id as 'overview' | 'attendance' | 'payroll' | 'settlement')}
                             className={`pb-4 text-sm font-bold flex items-center gap-2 transition-all relative ${activeTab === tab.id ? 'text-white' : 'text-slate-500 hover:text-slate-300'
                                 }`}
                         >
