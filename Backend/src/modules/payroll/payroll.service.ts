@@ -256,7 +256,7 @@ export class PayrollService {
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
      */
-    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], advance_entries?: any[], loan_emi_amount?: number, stats?: any }) {
+    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], advance_entries?: any[], loan_emi_amount?: number, stats?: any, manual_additions?: number, manual_deductions?: number, manual_reason?: string }) {
         try {
             const record: any = await PayrollRecord.findById(recordId).populate({
                 path: 'payroll_period_id',
@@ -402,20 +402,17 @@ export class PayrollService {
             // In the code above: `let totalDeductions = 0; ... totalDeductions += advanceTotal;`
             // So `totalDeductions` currently only has advances (and maybe manual from previous logic? No, we reset it).
 
+            // Persist manual adjustments from frontend payload (or keep existing)
+            record.manual_additions = data.manual_additions ?? record.manual_additions ?? 0;
+            record.manual_deductions = data.manual_deductions ?? record.manual_deductions ?? 0;
+            record.manual_reason = data.manual_reason ?? record.manual_reason ?? '';
+
             // 5. Update Status & Totals
             // Net Pay = (Additions - Deductions) - Advance - Loan Deduction
             // Additions: Manual Only (Bonus Removed)
             const finalAdditions = (record.manual_additions || 0);
 
-            // Deductions: Manual Use Only (Loan/Advance are separate fields in net calc logic usually,
-            // but checked logic: `net_pay` calc might rely on `total_deductions`?
-            // Let's check `net_pay` calculation below.
-            // Existing logic: const netPay = (baseSalary + totalAdditions + totalOvertime) - (advanceTotal + totalDeductions + loanDeduction)
-            // Wait, we need to be careful with `totalDeductions`.
-            // In existing logic: `totalDeductions` accumulated `advanceTotal` recursively?
-            // No, `totalDeductions` was reset to `manual_deductions` then added `advanceTotal`.
-
-            // Let's use the standard formula:
+            // Deductions: Manual + Advance
             let finalDeductions = (record.manual_deductions || 0) + advanceTotal;
 
             // --- 6. HANDLE NEGATIVE NET PAY CARRY FORWARD ---

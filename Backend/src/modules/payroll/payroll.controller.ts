@@ -45,8 +45,8 @@ export const ensureRecord = async (req: Request, res: Response, next: NextFuncti
 export const saveTimesheet = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
-        const { timesheet, advance_entries, stats } = req.body;
-        const updated = await PayrollService.saveTimesheet(req.user!.id, id, { timesheet, advance_entries, stats });
+        const { timesheet, advance_entries, stats, manual_additions, manual_deductions, manual_reason } = req.body;
+        const updated = await PayrollService.saveTimesheet(req.user!.id, id, { timesheet, advance_entries, stats, manual_additions, manual_deductions, manual_reason });
         res.status(200).json({ success: true, data: updated });
     } catch (error) {
         next(error);

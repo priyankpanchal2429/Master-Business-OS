@@ -635,7 +635,11 @@ export const Payroll: React.FC = () => {
                 additions: totals.totalOTPay,
                 deductions: totals.advanceDeduction + totals.loanDeduction,
                 net: totals.netPay
-            }, data.advanceEntries);
+            }, data.advanceEntries, {
+                manual_additions: data.manualAdditions || 0,
+                manual_deductions: data.manualDeductions || 0,
+                manual_reason: data.manualReason || ''
+            });
 
             // 5. Update local state with saved loan EMI from BACKEND (Authoritative)
             // Backend ignores what we sent and enforces its own ledger value. We must sync UI.

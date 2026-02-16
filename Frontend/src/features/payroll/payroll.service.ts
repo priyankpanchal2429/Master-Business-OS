@@ -51,11 +51,18 @@ export const calculateRun = async (periodId: string) => {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const saveTimesheet = async (recordId: string, timesheet: any[], stats: any, advance_entries?: any[]) => {
+export const saveTimesheet = async (
+    recordId: string,
+    timesheet: any[],
+    stats: any,
+    advance_entries?: any[],
+    manualAdjustments?: { manual_additions: number; manual_deductions: number; manual_reason: string }
+) => {
     const res = await api.post(`/payroll/payslip/${recordId}/timesheet`, {
         timesheet,
         stats,
-        advance_entries
+        advance_entries,
+        ...(manualAdjustments || {})
     });
     return res.data;
 };

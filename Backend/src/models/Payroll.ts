@@ -30,12 +30,19 @@ export interface IPayrollRecord extends Document {
     total_present_days_till_date: number;
     bonus_amount_till_date: number;
     // Carry Forward REMOVED
+    manual_additions: number;
+    manual_deductions: number;
+    manual_reason: string;
     timesheet: {
         date: string;
         startTime: string;
         endTime: string;
         breakMinutes: number;
         isTravel: boolean;
+        travelStartTime: string;
+        travelEndTime: string;
+        otStartTime: string;
+        otEndTime: string;
         normalHours: number;
         otHours: number;
         dailyEarnings: number;
@@ -67,6 +74,9 @@ const PayrollRecordSchema: Schema = new Schema({
 
     // Carry Forward REMOVED
 
+    manual_additions: { type: Number, default: 0 },
+    manual_deductions: { type: Number, default: 0 },
+    manual_reason: { type: String, default: '' },
     net_pay: { type: Number, required: true },
     timesheet: [{
         date: String,
@@ -74,6 +84,10 @@ const PayrollRecordSchema: Schema = new Schema({
         endTime: String,
         breakMinutes: Number,
         isTravel: Boolean,
+        travelStartTime: String,
+        travelEndTime: String,
+        otStartTime: String,
+        otEndTime: String,
         normalHours: Number,
         otHours: Number,
         dailyEarnings: Number
