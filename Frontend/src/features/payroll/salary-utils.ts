@@ -2,27 +2,29 @@
 export interface DailyWorkRecord {
     date: string; // YYYY-MM-DD
     dayName: string; // Mon, Tue...
-
     // Regular
     startTime: string; // HH:mm
     endTime: string; // HH:mm
-
     // Travel
     travelStartTime?: string;
     travelEndTime?: string;
-
     // Overtime (Explicit)
     otStartTime?: string;
     otEndTime?: string;
-
     breakMinutes: number;
     isTravel: boolean; // Deprecated but kept for compatibility/UI logic if needed
-
     // Computed
     normalHours: number;
     otHours: number;
     dailyEarnings: number;
     hasLightNightBreak: boolean; // Deprecated
+}
+
+export interface AdvanceEntry {
+    id: string;
+    amount: number;
+    reason: string;
+    date: string;
 }
 
 // Helper: Format decimal hours to H.MM (e.g., 8.75 -> "8.45")

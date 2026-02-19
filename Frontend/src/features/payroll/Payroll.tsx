@@ -332,7 +332,7 @@ export const Payroll: React.FC = () => {
                     const logs = logsRes.data || logsRes || {};
 
                     const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; manualAdditions?: number; manualDeductions?: number; manualReason?: string; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
+                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; loanOpeningBalance?: number; manualAdditions?: number; manualDeductions?: number; manualReason?: string; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
                     const dates = generateDateRange(period.startStr, period.endStr);
                     const loadedPaidIds = new Set<string>();
 
@@ -375,6 +375,7 @@ export const Payroll: React.FC = () => {
                                 records,
                                 advanceEntries: empLog.advanceEntries || [],
                                 loanEmiAmount: empLog.loanEmiAmount || 0,
+                                loanOpeningBalance: empLog.loanOpeningBalance,
                                 accumulatedBonus: empLog.accumulatedBonus || 0,
                                 pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
                                 total_present_days_till_date: empLog.total_present_days_till_date || 0,
@@ -1265,7 +1266,7 @@ export const Payroll: React.FC = () => {
                             advanceEntries={data.advanceEntries}
                             perDaySalary={emp.per_day_salary || 0}
                             loanDeduction={totals.loanDeduction}
-                            loanOpeningBalance={payrollData[emp.id]?.loanOpeningBalance || emp.loan_balance_amount || 0}
+                            loanOpeningBalance={payrollData[emp.id]?.loanOpeningBalance || 0}
                             loanTotalAmount={emp.loan_total_amount || 0}
                             bonusDays={data.total_present_days_till_date}
                             bonusAmount={data.bonus_amount_till_date}

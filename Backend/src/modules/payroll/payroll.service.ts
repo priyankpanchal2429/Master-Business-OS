@@ -1066,6 +1066,31 @@ export class PayrollService {
             };
         });
 
+        // Enrich logs with loan ledger data (opening/closing balance per period)
+        if (currentPeriod) {
+            const empIds = Object.keys(logs);
+            await Promise.all(
+                empIds.map(async (empId) => {
+                    try {
+                        // Only fetch ledger if employee has a loan deduction
+                        if (logs[empId].loanEmiAmount > 0) {
+                            const ledger = await LoanService.getOrInitLedger(
+                                empId,
+                                currentPeriod.start_date,
+                                currentPeriod.end_date
+                            );
+                            if (ledger) {
+                                logs[empId].loanOpeningBalance = ledger.openingBalance || 0;
+                                logs[empId].loanClosingBalance = ledger.closingBalance || 0;
+                            }
+                        }
+                    } catch (err) {
+                        console.error(`[getAttendanceLogs] Failed to fetch loan ledger for emp ${empId}:`, err);
+                    }
+                })
+            );
+        }
+
         return logs;
     }
 

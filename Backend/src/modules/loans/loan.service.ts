@@ -186,6 +186,15 @@ export class LoanService {
 
                 ledger.deductionAmount = defaultDeduction;
                 ledger.closingBalance = ledger.openingBalance - defaultDeduction;
+
+                // Auto-deactivate loan when fully repaid via auto-deduction
+                if (ledger.closingBalance <= 0) {
+                    await Employee.findByIdAndUpdate(employeeId, {
+                        loan_active: false,
+                        loan_balance_amount: 0
+                    });
+                }
+
                 await ledger.save();
                 console.log(`[LoanService] Auto-applied deduction for Emp ${employeeId}: ${defaultDeduction}`);
             }
@@ -239,6 +248,14 @@ export class LoanService {
 
         ledger.closingBalance = ledger.openingBalance - ledger.deductionAmount;
 
+        // Auto-deactivate loan when fully repaid via recalculation
+        if (ledger.closingBalance <= 0) {
+            await Employee.findByIdAndUpdate(ledger.employeeId, {
+                loan_active: false,
+                loan_balance_amount: 0
+            });
+        }
+
         await ledger.save();
     }
 
@@ -258,8 +275,13 @@ export class LoanService {
         ledger.deductionAmount = amount;
         ledger.closingBalance = ledger.openingBalance - amount;
 
-        // If closing balance is 0, we could check if we need to close the Master Loan,
-        // but since we support multiple loans, "Closing" is implicit when balance is 0.
+        // Auto-deactivate loan when fully repaid (closing balance reaches 0)
+        if (ledger.closingBalance <= 0) {
+            await Employee.findByIdAndUpdate(ledger.employeeId, {
+                loan_active: false,
+                loan_balance_amount: 0
+            });
+        }
 
         await ledger.save();
         return ledger;

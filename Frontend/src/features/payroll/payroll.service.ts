@@ -50,12 +50,20 @@ export const calculateRun = async (periodId: string) => {
     return response.data;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+import { DailyWorkRecord, AdvanceEntry } from './salary-utils';
+
+export interface TimesheetStats {
+    base: number;
+    additions: number;
+    deductions: number;
+    net: number;
+}
+
 export const saveTimesheet = async (
     recordId: string,
-    timesheet: any[],
-    stats: any,
-    advance_entries?: any[],
+    timesheet: DailyWorkRecord[],
+    stats: TimesheetStats,
+    advance_entries?: AdvanceEntry[],
     manualAdjustments?: { manual_additions: number; manual_deductions: number; manual_reason: string }
 ) => {
     const res = await api.post(`/payroll/payslip/${recordId}/timesheet`, {
@@ -67,8 +75,7 @@ export const saveTimesheet = async (
     return res.data;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const updatePayrollRecord = async (recordId: string, data: any) => {
+export const updatePayrollRecord = async (recordId: string, data: Partial<PayrollRecord>) => {
     const response = await api.put(`/payroll/payslip/${recordId}`, data);
     return response.data;
 };
