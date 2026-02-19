@@ -61,7 +61,27 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
         try {
             const res = await getPayrollRecord(recordId);
             if (res.success) {
-                setViewingPayslipRecord(res.data);
+                const raw = res.data;
+                // Backend populates employee_id and payroll_period_id as objects.
+                // PayslipModal expects flat fields — normalize here to avoid modal breakage.
+                const empObj: any = raw.employee_id || {};
+                const periodObj: any = raw.payroll_period_id || {};
+                const normalized = {
+                    ...raw,
+                    // Flatten employee fields
+                    employee_id: empObj._id || empObj.id || raw.employee_id,
+                    first_name: empObj.first_name || raw.first_name || '',
+                    last_name: empObj.last_name || raw.last_name || '',
+                    job_title: empObj.job_title || raw.job_title || '',
+                    department: empObj.department || raw.department || '',
+                    mobile_number: empObj.mobile_number || raw.mobile_number || '',
+                    // Flatten period fields
+                    period_start: periodObj.start_date || raw.period_start || '',
+                    period_end: periodObj.end_date || raw.period_end || '',
+                    // Keep the original period object for the periodLabel computation below
+                    payroll_period_id: periodObj,
+                };
+                setViewingPayslipRecord(normalized);
             }
         } catch (err) {
             console.error("Failed to load payslip record", err);
