@@ -1169,4 +1169,81 @@ export class PayrollService {
             currency: 'INR'
         };
     }
+    // ... (existing code)
+
+    /**
+     * Get Employee Attendance History (All Time)
+     */
+    static async getEmployeeAttendanceHistory(employeeId: string) {
+        // Fetch all payroll records for this employee
+        const records = await PayrollRecord.find({ employee_id: employeeId })
+            .populate('payroll_period_id')
+            .sort({ 'payroll_period_id.start_date': -1 }) // Descending
+            .lean();
+
+        const history: any[] = [];
+
+        for (const record of records) {
+            const period: any = record.payroll_period_id;
+            if (!period) continue;
+
+            if (record.timesheet && Array.isArray(record.timesheet)) {
+                record.timesheet.forEach((day: any) => {
+                    const totalHours = (day.normalHours || 0) + (day.otHours || 0);
+                    // Show if there is any duration or clock-in
+                    if (totalHours > 0 || (day.startTime && day.startTime.trim() !== '')) {
+                        history.push({
+                            date: day.date,
+                            period: `${new Date(period.start_date).toLocaleDateString()} - ${new Date(period.end_date).toLocaleDateString()}`,
+                            clockIn: day.startTime,
+                            clockOut: day.endTime,
+                            duration: totalHours.toFixed(2) + ' hrs',
+                            status: day.isTravel ? 'Travel' : ((day.otHours || 0) > 0 ? 'OT' : 'Present'),
+                            otHours: (day.otHours || 0).toFixed(2) + ' hrs',
+                            dailyEarnings: day.dailyEarnings || 0
+                        });
+                    }
+                });
+            }
+        }
+
+        return history.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }
+
+    /**
+     * Get Employee Payslip History (All Time)
+     * Returns summary list for Profile View
+     */
+    static async getEmployeePayslips(employeeId: string) {
+        const records = await PayrollRecord.find({ employee_id: employeeId })
+            .populate('payroll_period_id')
+            .sort({ 'payroll_period_id.start_date': -1 }) // Newest first
+            .lean();
+
+        return records.map((record: any) => {
+            const period: any = record.payroll_period_id;
+            return {
+                id: record._id,
+                periodName: period
+                    ? `${new Date(period.start_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} - ${new Date(period.end_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                    : 'Unknown Period',
+                netPay: record.net_pay,
+                status: record.status,
+                generatedAt: record.updatedAt || record.createdAt
+            };
+        });
+    }
+
+    /**
+     * Get Single Payroll Record by ID (Full Detail for Modal)
+     */
+    static async getPayrollRecord(recordId: string) {
+        const record = await PayrollRecord.findById(recordId)
+            .populate('payroll_period_id')
+            .populate('employee_id')
+            .lean();
+
+        if (!record) throw new Error('Payslip not found');
+        return record;
+    }
 }

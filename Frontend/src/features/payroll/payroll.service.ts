@@ -108,3 +108,28 @@ export const getSettlement = async (employeeId: string) => {
     const response = await api.get(`/payroll/settlement/${employeeId}`);
     return response.data;
 };
+
+export const getArchiveStats = async (employeeId: string) => {
+    const response = await api.get(`/employees/${employeeId}/archive/stats`);
+    return response.data;
+};
+
+export const logArchiveDownload = async (employeeId: string) => {
+    const response = await api.post(`/employees/${employeeId}/archive/log`);
+    return response.data;
+};
+
+export const getEmployeeAttendanceHistory = async (employeeId: string) => {
+    const response = await api.get(`/payroll/employees/${employeeId}/attendance-history`);
+    return response.data;
+};
+
+export const getEmployeePayslipsHistory = async (employeeId: string) => {
+    const response = await api.get(`/payroll/employees/${employeeId}/payslips-history`);
+    return response.data;
+};
+
+export const getPayrollRecord = async (recordId: string) => {
+    const response = await api.get(`/payroll/record/${recordId}`);
+    return response.data;
+};

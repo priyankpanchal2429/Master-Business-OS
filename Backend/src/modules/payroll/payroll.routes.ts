@@ -12,7 +12,9 @@ import {
     getDashboardStats,
     getPayrollEmployees,
     getAttendanceLogs,
-
+    getEmployeeAttendanceHistory,
+    getEmployeePayslipsHistory,
+    getPayrollRecord
 } from './payroll.controller';
 // Middleware
 import { protect } from '../../middlewares/auth.middleware';
@@ -33,6 +35,9 @@ router.get('/dashboard-stats', getDashboardStats);
 // Optimized Data Fetching
 router.get('/employees', getPayrollEmployees);
 router.get('/attendance', getAttendanceLogs);
+router.get('/employees/:id/attendance-history', getEmployeeAttendanceHistory);
+router.get('/employees/:id/payslips-history', getEmployeePayslipsHistory);
+router.get('/record/:id', getPayrollRecord);
 
 router.post('/runs/calculate', calculateRun);
 router.post('/runs/:id/finalize', finalizeRun);

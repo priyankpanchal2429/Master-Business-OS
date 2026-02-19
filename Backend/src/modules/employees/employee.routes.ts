@@ -8,6 +8,11 @@ import {
     getEmployeeAvatar,
     reorderEmployees
 } from './employee.controller';
+import {
+    getArchiveStats,
+    logArchiveDownload,
+    toggleArchiveLock
+} from './archive.controller';
 import { protect } from '../../middlewares/auth.middleware';
 import { LoanController } from '../loans/loan.controller';
 
@@ -24,6 +29,11 @@ router.delete('/:employeeId/loans/:loanId', LoanController.deleteLoan);
 
 router.get('/:employeeId/loans/ledger', LoanController.getLedger);
 router.put('/:employeeId/loans/ledger/:id', LoanController.updateDeduction);
+
+// Archive Routes
+router.get('/:id/archive/stats', getArchiveStats);
+router.post('/:id/archive/log', logArchiveDownload);
+router.put('/:id/archive/lock', toggleArchiveLock);
 
 // Routes
 router.post('/', createEmployee);

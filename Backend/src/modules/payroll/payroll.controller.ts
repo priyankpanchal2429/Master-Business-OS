@@ -127,3 +127,33 @@ export const getAttendanceLogs = async (req: Request, res: Response, next: NextF
 
 
 // getUnpaidObligations removed as per cleanup task
+
+export const getEmployeeAttendanceHistory = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+        const history = await PayrollService.getEmployeeAttendanceHistory(id);
+        res.status(200).json({ success: true, data: history });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getEmployeePayslipsHistory = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+        const history = await PayrollService.getEmployeePayslips(id);
+        res.status(200).json({ success: true, data: history });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getPayrollRecord = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+        const record = await PayrollService.getPayrollRecord(id);
+        res.status(200).json({ success: true, data: record });
+    } catch (error) {
+        next(error);
+    }
+};

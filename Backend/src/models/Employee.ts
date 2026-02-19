@@ -45,6 +45,7 @@ export interface IEmployee extends Document {
     last_working_day?: Date;
     resignation_reason?: string;
     status: 'ACTIVE' | 'RESIGNED' | 'TERMINATED' | 'ON_HOLD';
+    archive_locked?: boolean;
 
     deleted_at?: Date | null;
     createdAt: Date;
@@ -108,6 +109,7 @@ const EmployeeSchema: Schema = new Schema({
         default: 'ACTIVE',
         index: true
     },
+    archive_locked: { type: Boolean, default: false },
 
     deleted_at: { type: Date, default: null }
 }, {
