@@ -837,8 +837,8 @@ export class PayrollService {
 
             // 2. Run queries
             const [allEmployees, currentRecords] = await Promise.all([
-                // Employees (only needed fields)
-                Employee.find({ deleted_at: null })
+                // Employees (only needed fields, excluding separated employees)
+                Employee.find({ deleted_at: null, status: { $nin: ['RESIGNED', 'TERMINATED'] } })
                     .select('_id first_name last_name job_title profile_picture')
                     .lean(),
                 // Payroll records with all necessary fields for calculation
