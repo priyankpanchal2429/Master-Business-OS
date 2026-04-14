@@ -129,16 +129,16 @@ export class EmployeeService {
      * Get All Employees
      */
     static async getAllEmployees() {
-        // Populate user details to flatten structure slightly if needed or just return nested
         const employees = await Employee.find({ deleted_at: null })
-            .populate('user_id', 'email status')
+            .populate('user_id', 'email')
             .sort({ sequence: 1, createdAt: 1 });
 
-        // Transform to match previous structure key expectations if frontend relies on flat object
+        // Employee.status is the source of truth (ACTIVE/RESIGNED/TERMINATED/ON_HOLD).
+        // User.status is only ACTIVE/INACTIVE and must NOT override the employee's status.
         return employees.map((emp: any) => ({
             ...emp.toObject(),
-            email: emp.user_id?.email,
-            status: emp.user_id?.status
+            email: emp.user_id?.email
+            // status comes from emp.toObject() above — do NOT remap from user_id
         }));
     }
 
@@ -147,14 +147,14 @@ export class EmployeeService {
      */
     static async getEmployeeById(id: string) {
         const emp: any = await Employee.findOne({ _id: id, deleted_at: null })
-            .populate('user_id', 'email status');
+            .populate('user_id', 'email');
 
         if (!emp) return null;
 
+        // Employee.status is the source of truth — do NOT override with user_id?.status
         return {
             ...emp.toObject(),
-            email: emp.user_id?.email,
-            status: emp.user_id?.status
+            email: emp.user_id?.email
         };
     }
 
