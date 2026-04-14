@@ -1045,36 +1045,43 @@ export const Payroll: React.FC = () => {
                                                     )}
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="flex items-center justify-center gap-1">
-                                                        <button
-                                                            onClick={() => setEditingEmployeeId(emp.id)}
-                                                            className="p-1.5 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400 rounded-lg transition-colors"
-                                                            title="Edit Timesheet"
-                                                        >
-                                                            <Icons.Calendar className="w-3.5 h-3.5" />
-                                                        </button>
+                                                    <div className="grid grid-cols-2 gap-1.5 w-[110px] mx-auto">
                                                         <button
                                                             onClick={() => setViewingPayslip(emp)}
-                                                            className="p-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors"
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors bg-white/5 border border-white/5 shadow-sm"
                                                             title="View Payslip"
                                                         >
-                                                            <Icons.Eye className="w-3.5 h-3.5" />
+                                                            <Icons.Eye className="w-4 h-4" />
+                                                            <span className="text-[10px] font-bold">View</span>
                                                         </button>
+                                                        <button
+                                                            onClick={() => setEditingEmployeeId(emp.id)}
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
+                                                            title="Edit Timesheet"
+                                                        >
+                                                            <Icons.Calendar className="w-4 h-4 -mt-0.5" />
+                                                            <span className="text-[10px] font-bold">Edit</span>
+                                                        </button>
+
                                                         {!isPaid ? (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="p-1.5 text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 rounded-lg transition-all active:scale-95 bg-emerald-500/10 border border-emerald-500/20 shadow-sm shadow-emerald-900/20"
                                                                 title="Mark as Paid"
                                                             >
-                                                                <Icons.Rupee className="w-3.5 h-3.5" />
+                                                                <Icons.Rupee className="w-4 h-4" />
+                                                                <span className="text-[11px] font-bold uppercase tracking-wide">Pay Now</span>
                                                             </button>
                                                         ) : (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="p-1.5 text-slate-600 hover:text-red-400 transition-colors"
-                                                                title="Paid (Click to undo)"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-slate-400 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 rounded-lg transition-colors bg-slate-800/50 border border-white/5 shadow-sm group"
+                                                                title="Revert to Unpaid"
                                                             >
-                                                                <Icons.Check className="w-3.5 h-3.5" />
+                                                                <Icons.Check className="w-4 h-4 text-emerald-500 group-hover:hidden" />
+                                                                <Icons.RotateCcw className="w-4 h-4 hidden group-hover:block" />
+                                                                <span className="text-[11px] font-bold uppercase tracking-wide group-hover:hidden">Paid</span>
+                                                                <span className="text-[11px] font-bold uppercase tracking-wide hidden group-hover:block">Revert</span>
                                                             </button>
                                                         )}
                                                     </div>
