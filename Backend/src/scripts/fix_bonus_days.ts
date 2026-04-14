@@ -41,8 +41,13 @@ async function main() {
 
             (timesheets as any[]).forEach((ts: any) => {
                 const d = new Date(ts.date);
-                if (d >= BONUS_START && d <= BONUS_END && ts.startTime && ts.startTime.trim() !== '') {
-                    currentPeriodDays++;
+                if (d >= BONUS_START && d <= BONUS_END) {
+                    const isPresent = (ts.startTime && ts.startTime.trim() !== '') || 
+                                      (ts.travelStartTime && ts.travelStartTime.trim() !== '') || 
+                                      (ts.otStartTime && ts.otStartTime.trim() !== '');
+                    if (isPresent) {
+                        currentPeriodDays++;
+                    }
                 }
             });
 
@@ -61,7 +66,7 @@ async function main() {
                     }}
                 );
                 updatedRecords++;
-                console.log(`Updated Emp ${emp.first_name} ${emp.last_name} | Period ${period.start_date.toString().substring(0, 10)}: ${oldDays} -> ${cumulativeDays} days`);
+                console.log(`Updated Emp ${emp.first_name} ${emp.last_name} | Period ${period.start_date.toISOString().substring(0, 10)}: ${oldDays} -> ${cumulativeDays} days`);
             }
         }
     }

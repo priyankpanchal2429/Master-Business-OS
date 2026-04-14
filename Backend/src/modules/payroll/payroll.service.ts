@@ -458,8 +458,11 @@ export class PayrollService {
                 // 1. Count PRESENT days in CURRENT period's timesheet
                 let currentPeriodPresentDays = 0;
                 processedTimesheet.forEach((day: any) => {
-                    // A day is "present" if it has a startTime (meaning the employee worked)
-                    if (day.startTime && day.startTime.trim() !== '') {
+                    // A day is "present" if they worked regular, travel, or overtime
+                    const isPresent = (day.startTime && day.startTime.trim() !== '') || 
+                                      (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                                      (day.otStartTime && day.otStartTime.trim() !== '');
+                    if (isPresent) {
                         currentPeriodPresentDays++;
                     }
                 });
@@ -479,7 +482,10 @@ export class PayrollService {
 
                     previousRecords.forEach((prevRec: any) => {
                         (prevRec.timesheet || []).forEach((day: any) => {
-                            if (day.startTime && day.startTime.trim() !== '') {
+                            const isPresent = (day.startTime && day.startTime.trim() !== '') || 
+                                              (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                                              (day.otStartTime && day.otStartTime.trim() !== '');
+                            if (isPresent) {
                                 previousTotalDays++;
                             }
                         });
@@ -1028,7 +1034,10 @@ export class PayrollService {
                     if (!prevBonusDaysMap[empId]) prevBonusDaysMap[empId] = 0;
 
                     (prevRec.timesheet || []).forEach((day: any) => {
-                        if (day.startTime && day.startTime.trim() !== '') {
+                        const isPresent = (day.startTime && day.startTime.trim() !== '') || 
+                                          (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                                          (day.otStartTime && day.otStartTime.trim() !== '');
+                        if (isPresent) {
                             prevBonusDaysMap[empId]++;
                         }
                     });
@@ -1042,8 +1051,12 @@ export class PayrollService {
         records.forEach((rec: any) => {
             const empId = rec.employee_id.toString();
 
-            // Check if timesheet has been saved (has any entries with startTime)
-            const timesheetSaved = (rec.timesheet || []).some((day: any) => day.startTime && day.startTime.trim() !== '');
+            // Check if timesheet has been saved (has any entries with any time)
+            const timesheetSaved = (rec.timesheet || []).some((day: any) => 
+                (day.startTime && day.startTime.trim() !== '') || 
+                (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                (day.otStartTime && day.otStartTime.trim() !== '')
+            );
 
             let bonusDays = rec.total_present_days_till_date || 0;
             let bonusAmount = rec.bonus_amount_till_date || 0;
