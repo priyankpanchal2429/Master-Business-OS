@@ -71,7 +71,8 @@ export const Dashboard: React.FC = () => {
     const [attendanceStats, setAttendanceStats] = React.useState({
         present: 0,
         absent: 0,
-        total: 0
+        total: 0,
+        details: [] as any[]
     });
 
     // Animated Values removed
