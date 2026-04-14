@@ -157,28 +157,28 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 <div className="col-span-2 flex items-center justify-end gap-2 pr-2">
                     <button
                         onClick={onEdit}
-                        className="p-2 rounded-lg text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition-colors"
+                        className="px-3 py-1.5 rounded-lg text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
                         title="Edit Details"
                     >
-                        <Icons.Edit className="w-4 h-4" />
+                        <Icons.Edit className="w-3.5 h-3.5" /> Edit
                     </button>
 
                     {!isResignedView && (
                         <button
                             onClick={onResign}
-                            className="p-2 rounded-lg text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 transition-colors"
+                            className="px-3 py-1.5 rounded-lg text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 hover:text-amber-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
                             title="Mark as Resigned"
                         >
-                            <Icons.LogOut className="w-4 h-4" />
+                            <Icons.LogOut className="w-3.5 h-3.5" /> Resign
                         </button>
                     )}
 
                     <button
                         onClick={onDelete}
-                        className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                        className="px-3 py-1.5 rounded-lg text-red-400 bg-red-500/10 hover:bg-red-500/20 hover:text-red-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
                         title="Delete Employee"
                     >
-                        <Icons.Trash className="w-4 h-4" />
+                        <Icons.Trash className="w-3.5 h-3.5" /> Delete
                     </button>
                 </div>
             </div>

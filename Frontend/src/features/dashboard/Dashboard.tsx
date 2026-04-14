@@ -109,11 +109,13 @@ export const Dashboard: React.FC = () => {
                     // Only update attendance if data has actually changed
                     const newStats = attendance || { present: 0, absent: 0, total: 0, details: [] };
                     setAttendanceStats(prev => {
-                        // Quick check on counts first
-                        if (prev.present !== newStats.present || prev.absent !== newStats.absent) {
-                            return newStats;
-                        }
-                        return prev;
+                        const isDifferent = 
+                            prev.present !== newStats.present || 
+                            prev.absent !== newStats.absent || 
+                            prev.total !== newStats.total ||
+                            JSON.stringify(prev.details) !== JSON.stringify(newStats.details);
+                            
+                        return isDifferent ? newStats : prev;
                     });
                 }
             } catch (error) {
