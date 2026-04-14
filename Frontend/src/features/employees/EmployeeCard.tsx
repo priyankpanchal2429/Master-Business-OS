@@ -131,17 +131,17 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     )}
                 </div>
 
-                {/* 4. Loan (Col Spread: 2) */}
-                <div className="col-span-2 flex justify-center">
+                {/* 4. Loan (Col Spread: 1) */}
+                <div className="col-span-1 flex justify-center">
                     <button
                         onClick={onManageLoans}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all text-xs font-bold border ${employee.hasActiveLoan
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all text-[10px] font-bold border ${employee.hasActiveLoan
                             ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20'
                             : 'bg-violet-500/10 text-violet-400 border-violet-500/20 hover:bg-violet-500/20'
                             }`}
                     >
-                        <Icons.Landmark className="w-3.5 h-3.5" />
-                        {employee.hasActiveLoan ? 'Active Loan' : 'Loans'}
+                        <Icons.Landmark className="w-3.5 h-3.5 hidden sm:block" />
+                        {employee.hasActiveLoan ? 'Active' : 'Loans'}
                     </button>
                 </div>
 
@@ -153,8 +153,8 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                     </div>
                 </div>
 
-                {/* 5. Actions (Col Spread: 2) - BUTTONS */}
-                <div className="col-span-2 flex items-center justify-end gap-2 pr-2">
+                {/* 5. Actions (Col Spread: 3) - BUTTONS */}
+                <div className="col-span-3 flex items-center justify-end gap-2 pr-2">
                     <button
                         onClick={onEdit}
                         className="px-3 py-1.5 rounded-lg text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 transition-colors flex items-center gap-1.5 text-xs font-bold"

@@ -455,9 +455,9 @@ export const EmployeeList: React.FC = () => {
                             <div className="col-span-3">Name & Contact</div>
                             <div className="col-span-2 text-center">Shift Timing</div>
                             <div className="col-span-2 text-center">Salary Details</div>
-                            <div className="col-span-2 text-center">Loans</div>
+                            <div className="col-span-1 text-center">Loans</div>
                             <div className="col-span-1 text-center">Status</div>
-                            <div className="col-span-2 text-right pr-11">Action</div>
+                            <div className="col-span-3 text-right pr-11">Action</div>
                         </div>
                     )}
 
@@ -615,9 +615,9 @@ export const EmployeeList: React.FC = () => {
                                                         )}
                                                         <button
                                                             onClick={() => handleDeleteClick(emp)}
-                                                            className="px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex items-center justify-center"
+                                                            className="flex-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                                                         >
-                                                            <Icons.Trash className="w-3.5 h-3.5" />
+                                                            <Icons.Trash className="w-3.5 h-3.5" /> Delete
                                                         </button>
                                                     </div>
                                                 </div>
