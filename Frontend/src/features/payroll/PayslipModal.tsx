@@ -221,7 +221,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     };
 
     return createPortal(
-        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-50 overflow-y-auto py-8 print:p-0 print:bg-white print:static print:block">
+        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-[200] overflow-y-auto py-8 print:p-0 print:bg-white print:static print:block">
             <style>
                 {`@media print { 
                     @page { size: A4 portrait; margin: 0; } 
@@ -509,7 +509,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             </div>
 
             {/* ACTION BAR (No Print) */}
-            <div className="fixed bottom-8 right-8 flex items-center gap-3 bg-slate-900/90 backdrop-blur-md p-1.5 pl-4 pr-1.5 rounded-full shadow-2xl border border-slate-700/50 z-50 no-print transition-all animate-in fade-in slide-in-from-bottom-4 duration-300 print:hidden hover:scale-[1.02]">
+            <div className="fixed bottom-8 right-8 flex items-center gap-3 bg-slate-900/90 backdrop-blur-md p-1.5 pl-4 pr-1.5 rounded-full shadow-2xl border border-slate-700/50 z-[201] no-print transition-all animate-in fade-in slide-in-from-bottom-4 duration-300 print:hidden hover:scale-[1.02]">
                 <button
                     onClick={() => window.print()}
                     className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full font-bold text-xs uppercase tracking-wide transition-all shadow-lg shadow-blue-900/20"
