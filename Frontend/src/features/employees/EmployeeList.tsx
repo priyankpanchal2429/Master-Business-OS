@@ -49,7 +49,8 @@ interface BackendEmployee {
     _id?: string;
     first_name: string;
     last_name: string;
-    role: string;
+    job_title?: string;
+    role?: string;
     status: string;
     department?: string;
     email: string;
@@ -79,13 +80,13 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
     const list = Array.isArray(data) ? data : (data.data || []);
     return list.map((e: BackendEmployee) => ({
         id: e.id || e._id || '',
-        first_name: e.first_name,
-        last_name: e.last_name,
-        name: e.first_name + ' ' + e.last_name,
-        role: e.role,
+        first_name: e.first_name || '',
+        last_name: e.last_name || '',
+        name: (e.first_name || '') + ' ' + (e.last_name || ''),
+        role: e.job_title || e.role || '',
         status: (e.status === 'ACTIVE' ? 'Active' : (e.status === 'RESIGNED' ? 'Resigned' : 'Inactive')) as 'Active' | 'Inactive' | 'Resigned',
         department: e.department || 'General',
-        email: e.email,
+        email: e.email || '',
         profile_picture: e.profile_picture,
         mobile_number: e.mobile_number,
         address: e.address,
