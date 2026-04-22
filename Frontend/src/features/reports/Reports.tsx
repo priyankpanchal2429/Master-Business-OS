@@ -95,10 +95,15 @@ export const Reports: React.FC = () => {
                     };
                 });
 
+                // Fallback to manual sum if database cumulative fields are missing
+                const latest = data[0] || {};
+                const dbBonus = Number(latest.bonus_amount_till_date || 0);
+                const dbAttendance = Number(latest.total_present_days_till_date || 0);
+
                 setLifetimeStats({
                     totalSalary,
-                    totalBonus,
-                    totalAttendance,
+                    totalBonus: dbBonus > 0 ? dbBonus : totalBonus,
+                    totalAttendance: dbAttendance > 0 ? dbAttendance : totalAttendance,
                     joiningDate: '2025-10-27' // Official project start date for all workers
                 });
 
