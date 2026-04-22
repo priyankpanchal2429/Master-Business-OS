@@ -867,7 +867,8 @@ export class PayrollService {
                 const hasWork = r.timesheet && r.timesheet.some((day: any) => day.startTime && day.startTime.trim() !== '');
 
                 if (hasWork) {
-                    const pay = r.net_pay || 0;
+                    // User Request: Only count positive amounts (don't subtract negative pay from totals)
+                    const pay = Math.max(0, r.net_pay || 0);
 
                     // Total Salary (Accumulated Cost)
                     totalSalary += pay;
