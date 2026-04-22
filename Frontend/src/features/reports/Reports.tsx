@@ -99,7 +99,7 @@ export const Reports: React.FC = () => {
                     totalSalary,
                     totalBonus,
                     totalAttendance,
-                    joiningDate: emp?.createdAt || emp?.joining_date || ''
+                    joiningDate: '2025-10-27' // Official project start date for all workers
                 });
 
                 setHistory(periodHistory.reverse()); // Newest first for cards, but chart might need reverse again
