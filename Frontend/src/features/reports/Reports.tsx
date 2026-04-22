@@ -107,7 +107,7 @@ export const Reports: React.FC = () => {
                     joiningDate: '2025-10-27' // Official project start date for all workers
                 });
 
-                setHistory(periodHistory.reverse()); // Newest first for cards, but chart might need reverse again
+                setHistory(periodHistory); // Already sorted newest first by backend
             } catch (err) {
                 console.error("Error loading employee history", err);
             } finally {
