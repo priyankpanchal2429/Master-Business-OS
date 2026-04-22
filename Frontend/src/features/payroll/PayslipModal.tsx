@@ -236,44 +236,58 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             <div id="payslip-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[10mm] overflow-hidden leading-tight">
 
-                {/* VIEWER CONTROL BAR (Fixed Top) */}
-                <div className="fixed top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 p-2 bg-[#0f172a]/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl z-[210] no-print animate-in fade-in slide-in-from-top-4 duration-300">
-                    {/* Status Info */}
-                    <div className="flex items-center gap-3 px-4 py-1.5 border-r border-white/10 mr-2">
-                        <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse"></div>
-                        <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Document Ready</span>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => window.print()}
-                            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all shadow-lg shadow-blue-600/20 group"
-                        >
-                            <Icons.Download className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                            Download PDF
-                        </button>
+                {/* SIDE COMMAND CENTER (Fixed Right) */}
+                <div className="fixed right-8 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-[210] no-print animate-in fade-in slide-in-from-right-8 duration-500">
+                    <div className="flex flex-col gap-3 p-3 bg-[#0f172a]/60 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/5">
                         
-                        <button
-                            onClick={() => {
-                                const text = `Hello ${record.first_name}, here is your payslip for ${periodLabel}. Net Pay: ₹${Math.round(netPay).toLocaleString()}.`;
-                                window.open(`https://wa.me/${record.mobile_number || ''}?text=${encodeURIComponent(text)}`, '_blank');
-                            }}
-                            className="flex items-center gap-2 px-4 py-2 bg-[#25D366] hover:bg-[#22c35e] active:bg-[#1da851] text-white rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all shadow-lg shadow-green-600/20 group"
-                        >
-                            <Icons.Whatsapp className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                            Send WhatsApp
-                        </button>
+                        {/* Download Section */}
+                        <div className="flex flex-col gap-2 pb-3 border-b border-white/10">
+                            <button
+                                onClick={() => window.print()}
+                                className="w-14 h-14 flex items-center justify-center bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-2xl shadow-lg shadow-blue-600/20 transition-all hover:scale-105 active:scale-95 group relative"
+                                title="Download PDF"
+                            >
+                                <Icons.Download className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                                    Download PDF
+                                </span>
+                            </button>
+                        </div>
 
-                        <div className="h-6 w-px bg-white/10 mx-1"></div>
+                        {/* WhatsApp Section */}
+                        <div className="flex flex-col gap-2 pb-3 border-b border-white/10">
+                            <button
+                                onClick={() => {
+                                    const text = `Hello ${record.first_name}, here is your payslip for ${periodLabel}. Net Pay: ₹${Math.round(netPay).toLocaleString()}.`;
+                                    window.open(`https://wa.me/${record.mobile_number || ''}?text=${encodeURIComponent(text)}`, '_blank');
+                                }}
+                                className="w-14 h-14 flex items-center justify-center bg-[#25D366] hover:bg-[#22c35e] active:bg-[#1da851] text-white rounded-2xl shadow-lg shadow-green-600/20 transition-all hover:scale-105 active:scale-95 group relative"
+                                title="Send WhatsApp"
+                            >
+                                <Icons.Whatsapp className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                                    Send WhatsApp
+                                </span>
+                            </button>
+                        </div>
 
+                        {/* Close Section */}
                         <button
                             onClick={onClose}
-                            className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/10"
+                            className="w-14 h-14 flex items-center justify-center bg-white/5 hover:bg-white/10 active:bg-white/20 text-slate-400 hover:text-white rounded-2xl transition-all border border-white/5 hover:border-white/10 group relative"
                             title="Close Viewer"
                         >
-                            <Icons.X className="w-5 h-5" />
+                            <Icons.X className="w-6 h-6" />
+                            <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                                Close Viewer
+                            </span>
                         </button>
+                    </div>
+
+                    {/* Quick Stats Overlay (Optional/Contextual) */}
+                    <div className="p-3 bg-[#0f172a]/40 backdrop-blur-xl border border-white/10 rounded-2xl flex flex-col items-center gap-1">
+                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-tighter">Net Pay</span>
+                        <span className="text-xs font-black text-emerald-400">₹{Math.round(netPay).toLocaleString()}</span>
                     </div>
                 </div>
 
