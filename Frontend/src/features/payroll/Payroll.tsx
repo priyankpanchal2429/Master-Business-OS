@@ -697,9 +697,9 @@ export const Payroll: React.FC = () => {
                 const advDed = isNaN(empTotals.advanceDeduction) ? 0 : empTotals.advanceDeduction;
 
                 if (isPaid) {
-                    totalPaid += netPay; // Include negative values (they subtract from total)
+                    totalPaid += Math.max(0, netPay); 
                 } else {
-                    totalUnpaid += netPay; // Include negative values (they subtract from total)
+                    totalUnpaid += Math.max(0, netPay);
                 }
 
                 totalAdvance += advDed;
@@ -735,7 +735,8 @@ export const Payroll: React.FC = () => {
     const totalEstCost = React.useMemo(() => {
         return tableRows.reduce((sum, row) => {
             if (!row || row.isPaid) return sum;
-            return sum + (row.totals?.netPay || 0);
+            // Only count positive amounts (don't subtract negative pay from the total needed)
+            return sum + Math.max(0, row.totals?.netPay || 0);
         }, 0);
     }, [tableRows]);
 
