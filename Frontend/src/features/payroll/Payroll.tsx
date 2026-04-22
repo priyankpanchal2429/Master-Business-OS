@@ -16,7 +16,7 @@ import {
     updatePayrollRecord
 } from './payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal } from './salary-utils';
+import { calculateDailyStats, DailyWorkRecord, generateDateRange, calculatePayrollTotals, timeToDecimal, formatDecimalAsTime } from './salary-utils';
 import { TimesheetModal } from './TimesheetModal';
 import { PayslipModal } from './PayslipModal';
 import { DndContext, closestCenter, DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
@@ -1000,7 +1000,7 @@ export const Payroll: React.FC = () => {
                                                     <div className="font-bold text-amber-300 text-sm">
                                                         {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${totals.totalOTHours} Hrs` : ''}</div>
+                                                    <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${formatDecimalAsTime(totals.totalOTHours)} Hrs` : ''}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     <div className="font-bold text-slate-400 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>

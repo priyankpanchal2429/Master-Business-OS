@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
-import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals } from './salary-utils';
+import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals, formatDecimalAsTime } from './salary-utils';
 import { useToast } from '../../components/ui/Toast';
 import { Employee } from '../employees/employee.service';
 
@@ -324,13 +324,13 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                                     </button>
                                                 </td>
                                                 <td className="px-4 py-3 text-right font-mono text-gray-600">
-                                                    {rec.normalHours.toFixed(2)}
+                                                    {formatDecimalAsTime(rec.normalHours)}
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     {rec.otHours > 0 && (
                                                         <div className="inline-flex items-center gap-1 font-bold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded text-xs">
                                                             <MoonIcon className="w-3 h-3" />
-                                                            {rec.otHours.toFixed(2)}
+                                                            {formatDecimalAsTime(rec.otHours)}
                                                         </div>
                                                     )}
                                                     {rec.otHours === 0 && <span className="text-gray-300">-</span>}
@@ -359,7 +359,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                     <div className="mb-2">
                                         <label className="text-xs font-bold text-amber-600 uppercase mb-1 block flex justify-between items-center">
                                             Overtime Earnings
-                                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[10px]">{totals.totalOTHours.toFixed(2)} Hrs</span>
+                                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[10px]">{formatDecimalAsTime(totals.totalOTHours)} Hrs</span>
                                         </label>
                                         <div className="w-full px-3 py-2 bg-amber-50/50 border border-amber-200/60 rounded-lg text-sm font-bold text-gray-900 flex justify-between items-center">
                                             <span className="text-amber-600/80 text-xs">1.5x Rate</span>
@@ -433,11 +433,11 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                 <div className="space-y-2 text-sm">
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">Normal Hours</span>
-                                        <span className="font-medium">{totals.totalNormalHours.toFixed(2)}h</span>
+                                        <span className="font-medium">{formatDecimalAsTime(totals.totalNormalHours)}h</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">OT Hours</span>
-                                        <span className="font-medium">{totals.totalOTHours.toFixed(2)}h</span>
+                                        <span className="font-medium">{formatDecimalAsTime(totals.totalOTHours)}h</span>
                                     </div>
                                 </div>
 

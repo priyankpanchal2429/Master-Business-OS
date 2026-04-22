@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { AttendanceRow } from './AttendanceRow';
-import { DailyWorkRecord, PayslipTotals } from './salary-utils';
+import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { format, getISOWeek } from 'date-fns';
 import api from '../../services/api';
@@ -311,7 +311,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     </div>
                                     <div className="flex items-center gap-2 px-3 py-1.5 bg-[#1e293b] rounded-lg border border-white/5">
                                         <Icons.Clock className="w-3 h-3 text-white" />
-                                        <span className="text-xs font-bold text-slate-300">{totals.totalOTHours.toFixed(1)} Hrs OT</span>
+                                        <span className="text-xs font-bold text-slate-300">{formatDecimalAsTime(totals.totalOTHours)} Hrs OT</span>
                                     </div>
                                 </div>
                             </div>
@@ -645,7 +645,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         <div>
                                             <div className="text-[10px] text-amber-400/80 font-bold uppercase tracking-wider mb-0.5">Overtime Calculation</div>
                                             <div className="text-xs text-slate-300 font-medium">
-                                                {totals.totalOTHours} Hrs <span className="text-slate-500">x</span> ₹{Math.round(hourlyRate * 1.5).toLocaleString()}/hr
+                                                {formatDecimalAsTime(totals.totalOTHours)} Hrs <span className="text-slate-500">x</span> ₹{Math.round(hourlyRate * 1.5).toLocaleString()}/hr
                                             </div>
                                         </div>
                                     </div>
