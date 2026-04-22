@@ -236,14 +236,45 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             <div id="payslip-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[10mm] overflow-hidden leading-tight">
 
-                {/* TOOLBAR (No Print) */}
-                <div className="absolute top-0 right-[-60px] flex flex-col gap-2 no-print">
-                    <button onClick={onClose} className="p-2 bg-white/20 hover:bg-white/40 text-white rounded-full backdrop-blur-md transition-all">
-                        <Icons.X className="w-5 h-5" />
-                    </button>
-                    <button onClick={() => window.print()} className="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all">
-                        <Icons.Download className="w-5 h-5" />
-                    </button>
+                {/* VIEWER CONTROL BAR (Fixed Top) */}
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 p-2 bg-[#0f172a]/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl z-[210] no-print animate-in fade-in slide-in-from-top-4 duration-300">
+                    {/* Status Info */}
+                    <div className="flex items-center gap-3 px-4 py-1.5 border-r border-white/10 mr-2">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse"></div>
+                        <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Document Ready</span>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => window.print()}
+                            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all shadow-lg shadow-blue-600/20 group"
+                        >
+                            <Icons.Download className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                            Download PDF
+                        </button>
+                        
+                        <button
+                            onClick={() => {
+                                const text = `Hello ${record.first_name}, here is your payslip for ${periodLabel}. Net Pay: ₹${Math.round(netPay).toLocaleString()}.`;
+                                window.open(`https://wa.me/${record.mobile_number || ''}?text=${encodeURIComponent(text)}`, '_blank');
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 bg-[#25D366] hover:bg-[#22c35e] active:bg-[#1da851] text-white rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all shadow-lg shadow-green-600/20 group"
+                        >
+                            <Icons.Whatsapp className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                            Send WhatsApp
+                        </button>
+
+                        <div className="h-6 w-px bg-white/10 mx-1"></div>
+
+                        <button
+                            onClick={onClose}
+                            className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/10"
+                            title="Close Viewer"
+                        >
+                            <Icons.X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* 1. HEADER section */}
@@ -508,34 +539,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             </div>
 
-            {/* ACTION BAR (No Print) */}
-            <div className="fixed bottom-8 right-8 flex items-center gap-3 bg-slate-900/90 backdrop-blur-md p-1.5 pl-4 pr-1.5 rounded-full shadow-2xl border border-slate-700/50 z-[201] no-print transition-all animate-in fade-in slide-in-from-bottom-4 duration-300 print:hidden hover:scale-[1.02]">
-                <button
-                    onClick={() => window.print()}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full font-bold text-xs uppercase tracking-wide transition-all shadow-lg shadow-blue-900/20"
-                >
-                    <Icons.Download className="w-4 h-4" />
-                    Download PDF
-                </button>
-                <button
-                    onClick={() => {
-                        const text = `Hello ${record.first_name}, here is your payslip for ${periodLabel}. Net Pay: ₹${Math.round(netPay).toLocaleString()}.`;
-                        window.open(`https://wa.me/${record.mobile_number || ''}?text=${encodeURIComponent(text)}`, '_blank');
-                    }}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-full font-bold text-xs uppercase tracking-wide transition-all shadow-lg shadow-green-900/20"
-                >
-                    <Icons.Whatsapp className="w-4 h-4" />
-                    Send via WhatsApp
-                </button>
-                <div className="w-px h-6 bg-slate-700 mx-1"></div>
-                <button
-                    onClick={onClose}
-                    className="p-2 hover:bg-slate-700/50 text-slate-400 hover:text-white rounded-full transition-all"
-                    title="Close"
-                >
-                    <Icons.X className="w-5 h-5" />
-                </button>
-            </div>
         </div>,
         document.body
     );
