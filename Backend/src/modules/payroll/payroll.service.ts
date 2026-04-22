@@ -1249,15 +1249,27 @@ export class PayrollService {
 
         return records.map((record: any) => {
             const period: any = record.payroll_period_id;
+            
+            let periodName = 'Unknown Period';
+            if (period && period.start_date && period.end_date) {
+                const start = new Date(period.start_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
+                const end = new Date(period.end_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' });
+                periodName = `${start} - ${end}`;
+            } else if (record.createdAt) {
+                // Fallback to record creation date if period is missing
+                const created = new Date(record.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+                periodName = `Record from ${created}`;
+            }
+
             return {
                 id: record._id,
-                periodName: period
-                    ? `${new Date(period.start_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} - ${new Date(period.end_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                    : 'Unknown Period',
+                periodName,
                 payroll_period_id: period, // Raw period data
                 net_pay: record.net_pay,
                 total_additions: record.total_additions || 0,
                 total_deductions: record.total_deductions || 0,
+                total_present_days_till_date: record.total_present_days_till_date || 0,
+                bonus_amount_till_date: record.bonus_amount_till_date || 0,
                 timesheet: record.timesheet || [],
                 status: record.status,
                 generatedAt: record.updatedAt || record.createdAt

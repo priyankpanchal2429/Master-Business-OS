@@ -88,7 +88,9 @@ export const Reports: React.FC = () => {
 
                     return {
                         id: r.id || r._id,
-                        periodName: r.periodName || formatDate(r.payroll_period_id?.start_date),
+                        periodName: r.periodName && r.periodName !== 'Unknown Period' 
+                                    ? r.periodName 
+                                    : formatDate(r.payroll_period_id?.start_date),
                         attendance: att,
                         salary: net,
                         bonus: bonus
