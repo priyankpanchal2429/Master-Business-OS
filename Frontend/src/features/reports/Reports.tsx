@@ -87,8 +87,8 @@ export const Reports: React.FC = () => {
                     totalAttendance += att;
 
                     return {
-                        id: r._id,
-                        periodName: formatDate(r.period_id?.start_date),
+                        id: r.id || r._id,
+                        periodName: r.periodName || formatDate(r.payroll_period_id?.start_date),
                         attendance: att,
                         salary: net,
                         bonus: bonus
