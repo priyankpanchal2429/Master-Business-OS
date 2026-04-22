@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { SplitBillingCalculator } from './SplitBillingCalculator';
 import { LabelPrintStudio } from './LabelPrintStudio';
 import { MotorPriceCalculator } from './MotorPriceCalculator';
-import { MotorTechnicalCalculator } from './MotorTechnicalCalculator';
+import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
 import { TimesheetRegister } from './TimesheetRegister';
 
 // --- Types & Data ---
@@ -42,9 +42,9 @@ const TOOLS: Tool[] = [
         accentColor: 'text-emerald-400'
     },
     {
-        id: 'motor-tech',
-        title: 'Technical Calc',
-        description: 'Engineering unit transformations.',
+        id: 'shaft-speed',
+        title: 'Shaft Speed',
+        description: 'Calculate final RPM through transmission stages.',
         icon: 'Tools',
         accentColor: 'text-amber-400'
     },
@@ -199,11 +199,11 @@ export const UtilityHub: React.FC = () => {
             </Modal>
 
             <Modal
-                isOpen={activeModal === 'motor-tech'}
+                isOpen={activeModal === 'shaft-speed'}
                 onClose={() => setActiveModal(null)}
-                title="Motor Technical Suite"
+                title="Shaft Speed Tool"
             >
-                <MotorTechnicalCalculator />
+                <ShaftSpeedCalculator />
             </Modal>
 
             <TimesheetRegister
