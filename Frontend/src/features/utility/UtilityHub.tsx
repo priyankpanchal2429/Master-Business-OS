@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { SplitBillingCalculator } from './SplitBillingCalculator';
 import { LabelPrintStudio } from './LabelPrintStudio';
 import { MotorPriceCalculator } from './MotorPriceCalculator';
+import { MotorTechnicalCalculator } from './MotorTechnicalCalculator';
 import { TimesheetRegister } from './TimesheetRegister';
 
 // Tool Card Component
@@ -160,6 +161,12 @@ const CalendarIcon = () => (
     </svg>
 );
 
+const BoltIcon = () => (
+    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+    </svg>
+);
+
 export const UtilityHub: React.FC = () => {
     const [activeModal, setActiveModal] = useState<string | null>(null);
 
@@ -199,6 +206,14 @@ export const UtilityHub: React.FC = () => {
                 />
 
                 <ToolCard
+                    title="Motor Technical Suite"
+                    description="RPM, Torque & Unit conversions"
+                    icon={<BoltIcon />}
+                    onClick={() => setActiveModal('motor-tech')}
+                    accentColor="blue"
+                />
+
+                <ToolCard
                     title="Timesheet Register"
                     description="Monthly attendance & print"
                     icon={<CalendarIcon />}
@@ -228,6 +243,15 @@ export const UtilityHub: React.FC = () => {
                 title="Motor Price Calculator"
             >
                 <MotorPriceCalculator />
+            </Modal>
+
+            {/* Motor Technical Suite Modal */}
+            <Modal
+                isOpen={activeModal === 'motor-tech'}
+                onClose={() => setActiveModal(null)}
+                title="Motor Technical Suite"
+            >
+                <MotorTechnicalCalculator />
             </Modal>
 
             {/* Timesheet Register */}
