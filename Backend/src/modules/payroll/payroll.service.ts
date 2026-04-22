@@ -1254,7 +1254,11 @@ export class PayrollService {
                 periodName: period
                     ? `${new Date(period.start_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} - ${new Date(period.end_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' })}`
                     : 'Unknown Period',
-                netPay: record.net_pay,
+                payroll_period_id: period, // Raw period data
+                net_pay: record.net_pay,
+                total_additions: record.total_additions || 0,
+                total_deductions: record.total_deductions || 0,
+                timesheet: record.timesheet || [],
                 status: record.status,
                 generatedAt: record.updatedAt || record.createdAt
             };
