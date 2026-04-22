@@ -234,10 +234,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 }`}
             </style>
 
-            <div id="payslip-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[10mm] overflow-hidden leading-tight">
+            <div className="relative no-print">
+                <div id="payslip-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[10mm] overflow-hidden leading-tight">
 
-                {/* SIDE COMMAND CENTER (Fixed Right) */}
-                <div className="fixed right-8 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-[210] no-print animate-in fade-in slide-in-from-right-8 duration-500">
+                {/* SIDE COMMAND CENTER (Pinned to Card) */}
+                <div className="absolute left-[calc(100%+24px)] top-0 flex flex-col gap-3 z-[210] no-print animate-in fade-in slide-in-from-left-4 duration-500">
                     <div className="flex flex-col gap-3 p-3 bg-[#0f172a]/60 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/5">
                         
                         {/* Download Section */}
@@ -248,7 +249,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                 title="Download PDF"
                             >
                                 <Icons.Download className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                                <span className="absolute left-full ml-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
                                     Download PDF
                                 </span>
                             </button>
@@ -265,7 +266,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                                 title="Send WhatsApp"
                             >
                                 <Icons.Whatsapp className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                                <span className="absolute left-full ml-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
                                     Send WhatsApp
                                 </span>
                             </button>
@@ -278,18 +279,19 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             title="Close Viewer"
                         >
                             <Icons.X className="w-6 h-6" />
-                            <span className="absolute right-full mr-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                            <span className="absolute left-full ml-4 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
                                 Close Viewer
                             </span>
                         </button>
                     </div>
 
-                    {/* Quick Stats Overlay (Optional/Contextual) */}
+                    {/* Quick Stats Overlay */}
                     <div className="p-3 bg-[#0f172a]/40 backdrop-blur-xl border border-white/10 rounded-2xl flex flex-col items-center gap-1">
                         <span className="text-[9px] font-black text-slate-500 uppercase tracking-tighter">Net Pay</span>
                         <span className="text-xs font-black text-emerald-400">₹{Math.round(netPay).toLocaleString()}</span>
                     </div>
                 </div>
+            </div>
 
                 {/* 1. HEADER section */}
                 {/* 1. HEADER section */}
