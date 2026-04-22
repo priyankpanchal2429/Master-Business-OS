@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SplitBillingCalculator } from './SplitBillingCalculator';
 import { LabelPrintStudio } from './LabelPrintStudio';
@@ -14,108 +15,74 @@ interface Tool {
     id: string;
     title: string;
     description: string;
-    icon: React.ReactNode;
-    color: string;
+    icon: keyof typeof Icons;
+    accentColor: string;
 }
-
-// --- Icons ---
-const CalculatorIcon = () => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-    </svg>
-);
-
-const PrinterIcon = () => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-    </svg>
-);
-
-const MotorIcon = () => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-    </svg>
-);
-
-const CalendarIcon = () => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-);
-
-const BoltIcon = () => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-    </svg>
-);
 
 const TOOLS: Tool[] = [
     {
         id: 'split-billing',
         title: 'Split Billing',
         description: 'Multi-channel invoice management.',
-        icon: <CalculatorIcon />,
-        color: '#f59e0b'
+        icon: 'Payroll',
+        accentColor: 'text-blue-400'
     },
     {
         id: 'label-print',
         title: 'Label Studio',
         description: 'Batch designer and logistics print.',
-        icon: <PrinterIcon />,
-        color: '#8b5cf6'
+        icon: 'List',
+        accentColor: 'text-purple-400'
     },
     {
         id: 'motor-price',
         title: 'Price Calc',
         description: 'Dynamic cost and margin analysis.',
-        icon: <MotorIcon />,
-        color: '#3b82f6'
+        icon: 'Inventory',
+        accentColor: 'text-emerald-400'
     },
     {
         id: 'motor-tech',
         title: 'Technical Calc',
         description: 'Engineering unit transformations.',
-        icon: <BoltIcon />,
-        color: '#10b981'
+        icon: 'Tools',
+        accentColor: 'text-amber-400'
     },
     {
         id: 'timesheet',
         title: 'Timesheet',
         description: 'Payroll and attendance register.',
-        icon: <CalendarIcon />,
-        color: '#d946ef'
+        icon: 'Users',
+        accentColor: 'text-pink-400'
     }
 ];
 
 // --- Sub-Components ---
 
 const ToolCard: React.FC<{ tool: Tool; onClick: () => void }> = ({ tool, onClick }) => {
+    const Icon = Icons[tool.icon];
+    
     return (
         <motion.button
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.98 }}
             onClick={onClick}
-            className="group relative flex items-center gap-4 p-4 bg-slate-900/40 hover:bg-slate-900/60 border border-white/5 hover:border-white/10 rounded-xl text-left transition-all duration-200"
+            className="group relative flex items-center gap-4 p-5 bg-slate-900 border border-slate-800 rounded-2xl text-left transition-all duration-200 hover:bg-slate-800/50 hover:border-slate-700 shadow-sm"
         >
-            <div 
-                className="w-10 h-10 rounded-lg flex items-center justify-center text-white shadow-lg"
-                style={{ backgroundColor: tool.color + '20', color: tool.color, border: `1px solid ${tool.color}30` }}
-            >
-                {tool.icon}
+            <div className={`w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800 group-hover:border-slate-700 transition-colors`}>
+                <Icon className="w-6 h-6" />
             </div>
 
             <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-slate-100 mb-0.5 tracking-tight group-hover:text-white">
+                <h3 className="text-sm font-bold text-white mb-1 tracking-tight">
                     {tool.title}
                 </h3>
-                <p className="text-[11px] text-slate-500 leading-tight truncate group-hover:text-slate-400">
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-tight truncate group-hover:text-slate-400">
                     {tool.description}
                 </p>
             </div>
 
-            <svg className="w-4 h-4 text-slate-700 group-hover:text-slate-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
+            <Icons.ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-400 transition-colors" />
         </motion.button>
     );
 };
@@ -124,32 +91,30 @@ const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; chi
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm" 
+                        className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" 
                         onClick={onClose} 
                     />
                     <motion.div 
                         initial={{ opacity: 0, scale: 0.98, y: 10 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.98, y: 10 }}
-                        className="relative bg-slate-900 border border-white/10 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+                        className="relative bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
                     >
-                        <div className="flex items-center justify-between p-6 border-b border-white/5 bg-slate-900/50">
-                            <h2 className="text-lg font-bold text-white tracking-tight">{title}</h2>
+                        <div className="flex items-center justify-between p-6 border-b border-slate-800 bg-slate-900/50">
+                            <h2 className="text-lg font-black text-white uppercase tracking-widest">{title}</h2>
                             <button
                                 onClick={onClose}
-                                className="p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-all"
+                                className="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-all"
                             >
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                                <Icons.X className="w-5 h-5" />
                             </button>
                         </div>
-                        <div className="p-8 overflow-y-auto custom-scrollbar">
+                        <div className="p-8 overflow-y-auto custom-scrollbar bg-slate-950/20">
                             {children}
                         </div>
                     </motion.div>
@@ -174,45 +139,42 @@ export const UtilityHub: React.FC = () => {
     }, [searchQuery]);
 
     return (
-        <div className="min-h-screen bg-[#05070a] flex flex-col items-center">
-            <div className="w-full max-w-[1400px] px-6">
-                <PageHeader
-                    title="Utilities"
-                    subtitle="Professional business toolset."
-                    actions={
-                        <div className="relative group">
-                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <input
-                                type="text"
-                                placeholder="Quick search..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-slate-900/80 border border-white/5 rounded-lg py-2 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-blue-500/30 w-64 transition-all shadow-inner"
-                            />
-                        </div>
-                    }
-                />
+        <div className="flex flex-col gap-8">
+            <PageHeader
+                title="Business Utility Hub"
+                subtitle="High-precision operational and financial toolset."
+                actions={
+                    <div className="relative">
+                        <Icons.Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <input
+                            type="text"
+                            placeholder="Search tools..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="bg-slate-900 border border-slate-700 text-white pl-10 pr-4 py-2.5 rounded-xl font-bold focus:outline-none focus:border-blue-500 transition-all text-sm w-64 shadow-sm"
+                        />
+                    </div>
+                }
+            />
 
-                <div className="py-8 relative z-10">
-                    {filteredTools.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                            {filteredTools.map(tool => (
-                                <ToolCard 
-                                    key={tool.id} 
-                                    tool={tool} 
-                                    onClick={() => setActiveModal(tool.id)} 
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center justify-center py-24 border border-dashed border-white/5 rounded-3xl opacity-30">
-                            <h3 className="text-white font-bold text-lg">No tools found</h3>
-                            <p className="text-sm">Try a different search term.</p>
-                        </div>
-                    )}
-                </div>
+            <div className="relative z-10">
+                {filteredTools.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {filteredTools.map(tool => (
+                            <ToolCard 
+                                key={tool.id} 
+                                tool={tool} 
+                                onClick={() => setActiveModal(tool.id)} 
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center py-32 bg-slate-900/50 border border-dashed border-slate-800 rounded-[2.5rem] text-slate-600">
+                        <Icons.Search className="w-12 h-12 mb-4 opacity-20" />
+                        <h3 className="font-bold text-lg">No matching utilities</h3>
+                        <p className="text-sm">Try searching for a different tool.</p>
+                    </div>
+                )}
             </div>
 
             {/* Modals & Tools */}
