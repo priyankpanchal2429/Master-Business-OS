@@ -1205,7 +1205,7 @@ export class PayrollService {
         // Fetch all payroll records for this employee
         const records = await PayrollRecord.find({ employee_id: employeeId })
             .populate('payroll_period_id')
-            .sort({ 'payroll_period_id.start_date': -1 }) // Descending
+            .sort({ createdAt: -1 }) // Newest first
             .lean();
 
         const history: any[] = [];
@@ -1244,7 +1244,7 @@ export class PayrollService {
     static async getEmployeePayslips(employeeId: string) {
         const records = await PayrollRecord.find({ employee_id: employeeId })
             .populate('payroll_period_id')
-            .sort({ 'payroll_period_id.start_date': -1 }) // Newest first
+            .sort({ createdAt: -1 }) // Newest records first
             .lean();
 
         return records.map((record: any) => {
