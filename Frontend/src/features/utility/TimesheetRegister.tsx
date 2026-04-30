@@ -173,7 +173,7 @@ const PrintableContent: React.FC<{
 // --- Main Component ---
 export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, onClose }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
-    const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
+    const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
     const [holidayInput, setHolidayInput] = useState<string>('');
@@ -191,8 +191,17 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
         if (isOpen) fetchEmployees();
     }, [isOpen]);
 
-    const selectedEmployee = useMemo(() => employees.find(emp => (emp.id || (emp as any)._id) === selectedEmployeeId), [employees, selectedEmployeeId]);
-    const employeesToPrint = useMemo(() => selectedEmployeeId === 'ALL' ? employees : (selectedEmployee ? [selectedEmployee] : []), [selectedEmployeeId, employees, selectedEmployee]);
+    const isAllSelected = employees.length > 0 && selectedEmployeeIds.length === employees.length;
+    const employeesToPrint = useMemo(() => employees.filter(emp => selectedEmployeeIds.includes(emp.id || (emp as any)._id)), [employees, selectedEmployeeIds]);
+
+    const toggleEmployee = (id: string) => {
+        setSelectedEmployeeIds(prev => prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]);
+    };
+
+    const toggleAll = () => {
+        if (isAllSelected) setSelectedEmployeeIds([]);
+        else setSelectedEmployeeIds(employees.map(e => e.id || (e as any)._id));
+    };
 
     const { weeks, totalWorkingDays, totalSundays, totalHolidays } = useMemo(() => {
         const days = getDaysInMonth(selectedYear, selectedMonth);
@@ -306,25 +315,39 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 <div className="p-8 space-y-8">
                                     {/* Employee Selector */}
                                     <div className="space-y-3">
-                                        <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wide">
-                                            <Icons.User /> Select Employee
-                                        </label>
-                                        <select
-                                            value={selectedEmployeeId}
-                                            onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                                            className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 outline-none transition-all"
-                                        >
-                                            <option value="" className="bg-slate-900 text-slate-400">-- Choose an Employee --</option>
-                                            <option value="ALL" className="bg-slate-900 font-bold text-blue-400">All Employees (Bulk Print)</option>
-                                            {employees.map((emp) => {
-                                                const empId = emp.id || (emp as any)._id;
-                                                return (
-                                                    <option key={empId} value={empId} className="bg-slate-900">
-                                                        {emp.first_name} {emp.last_name} &bull; {emp.job_title || 'Staff'}
-                                                    </option>
-                                                );
-                                            })}
-                                        </select>
+                                        <div className="flex items-center justify-between">
+                                            <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wide">
+                                                <Icons.User /> Select Employees
+                                            </label>
+                                            <button 
+                                                onClick={toggleAll}
+                                                className="text-xs font-bold text-blue-400 hover:text-blue-300 uppercase tracking-wider"
+                                            >
+                                                {isAllSelected ? 'Deselect All' : 'Select All'}
+                                            </button>
+                                        </div>
+                                        <div className="bg-slate-900/50 border border-slate-700/50 rounded-xl overflow-hidden flex flex-col">
+                                            <div className="max-h-48 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
+                                                {employees.length === 0 && <p className="text-slate-500 text-sm p-4 text-center">Loading employees...</p>}
+                                                {employees.map((emp) => {
+                                                    const empId = emp.id || (emp as any)._id;
+                                                    const isSelected = selectedEmployeeIds.includes(empId);
+                                                    return (
+                                                        <div 
+                                                            key={empId}
+                                                            onClick={() => toggleEmployee(empId)}
+                                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${isSelected ? 'bg-blue-600/20 text-white' : 'hover:bg-slate-800 text-slate-300'}`}
+                                                        >
+                                                            <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-600 bg-transparent'}`}>
+                                                                {isSelected && <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                                                            </div>
+                                                            <span className="font-medium text-sm">{emp.first_name} {emp.last_name}</span>
+                                                            <span className="text-xs text-slate-500 ml-auto uppercase font-bold tracking-widest">{emp.job_title || 'Staff'}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
                                     </div>
 
                                     {/* Date Selection */}
@@ -392,16 +415,16 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     </button>
                                     <button
                                         onClick={() => setShowPreview(true)}
-                                        disabled={!selectedEmployeeId}
-                                        className={`px-6 py-3 rounded-xl font-bold text-white border border-blue-500/30 hover:bg-blue-500/10 transition-all ${!selectedEmployeeId ? 'opacity-50 cursor-not-allowed' : ''
+                                        disabled={selectedEmployeeIds.length === 0}
+                                        className={`px-6 py-3 rounded-xl font-bold text-white border border-blue-500/30 hover:bg-blue-500/10 transition-all ${selectedEmployeeIds.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
                                             }`}
                                     >
-                                        Preview
+                                        Preview ({selectedEmployeeIds.length})
                                     </button>
                                     <button
                                         onClick={handlePrint}
-                                        disabled={!selectedEmployeeId}
-                                        className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-blue-500/25 flex items-center gap-2 transition-all ${selectedEmployeeId
+                                        disabled={selectedEmployeeIds.length === 0}
+                                        className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-blue-500/25 flex items-center gap-2 transition-all ${selectedEmployeeIds.length > 0
                                             ? 'bg-blue-600 hover:bg-blue-500 hover:scale-[1.02] active:scale-[0.98]'
                                             : 'bg-slate-700 cursor-not-allowed opacity-50'
                                             }`}
