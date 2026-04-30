@@ -104,10 +104,10 @@ const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> 
             {/* Bottom row: title + subtitle + arrow */}
             <div className="flex items-end justify-between gap-2">
                 <div>
-                    <h3 className="text-sm font-bold text-white leading-snug">
+                    <h3 className="text-sm font-bold text-white leading-snug line-clamp-1">
                         {tool.title}
                     </h3>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5 line-clamp-1">
                         {tool.subtitle}
                     </p>
                 </div>
@@ -194,8 +194,7 @@ export const UtilityHub: React.FC = () => {
             />
 
             {filteredTools.length > 0 ? (
-                <div className="max-w-4xl">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                     {filteredTools.map((tool, i) => (
                         <ToolCard
                             key={tool.id}
@@ -204,7 +203,6 @@ export const UtilityHub: React.FC = () => {
                             onClick={() => setActiveModal(tool.id)}
                         />
                     ))}
-                    </div>
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
