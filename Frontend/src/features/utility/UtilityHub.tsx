@@ -87,7 +87,7 @@ const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> 
             whileHover={{ y: -4 }}
             whileTap={{ scale: 0.97 }}
             onClick={onClick}
-            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-5`}
+            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-4 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-3`}
         >
             {/* Top row: icon + tag */}
             <div className="flex items-start justify-between">
