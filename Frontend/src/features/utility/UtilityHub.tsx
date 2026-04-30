@@ -64,25 +64,35 @@ const ToolCard: React.FC<{ tool: Tool; onClick: () => void }> = ({ tool, onClick
     
     return (
         <motion.button
-            whileHover={{ y: -2 }}
+            whileHover={{ y: -4 }}
             whileTap={{ scale: 0.98 }}
             onClick={onClick}
-            className="group relative flex items-center gap-4 p-5 bg-slate-900 border border-slate-800 rounded-2xl text-left transition-all duration-200 hover:bg-slate-800/50 hover:border-slate-700 shadow-sm"
+            className="group relative flex flex-col p-8 bg-slate-900 border border-slate-800 rounded-[2rem] text-left transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 hover:shadow-2xl overflow-hidden"
         >
-            <div className={`w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800 group-hover:border-slate-700 transition-colors`}>
-                <Icon className="w-6 h-6" />
+            <div className={`w-16 h-16 rounded-2xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800 mb-6 group-hover:scale-110 transition-all duration-300 relative z-10`}>
+                <Icon className="w-8 h-8" />
             </div>
 
-            <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-white mb-1 tracking-tight">
+            <div className="flex-1 min-w-0 relative z-10">
+                <h3 className="text-xl font-bold text-white mb-2 tracking-tight">
                     {tool.title}
                 </h3>
-                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-tight truncate group-hover:text-slate-400">
+                <p className="text-sm font-medium text-slate-400 leading-relaxed">
                     {tool.description}
                 </p>
             </div>
 
-            <Icons.ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-400 transition-colors" />
+            <div className="mt-8 flex items-center justify-between border-t border-slate-800/50 pt-5 relative z-10">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest group-hover:text-slate-300 transition-colors">
+                    Launch Utility
+                </span>
+                <div className="w-8 h-8 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center group-hover:bg-blue-600 group-hover:border-blue-500 transition-colors">
+                    <Icons.ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" />
+                </div>
+            </div>
+            
+            {/* Subtle background glow effect on hover */}
+            <div className={`absolute -bottom-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-0 group-hover:opacity-[0.07] transition-opacity duration-500 bg-current z-0 ${tool.accentColor}`} />
         </motion.button>
     );
 };
@@ -159,7 +169,7 @@ export const UtilityHub: React.FC = () => {
 
             <div className="relative z-10">
                 {filteredTools.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {filteredTools.map(tool => (
                             <ToolCard 
                                 key={tool.id} 
