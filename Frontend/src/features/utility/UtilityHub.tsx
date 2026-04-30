@@ -65,32 +65,23 @@ const TOOL_CATEGORIES: CategoryDef[] = [
 
 // --- Sub-Components ---
 
-const ToolRow: React.FC<{ tool: ToolDef; onClick: () => void }> = ({ tool, onClick }) => {
+const ToolCompactCard: React.FC<{ tool: ToolDef; onClick: () => void }> = ({ tool, onClick }) => {
     const Icon = Icons[tool.icon];
     
     return (
         <motion.button
-            whileHover={{ x: 4 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.05, y: -2 }}
+            whileTap={{ scale: 0.95 }}
             onClick={onClick}
-            className="group relative flex items-center gap-5 p-5 bg-slate-900 border border-slate-800 rounded-2xl text-left transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 shadow-sm overflow-hidden"
+            className="group relative flex flex-col items-center justify-center p-4 bg-slate-900 border border-slate-800 rounded-3xl text-center transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 shadow-sm overflow-hidden aspect-square"
         >
-            <div className={`w-14 h-14 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800/80 group-hover:scale-110 transition-all duration-300 relative z-10 shrink-0`}>
-                <Icon className="w-6 h-6" />
+            <div className={`w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800/80 mb-3 group-hover:scale-110 transition-all duration-300 relative z-10 shrink-0`}>
+                <Icon className="w-5 h-5" />
             </div>
 
-            <div className="flex-1 min-w-0 relative z-10">
-                <h3 className="text-lg font-bold text-slate-200 group-hover:text-white transition-colors tracking-wide mb-1">
-                    {tool.title}
-                </h3>
-                <p className="text-sm font-medium text-slate-500 group-hover:text-slate-400 transition-colors leading-relaxed truncate">
-                    {tool.description}
-                </p>
-            </div>
-
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-950 border border-slate-800 group-hover:bg-blue-600 group-hover:border-blue-500 transition-all duration-300 relative z-10 shrink-0">
-                <Icons.ArrowUpRight className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
-            </div>
+            <h3 className="text-xs font-bold text-slate-300 group-hover:text-white transition-colors tracking-wide leading-tight px-1 relative z-10">
+                {tool.title}
+            </h3>
 
             {/* Subtle glow */}
             <div className={`absolute inset-0 opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300 bg-current z-0 ${tool.accentColor}`} />
@@ -174,20 +165,20 @@ export const UtilityHub: React.FC = () => {
 
             <div className="relative z-10">
                 {filteredCategories.length > 0 ? (
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-8 gap-y-12">
+                    <div className="flex flex-col gap-10">
                         {filteredCategories.map(category => {
                             const CategoryIcon = Icons[category.icon];
                             return (
-                                <div key={category.id} className="flex flex-col">
+                                <div key={category.id} className="flex flex-col bg-slate-900/30 p-6 rounded-[2rem] border border-slate-800/50">
                                     <div className="flex items-center gap-3 mb-6">
                                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${category.bg} ${category.color} shadow-inner`}>
                                             <CategoryIcon className="w-5 h-5" />
                                         </div>
                                         <h2 className="text-xl font-bold text-white tracking-wide">{category.title}</h2>
                                     </div>
-                                    <div className="flex flex-col gap-4">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
                                         {category.tools.map(tool => (
-                                            <ToolRow 
+                                            <ToolCompactCard 
                                                 key={tool.id} 
                                                 tool={tool} 
                                                 onClick={() => setActiveModal(tool.id)} 
