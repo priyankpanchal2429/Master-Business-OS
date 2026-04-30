@@ -90,43 +90,28 @@ const PrintableContent: React.FC<{
     selectedYear: number;
     months: string[];
     weeks: WeekData[];
-    workingDays: number;
-    totalSundays: number;
-    totalHolidays: number;
-}> = ({ selectedEmployee, selectedMonth, selectedYear, months, weeks, workingDays, totalSundays, totalHolidays }) => {
+    employeeIndex: number;
+}> = ({ selectedEmployee, selectedMonth, selectedYear, months, weeks, employeeIndex }) => {
 
     // Flatten weeks into a single array of days for a cleaner list view
     const allDays = weeks.flatMap(w => w.days);
+    const indexStr = String(employeeIndex).padStart(2, '0');
 
     return (
         <div className="print-container">
             {/* Professional Header */}
-            <div className="print-header">
-                <div className="header-main-row">
-                    {/* Left: Employee Info */}
-                    <div className="employee-info">
-                        <span className="label">EMPLOYEE NAME</span>
-                        <span className="value">{selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
-                    </div>
-
-                    {/* Right: Period & Month */}
-                    <div className="period-info">
-                        <span className="period-month">{months[selectedMonth]} {selectedYear}</span>
-                    </div>
+            <div className="header-banner">
+                RAJESH ENGINEERING - ATTENDANCE SHEET
+            </div>
+            
+            <div className="sub-header">
+                <div className="sub-left">
+                    <span className="sub-label">Month: </span>
+                    <span className="sub-value">{months[selectedMonth].toUpperCase()} - {selectedYear}</span>
                 </div>
-
-                {/* Week Ranges Row */}
-                <div className="week-ranges">
-                    {weeks.map((week) => {
-                        const start = week.days[0].date.getDate();
-                        const end = week.days[week.days.length - 1].date.getDate();
-                        return (
-                            <div key={week.weekNum} className="week-badge">
-                                <span className="w-label">WEEK {week.weekNum}</span>
-                                <span className="w-dates">{start} - {end}</span>
-                            </div>
-                        );
-                    })}
+                <div className="sub-right">
+                    <span className="sub-label">Employee Name: </span>
+                    <span className="sub-value">{indexStr} {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
                 </div>
             </div>
 
@@ -135,67 +120,39 @@ const PrintableContent: React.FC<{
                 <thead>
                     <tr>
                         <th className="th-date">Date</th>
-                        <th className="th-day">Day</th>
-                        <th className="th-time">Time In</th>
-                        <th className="th-time">Time Out</th>
-                        <th className="th-adv">Advance</th>
-                        <th className="th-sign">Remarks</th>
+                        <th className="th-att">Attendance</th>
+                        <th className="th-in">In Time</th>
+                        <th className="th-out">Out Time</th>
+                        <th className="th-adv">Advance Salary</th>
+                        <th className="th-sign">Signature</th>
                     </tr>
                 </thead>
                 <tbody>
                     {allDays.map((day) => {
                         const isSunday = day.isSunday;
-                        const isHoliday = day.isHoliday;
 
-                        // Check if this is the last day of a week (Sunday) to draw a separator line
-                        const isWeekDivider = day.dayName === 'Sun';
-
-                        let rowClass = 'data-row';
-                        if (isSunday) rowClass += ' row-sunday';
-                        if (isHoliday) rowClass += ' row-holiday';
-                        if (isWeekDivider) rowClass += ' week-divider';
+                        if (isSunday) {
+                            return (
+                                <tr key={day.date.toISOString()} className="data-row row-sunday">
+                                    <td className="td-date-sunday">{day.date.getDate()}</td>
+                                    <td colSpan={5} className="td-sunday-banner">SUNDAY</td>
+                                </tr>
+                            );
+                        }
 
                         return (
-                            <tr key={day.date.toISOString()} className={rowClass}>
-                                <td className="td-date">{day.date.getDate().toString().padStart(2, '0')}</td>
-                                <td className="td-day">{day.dayName.toUpperCase()}</td>
-                                <td className="td-time">
-                                    {(isSunday || isHoliday) ? 'OFF' : ''}
-                                </td>
-                                <td className="td-time">
-                                    {(isSunday || isHoliday) ? 'OFF' : ''}
-                                </td>
+                            <tr key={day.date.toISOString()} className="data-row">
+                                <td className="td-date">{day.date.getDate()}</td>
+                                <td className="td-att"></td>
+                                <td className="td-in"></td>
+                                <td className="td-out"></td>
                                 <td className="td-adv"></td>
-                                <td className="td-sign">
-                                    {isHoliday && <span className="holiday-pill">{day.holidayName}</span>}
-                                </td>
+                                <td className="td-sign"></td>
                             </tr>
                         );
                     })}
                 </tbody>
             </table>
-
-            {/* Footer Summary */}
-            <div className="print-footer">
-                <div className="summary-block">
-                    <div className="summary-item">
-                        <span className="s-label">Working Days</span>
-                        <span className="s-val">{workingDays}</span>
-                    </div>
-                    <div className="summary-item">
-                        <span className="s-label">Sundays</span>
-                        <span className="s-val text-red-600">{totalSundays}</span>
-                    </div>
-                    <div className="summary-item">
-                        <span className="s-label">Holidays</span>
-                        <span className="s-val text-red-600">{totalHolidays}</span>
-                    </div>
-                    <div className="summary-item highlighted">
-                        <span className="s-label">Total Days</span>
-                        <span className="s-val">{workingDays + totalSundays + totalHolidays}</span>
-                    </div>
-                </div>
-            </div>
         </div>
     );
 };
@@ -475,9 +432,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     selectedYear={selectedYear}
                                     months={months}
                                     weeks={weeks}
-                                    workingDays={totalWorkingDays}
-                                    totalSundays={totalSundays}
-                                    totalHolidays={totalHolidays}
+                                    employeeIndex={employees.findIndex(e => e.id === selectedEmployeeId) + 1}
                                 />
                             </div>
                         </div>
@@ -486,12 +441,12 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                     {/* ACTUAL PRINT ELEMENT (Hidden on screen, Visible on Print) */}
                     <div className="print-area">
                         <style>{`
-                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
                             @media print {
                                 @page {
                                     size: A4 portrait;
-                                    margin: 0; /* Reset global margins, we control exact padding */
+                                    margin: 10mm; /* Minimal margins, let content fill */
                                 }
                                 body {
                                     margin: 0;
@@ -500,203 +455,123 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     print-color-adjust: exact !important;
                                 }
                                 .no-print { display: none !important; }
-                                .print-area { display: block !important; width: 210mm; height: 297mm; }
+                                .print-area { display: block !important; width: 100%; height: auto; }
                             }
                             
                             @media screen {
                                 .print-area { display: none; }
                             }
 
-                            /* Container ensures perfect A4 spacing logic */
                             .print-container { 
-                                width: 210mm; 
-                                height: 297mm; 
-                                padding: 12mm 15mm; /* Balanced Margins: Top/Bot 12mm, Side 15mm */
-                                box-sizing: border-box;
+                                width: 100%; 
+                                height: 100%;
                                 font-family: 'Inter', sans-serif;
-                                color: #1e293b;
+                                color: #000;
                                 background: white;
-                                display: flex;
-                                flex-direction: column;
-                                justify-content: space-between; /* Header top, Footer bottom */
+                                padding: 15mm;
+                                box-sizing: border-box;
                             }
 
-                            /* --- HEADER --- */
-                            .print-header {
-                                margin-bottom: 4mm;
-                                border-bottom: 2px solid #0f172a;
-                                padding-bottom: 2mm;
-                            }
-                            .header-main-row {
-                                display: flex;
-                                justify-content: space-between;
-                                align-items: flex-end;
-                                margin-bottom: 3mm;
-                            }
-                            
-                            .employee-info {
-                                display: flex;
-                                flex-direction: column;
-                            }
-                            .employee-info .label {
-                                font-size: 8pt;
-                                font-weight: 700;
-                                color: #64748b;
+                            /* HEADER BANNER */
+                            .header-banner {
+                                background-color: #111111;
+                                color: #ffffff;
+                                text-align: center;
+                                font-weight: 900;
+                                font-size: 16pt;
+                                padding: 8px 0;
+                                border: 2px solid #000;
+                                border-bottom: none;
                                 text-transform: uppercase;
                                 letter-spacing: 1px;
                             }
-                            .employee-info .value {
-                                font-size: 24pt;
-                                font-weight: 900;
-                                color: #0f172a;
-                                text-transform: uppercase;
-                                line-height: 1;
-                            }
 
-                            .period-info {
-                                text-align: right;
-                            }
-                            .period-month {
-                                font-size: 20pt;
-                                font-weight: 800;
-                                color: #0f172a;
-                                text-transform: uppercase;
-                                line-height: 1;
-                            }
-
-                            .week-ranges {
+                            /* SUB HEADER */
+                            .sub-header {
+                                background-color: #e5e7eb;
+                                border: 2px solid #000;
+                                border-bottom: none;
                                 display: flex;
-                                gap: 4mm;
-                                padding-top: 1mm;
-                            }
-                            .week-badge {
-                                display: flex;
-                                flex-direction: column;
-                                background: #f1f5f9;
-                                padding: 2px 8px;
-                                border-radius: 4px;
-                                border: 1px solid #e2e8f0;
-                            }
-                            .w-label {
-                                font-size: 6pt;
+                                justify-content: space-between;
+                                padding: 8px 12px;
+                                font-size: 11pt;
                                 font-weight: 700;
-                                color: #64748b;
-                                text-transform: uppercase;
                             }
-                            .w-dates {
-                                font-size: 8pt;
-                                font-weight: 700;
-                                color: #334155;
+                            .sub-label {
+                                color: #000;
+                            }
+                            .sub-value {
+                                color: #dc2626; /* Red text */
                             }
 
-                            /* --- TABLE --- */
+                            /* TABLE */
                             .register-table {
                                 width: 100%;
                                 border-collapse: collapse;
-                                margin: 4mm 0 auto 0; /* Push against footer */
-                                flex-grow: 1; /* Help fill space if needed */
+                                border: 2px solid #000;
                             }
-                            .register-table th {
-                                background: #0f172a;
-                                color: white;
-                                font-size: 9pt;
-                                text-transform: uppercase;
-                                font-weight: 700;
-                                padding: 8px 4px;
+                            .register-table th, .register-table td {
+                                border: 1px solid #000;
                                 text-align: center;
-                                border: 1px solid #0f172a;
                             }
+                            
+                            /* Header Cells */
+                            .register-table th {
+                                background-color: #9ca3af; /* Grey */
+                                color: #000;
+                                font-weight: 800;
+                                font-size: 10pt;
+                                padding: 6px 4px;
+                            }
+                            .register-table th.th-adv {
+                                background-color: #84cc16; /* Green */
+                            }
+
+                            /* Column Widths */
+                            .th-date { width: 6%; }
+                            .th-att { width: 18%; }
+                            .th-in { width: 18%; }
+                            .th-out { width: 18%; }
+                            .th-adv { width: 20%; }
+                            .th-sign { width: 20%; }
+
+                            /* Normal Cells */
+                            .td-date {
+                                background-color: #d1d5db; /* Grey Date Col */
+                                font-weight: 800;
+                                font-size: 11pt;
+                            }
+                            .td-adv {
+                                background-color: #bef264; /* Light green Advance Col */
+                            }
+
+                            /* Row Heights */
                             .register-table td {
-                                border-left: 1px solid #cbd5e1;
-                                border-right: 1px solid #cbd5e1;
-                                border-bottom: 1px solid #cbd5e1;
-                                font-size: 10pt; /* Larger readability */
-                                height: 7mm; /* Taller rows to fill space */
-                                vertical-align: middle;
-                                padding: 0 4px;
-                                color: #334155;
-                                font-weight: 500;
-                            }
-                            
-                            /* Column Specifics */
-                            .th-date, .td-date { width: 8%; text-align: center; font-weight: 700; }
-                            .th-day, .td-day { width: 10%; text-align: center; font-size: 9pt; text-transform: uppercase; font-weight: 600; color: #64748b; }
-                            .th-time, .td-time { width: 18%; text-align: center; } 
-                            .th-adv, .td-adv { width: 15%; text-align: center; }
-                            .th-sign, .td-sign { width: 31%; text-align: center; } 
-
-                            /* Row Styling */
-                            .data-row:nth-child(even) { background-color: #f8fafc; }
-                            
-                            .week-divider td {
-                                border-bottom: 2px solid #94a3b8 !important;
+                                height: 7.2mm; /* Ensure 31 rows fit within A4 */
                             }
 
-                            /* Status Highlighters */
-                            .row-sunday { 
-                                background-color: #fecaca !important;  /* Red background for Sunday */
-                                color: #7f1d1d; /* Dark red text for contrast */
-                                font-weight: 600;
-                            }
-                            .row-holiday { background-color: #fef2f2 !important; }
-
-                            .sunday-pill {
-                                display: none; /* Hide Sunday Pill */
-                            }
-                            .holiday-pill {
-                                display: inline-block;
-                                background: #fecdd3;
-                                color: #be123c;
-                                font-size: 8pt;
-                                font-weight: 700;
-                                padding: 3px 10px;
-                                border-radius: 6px;
-                                max-width: 95%;
-                                white-space: nowrap;
-                                overflow: hidden;
-                                text-overflow: ellipsis;
+                            /* Alternate Row Colors */
+                            .data-row:nth-child(even) td.td-att,
+                            .data-row:nth-child(even) td.td-in,
+                            .data-row:nth-child(even) td.td-out,
+                            .data-row:nth-child(even) td.td-sign {
+                                background-color: #f3f4f6; /* Very light grey */
                             }
 
-                            /* --- FOOTER --- */
-                            .print-footer {
-                                margin-top: 3mm;
+                            /* SUNDAY ROW */
+                            .td-date-sunday {
+                                background-color: #dc2626 !important;
+                                color: white;
+                                font-weight: 800;
+                                font-size: 11pt;
                             }
-                            
-                            .summary-block {
-                                display: flex;
-                                border: 1px solid #cbd5e1;
-                                border-radius: 4px;
-                                overflow: hidden;
-                                margin-bottom: 0px;
-                                background: #f8fafc;
-                                max-width: 60%; /* Compact width */
+                            .td-sunday-banner {
+                                background-color: #dc2626 !important;
+                                color: white;
+                                font-weight: 900;
+                                font-size: 16pt;
+                                letter-spacing: 2px;
                             }
-                            .summary-item {
-                                flex: 1;
-                                display: flex;
-                                flex-direction: column;
-                                align-items: center;
-                                padding: 2mm 0; /* Reduced padding */
-                                border-right: 1px solid #cbd5e1;
-                            }
-                            .summary-item:last-child { border-right: none; }
-                            .summary-item.highlighted { background: #e2e8f0; }
-                            
-                            .s-label {
-                                font-size: 6pt; /* Smaller font */
-                                text-transform: uppercase;
-                                letter-spacing: 0.5px;
-                                color: #64748b;
-                                margin-bottom: 2px;
-                                font-weight: 600;
-                            }
-                            .s-val {
-                                font-size: 10pt; /* Smaller font */
-                                font-weight: 700;
-                                color: #0f172a;
-                                line-height: 1;
-                            }
-                            .text-red-600 { color: #dc2626; }
                         `}</style>
                         <PrintableContent
                             selectedEmployee={selectedEmployee ?? null}
@@ -704,9 +579,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             selectedYear={selectedYear}
                             months={months}
                             weeks={weeks}
-                            workingDays={totalWorkingDays}
-                            totalSundays={totalSundays}
-                            totalHolidays={totalHolidays}
+                            employeeIndex={employees.findIndex(e => e.id === selectedEmployeeId) + 1}
                         />
                     </div>
                 </div>
