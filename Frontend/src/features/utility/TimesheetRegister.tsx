@@ -484,7 +484,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 font-family: 'Inter', sans-serif;
                                 color: #0f172a;
                                 background: white;
-                                padding: 0.5cm 0.5cm 0.5cm 3cm; /* Constraints: Top/Bot/Right 0.5cm, Left 3cm */
+                                padding: 0.5cm 0.5cm 1cm 3cm; /* Constraints: Top/Right 0.5cm, Bottom 1cm, Left 3cm */
                                 box-sizing: border-box;
                                 display: flex;
                                 flex-direction: column;
@@ -573,6 +573,8 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
+                                height: 100%; /* Forces rows to stretch evenly */
+                                flex-grow: 1; /* Makes table fill remaining A4 page space */
                                 border-collapse: collapse; /* Changed to collapse for strict printing borders */
                                 border: 1px solid #94a3b8; /* Darker border */
                             }
@@ -636,7 +638,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
 
                             /* Row Heights */
                             .register-table td {
-                                height: 7.8mm; /* Preserved perfect A4 constraint */
+                                /* Height is now handled dynamically by table stretching */
                                 padding: 0;
                             }
 
