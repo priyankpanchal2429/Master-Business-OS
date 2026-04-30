@@ -192,6 +192,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
     }, [isOpen]);
 
     const selectedEmployee = useMemo(() => employees.find(emp => (emp.id || (emp as any)._id) === selectedEmployeeId), [employees, selectedEmployeeId]);
+    const employeesToPrint = useMemo(() => selectedEmployeeId === 'ALL' ? employees : (selectedEmployee ? [selectedEmployee] : []), [selectedEmployeeId, employees, selectedEmployee]);
 
     const { weeks, totalWorkingDays, totalSundays, totalHolidays } = useMemo(() => {
         const days = getDaysInMonth(selectedYear, selectedMonth);
@@ -314,6 +315,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                             className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 outline-none transition-all"
                                         >
                                             <option value="" className="bg-slate-900 text-slate-400">-- Choose an Employee --</option>
+                                            <option value="ALL" className="bg-slate-900 font-bold text-blue-400">All Employees (Bulk Print)</option>
                                             {employees.map((emp) => {
                                                 const empId = emp.id || (emp as any)._id;
                                                 return (
@@ -439,17 +441,20 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 </button>
                             </div>
 
-                            {/* The 'Paper' Visual */}
-                            <div className="bg-white shadow-2xl overflow-hidden" style={{ width: '210mm', height: '297mm' }}>
-                                {/* This visual container duplicates the structure of print-area but visible on screen */}
-                                <PrintableContent
-                                    selectedEmployee={selectedEmployee ?? null}
-                                    selectedMonth={selectedMonth}
-                                    selectedYear={selectedYear}
-                                    months={months}
-                                    weeks={weeks}
-                                    employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === selectedEmployeeId) + 1}
-                                />
+                            {/* The 'Paper' Visuals */}
+                            <div className="flex flex-col gap-8 pb-10">
+                                {employeesToPrint.map((emp) => (
+                                    <div key={emp.id || (emp as any)._id} className="bg-white shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
+                                        <PrintableContent
+                                            selectedEmployee={emp}
+                                            selectedMonth={selectedMonth}
+                                            selectedYear={selectedYear}
+                                            months={months}
+                                            weeks={weeks}
+                                            employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === (emp.id || (emp as any)._id)) + 1}
+                                        />
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     )}
@@ -484,11 +489,22 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     top: 0 !important;
                                     left: 0 !important;
                                     width: 100% !important; 
-                                    height: 100% !important;
+                                    height: auto !important; /* Allow multi-page growth */
                                     background: white !important;
                                     z-index: 999999 !important;
                                     margin: 0 !important;
                                     padding: 0 !important;
+                                }
+                                .print-page-wrapper {
+                                    width: 100vw !important;
+                                    height: 100vh !important;
+                                    page-break-after: always;
+                                    break-after: page;
+                                    overflow: hidden;
+                                }
+                                .print-page-wrapper:last-child {
+                                    page-break-after: auto;
+                                    break-after: auto;
                                 }
                             }
                             
@@ -683,14 +699,18 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             }
 
                         `}</style>
-                        <PrintableContent
-                            selectedEmployee={selectedEmployee ?? null}
-                            selectedMonth={selectedMonth}
-                            selectedYear={selectedYear}
-                            months={months}
-                            weeks={weeks}
-                            employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === selectedEmployeeId) + 1}
-                        />
+                        {employeesToPrint.map((emp) => (
+                            <div key={emp.id || (emp as any)._id} className="print-page-wrapper">
+                                <PrintableContent
+                                    selectedEmployee={emp}
+                                    selectedMonth={selectedMonth}
+                                    selectedYear={selectedYear}
+                                    months={months}
+                                    weeks={weeks}
+                                    employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === (emp.id || (emp as any)._id)) + 1}
+                                />
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}
