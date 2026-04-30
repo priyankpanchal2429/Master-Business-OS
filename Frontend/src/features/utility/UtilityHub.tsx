@@ -14,218 +14,219 @@ import { TimesheetRegister } from './TimesheetRegister';
 interface ToolDef {
     id: string;
     title: string;
-    description: string;
+    subtitle: string;
     icon: keyof typeof Icons;
-    accentColor: string;
+    gradient: string;       // tailwind gradient classes for icon bg
+    glow: string;           // shadow/ring on hover
+    tag: string;            // category badge label
+    tagColor: string;       // badge color
 }
 
-interface CategoryDef {
-    id: string;
-    title: string;
-    icon: keyof typeof Icons;
-    color: string;
-    bg: string;
-    tools: ToolDef[];
-}
-
-const TOOL_CATEGORIES: CategoryDef[] = [
+const TOOLS: ToolDef[] = [
     {
-        id: 'financial',
-        title: 'Financial & Pricing',
-        icon: 'DollarSign',
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/10',
-        tools: [
-            { id: 'split-billing', title: 'Split Billing Adjuster', description: 'Advanced calculation for multi-channel invoice management and tax optimization.', icon: 'FileText', accentColor: 'text-emerald-400' },
-            { id: 'motor-price', title: 'Motor Price Calculator', description: 'Dynamic cost and margin analysis for motor retail.', icon: 'Wallet', accentColor: 'text-amber-400' }
-        ]
+        id: 'split-billing',
+        title: 'Split Billing',
+        subtitle: 'Invoice & GST Splitter',
+        icon: 'FileText',
+        gradient: 'from-emerald-500 to-teal-600',
+        glow: 'hover:shadow-emerald-500/20',
+        tag: 'Finance',
+        tagColor: 'bg-emerald-500/15 text-emerald-400',
     },
     {
-        id: 'engineering',
-        title: 'Operations & Engineering',
-        icon: 'Settings',
-        color: 'text-blue-400',
-        bg: 'bg-blue-500/10',
-        tools: [
-            { id: 'shaft-speed', title: 'Shaft Speed Calculator', description: 'Calculate final RPM through multi-stage power transmission setups.', icon: 'Zap', accentColor: 'text-blue-400' },
-            { id: 'label-print', title: 'Label Print Studio', description: 'Batch designer and printer for logistics and product tagging.', icon: 'Printer', accentColor: 'text-purple-400' }
-        ]
+        id: 'motor-price',
+        title: 'Motor Pricing',
+        subtitle: 'Cost & Margin Calculator',
+        icon: 'Wallet',
+        gradient: 'from-amber-500 to-orange-600',
+        glow: 'hover:shadow-amber-500/20',
+        tag: 'Finance',
+        tagColor: 'bg-amber-500/15 text-amber-400',
     },
     {
-        id: 'hr',
-        title: 'Human Resources',
-        icon: 'Users',
-        color: 'text-pink-400',
-        bg: 'bg-pink-500/10',
-        tools: [
-            { id: 'timesheet', title: 'Attendance Register', description: 'Generate and print monthly timesheets for bulk employee records.', icon: 'Calendar', accentColor: 'text-pink-400' }
-        ]
-    }
+        id: 'shaft-speed',
+        title: 'Shaft Speed',
+        subtitle: 'RPM Transmission Tool',
+        icon: 'Zap',
+        gradient: 'from-blue-500 to-indigo-600',
+        glow: 'hover:shadow-blue-500/20',
+        tag: 'Engineering',
+        tagColor: 'bg-blue-500/15 text-blue-400',
+    },
+    {
+        id: 'label-print',
+        title: 'Label Studio',
+        subtitle: 'Batch Print Designer',
+        icon: 'Printer',
+        gradient: 'from-violet-500 to-purple-600',
+        glow: 'hover:shadow-violet-500/20',
+        tag: 'Operations',
+        tagColor: 'bg-violet-500/15 text-violet-400',
+    },
+    {
+        id: 'timesheet',
+        title: 'Attendance Register',
+        subtitle: 'Monthly Timesheet Printer',
+        icon: 'Calendar',
+        gradient: 'from-rose-500 to-pink-600',
+        glow: 'hover:shadow-rose-500/20',
+        tag: 'HR',
+        tagColor: 'bg-rose-500/15 text-rose-400',
+    },
 ];
 
-// --- Sub-Components ---
-
-const ToolCompactCard: React.FC<{ tool: ToolDef; onClick: () => void }> = ({ tool, onClick }) => {
+// --- Tool Card ---
+const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> = ({ tool, onClick, index }) => {
     const Icon = Icons[tool.icon];
-    
+
     return (
         <motion.button
-            whileHover={{ scale: 1.05, y: -2 }}
-            whileTap={{ scale: 0.95 }}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: index * 0.06 }}
+            whileHover={{ y: -4 }}
+            whileTap={{ scale: 0.97 }}
             onClick={onClick}
-            className="group relative flex flex-col items-center justify-center p-4 bg-slate-900 border border-slate-800 rounded-3xl text-center transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 shadow-sm overflow-hidden aspect-square"
+            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-5`}
         >
-            <div className={`w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800/80 mb-3 group-hover:scale-110 transition-all duration-300 relative z-10 shrink-0`}>
-                <Icon className="w-5 h-5" />
+            {/* Top row: icon + tag */}
+            <div className="flex items-start justify-between">
+                {/* Gradient Icon Container */}
+                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
+                    <Icon className="w-5 h-5 text-white" />
+                </div>
+                {/* Category Tag */}
+                <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor}`}>
+                    {tool.tag}
+                </span>
             </div>
 
-            <h3 className="text-xs font-bold text-slate-300 group-hover:text-white transition-colors tracking-wide leading-tight px-1 relative z-10">
-                {tool.title}
-            </h3>
+            {/* Bottom row: title + subtitle + arrow */}
+            <div className="flex items-end justify-between gap-2">
+                <div>
+                    <h3 className="text-base font-bold text-white leading-snug">
+                        {tool.title}
+                    </h3>
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
+                        {tool.subtitle}
+                    </p>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
+                    <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
+                </div>
+            </div>
 
-            {/* Subtle glow */}
-            <div className={`absolute inset-0 opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300 bg-current z-0 ${tool.accentColor}`} />
+            {/* Shimmer line at top on hover */}
+            <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
         </motion.button>
     );
 };
 
-const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
-    return (
-        <AnimatePresence>
-            {isOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" 
-                        onClick={onClose} 
-                    />
-                    <motion.div 
-                        initial={{ opacity: 0, scale: 0.98, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.98, y: 10 }}
-                        className="relative bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
-                    >
-                        <div className="flex items-center justify-between p-6 border-b border-slate-800 bg-slate-900/50">
-                            <h2 className="text-lg font-black text-white uppercase tracking-widest">{title}</h2>
-                            <button
-                                onClick={onClose}
-                                className="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-all"
-                            >
-                                <Icons.X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <div className="p-8 overflow-y-auto custom-scrollbar bg-slate-950/20">
-                            {children}
-                        </div>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
-    );
-};
+// --- Modal Wrapper ---
+const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => (
+    <AnimatePresence>
+        {isOpen && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+                    onClick={onClose}
+                />
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.97, y: 16 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97, y: 16 }}
+                    transition={{ duration: 0.2 }}
+                    className="relative bg-[#0f172a] border border-slate-800 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+                >
+                    <div className="flex items-center justify-between px-7 py-5 border-b border-slate-800">
+                        <h2 className="text-base font-bold text-white tracking-wide">{title}</h2>
+                        <button
+                            onClick={onClose}
+                            className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-500 hover:text-white transition-all"
+                        >
+                            <Icons.X className="w-4 h-4" />
+                        </button>
+                    </div>
+                    <div className="p-7 overflow-y-auto custom-scrollbar">
+                        {children}
+                    </div>
+                </motion.div>
+            </div>
+        )}
+    </AnimatePresence>
+);
 
 // --- Main Page ---
-
 export const UtilityHub: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeModal, setActiveModal] = useState<string | null>(null);
 
-    const filteredCategories = useMemo(() => {
-        if (!searchQuery.trim()) return TOOL_CATEGORIES;
-        
-        return TOOL_CATEGORIES.map(category => {
-            const filteredTools = category.tools.filter(tool => 
-                tool.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                tool.description.toLowerCase().includes(searchQuery.toLowerCase())
-            );
-            return { ...category, tools: filteredTools };
-        }).filter(category => category.tools.length > 0);
+    const filteredTools = useMemo(() => {
+        if (!searchQuery.trim()) return TOOLS;
+        const q = searchQuery.toLowerCase();
+        return TOOLS.filter(t =>
+            t.title.toLowerCase().includes(q) ||
+            t.subtitle.toLowerCase().includes(q) ||
+            t.tag.toLowerCase().includes(q)
+        );
     }, [searchQuery]);
 
     return (
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-8">
             <PageHeader
-                title="Business Utility Hub"
-                subtitle="High-precision operational and financial toolset."
+                title="Utility Hub"
+                subtitle="Precision tools for daily operations."
                 actions={
                     <div className="relative">
-                        <Icons.Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                         <input
                             type="text"
-                            placeholder="Search tools..."
+                            placeholder="Search tools…"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-slate-900/50 border border-slate-700 text-white pl-11 pr-4 py-3 rounded-xl font-medium focus:outline-none focus:border-blue-500 transition-all text-sm w-72 shadow-sm"
+                            className="bg-slate-900 border border-slate-700/80 text-white pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500/40 transition-all w-64 placeholder:text-slate-600"
                         />
                     </div>
                 }
             />
 
-            <div className="relative z-10">
-                {filteredCategories.length > 0 ? (
-                    <div className="flex flex-col gap-10">
-                        {filteredCategories.map(category => {
-                            const CategoryIcon = Icons[category.icon];
-                            return (
-                                <div key={category.id} className="flex flex-col bg-slate-900/30 p-6 rounded-[2rem] border border-slate-800/50">
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${category.bg} ${category.color} shadow-inner`}>
-                                            <CategoryIcon className="w-5 h-5" />
-                                        </div>
-                                        <h2 className="text-xl font-bold text-white tracking-wide">{category.title}</h2>
-                                    </div>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
-                                        {category.tools.map(tool => (
-                                            <ToolCompactCard 
-                                                key={tool.id} 
-                                                tool={tool} 
-                                                onClick={() => setActiveModal(tool.id)} 
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <div className="flex flex-col items-center justify-center py-32 bg-slate-900/50 border border-dashed border-slate-800 rounded-[2.5rem] text-slate-600">
-                        <Icons.Search className="w-12 h-12 mb-4 opacity-20" />
-                        <h3 className="font-bold text-lg">No matching utilities</h3>
-                        <p className="text-sm">Try searching for a different tool.</p>
-                    </div>
-                )}
-            </div>
+            {filteredTools.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredTools.map((tool, i) => (
+                        <ToolCard
+                            key={tool.id}
+                            tool={tool}
+                            index={i}
+                            onClick={() => setActiveModal(tool.id)}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
+                    <Icons.Search className="w-10 h-10 mb-3 opacity-20" />
+                    <p className="font-semibold text-sm">No tools found for "{searchQuery}"</p>
+                </div>
+            )}
 
-            {/* Modals & Tools */}
-            <Modal
-                isOpen={activeModal === 'split-billing'}
-                onClose={() => setActiveModal(null)}
-                title="Split Billing Adjuster"
-            >
+            {/* --- Modals --- */}
+            <Modal isOpen={activeModal === 'split-billing'} onClose={() => setActiveModal(null)} title="Split Billing Adjuster">
                 <SplitBillingCalculator />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'motor-price'} onClose={() => setActiveModal(null)} title="Motor Price Calculator">
+                <MotorPriceCalculator />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'shaft-speed'} onClose={() => setActiveModal(null)} title="Shaft Speed Tool">
+                <ShaftSpeedCalculator />
             </Modal>
 
             {activeModal === 'label-print' && (
                 <LabelPrintStudio onClose={() => setActiveModal(null)} />
             )}
-
-            <Modal
-                isOpen={activeModal === 'motor-price'}
-                onClose={() => setActiveModal(null)}
-                title="Motor Price Calculator"
-            >
-                <MotorPriceCalculator />
-            </Modal>
-
-            <Modal
-                isOpen={activeModal === 'shaft-speed'}
-                onClose={() => setActiveModal(null)}
-                title="Shaft Speed Tool"
-            >
-                <ShaftSpeedCalculator />
-            </Modal>
 
             <TimesheetRegister
                 isOpen={activeModal === 'timesheet'}
