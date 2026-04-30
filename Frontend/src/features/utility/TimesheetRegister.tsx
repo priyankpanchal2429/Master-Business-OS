@@ -278,7 +278,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print-wrapper-reset">
+                <div className={`fixed inset-0 z-50 p-4 print-wrapper-reset ${showPreview ? 'overflow-y-auto overflow-x-hidden' : 'flex items-center justify-center'}`}>
                     {/* Backdrop */}
                     <div
                         onClick={onClose}
@@ -506,6 +506,12 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     background-color: white !important;
                                 }
                                 .no-print { display: none !important; }
+                                .print-wrapper-reset {
+                                    position: static !important;
+                                    display: block !important;
+                                    height: auto !important;
+                                    overflow: visible !important;
+                                }
                                 .print-area { 
                                     display: block !important; 
                                     position: absolute !important;
