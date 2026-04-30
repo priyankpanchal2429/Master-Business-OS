@@ -64,27 +64,21 @@ const ToolCard: React.FC<{ tool: Tool; onClick: () => void }> = ({ tool, onClick
     
     return (
         <motion.button
-            whileHover={{ scale: 1.02, y: -2 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.05, y: -4 }}
+            whileTap={{ scale: 0.95 }}
             onClick={onClick}
-            className="group relative flex items-center p-4 bg-slate-900 border border-slate-800 rounded-[1.25rem] text-left transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 shadow-sm overflow-hidden"
+            className="group relative flex flex-col items-center justify-center aspect-square p-4 bg-slate-900 border border-slate-800 rounded-3xl text-center transition-all duration-300 hover:bg-slate-800 hover:border-slate-700 shadow-sm overflow-hidden"
         >
-            <div className={`w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800/80 mr-4 group-hover:scale-110 group-hover:shadow-lg transition-all duration-300 relative z-10`}>
-                <Icon className="w-5 h-5" />
+            <div className={`w-14 h-14 rounded-2xl bg-slate-950 flex items-center justify-center ${tool.accentColor} border border-slate-800/80 mb-3 group-hover:scale-110 group-hover:shadow-lg transition-all duration-300 relative z-10`}>
+                <Icon className="w-6 h-6" />
             </div>
 
-            <div className="flex-1 relative z-10">
-                <h3 className="text-[15px] font-bold text-slate-300 group-hover:text-white transition-colors tracking-wide">
-                    {tool.title}
-                </h3>
-            </div>
-
-            <div className="w-8 h-8 rounded-full flex items-center justify-center opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 relative z-10">
-                <Icons.ArrowUpRight className={`w-5 h-5 ${tool.accentColor}`} />
-            </div>
+            <h3 className="text-sm font-bold text-slate-300 group-hover:text-white transition-colors tracking-wide leading-tight px-2 relative z-10">
+                {tool.title}
+            </h3>
 
             {/* Subtle glow */}
-            <div className={`absolute inset-0 opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300 bg-current z-0 ${tool.accentColor}`} />
+            <div className={`absolute inset-0 opacity-0 group-hover:opacity-[0.04] transition-opacity duration-300 bg-current z-0 ${tool.accentColor}`} />
         </motion.button>
     );
 };
@@ -161,7 +155,7 @@ export const UtilityHub: React.FC = () => {
 
             <div className="relative z-10">
                 {filteredTools.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
                         {filteredTools.map(tool => (
                             <ToolCard 
                                 key={tool.id} 
