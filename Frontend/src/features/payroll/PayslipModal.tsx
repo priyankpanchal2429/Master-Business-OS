@@ -39,6 +39,7 @@ interface PayslipModalProps {
     periodLabel: string;
     onClose: () => void;
 
+    employeeIndex: number;
     presentDays: number;
     advanceDeduction: number;
     hourlyRate: number;
@@ -62,6 +63,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     periodLabel,
     onClose,
 
+    employeeIndex,
     presentDays,
     advanceDeduction,
     hourlyRate,
@@ -86,6 +88,12 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     // Use the actual per day salary from employee, and calculate per hour
     // (Props already pass hourlyRate calculated in parent)
     const perHourSalary = Math.round(hourlyRate);
+
+    // Compute filename for download
+    const indexStr = String(employeeIndex).padStart(2, '0');
+    // Format periodLabel "April 2026 • Week 18 - 19" to "April 2026 - Week 18-19"
+    const formattedPeriod = periodLabel.replace(' • ', ' - ').replace(/Week (\d+)\s*-\s*(\d+)/, 'Week $1-$2');
+    const printFileName = `${indexStr} - ${record.first_name} ${record.last_name} - ${formattedPeriod}`;
 
     // Derived Calculations
     const basicSalary = record.base_salary; // From Payroll.tsx which passes totalBasicPay
@@ -243,7 +251,14 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         {/* Download Section */}
                         <div className="flex flex-col gap-2 pb-3 border-b border-white/10">
                             <button
-                                onClick={() => window.print()}
+                                onClick={() => {
+                                    const originalTitle = document.title;
+                                    document.title = printFileName;
+                                    window.print();
+                                    setTimeout(() => {
+                                        document.title = originalTitle;
+                                    }, 100);
+                                }}
                                 className="w-14 h-14 flex items-center justify-center bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-2xl shadow-lg shadow-blue-600/20 transition-all hover:scale-105 active:scale-95 group relative"
                                 title="Download PDF"
                             >

@@ -1266,6 +1266,7 @@ export const Payroll: React.FC = () => {
                             dailyRecords={data.records}
                             periodLabel={period.label}
                             onClose={() => setViewingPayslip(null)}
+                            employeeIndex={employees.findIndex(e => e.id === emp.id) + 1}
                             presentDays={totals.presentDays}
                             advanceDeduction={totals.advanceDeduction}
                             hourlyRate={rate}

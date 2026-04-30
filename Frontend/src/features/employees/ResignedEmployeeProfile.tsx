@@ -547,6 +547,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         dailyRecords={dailyRecords}
                         periodLabel={record.payroll_period_id ? `${new Date(record.payroll_period_id.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - ${new Date(record.payroll_period_id.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Unknown Period'}
                         onClose={() => setViewingPayslipRecord(null)}
+                        employeeIndex={1}
                         presentDays={presentDays}
                         advanceDeduction={advanceDeduction}
                         hourlyRate={hourlyRate}
