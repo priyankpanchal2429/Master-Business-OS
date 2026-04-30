@@ -194,7 +194,7 @@ export const UtilityHub: React.FC = () => {
             />
 
             {filteredTools.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                     {filteredTools.map((tool, i) => (
                         <ToolCard
                             key={tool.id}
