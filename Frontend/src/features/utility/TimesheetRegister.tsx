@@ -178,7 +178,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
         if (isOpen) fetchEmployees();
     }, [isOpen]);
 
-    const selectedEmployee = useMemo(() => employees.find(emp => emp.id === selectedEmployeeId), [employees, selectedEmployeeId]);
+    const selectedEmployee = useMemo(() => employees.find(emp => (emp.id || (emp as any)._id) === selectedEmployeeId), [employees, selectedEmployeeId]);
 
     const { weeks, totalWorkingDays, totalSundays, totalHolidays } = useMemo(() => {
         const days = getDaysInMonth(selectedYear, selectedMonth);
@@ -301,11 +301,14 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                             className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 outline-none transition-all"
                                         >
                                             <option value="" className="bg-slate-900 text-slate-400">-- Choose an Employee --</option>
-                                            {employees.map((emp) => (
-                                                <option key={emp.id} value={emp.id} className="bg-slate-900">
-                                                    {emp.first_name} {emp.last_name} &bull; {emp.job_title || 'Staff'}
-                                                </option>
-                                            ))}
+                                            {employees.map((emp) => {
+                                                const empId = emp.id || (emp as any)._id;
+                                                return (
+                                                    <option key={empId} value={empId} className="bg-slate-900">
+                                                        {emp.first_name} {emp.last_name} &bull; {emp.job_title || 'Staff'}
+                                                    </option>
+                                                );
+                                            })}
                                         </select>
                                     </div>
 
@@ -432,7 +435,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     selectedYear={selectedYear}
                                     months={months}
                                     weeks={weeks}
-                                    employeeIndex={employees.findIndex(e => e.id === selectedEmployeeId) + 1}
+                                    employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === selectedEmployeeId) + 1}
                                 />
                             </div>
                         </div>
@@ -525,7 +528,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 padding: 6px 4px;
                             }
                             .register-table th.th-adv {
-                                background-color: #84cc16; /* Green */
+                                background-color: #a3e635; /* Lighter Green Header */
                             }
 
                             /* Column Widths */
@@ -543,7 +546,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 font-size: 11pt;
                             }
                             .td-adv {
-                                background-color: #bef264; /* Light green Advance Col */
+                                background-color: #ecfccb; /* Very light green Advance Col */
                             }
 
                             /* Row Heights */
@@ -580,7 +583,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             selectedYear={selectedYear}
                             months={months}
                             weeks={weeks}
-                            employeeIndex={employees.findIndex(e => e.id === selectedEmployeeId) + 1}
+                            employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === selectedEmployeeId) + 1}
                         />
                     </div>
                 </div>
