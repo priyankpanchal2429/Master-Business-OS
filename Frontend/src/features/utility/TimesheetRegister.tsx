@@ -573,17 +573,13 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
-                                border-collapse: separate;
-                                border-spacing: 0;
-                                border: 1px solid #cbd5e1;
-                                border-radius: 8px;
-                                overflow: hidden;
-                                flex-grow: 1;
+                                border-collapse: collapse; /* Changed to collapse for strict printing borders */
+                                border: 1px solid #94a3b8; /* Darker border */
                             }
                             .register-table th, .register-table td {
                                 text-align: center;
-                                border-right: 1px solid #e2e8f0;
-                                border-bottom: 1px solid #e2e8f0;
+                                border-right: 1px solid #94a3b8; /* Darker border */
+                                border-bottom: 1px solid #94a3b8; /* Darker border */
                             }
                             .register-table th:last-child, .register-table td:last-child {
                                 border-right: none;
@@ -598,7 +594,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 padding: 4px;
                                 text-transform: uppercase;
                                 letter-spacing: 0.5px;
-                                border-bottom: 2px solid #cbd5e1;
+                                border-bottom: 2px solid #94a3b8; /* Darker border */
                             }
 
                             /* Column Widths */
@@ -633,9 +629,9 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             }
 
                             .td-adv {
-                                background-color: #f7fee7; /* Ultra faint green */
-                                border-left: 1px solid #d9f99d !important;
-                                border-right: 1px solid #d9f99d !important;
+                                background-color: #ecfccb; /* More visible light green */
+                                border-left: 1px solid #bef264 !important;
+                                border-right: 1px solid #bef264 !important;
                             }
 
                             /* Row Heights */
