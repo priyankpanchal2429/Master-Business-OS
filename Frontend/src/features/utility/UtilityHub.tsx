@@ -9,6 +9,11 @@ import { LabelPrintStudio } from './LabelPrintStudio';
 import { MotorPriceCalculator } from './MotorPriceCalculator';
 import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
 import { TimesheetRegister } from './TimesheetRegister';
+import { EmiCalculator } from './EmiCalculator';
+import { ProfitMarginCalculator } from './ProfitMarginCalculator';
+import { UnitConverter } from './UnitConverter';
+import { WorkingDaysCounter } from './WorkingDaysCounter';
+import { GstCalculator } from './GstCalculator';
 
 // --- Types & Data ---
 interface ToolDef {
@@ -72,6 +77,56 @@ const TOOLS: ToolDef[] = [
         glow: 'hover:shadow-rose-500/20',
         tag: 'HR',
         tagColor: 'bg-rose-500/15 text-rose-400',
+    },
+    {
+        id: 'emi',
+        title: 'EMI Calculator',
+        subtitle: 'Loan & Financing Tool',
+        icon: 'CreditCard',
+        gradient: 'from-cyan-500 to-blue-600',
+        glow: 'hover:shadow-cyan-500/20',
+        tag: 'Finance',
+        tagColor: 'bg-cyan-500/15 text-cyan-400',
+    },
+    {
+        id: 'margin',
+        title: 'Profit Margin',
+        subtitle: 'Cost & Margin Analyser',
+        icon: 'TrendingUp',
+        gradient: 'from-lime-500 to-green-600',
+        glow: 'hover:shadow-lime-500/20',
+        tag: 'Finance',
+        tagColor: 'bg-lime-500/15 text-lime-400',
+    },
+    {
+        id: 'unit-converter',
+        title: 'Unit Converter',
+        subtitle: 'Power, Torque & Length',
+        icon: 'Tools',
+        gradient: 'from-orange-500 to-red-600',
+        glow: 'hover:shadow-orange-500/20',
+        tag: 'Engineering',
+        tagColor: 'bg-orange-500/15 text-orange-400',
+    },
+    {
+        id: 'working-days',
+        title: 'Working Days',
+        subtitle: 'Date Range Counter',
+        icon: 'Clock',
+        gradient: 'from-teal-500 to-cyan-600',
+        glow: 'hover:shadow-teal-500/20',
+        tag: 'HR',
+        tagColor: 'bg-teal-500/15 text-teal-400',
+    },
+    {
+        id: 'gst',
+        title: 'GST Calculator',
+        subtitle: 'Tax Breakup Tool',
+        icon: 'FileText',
+        gradient: 'from-indigo-500 to-violet-600',
+        glow: 'hover:shadow-indigo-500/20',
+        tag: 'Finance',
+        tagColor: 'bg-indigo-500/15 text-indigo-400',
     },
 ];
 
@@ -232,6 +287,26 @@ export const UtilityHub: React.FC = () => {
                 isOpen={activeModal === 'timesheet'}
                 onClose={() => setActiveModal(null)}
             />
+
+            <Modal isOpen={activeModal === 'emi'} onClose={() => setActiveModal(null)} title="EMI Calculator">
+                <EmiCalculator />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'margin'} onClose={() => setActiveModal(null)} title="Profit Margin Calculator">
+                <ProfitMarginCalculator />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'unit-converter'} onClose={() => setActiveModal(null)} title="Unit Converter">
+                <UnitConverter />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'working-days'} onClose={() => setActiveModal(null)} title="Working Days Counter">
+                <WorkingDaysCounter />
+            </Modal>
+
+            <Modal isOpen={activeModal === 'gst'} onClose={() => setActiveModal(null)} title="GST Calculator">
+                <GstCalculator />
+            </Modal>
         </div>
     );
 };
