@@ -87,16 +87,16 @@ const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> 
             whileHover={{ y: -4 }}
             whileTap={{ scale: 0.97 }}
             onClick={onClick}
-            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-3.5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-2.5`}
+            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-4`}
         >
             {/* Top row: icon + tag */}
             <div className="flex items-start justify-between">
                 {/* Gradient Icon Container */}
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
-                    <Icon className="w-4 h-4 text-white" />
+                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
+                    <Icon className="w-5 h-5 text-white" />
                 </div>
                 {/* Category Tag */}
-                <span className={`text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${tool.tagColor}`}>
+                <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor}`}>
                     {tool.tag}
                 </span>
             </div>
@@ -107,11 +107,11 @@ const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> 
                     <h3 className="text-sm font-bold text-white leading-snug">
                         {tool.title}
                     </h3>
-                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
                         {tool.subtitle}
                     </p>
                 </div>
-                <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
+                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
                     <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
                 </div>
             </div>
@@ -194,7 +194,8 @@ export const UtilityHub: React.FC = () => {
             />
 
             {filteredTools.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="max-w-4xl">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                     {filteredTools.map((tool, i) => (
                         <ToolCard
                             key={tool.id}
@@ -203,6 +204,7 @@ export const UtilityHub: React.FC = () => {
                             onClick={() => setActiveModal(tool.id)}
                         />
                     ))}
+                    </div>
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
