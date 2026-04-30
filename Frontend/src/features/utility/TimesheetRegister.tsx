@@ -105,7 +105,7 @@ const PrintableContent: React.FC<{
                     <div className="company-logo-placeholder">RE</div>
                     <div>
                         <h1 className="company-name">RAJESH ENGINEERING</h1>
-                        <p className="company-sub">Official Attendance & Timesheet Record</p>
+                        <p className="company-sub">Attendance Record</p>
                     </div>
                 </div>
                 
@@ -117,7 +117,7 @@ const PrintableContent: React.FC<{
                     <div className="meta-divider"></div>
                     <div className="meta-block">
                         <span className="meta-label">EMPLOYEE</span>
-                        <span className="meta-value text-slate">{indexStr} &middot; {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
+                        <span className="meta-value text-red-bold">{indexStr} &middot; {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
                     </div>
                 </div>
             </div>
@@ -568,6 +568,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             }
                             .text-blue { color: #2563eb; }
                             .text-slate { color: #0f172a; }
+                            .text-red-bold { color: #dc2626; font-weight: 900; }
 
                             /* --- TABLE DESIGN --- */
                             .register-table {
