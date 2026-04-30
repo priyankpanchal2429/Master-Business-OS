@@ -93,25 +93,32 @@ const PrintableContent: React.FC<{
     employeeIndex: number;
 }> = ({ selectedEmployee, selectedMonth, selectedYear, months, weeks, employeeIndex }) => {
 
-    // Flatten weeks into a single array of days for a cleaner list view
     const allDays = weeks.flatMap(w => w.days);
     const indexStr = String(employeeIndex).padStart(2, '0');
 
     return (
         <div className="print-container">
-            {/* Professional Header */}
-            <div className="header-banner">
-                RAJESH ENGINEERING - ATTENDANCE SHEET
-            </div>
             
-            <div className="sub-header">
-                <div className="sub-left">
-                    <span className="sub-label">Month: </span>
-                    <span className="sub-value">{months[selectedMonth].toUpperCase()} - {selectedYear}</span>
+            {/* Premium Header */}
+            <div className="doc-header">
+                <div className="company-brand">
+                    <div className="company-logo-placeholder">RE</div>
+                    <div>
+                        <h1 className="company-name">RAJESH ENGINEERING</h1>
+                        <p className="company-sub">Official Attendance & Timesheet Record</p>
+                    </div>
                 </div>
-                <div className="sub-right">
-                    <span className="sub-label">Employee Name: </span>
-                    <span className="sub-value">{indexStr} {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
+                
+                <div className="meta-details">
+                    <div className="meta-block">
+                        <span className="meta-label">MONTH & YEAR</span>
+                        <span className="meta-value text-blue">{months[selectedMonth].toUpperCase()} {selectedYear}</span>
+                    </div>
+                    <div className="meta-divider"></div>
+                    <div className="meta-block">
+                        <span className="meta-label">EMPLOYEE</span>
+                        <span className="meta-value text-slate">{indexStr} &middot; {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
+                    </div>
                 </div>
             </div>
 
@@ -134,15 +141,21 @@ const PrintableContent: React.FC<{
                         if (isSunday) {
                             return (
                                 <tr key={day.date.toISOString()} className="data-row row-sunday">
-                                    <td className="td-date-sunday">{day.date.getDate()}</td>
-                                    <td colSpan={5} className="td-sunday-banner">SUNDAY</td>
+                                    <td className="td-date-sunday">
+                                        <span className="date-num">{day.date.getDate().toString().padStart(2, '0')}</span>
+                                        <span className="date-day">{day.dayName}</span>
+                                    </td>
+                                    <td colSpan={5} className="td-sunday-banner">WEEKEND &bull; SUNDAY</td>
                                 </tr>
                             );
                         }
 
                         return (
                             <tr key={day.date.toISOString()} className="data-row">
-                                <td className="td-date">{day.date.getDate()}</td>
+                                <td className="td-date">
+                                    <span className="date-num">{day.date.getDate().toString().padStart(2, '0')}</span>
+                                    <span className="date-day">{day.dayName}</span>
+                                </td>
                                 <td className="td-att"></td>
                                 <td className="td-in"></td>
                                 <td className="td-out"></td>
@@ -449,7 +462,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             @media print {
                                 @page {
                                     size: A4 portrait;
-                                    margin: 0; /* Reset global margins, let container handle exact padding */
+                                    margin: 0; 
                                 }
                                 body {
                                     margin: 0;
@@ -469,113 +482,191 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 width: 100%; 
                                 height: 100%;
                                 font-family: 'Inter', sans-serif;
-                                color: #000;
+                                color: #0f172a;
                                 background: white;
-                                padding: 0.5cm 0.5cm 0.5cm 3cm; /* Top: 0.5cm, Right: 0.5cm, Bottom: 0.5cm, Left: 3cm */
+                                padding: 0.5cm 0.5cm 0.5cm 3cm; /* Constraints: Top/Bot/Right 0.5cm, Left 3cm */
                                 box-sizing: border-box;
+                                display: flex;
+                                flex-direction: column;
                             }
 
-                            /* HEADER BANNER */
-                            .header-banner {
-                                background-color: #111111;
-                                color: #ffffff;
-                                text-align: center;
+                            /* --- PREMIUM HEADER --- */
+                            .doc-header {
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: flex-end;
+                                padding-bottom: 4mm;
+                                margin-bottom: 2mm;
+                                border-bottom: 2px solid #e2e8f0;
+                            }
+                            
+                            .company-brand {
+                                display: flex;
+                                align-items: center;
+                                gap: 4mm;
+                            }
+                            .company-logo-placeholder {
+                                width: 12mm;
+                                height: 12mm;
+                                background: #0f172a;
+                                color: white;
                                 font-weight: 900;
+                                font-size: 14pt;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                border-radius: 4px;
+                                letter-spacing: -1px;
+                            }
+                            .company-name {
+                                margin: 0;
                                 font-size: 16pt;
-                                padding: 8px 0;
-                                border: 2px solid #000;
-                                border-bottom: none;
+                                font-weight: 900;
+                                color: #0f172a;
+                                letter-spacing: -0.5px;
+                                line-height: 1.1;
+                            }
+                            .company-sub {
+                                margin: 0;
+                                font-size: 8pt;
+                                font-weight: 600;
+                                color: #64748b;
                                 text-transform: uppercase;
                                 letter-spacing: 1px;
                             }
 
-                            /* SUB HEADER */
-                            .sub-header {
-                                background-color: #e5e7eb;
-                                border: 2px solid #000;
-                                border-bottom: none;
+                            .meta-details {
                                 display: flex;
-                                justify-content: space-between;
-                                padding: 8px 12px;
-                                font-size: 11pt;
+                                align-items: center;
+                                gap: 6mm;
+                                background: #f8fafc;
+                                padding: 3mm 5mm;
+                                border-radius: 8px;
+                                border: 1px solid #e2e8f0;
+                            }
+                            .meta-block {
+                                display: flex;
+                                flex-direction: column;
+                                align-items: flex-end;
+                            }
+                            .meta-divider {
+                                width: 1px;
+                                height: 8mm;
+                                background: #cbd5e1;
+                            }
+                            .meta-label {
+                                font-size: 6pt;
                                 font-weight: 700;
+                                color: #94a3b8;
+                                text-transform: uppercase;
+                                letter-spacing: 0.5px;
+                                margin-bottom: 1px;
                             }
-                            .sub-label {
-                                color: #000;
+                            .meta-value {
+                                font-size: 10pt;
+                                font-weight: 800;
                             }
-                            .sub-value {
-                                color: #dc2626; /* Red text */
-                                font-weight: 900; /* Extra Bold as requested */
-                            }
+                            .text-blue { color: #2563eb; }
+                            .text-slate { color: #0f172a; }
 
-                            /* TABLE */
+                            /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
-                                border-collapse: collapse;
-                                border: 2px solid #000;
+                                border-collapse: separate;
+                                border-spacing: 0;
+                                border: 1px solid #cbd5e1;
+                                border-radius: 8px;
+                                overflow: hidden;
+                                flex-grow: 1;
                             }
                             .register-table th, .register-table td {
-                                border: 1px solid #000;
                                 text-align: center;
+                                border-right: 1px solid #e2e8f0;
+                                border-bottom: 1px solid #e2e8f0;
+                            }
+                            .register-table th:last-child, .register-table td:last-child {
+                                border-right: none;
                             }
                             
                             /* Header Cells */
                             .register-table th {
-                                background-color: #9ca3af; /* Grey */
-                                color: #000;
-                                font-weight: 800;
-                                font-size: 10pt;
-                                padding: 6px 4px;
-                            }
-                            .register-table th.th-adv {
-                                background-color: #a3e635; /* Lighter Green Header */
+                                background-color: #f8fafc;
+                                color: #475569;
+                                font-weight: 700;
+                                font-size: 8pt;
+                                padding: 4px;
+                                text-transform: uppercase;
+                                letter-spacing: 0.5px;
+                                border-bottom: 2px solid #cbd5e1;
                             }
 
                             /* Column Widths */
-                            .th-date { width: 6%; }
-                            .th-att { width: 18%; }
+                            .th-date { width: 10%; }
+                            .th-att { width: 16%; }
                             .th-in { width: 18%; }
                             .th-out { width: 18%; }
-                            .th-adv { width: 20%; }
+                            .th-adv { width: 18%; }
                             .th-sign { width: 20%; }
 
                             /* Normal Cells */
                             .td-date {
-                                background-color: #d1d5db; /* Grey Date Col */
-                                font-weight: 800;
-                                font-size: 11pt;
+                                background-color: #f1f5f9; 
+                                display: flex;
+                                flex-direction: column;
+                                justify-content: center;
+                                align-items: center;
+                                height: 100%;
                             }
+                            .date-num {
+                                font-weight: 800;
+                                font-size: 10pt;
+                                color: #0f172a;
+                                line-height: 1;
+                            }
+                            .date-day {
+                                font-weight: 600;
+                                font-size: 6pt;
+                                color: #64748b;
+                                text-transform: uppercase;
+                                margin-top: 1px;
+                            }
+
                             .td-adv {
-                                background-color: #ecfccb; /* Very light green Advance Col */
+                                background-color: #f7fee7; /* Ultra faint green */
+                                border-left: 1px solid #d9f99d !important;
+                                border-right: 1px solid #d9f99d !important;
                             }
 
                             /* Row Heights */
                             .register-table td {
-                                height: 7.8mm; /* Adjusted taller row height to fill the new 0.5cm top/bottom margin A4 space perfectly */
-                            }
-
-                            /* Alternate Row Colors */
-                            .data-row:nth-child(even) td.td-att,
-                            .data-row:nth-child(even) td.td-in,
-                            .data-row:nth-child(even) td.td-out,
-                            .data-row:nth-child(even) td.td-sign {
-                                background-color: #f3f4f6; /* Very light grey */
+                                height: 7.8mm; /* Preserved perfect A4 constraint */
+                                padding: 0;
                             }
 
                             /* SUNDAY ROW */
+                            .row-sunday td {
+                                border-bottom: 1px solid #fecaca;
+                            }
                             .td-date-sunday {
-                                background-color: #dc2626 !important;
-                                color: white;
-                                font-weight: 800;
-                                font-size: 11pt;
+                                background-color: #fef2f2 !important;
+                                display: flex;
+                                flex-direction: column;
+                                justify-content: center;
+                                align-items: center;
+                                height: 100%;
                             }
+                            .td-date-sunday .date-num { color: #dc2626; }
+                            .td-date-sunday .date-day { color: #f87171; }
+                            
                             .td-sunday-banner {
-                                background-color: #dc2626 !important;
-                                color: white;
-                                font-weight: 900;
-                                font-size: 16pt;
-                                letter-spacing: 2px;
+                                background-color: #fef2f2 !important;
+                                color: #ef4444;
+                                font-weight: 800;
+                                font-size: 9pt;
+                                letter-spacing: 4px;
+                                text-transform: uppercase;
                             }
+
                         `}</style>
                         <PrintableContent
                             selectedEmployee={selectedEmployee ?? null}
