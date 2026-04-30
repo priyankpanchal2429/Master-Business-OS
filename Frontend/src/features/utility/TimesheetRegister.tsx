@@ -268,7 +268,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 overflow-auto">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print-wrapper-reset">
                     {/* Backdrop */}
                     <div
                         onClick={onClose}
@@ -464,14 +464,32 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                     size: A4 portrait;
                                     margin: 0; 
                                 }
-                                body {
-                                    margin: 0;
-                                    background: white;
+                                html, body {
+                                    margin: 0 !important;
+                                    padding: 0 !important;
+                                    background: white !important;
+                                    background-color: white !important;
+                                    height: auto !important;
                                     -webkit-print-color-adjust: exact !important;
                                     print-color-adjust: exact !important;
                                 }
+                                #root {
+                                    background: white !important;
+                                    background-color: white !important;
+                                }
                                 .no-print { display: none !important; }
-                                .print-area { display: block !important; width: 100%; height: auto; }
+                                .print-area { 
+                                    display: block !important; 
+                                    position: absolute !important;
+                                    top: 0 !important;
+                                    left: 0 !important;
+                                    width: 100% !important; 
+                                    height: 100% !important;
+                                    background: white !important;
+                                    z-index: 999999 !important;
+                                    margin: 0 !important;
+                                    padding: 0 !important;
+                                }
                             }
                             
                             @media screen {
@@ -573,8 +591,6 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
-                                height: 100%; /* Forces rows to stretch evenly */
-                                flex-grow: 1; /* Makes table fill remaining A4 page space */
                                 border-collapse: collapse; /* Changed to collapse for strict printing borders */
                                 border: 1px solid #94a3b8; /* Darker border */
                             }
@@ -638,7 +654,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
 
                             /* Row Heights */
                             .register-table td {
-                                /* Height is now handled dynamically by table stretching */
+                                height: 8.1mm; /* Forces rows to perfectly reach the 1cm bottom margin across all print engines */
                                 padding: 0;
                             }
 
