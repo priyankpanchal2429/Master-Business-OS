@@ -446,7 +446,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             @media print {
                                 @page {
                                     size: A4 portrait;
-                                    margin: 10mm; /* Minimal margins, let content fill */
+                                    margin: 0; /* Reset global margins, let container handle exact padding */
                                 }
                                 body {
                                     margin: 0;
@@ -468,7 +468,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 font-family: 'Inter', sans-serif;
                                 color: #000;
                                 background: white;
-                                padding: 15mm;
+                                padding: 0.5cm 0.5cm 0.5cm 3cm; /* Top: 0.5cm, Right: 0.5cm, Bottom: 0.5cm, Left: 3cm */
                                 box-sizing: border-box;
                             }
 
@@ -502,6 +502,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             }
                             .sub-value {
                                 color: #dc2626; /* Red text */
+                                font-weight: 900; /* Extra Bold as requested */
                             }
 
                             /* TABLE */
@@ -547,7 +548,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
 
                             /* Row Heights */
                             .register-table td {
-                                height: 7.2mm; /* Ensure 31 rows fit within A4 */
+                                height: 7.8mm; /* Adjusted taller row height to fill the new 0.5cm top/bottom margin A4 space perfectly */
                             }
 
                             /* Alternate Row Colors */
