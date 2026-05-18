@@ -816,9 +816,51 @@ export const Payroll: React.FC = () => {
                                 <div className="text-3xl font-black text-white mb-1">
                                     ₹{totalEstCost.toLocaleString()}
                                 </div>
-                                <div className="text-xs text-red-300/60 mt-2">
+                                <div className="text-xs text-red-300/60 mb-3">
                                     remaining amount to pay
                                 </div>
+                            </div>
+
+                            {/* Apple Dock Style Profile Pics - Full Width Overlap */}
+                            <div className="flex w-full mt-4 px-2 justify-start items-center h-12">
+                                {(() => {
+                                    const unpaidEmps = employees.filter(emp => !paidEmployeeIds.has(emp.id));
+                                    return (
+                                        <>
+                                            {unpaidEmps.map((emp, idx, arr) => {
+                                                const isLast = idx === arr.length - 1;
+                                                return (
+                                                    <div
+                                                        key={emp.id}
+                                                        className="relative group cursor-pointer hover:!z-50 h-full"
+                                                        style={{ 
+                                                            flex: isLast ? '0 0 48px' : '0 1 36px', 
+                                                            minWidth: 0, 
+                                                            zIndex: 10 + idx 
+                                                        }}
+                                                    >
+                                                        <div className="w-12 h-12 rounded-full bg-slate-700 border-2 border-[#450a0a] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(239,68,68,0.5)] group-hover:border-red-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                            <LazyAvatar
+                                                                employeeId={emp.id}
+                                                                name={emp.first_name}
+                                                                size={48}
+                                                                className="w-full h-full"
+                                                                variant="simple"
+                                                            />
+                                                        </div>
+                                                        {/* Tooltip */}
+                                                        <div className="absolute bottom-full mb-4 left-5 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
+                                                            {emp.first_name} {emp.last_name}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                            {unpaidEmps.length === 0 && (
+                                                <div className="text-xs text-red-300/40 italic pl-1 h-full flex items-center">All paid</div>
+                                            )}
+                                        </>
+                                    );
+                                })()}
                             </div>
                         </div>
 
@@ -850,34 +892,45 @@ export const Payroll: React.FC = () => {
                             </div>
 
                             {/* Apple Dock Style Profile Pics - Full Width Overlap */}
-                            <div className="flex items-center -space-x-3 mt-4 w-full px-2">
-                                {employees
-                                    .filter(emp => paidEmployeeIds.has(emp.id))
-                                    .map((emp, idx) => (
-                                        <div
-                                            key={emp.id}
-                                            className="relative group cursor-pointer flex-shrink-0 transition-all duration-200 ease-out hover:!z-50 hover:scale-[1.8] hover:-translate-y-2"
-                                            style={{ zIndex: 10 + idx }}
-                                        >
-                                            <div className="w-10 h-10 rounded-full bg-slate-700 border-2 border-[#064e3b] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] group-hover:border-emerald-400">
-                                                <LazyAvatar
-                                                    employeeId={emp.id}
-                                                    name={emp.first_name}
-                                                    size={40}
-                                                    className="w-full h-full"
-                                                    variant="simple"
-                                                />
-                                            </div>
-                                            {/* Tooltip */}
-                                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
-                                                {emp.first_name} {emp.last_name}
-                                            </div>
-                                        </div>
-                                    ))
-                                }
-                                {employees.filter(emp => paidEmployeeIds.has(emp.id)).length === 0 && (
-                                    <div className="text-xs text-emerald-300/40 italic pl-1">No payments yet</div>
-                                )}
+                            <div className="flex w-full mt-4 px-2 justify-start items-center h-12">
+                                {(() => {
+                                    const paidEmps = employees.filter(emp => paidEmployeeIds.has(emp.id));
+                                    return (
+                                        <>
+                                            {paidEmps.map((emp, idx, arr) => {
+                                                const isLast = idx === arr.length - 1;
+                                                return (
+                                                    <div
+                                                        key={emp.id}
+                                                        className="relative group cursor-pointer hover:!z-50 h-full"
+                                                        style={{ 
+                                                            flex: isLast ? '0 0 48px' : '0 1 36px', 
+                                                            minWidth: 0, 
+                                                            zIndex: 10 + idx 
+                                                        }}
+                                                    >
+                                                        <div className="w-12 h-12 rounded-full bg-slate-700 border-2 border-[#064e3b] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] group-hover:border-emerald-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                            <LazyAvatar
+                                                                employeeId={emp.id}
+                                                                name={emp.first_name}
+                                                                size={48}
+                                                                className="w-full h-full"
+                                                                variant="simple"
+                                                            />
+                                                        </div>
+                                                        {/* Tooltip */}
+                                                        <div className="absolute bottom-full mb-4 left-5 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
+                                                            {emp.first_name} {emp.last_name}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                            {paidEmps.length === 0 && (
+                                                <div className="text-xs text-emerald-300/40 italic pl-1 h-full flex items-center">No payments yet</div>
+                                            )}
+                                        </>
+                                    );
+                                })()}
                             </div>
                         </div>
 
