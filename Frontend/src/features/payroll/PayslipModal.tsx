@@ -708,7 +708,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-4">
                             <div>
                                 <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Starting Date</div>
-                                <div className="text-[15px] font-black text-slate-800 leading-tight">27 October 2025</div>
+                                <div className="text-[15px] font-black text-slate-800 leading-tight font-mono">27 October 2025</div>
                             </div>
                         </div>
 
@@ -717,8 +717,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             <div>
                                 <div className="text-[7.5px] font-bold text-blue-500 uppercase tracking-widest leading-none mb-1">Total Worked Days</div>
                                 <div className="flex items-baseline gap-1">
-                                    <span className="text-[22px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
-                                    <span className="text-[12px] font-bold text-blue-400">/ {totalPossibleDays} Days</span>
+                                    <span className="text-[22px] font-black text-blue-800 leading-none font-mono">{ledgerStats.totalDaysWorked}</span>
+                                    <span className="text-[12px] font-bold text-blue-400 font-mono">/ {totalPossibleDays} Days</span>
                                 </div>
                             </div>
                         </div>
