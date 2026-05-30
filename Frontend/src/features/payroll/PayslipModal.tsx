@@ -361,18 +361,27 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             className="fixed inset-0 bg-[#1a1a2e] flex flex-col items-center z-[200] overflow-y-auto py-10 gap-0 print:p-0 print:bg-white print:static print:block print:gap-0"
         >
             <style>
-                {`@media print { 
-                    @page:first { size: A4 portrait; margin: 0; }
-                    @page { size: A5 landscape; margin: 0; }
-                    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
-                    body * { visibility: hidden; }
-                    #payslip-print-area, #payslip-print-area * { visibility: visible; }
-                    #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
-                    .no-print { display: none !important; }
-                    #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
-                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; height: 148mm !important; min-height: 148mm !important; max-height: 148mm !important; padding: 8mm 9mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
-                }`}
+                {`
+                    @media screen {
+                        #pages-wrapper { zoom: 0.68; }
+                    }
+                    @media print {
+                        @page:first { size: A4 portrait; margin: 0; }
+                        @page { size: A5 landscape; margin: 0; }
+                        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
+                        body * { visibility: hidden; }
+                        #payslip-print-area, #payslip-print-area * { visibility: visible; }
+                        #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
+                        .no-print { display: none !important; }
+                        #pages-wrapper { zoom: unset !important; display: block !important; }
+                        #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
+                        #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; height: 148mm !important; min-height: 148mm !important; max-height: 148mm !important; padding: 8mm 9mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
+                    }
+                `}
             </style>
+
+            {/* ── Pages wrapper: zoom applied via @media screen for document-viewer preview ── */}
+            <div id="pages-wrapper" className="flex flex-col items-center print:block">
 
             <div id="payslip-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[10mm] overflow-hidden leading-tight">
 
@@ -810,6 +819,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             {/* Bottom padding spacer — screen only */}
             <div className="no-print h-10 shrink-0" />
+
+            </div>{/* end #pages-wrapper */}
 
         </div>,
         document.body
