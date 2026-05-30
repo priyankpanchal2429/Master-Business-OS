@@ -1,6 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+    AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis,
+    CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from 'recharts';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { getEmployees } from '../employees/employee.service';
@@ -74,20 +78,20 @@ export const Reports: React.FC = () => {
     const [employees, setEmployees] = useState<any[]>([]);
     const [selectedEmpId, setSelectedEmpId] = useState<string>('');
     const [history, setHistory] = useState<PayslipRecord[]>([]);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [isOpenDropdown, setIsOpenDropdown] = useState(false);
     
-    // Date Range States
+    // UI Layout Navigation Tab
+    const [activeTab, setActiveTab] = useState<'ledger' | 'charts'>('ledger');
+    
+    // Date Range Presets States
     const [startDate, setStartDate] = useState('2025-10-27'); // Company Base Epoch
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]); // Today
-    
+    const [presetActive, setPresetActive] = useState<string>('all_time');
+
     // Payslip Integration Toggle
     const [attachToPayslip, setAttachToPayslip] = useState<boolean>(() => {
         const saved = localStorage.getItem('business_os_attach_earnings_report_to_payslip');
         return saved !== 'false'; // Default to true
     });
-
-    const dropdownRef = useRef<HTMLDivElement>(null);
 
     // 1. Initial Load: Employees List
     useEffect(() => {
@@ -120,31 +124,10 @@ export const Reports: React.FC = () => {
         loadStats();
     }, [selectedEmpId]);
 
-    // Handle Dropdown Click Outside
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setIsOpenDropdown(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
     // Get currently selected employee details
     const selectedEmployee = useMemo(() => {
         return employees.find(e => (e.id || e._id) === selectedEmpId) || null;
     }, [selectedEmpId, employees]);
-
-    // Filter employees based on search query
-    const filteredEmployees = useMemo(() => {
-        if (!searchQuery) return employees;
-        return employees.filter(e => {
-            const fullName = `${e.first_name || ''} ${e.last_name || ''}`.toLowerCase();
-            return fullName.includes(searchQuery.toLowerCase()) || 
-                   (e.job_title || '').toLowerCase().includes(searchQuery.toLowerCase());
-        });
-    }, [searchQuery, employees]);
 
     // Handle LocalStorage Sync for Toggle
     const handleToggleAttach = (checked: boolean) => {
@@ -152,26 +135,30 @@ export const Reports: React.FC = () => {
         localStorage.setItem('business_os_attach_earnings_report_to_payslip', checked ? 'true' : 'false');
     };
 
-    // Quick presets handlers
-    const setPreset = (presetType: 'lifetime' | 'this_month' | 'last_30') => {
+    // Preset Date Handler
+    const setDatePreset = (preset: 'last_4_weeks' | 'last_3_months' | 'last_6_months' | 'last_12_months' | 'all_time') => {
+        setPresetActive(preset);
         const today = new Date();
         const todayStr = today.toISOString().split('T')[0];
-        
-        if (presetType === 'lifetime') {
+        setEndDate(todayStr);
+
+        let start = new Date();
+        if (preset === 'last_4_weeks') {
+            start.setDate(today.getDate() - 28);
+        } else if (preset === 'last_3_months') {
+            start.setMonth(today.getMonth() - 3);
+        } else if (preset === 'last_6_months') {
+            start.setMonth(today.getMonth() - 6);
+        } else if (preset === 'last_12_months') {
+            start.setFullYear(today.getFullYear() - 1);
+        } else if (preset === 'all_time') {
             setStartDate('2025-10-27');
-            setEndDate(todayStr);
-        } else if (presetType === 'this_month') {
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-            setStartDate(firstDay.toISOString().split('T')[0]);
-            setEndDate(todayStr);
-        } else if (presetType === 'last_30') {
-            const last30 = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-            setStartDate(last30.toISOString().split('T')[0]);
-            setEndDate(todayStr);
+            return;
         }
+        setStartDate(start.toISOString().split('T')[0]);
     };
 
-    // --- Core Analytics Aggregator ---
+    // --- Core Analytics & Ledger Aggregator ---
     const ledgerStats = useMemo(() => {
         let totalDaysWorked = 0;
         let totalEarnings = 0;
@@ -181,11 +168,10 @@ export const Reports: React.FC = () => {
 
         const start = startDate ? new Date(startDate) : new Date('2025-10-27');
         const end = endDate ? new Date(endDate) : new Date();
-        // Reset times for exact comparisons
         start.setHours(0, 0, 0, 0);
         end.setHours(23, 59, 59, 999);
 
-        // Filter payslips based on period overlapping with selected date range
+        // Filter payslips strictly based on period start/end overlapping with range
         // ONLY include approved/paid records to avoid draft discrepancies
         const approvedPayslips = history.filter(p => {
             if (p.status !== 'PAID' && p.status !== 'APPROVED') return false;
@@ -194,8 +180,6 @@ export const Reports: React.FC = () => {
             const pEnd = p.payroll_period_id?.end_date ? new Date(p.payroll_period_id.end_date) : null;
             
             if (!pStart || !pEnd) return false;
-            
-            // Overlap check
             return pStart <= end && pEnd >= start;
         });
 
@@ -204,7 +188,6 @@ export const Reports: React.FC = () => {
             let periodAdvance = 0;
             let periodSundaysWorked = 0;
 
-            // 1. Calculate precise present days inside range boundaries
             if (p.timesheet && Array.isArray(p.timesheet)) {
                 p.timesheet.forEach(day => {
                     if (!day.date) return;
@@ -217,13 +200,11 @@ export const Reports: React.FC = () => {
                         const isSunday = dayDate.getDay() === 0;
 
                         if (isSunday) {
-                            // Sunday Override: Only count if attendance recorded
                             if (isPresent) {
                                 periodWorkedDays++;
                                 periodSundaysWorked++;
                             }
                         } else {
-                            // Non-Sundays: Standard attendance punch
                             if (isPresent) {
                                 periodWorkedDays++;
                             }
@@ -232,7 +213,6 @@ export const Reports: React.FC = () => {
                 });
             }
 
-            // 2. Sum advance entries that fall within range
             if (p.advance_entries && Array.isArray(p.advance_entries)) {
                 p.advance_entries.forEach(adv => {
                     if (!adv.date) return;
@@ -242,24 +222,19 @@ export const Reports: React.FC = () => {
                     }
                 });
             } else if (p.total_deductions > 0) {
-                // Fallback to record deductions if entries missing
                 periodAdvance = Number(p.total_deductions || 0);
             }
 
-            // 3. Accumulate totals
             totalDaysWorked += periodWorkedDays;
             sundayOverrideCount += periodSundaysWorked;
             totalAdvance += periodAdvance;
 
-            // In our schema: Gross pay can be mathematically calculated as net_pay + total_deductions + loan_emi_amount
             const loanEmi = Number(p.loan_emi_amount || 0);
             const deductions = Number(p.total_deductions || 0);
             const net = Number(p.net_pay || 0);
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-
-            // Bonus is earned at a flat rate of ₹35 per present day inside the range
             const periodBonus = periodWorkedDays * 35;
             totalBonus += periodBonus;
 
@@ -271,7 +246,8 @@ export const Reports: React.FC = () => {
                 grossEarnings: periodGross,
                 advanceSalary: periodAdvance,
                 netPay: net,
-                bonusEarned: periodBonus
+                bonusEarned: periodBonus,
+                timesheet: p.timesheet || []
             };
         });
 
@@ -288,9 +264,195 @@ export const Reports: React.FC = () => {
         };
     }, [history, startDate, endDate]);
 
+    // --- TIME SERIES CHARTS PROCESSING ---
+    const visualAnalyticsData = useMemo(() => {
+        const chronologicalPeriods = [...ledgerStats.detailedPeriods].reverse();
+        
+        // 1. Group Attendance Days worked by Calendar Week and Month
+        const weekMap: Record<string, { label: string, daysWorked: number, sundaysWorked: number, standardDays: number }> = {};
+        const monthMap: Record<string, { label: string, daysWorked: number, sundaysWorked: number, standardDays: number, grossEarnings: number, advancesTaken: number }> = {};
+
+        chronologicalPeriods.forEach(p => {
+            if (!p.timesheet) return;
+            p.timesheet.forEach((day: any) => {
+                if (!day.date) return;
+                const dDate = new Date(day.date);
+                const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
+                                   (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                                   (day.otStartTime && day.otStartTime.trim() !== ''));
+
+                const isSunday = dDate.getDay() === 0;
+
+                // Calendar Week Key Finder (Get Monday)
+                const tempDate = new Date(dDate);
+                const dayOfWeek = tempDate.getDay();
+                const diff = tempDate.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+                const monday = new Date(tempDate.setDate(diff));
+                const weekKey = monday.toISOString().split('T')[0];
+                const weekLabel = monday.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+
+                if (!weekMap[weekKey]) {
+                    weekMap[weekKey] = { label: weekLabel, daysWorked: 0, sundaysWorked: 0, standardDays: 0 };
+                }
+
+                if (isSunday) {
+                    if (isPresent) {
+                        weekMap[weekKey].daysWorked++;
+                        weekMap[weekKey].sundaysWorked++;
+                    }
+                } else {
+                    weekMap[weekKey].standardDays++;
+                    if (isPresent) {
+                        weekMap[weekKey].daysWorked++;
+                    }
+                }
+
+                // Month Key Finder (YYYY-MM)
+                const monthKey = `${dDate.getFullYear()}-${String(dDate.getMonth() + 1).padStart(2, '0')}`;
+                const monthLabel = dDate.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+
+                if (!monthMap[monthKey]) {
+                    monthMap[monthKey] = { label: monthLabel, daysWorked: 0, sundaysWorked: 0, standardDays: 0, grossEarnings: 0, advancesTaken: 0 };
+                }
+
+                if (isSunday) {
+                    if (isPresent) {
+                        monthMap[monthKey].daysWorked++;
+                        monthMap[monthKey].sundaysWorked++;
+                    }
+                } else {
+                    monthMap[monthKey].standardDays++;
+                    if (isPresent) {
+                        monthMap[monthKey].daysWorked++;
+                    }
+                }
+            });
+        });
+
+        // 2. Earnings and Advance Period trends & Cumulative totals
+        let runningEarningsTotal = 0;
+        let runningAdvancesTotal = 0;
+
+        const periodGrowthTrends = chronologicalPeriods.map(p => {
+            runningEarningsTotal += p.grossEarnings;
+            runningAdvancesTotal += p.advanceSalary;
+
+            // Merge values into monthly aggregations based on period start date
+            const dateRef = p.timesheet?.[0]?.date ? new Date(p.timesheet[0].date) : new Date();
+            const monthKey = `${dateRef.getFullYear()}-${String(dateRef.getMonth() + 1).padStart(2, '0')}`;
+            if (monthMap[monthKey]) {
+                monthMap[monthKey].grossEarnings += p.grossEarnings;
+                monthMap[monthKey].advancesTaken += p.advanceSalary;
+            }
+
+            return {
+                name: p.periodName,
+                "Earnings Per Cycle": p.grossEarnings,
+                "Cumulative Earnings": runningEarningsTotal,
+                "Advance Taken": p.advanceSalary,
+                "Running Advances": runningAdvancesTotal
+            };
+        });
+
+        // Map Weekly Attendance trend
+        const weeklyAttendanceTrend = Object.keys(weekMap).sort().map(k => {
+            const w = weekMap[k];
+            // Standard working days Mon-Sat = 6. Attendance percentage = (Worked standard days / 6) * 100
+            const workDaysRatio = w.standardDays > 0 ? (w.daysWorked - w.sundaysWorked) / w.standardDays : 0;
+            const percentage = Math.min(100, Math.round(workDaysRatio * 100));
+            return {
+                name: w.label,
+                "Days Worked": w.daysWorked,
+                "Sunday Overrides": w.sundaysWorked,
+                "Attendance Ratio": percentage
+            };
+        });
+
+        // Map Monthly Earnings / Attendance trends
+        const monthlyTrends = Object.keys(monthMap).sort().map(k => {
+            const m = monthMap[k];
+            const ratio = m.standardDays > 0 ? (m.daysWorked - m.sundaysWorked) / m.standardDays : 0;
+            const percentage = Math.min(100, Math.round(ratio * 100));
+            return {
+                name: m.label,
+                "Days Worked": m.daysWorked,
+                "Sunday Overrides": m.sundaysWorked,
+                "Attendance Ratio": percentage,
+                "Monthly Earnings": m.grossEarnings,
+                "Advances Taken": m.advancesTaken
+            };
+        });
+
+        return {
+            weeklyAttendanceTrend,
+            monthlyTrends,
+            periodGrowthTrends
+        };
+    }, [ledgerStats.detailedPeriods]);
+
+    // --- CHART IMAGE DOWNLOAD TRIGGER (SVG XML SERIALIZATION) ---
+    const triggerSVGDownload = (chartId: string, filename: string) => {
+        const container = document.getElementById(chartId);
+        if (!container) return;
+        const svgElement = container.querySelector('svg');
+        if (!svgElement) return;
+        
+        const serializer = new XMLSerializer();
+        const svgString = serializer.serializeToString(svgElement);
+        const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+        
+        const downloadLink = document.createElement('a');
+        downloadLink.href = svgUrl;
+        downloadLink.download = `${filename}.svg`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    };
+
+    // --- DATA TABLE TO EXCEL / CSV EXPORT TRIGGER ---
+    const triggerCSVExport = () => {
+        if (!selectedEmployee) return;
+        
+        let csvContent = "data:text/csv;charset=utf-8,";
+        
+        // 1. Title Header
+        csvContent += `EMPLOYEE EARNINGS LEDGER REPORT\n`;
+        csvContent += `Employee Name,${selectedEmployee.first_name} ${selectedEmployee.last_name}\n`;
+        csvContent += `Role / Department,${selectedEmployee.job_title || 'Staff'} / ${selectedEmployee.department || 'Operations'}\n`;
+        csvContent += `Start Date,${startDate}\n`;
+        csvContent += `End Date,${endDate}\n\n`;
+
+        // 2. Summary cards
+        csvContent += `SUMMARY METRICS\n`;
+        csvContent += `Total Days Worked,${ledgerStats.totalDaysWorked}\n`;
+        csvContent += `Gross Earnings to Date,INR ${ledgerStats.totalEarnings}\n`;
+        csvContent += `Total Bonus Credited,INR ${ledgerStats.totalBonus}\n`;
+        csvContent += `Total Advance Taken,INR ${ledgerStats.totalAdvance}\n`;
+        csvContent += `Net Earnings to Date,INR ${ledgerStats.netEarnings}\n\n`;
+
+        // 3. Ledger details
+        csvContent += `DETAILED HISTORY PAYOUT LEDGER\n`;
+        csvContent += `Payroll Period,Days Worked,Sundays Worked,Gross Earnings,Advance Deducted,Net Disbursed\n`;
+        
+        ledgerStats.detailedPeriods.forEach(p => {
+            csvContent += `"${p.periodName}",${p.attendanceDays},${p.sundaysWorked},${p.grossEarnings},${p.advanceSalary},${p.netPay}\n`;
+        });
+
+        // 4. Download Trigger
+        const encodedUri = encodeURI(csvContent);
+        const downloadLink = document.createElement('a');
+        downloadLink.setAttribute('href', encodedUri);
+        const fileLabel = `${selectedEmployee.first_name}_${selectedEmployee.last_name}_Earnings_Report.csv`;
+        downloadLink.setAttribute('download', fileLabel);
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    };
+
     return (
         <div className="min-h-screen flex flex-col gap-6 text-slate-200 pb-20">
-            {/* Native print styles to enforce gorgeous A4 Portrait rendering */}
+            {/* Print configuration for gorgeous outputs */}
             <style>
                 {`@media print {
                     body { background: white !important; color: black !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -301,18 +463,19 @@ export const Reports: React.FC = () => {
                     .print-text-dark { color: #0f172a !important; }
                     .print-text-muted { color: #475569 !important; }
                     .print-bg-light { background-color: #f8fafc !important; }
+                    .print-chart-card { page-break-before: always; margin-top: 15px; }
                     @page { size: A4 portrait; margin: 0; }
                 }`}
             </style>
 
-            {/* SCREEN VIEW HEADER & CONTROLS */}
+            {/* HEADER & TOP CONTROLS */}
             <div className="no-print space-y-6">
                 <PageHeader
-                    title="Employee Earnings ledger"
-                    subtitle="Cumulative analytics, attendance tracking, and cumulative statistics."
+                    title="Employee Reports Ledger"
+                    subtitle="Visualize and analyze employee earnings, attendance, and advance records."
                     actions={
                         <div className="flex gap-4 items-center">
-                            {/* Toggle switch for payslip auto-appendix */}
+                            {/* Toggle Switch */}
                             <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2">
                                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Attach to Payslips</span>
                                 <button
@@ -325,8 +488,14 @@ export const Reports: React.FC = () => {
                                 </button>
                             </div>
                             <button
+                                onClick={triggerCSVExport}
+                                className="bg-slate-900 border border-slate-700 hover:bg-slate-850 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all"
+                            >
+                                <Icons.Grid className="w-4 h-4 text-emerald-400" /> Export Excel
+                            </button>
+                            <button
                                 onClick={() => window.print()}
-                                className="bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all"
+                                className="bg-slate-900 border border-slate-700 hover:bg-slate-850 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all"
                             >
                                 <Icons.Download className="w-4 h-4 text-blue-400" /> Export PDF
                             </button>
@@ -334,9 +503,9 @@ export const Reports: React.FC = () => {
                     }
                 />
 
-                {/* FILTERS & DATES SECTION */}
+                {/* SEARCH, PRESET FILTERS & CUSTOM DATETIMES */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-slate-900/50 backdrop-blur-md p-6 rounded-3xl border border-white/5">
-                    {/* Select Employee */}
+                    {/* Native Select Employee */}
                     <div className="flex flex-col gap-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Select Employee</label>
                         <div className="relative">
@@ -355,207 +524,352 @@ export const Reports: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Custom Date Ranges */}
+                    {/* Date presets & pickers */}
                     <div className="flex flex-col gap-2 lg:col-span-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Date Range Selection</label>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Select Date Range</label>
                         <div className="flex flex-col md:flex-row gap-4 items-center">
                             <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-1.5 w-full md:w-auto">
                                 <input
                                     type="date"
                                     value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
+                                    onChange={(e) => {
+                                        setStartDate(e.target.value);
+                                        setPresetActive('custom');
+                                    }}
                                     className="bg-transparent text-white text-sm border-none focus:ring-0 px-3 outline-none"
                                 />
                                 <span className="text-slate-600 font-bold">to</span>
                                 <input
                                     type="date"
                                     value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
+                                    onChange={(e) => {
+                                        setEndDate(e.target.value);
+                                        setPresetActive('custom');
+                                    }}
                                     className="bg-transparent text-white text-sm border-none focus:ring-0 px-3 outline-none"
                                 />
                             </div>
 
-                            {/* Preset Buttons */}
-                            <div className="flex gap-2">
+                            {/* Presets Segment Pills */}
+                            <div className="flex flex-wrap gap-1.5">
                                 <button
-                                    onClick={() => setPreset('lifetime')}
-                                    className={`px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${startDate === '2025-10-27' && endDate === new Date().toISOString().split('T')[0] ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    onClick={() => setDatePreset('last_4_weeks')}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_4_weeks' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
                                 >
-                                    Lifetime
+                                    Last 4 W
                                 </button>
                                 <button
-                                    onClick={() => setPreset('last_30')}
-                                    className="px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+                                    onClick={() => setDatePreset('last_3_months')}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_3_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
                                 >
-                                    Last 30 Days
+                                    3 Months
                                 </button>
                                 <button
-                                    onClick={() => setPreset('this_month')}
-                                    className="px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+                                    onClick={() => setDatePreset('last_6_months')}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_6_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
                                 >
-                                    This Month
+                                    6 Months
+                                </button>
+                                <button
+                                    onClick={() => setDatePreset('last_12_months')}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_12_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                >
+                                    12 Months
+                                </button>
+                                <button
+                                    onClick={() => setDatePreset('all_time')}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'all_time' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                >
+                                    All Time
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {/* TABS SELECTOR FOR SCREEN HUB */}
+                <div className="flex border-b border-white/5">
+                    <button
+                        onClick={() => setActiveTab('ledger')}
+                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'ledger' ? 'border-blue-500 text-white' : 'border-transparent text-slate-500 hover:text-white'}`}
+                    >
+                        <Icons.List className="w-4 h-4" /> Detailed Ledger Table
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('charts')}
+                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'charts' ? 'border-blue-500 text-white' : 'border-transparent text-slate-500 hover:text-white'}`}
+                    >
+                        <Icons.Reports className="w-4 h-4" /> Graphs & Analytics
+                    </button>
+                </div>
             </div>
 
-            {/* MASTER RENDER WRAPPER (Prints exactly to A4 portrait) */}
+            {/* LEDGER PRINT & VIEW AREA */}
             <div id="earnings-ledger-print-wrapper" className="flex flex-col gap-6 bg-slate-950 border border-white/5 p-8 rounded-3xl shadow-2xl relative">
                 
-                {/* PDF PRINT HEADER (Only visible during print) */}
-                <div className="hidden print-only print-text-dark border-b-2 border-slate-800 pb-6 mb-4">
+                {/* Printable Header */}
+                <div className="hidden print-only print-text-dark border-b-2 border-slate-800 pb-4 mb-4">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h1 className="text-3xl font-black uppercase tracking-tight">Employment Statistics Ledger</h1>
-                            <p className="text-sm font-bold print-text-muted mt-1">Generated Cumulative History Ledger Summary</p>
+                            <h1 className="text-3xl font-black uppercase tracking-tight">Cumulative Earnings Report</h1>
+                            <p className="text-xs font-bold print-text-muted mt-1">Official Employment Statistics & Performance Summary</p>
                             <div className="text-[10px] print-text-muted mt-1 font-mono">
-                                PERIOD RANGE: {formatDate(startDate)} — {formatDate(endDate)}
+                                RANGE: {formatDate(startDate)} — {formatDate(endDate)}
                             </div>
                         </div>
                         {selectedEmployee && (
                             <div className="text-right">
-                                <div className="text-xl font-black">{selectedEmployee.first_name} {selectedEmployee.last_name}</div>
+                                <div className="text-lg font-black">{selectedEmployee.first_name} {selectedEmployee.last_name}</div>
                                 <div className="text-xs font-bold uppercase tracking-wider print-text-muted mt-0.5">{selectedEmployee.job_title || 'Staff'}</div>
-                                <div className="text-[10px] print-text-muted mt-1">Joined Date: {formatDate('2025-10-27')}</div>
+                                <div className="text-[9px] print-text-muted mt-0.5">Start Epoch: {formatDate('2025-10-27')}</div>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Employee Info Header Block */}
+                {/* Profile card summary */}
                 {selectedEmployee && (
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-6 bg-slate-900/40 border border-white/5 rounded-2xl gap-4 print-border print-bg-light print-text-dark">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 bg-slate-900/40 border border-white/5 rounded-2xl gap-4 print-border print-bg-light print-text-dark">
                         <div className="flex items-center gap-4">
-                            <div className="w-16 h-16 rounded-2xl bg-slate-800 p-0.5 border border-white/10 shadow-md flex-shrink-0 print-border">
+                            <div className="w-14 h-14 rounded-2xl bg-slate-800 p-0.5 border border-white/10 shadow-md flex-shrink-0 print-border">
                                 <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
-                                    <LazyAvatar employeeId={selectedEmpId} name={selectedEmployee.first_name} size={64} variant="simple" className="w-full h-full" />
+                                    <LazyAvatar employeeId={selectedEmpId} name={selectedEmployee.first_name} size={56} variant="simple" className="w-full h-full" />
                                 </div>
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-white truncate print-text-dark">{selectedEmployee.first_name} {selectedEmployee.last_name}</h2>
-                                <p className="text-sm font-semibold text-slate-400 mt-0.5 print-text-muted">{selectedEmployee.job_title || 'Staff Member'} • {selectedEmployee.department || 'Operations'}</p>
+                                <h2 className="text-xl font-black text-white truncate print-text-dark">{selectedEmployee.first_name} {selectedEmployee.last_name}</h2>
+                                <p className="text-xs font-semibold text-slate-400 mt-0.5 print-text-muted">{selectedEmployee.job_title || 'Staff Member'} • {selectedEmployee.department || 'Operations'}</p>
                             </div>
                         </div>
                         <div className="text-left sm:text-right">
-                            <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Base Salary Scale</span>
-                            <span className="text-lg font-black text-blue-400">
+                            <span className="block text-[9px] font-bold text-slate-500 uppercase tracking-widest">Base Salary Scale</span>
+                            <span className="text-md font-black text-blue-400">
                                 {selectedEmployee.per_day_salary ? `${formatCurrency(selectedEmployee.per_day_salary)}/Day` : `${formatCurrency(selectedEmployee.base_salary)}/Month`}
                             </span>
-                            <span className="block text-[10px] text-slate-600 mt-1 uppercase font-bold">Epoch Start: {formatDate('2025-10-27')}</span>
+                            <span className="block text-[9px] text-slate-600 mt-1 uppercase font-bold">Standard epoch: {formatDate('2025-10-27')}</span>
                         </div>
                     </div>
                 )}
 
-                {/* PREMIUM METRICS SUMMARY CARDS */}
+                {/* Summary cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* Worked Days Card */}
-                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 relative border-l-4 border-l-sky-500 print-border print-bg-light print-text-dark">
+                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-sky-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Total Days Worked</h4>
-                        <div className="text-3xl font-black text-white tracking-tight tabular-nums flex items-baseline gap-1.5 print-text-dark">
-                            {ledgerStats.totalDaysWorked}
-                            <span className="text-xs text-slate-500 font-bold uppercase">Days</span>
+                        <div className="text-2xl font-black text-white tracking-tight tabular-nums flex items-baseline gap-1 print-text-dark">
+                            {ledgerStats.totalDaysWorked} <span className="text-[10px] text-slate-550 font-bold uppercase">Days</span>
                         </div>
-                        <p className="text-[10px] text-slate-600 mt-2 uppercase font-bold print-text-muted flex items-center gap-1">
-                            <Icons.Info className="w-3.5 h-3.5 text-sky-400" />
-                            Includes {ledgerStats.sundayOverrideCount} Sunday Overrides
-                        </p>
+                        <p className="text-[9px] text-slate-600 mt-2 uppercase font-bold print-text-muted">Includes {ledgerStats.sundayOverrideCount} Sundays worked</p>
                     </div>
 
-                    {/* Total Gross Earnings */}
                     <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-blue-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Gross Earnings</h4>
-                        <div className="text-3xl font-black text-white tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-white tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.totalEarnings)}
                         </div>
-                        <p className="text-[10px] text-blue-500/70 mt-2 uppercase font-bold print-text-muted">Accumulated Total Pay</p>
+                        <p className="text-[9px] text-slate-600 mt-2 uppercase font-bold print-text-muted">Total Gross Earnings</p>
                     </div>
 
-                    {/* Total Bonus */}
                     <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-purple-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Bonus Credited</h4>
-                        <div className="text-3xl font-black text-purple-400 tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-purple-400 tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.totalBonus)}
                         </div>
-                        <p className="text-[10px] text-purple-500/70 mt-2 uppercase font-bold print-text-muted">₹35/Present Day</p>
+                        <p className="text-[9px] text-slate-650 mt-2 uppercase font-bold print-text-muted">Credited till Date</p>
                     </div>
 
-                    {/* Net Earnings */}
                     <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-emerald-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Net Earnings</h4>
-                        <div className="text-3xl font-black text-emerald-400 tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-emerald-400 tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.netEarnings)}
                         </div>
-                        <p className="text-[10px] text-emerald-500/70 mt-2 uppercase font-bold print-text-muted">
-                            Less {formatCurrency(ledgerStats.totalAdvance)} Advance
-                        </p>
+                        <p className="text-[9px] text-slate-650 mt-2 uppercase font-bold print-text-muted">Less {formatCurrency(ledgerStats.totalAdvance)} advances</p>
                     </div>
                 </div>
 
-                {/* DETAILED LEDGER TABLE */}
-                <div className="bg-slate-900/30 border border-white/5 rounded-2xl overflow-hidden print-border print-bg-light">
-                    <div className="p-5 border-b border-white/5 flex justify-between items-center print-border bg-slate-900/50 print-bg-light">
-                        <h3 className="text-xs font-black text-white tracking-widest uppercase print-text-dark">Detailed Historical Ledger</h3>
-                        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider print-text-muted">
-                            Approved Payout History ({ledgerStats.detailedPeriods.length} runs)
+                {/* TAB CONTENT: 1. LEDGER TABLE (Screen default & always printed) */}
+                {(activeTab === 'ledger' || typeof window === 'undefined') && (
+                    <div className="bg-slate-900/30 border border-white/5 rounded-2xl overflow-hidden print-border print-bg-light flex flex-col">
+                        <div className="p-4 border-b border-white/5 flex justify-between items-center print-border bg-slate-900/50 print-bg-light">
+                            <h3 className="text-xs font-black text-white tracking-widest uppercase print-text-dark">Detailed historical ledger</h3>
+                            <div className="text-[9px] text-slate-550 font-bold uppercase print-text-muted">Showing {ledgerStats.detailedPeriods.length} periods</div>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr className="bg-slate-950/80 text-slate-500 text-[9px] uppercase font-bold border-b border-white/5 tracking-wider print-border print-text-muted print-bg-light">
+                                        <th className="p-4 pl-6">Payroll Period</th>
+                                        <th className="p-4 text-center">Days Worked</th>
+                                        <th className="p-4 text-center">Sunday Overrides</th>
+                                        <th className="p-4 text-right">Gross Earnings</th>
+                                        <th className="p-4 text-right text-red-400 print-text-muted">Advance Deducted</th>
+                                        <th className="p-4 text-right pr-6 text-emerald-400 print-text-dark font-black">Net Disbursed</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/5 print-border print-text-dark">
+                                    {loading ? (
+                                        <tr>
+                                            <td colSpan={6} className="p-12 text-center text-slate-500 font-bold uppercase tracking-wider">
+                                                Loading historical records...
+                                            </td>
+                                        </tr>
+                                    ) : ledgerStats.detailedPeriods.length > 0 ? (
+                                        ledgerStats.detailedPeriods.map((rec) => (
+                                            <tr key={rec.id} className="hover:bg-slate-900/10 transition-colors print-border">
+                                                <td className="p-4 pl-6 font-bold text-white print-text-dark">{rec.periodName}</td>
+                                                <td className="p-4 text-center">
+                                                    <span className="bg-slate-900 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold border border-white/5 print-border print-text-dark print-bg-light">
+                                                        {rec.attendanceDays} Days
+                                                    </span>
+                                                </td>
+                                                <td className="p-4 text-center">
+                                                    {rec.sundaysWorked > 0 ? (
+                                                        <span className="bg-sky-500/10 text-sky-400 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/20">
+                                                            +{rec.sundaysWorked} Sunday
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-650 font-bold">—</span>
+                                                    )}
+                                                </td>
+                                                <td className="p-4 text-right font-mono text-slate-400 print-text-muted">{formatCurrency(rec.grossEarnings)}</td>
+                                                <td className="p-4 text-right font-mono text-red-400 print-text-muted">-{formatCurrency(rec.advanceSalary)}</td>
+                                                <td className="p-4 text-right pr-6 font-mono text-emerald-400 font-bold print-text-dark">{formatCurrency(rec.netPay)}</td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan={6} className="p-12 text-center text-slate-650 italic">
+                                                No approved history records found.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr className="bg-slate-950/80 text-slate-500 text-[9px] uppercase font-bold border-b border-white/5 tracking-wider print-border print-text-muted print-bg-light">
-                                    <th className="p-4 pl-6">Payroll Period</th>
-                                    <th className="p-4 text-center">Days Worked</th>
-                                    <th className="p-4 text-center">Sunday Overrides</th>
-                                    <th className="p-4 text-right">Gross Earnings</th>
-                                    <th className="p-4 text-right text-red-400 print-text-muted">Advance Deducted</th>
-                                    <th className="p-4 text-right pr-6 text-emerald-400 print-text-dark font-black">Net Disbursed</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5 print-border print-text-dark">
-                                {loading ? (
-                                    <tr>
-                                        <td colSpan={6} className="p-12 text-center text-slate-500 font-bold uppercase tracking-wider">
-                                            Loading ledger transactions...
-                                        </td>
-                                    </tr>
-                                ) : ledgerStats.detailedPeriods.length > 0 ? (
-                                    ledgerStats.detailedPeriods.map((rec) => (
-                                        <tr key={rec.id} className="hover:bg-slate-900/10 transition-colors print-border">
-                                            <td className="p-4 pl-6 font-bold text-white print-text-dark">{rec.periodName}</td>
-                                            <td className="p-4 text-center">
-                                                <span className="bg-slate-900 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold border border-white/5 print-border print-text-dark print-bg-light">
-                                                    {rec.attendanceDays} Days
-                                                </span>
-                                            </td>
-                                            <td className="p-4 text-center">
-                                                {rec.sundaysWorked > 0 ? (
-                                                    <span className="bg-sky-500/10 text-sky-400 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/20">
-                                                        +{rec.sundaysWorked} Sunday
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-slate-600 font-bold">—</span>
-                                                )}
-                                            </td>
-                                            <td className="p-4 text-right font-mono text-slate-400 print-text-muted">{formatCurrency(rec.grossEarnings)}</td>
-                                            <td className="p-4 text-right font-mono text-red-400 print-text-muted">-{formatCurrency(rec.advanceSalary)}</td>
-                                            <td className="p-4 text-right pr-6 font-mono text-emerald-400 font-bold print-text-dark">{formatCurrency(rec.netPay)}</td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="p-12 text-center text-slate-650 italic">
-                                            No finalized payout historical records found for this range.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                )}
 
-                {/* SIGNATURE APPENDIX BLOCK (Only visible on PDF print) */}
+                {/* TAB CONTENT: 2. GRAPHS & VISUAL ANALYTICS (Toggled in screen, added to print appendix) */}
+                {(activeTab === 'charts' || typeof window === 'undefined') && (
+                    <div className="space-y-8 no-print print-only print-chart-card">
+                        
+                        {/* CHART 1: ATTENDANCE TRENDS */}
+                        <div id="attendance-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark">
+                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                                <div>
+                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">1. Attendance Trends</h3>
+                                    <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Days worked per week, Sundays worked, and ratios</p>
+                                </div>
+                                <div className="flex gap-2 no-print">
+                                    <button 
+                                        onClick={() => triggerSVGDownload('attendance-chart-container', 'Attendance_Trends')}
+                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        title="Download graph image"
+                                    >
+                                        <Icons.Download className="w-3.5 h-3.5" /> SVG
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="attendance-chart-container" className="w-full h-[280px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={visualAnalyticsData.weeklyAttendanceTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#475569" fontSize={9} tickLine={false} />
+                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} />
+                                        <Tooltip 
+                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            formatter={(value, name) => [value, name]}
+                                        />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Bar dataKey="Days Worked" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Days Worked" />
+                                        <Bar dataKey="Sunday Overrides" fill="#e11d48" radius={[4, 4, 0, 0]} name="Sunday Overrides" />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        {/* CHART 2: EARNINGS TRENDS & GROWTH */}
+                        <div id="earnings-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
+                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                                <div>
+                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">2. Earnings Trends & YTD Growth</h3>
+                                    <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Bi-weekly gross pay cycle against cumulative growth curve</p>
+                                </div>
+                                <div className="flex gap-2 no-print">
+                                    <button 
+                                        onClick={() => triggerSVGDownload('earnings-chart-container', 'Earnings_Trends')}
+                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        title="Download graph image"
+                                    >
+                                        <Icons.Download className="w-3.5 h-3.5" /> SVG
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="earnings-chart-container" className="w-full h-[280px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={visualAnalyticsData.periodGrowthTrends} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="colorEgrowth" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
+                                                <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#475569" fontSize={8} tickLine={false} />
+                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
+                                        <Tooltip 
+                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            formatter={(value: any) => [formatCurrency(value), '']}
+                                        />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Area type="monotone" dataKey="Cumulative Earnings" stroke="#10b981" fillOpacity={1} fill="url(#colorEgrowth)" name="Cumulative Earnings Growth" strokeWidth={2} />
+                                        <Line type="monotone" dataKey="Earnings Per Cycle" stroke="#3b82f6" strokeWidth={2.5} name="Gross Per Cycle" dot={{ r: 3 }} />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        {/* CHART 3: ADVANCE SALARY TRENDS */}
+                        <div id="advance-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
+                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                                <div>
+                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">3. Advance Salary History</h3>
+                                    <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Advances taken by pay period and running sums</p>
+                                </div>
+                                <div className="flex gap-2 no-print">
+                                    <button 
+                                        onClick={() => triggerSVGDownload('advance-chart-container', 'Advance_Salary_Trends')}
+                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        title="Download graph image"
+                                    >
+                                        <Icons.Download className="w-3.5 h-3.5" /> SVG
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="advance-chart-container" className="w-full h-[280px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={visualAnalyticsData.periodGrowthTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#475569" fontSize={8} tickLine={false} />
+                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
+                                        <Tooltip 
+                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            formatter={(value: any) => [formatCurrency(value), '']}
+                                        />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Bar dataKey="Advance Taken" fill="#f43f5e" radius={[4, 4, 0, 0]} name="Advance Deducted" />
+                                        <Line type="monotone" dataKey="Running Advances" stroke="#a855f7" strokeWidth={2} name="Total Advances Taken" dot={{ r: 2.5 }} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+
+                {/* SIGNATURE appendix block for print layouts */}
                 <div className="hidden print-only mt-16 print-text-dark">
                     <div className="flex justify-between items-center text-xs">
                         <div className="flex flex-col items-center gap-1 w-[200px]">
