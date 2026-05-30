@@ -12,6 +12,21 @@ import { TimesheetRegister } from './TimesheetRegister';
 import { UnitConverter } from './UnitConverter';
 import { GstCalculator } from './GstCalculator';
 import { FourWeekTimesheet } from './FourWeekTimesheet';
+import {
+    DndContext,
+    closestCenter,
+    PointerSensor,
+    useSensor,
+    useSensors,
+    DragEndEvent,
+} from '@dnd-kit/core';
+import {
+    arrayMove,
+    SortableContext,
+    rectSortingStrategy,
+    useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 // --- Types & Data ---
 interface ToolDef {
@@ -108,50 +123,74 @@ const TOOLS: ToolDef[] = [
     },
 ];
 
-// --- Tool Card ---
-const ToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> = ({ tool, onClick, index }) => {
+// --- Sortable Tool Card ---
+const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> = ({ tool, onClick, index }) => {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: tool.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 50 : undefined,
+        opacity: isDragging ? 0.6 : 1,
+    };
+
     const Icon = Icons[tool.icon];
 
     return (
-        <motion.button
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: index * 0.06 }}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={onClick}
-            className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-4`}
+        <div
+            ref={setNodeRef}
+            style={style}
+            {...attributes}
+            {...listeners}
+            className="w-full touch-none"
         >
-            {/* Top row: icon + tag */}
-            <div className="flex items-start justify-between">
-                {/* Gradient Icon Container */}
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
-                    <Icon className="w-5 h-5 text-white" />
+            <motion.button
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.06 }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={onClick}
+                className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-4 cursor-grab active:cursor-grabbing`}
+            >
+                {/* Top row: icon + tag */}
+                <div className="flex items-start justify-between">
+                    {/* Gradient Icon Container */}
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
+                        <Icon className="w-5 h-5 text-white" />
+                    </div>
+                    {/* Category Tag */}
+                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor}`}>
+                        {tool.tag}
+                    </span>
                 </div>
-                {/* Category Tag */}
-                <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor}`}>
-                    {tool.tag}
-                </span>
-            </div>
 
-            {/* Bottom row: title + subtitle + arrow */}
-            <div className="flex items-end justify-between gap-2">
-                <div>
-                    <h3 className="text-sm font-bold text-white leading-snug line-clamp-1">
-                        {tool.title}
-                    </h3>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5 line-clamp-1">
-                        {tool.subtitle}
-                    </p>
+                {/* Bottom row: title + subtitle + arrow */}
+                <div className="flex items-end justify-between gap-2">
+                    <div>
+                        <h3 className="text-sm font-bold text-white leading-snug line-clamp-1">
+                            {tool.title}
+                        </h3>
+                        <p className="text-xs font-medium text-slate-500 mt-0.5 line-clamp-1">
+                            {tool.subtitle}
+                        </p>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
+                        <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
+                    </div>
                 </div>
-                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
-                    <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
-                </div>
-            </div>
 
-            {/* Shimmer line at top on hover */}
-            <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
-        </motion.button>
+                {/* Shimmer line at top on hover */}
+                <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
+            </motion.button>
+        </div>
     );
 };
 
@@ -197,15 +236,58 @@ export const UtilityHub: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeModal, setActiveModal] = useState<string | null>(null);
 
+    const [tools, setTools] = useState<ToolDef[]>(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('utility-hub-tools-order');
+            if (saved) {
+                try {
+                    const orderedIds = JSON.parse(saved) as string[];
+                    return [...TOOLS].sort((a, b) => {
+                        const indexA = orderedIds.indexOf(a.id);
+                        const indexB = orderedIds.indexOf(b.id);
+                        if (indexA === -1 && indexB === -1) return 0;
+                        if (indexA === -1) return 1;
+                        if (indexB === -1) return -1;
+                        return indexA - indexB;
+                    });
+                } catch {
+                    return TOOLS;
+                }
+            }
+        }
+        return TOOLS;
+    });
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 8,
+            },
+        })
+    );
+
     const filteredTools = useMemo(() => {
-        if (!searchQuery.trim()) return TOOLS;
+        if (!searchQuery.trim()) return tools;
         const q = searchQuery.toLowerCase();
-        return TOOLS.filter(t =>
+        return tools.filter(t =>
             t.title.toLowerCase().includes(q) ||
             t.subtitle.toLowerCase().includes(q) ||
             t.tag.toLowerCase().includes(q)
         );
-    }, [searchQuery]);
+    }, [searchQuery, tools]);
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            setTools((prevTools) => {
+                const oldIndex = prevTools.findIndex((t) => t.id === active.id);
+                const newIndex = prevTools.findIndex((t) => t.id === over.id);
+                const newOrder = arrayMove(prevTools, oldIndex, newIndex);
+                localStorage.setItem('utility-hub-tools-order', JSON.stringify(newOrder.map(t => t.id)));
+                return newOrder;
+            });
+        }
+    };
 
     return (
         <div className="flex flex-col gap-8">
@@ -227,16 +309,20 @@ export const UtilityHub: React.FC = () => {
             />
 
             {filteredTools.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                    {filteredTools.map((tool, i) => (
-                        <ToolCard
-                            key={tool.id}
-                            tool={tool}
-                            index={i}
-                            onClick={() => setActiveModal(tool.id)}
-                        />
-                    ))}
-                </div>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={filteredTools.map(t => t.id)} strategy={rectSortingStrategy}>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                            {filteredTools.map((tool, i) => (
+                                <SortableToolCard
+                                    key={tool.id}
+                                    tool={tool}
+                                    index={i}
+                                    onClick={() => setActiveModal(tool.id)}
+                                />
+                            ))}
+                        </div>
+                    </SortableContext>
+                </DndContext>
             ) : (
                 <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
                     <Icons.Search className="w-10 h-10 mb-3 opacity-20" />
