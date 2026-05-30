@@ -123,8 +123,20 @@ const TOOLS: ToolDef[] = [
     },
 ];
 
+// --- Drag Grip Icon ---
+const DragGripIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-fuchsia-400 opacity-80 animate-pulse">
+        <circle cx="9" cy="5" r="1.5" fill="currentColor"></circle>
+        <circle cx="9" cy="12" r="1.5" fill="currentColor"></circle>
+        <circle cx="9" cy="19" r="1.5" fill="currentColor"></circle>
+        <circle cx="15" cy="5" r="1.5" fill="currentColor"></circle>
+        <circle cx="15" cy="12" r="1.5" fill="currentColor"></circle>
+        <circle cx="15" cy="19" r="1.5" fill="currentColor"></circle>
+    </svg>
+);
+
 // --- Sortable Tool Card ---
-const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number }> = ({ tool, onClick, index }) => {
+const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number; isEditMode: boolean }> = ({ tool, onClick, index, isEditMode }) => {
     const {
         attributes,
         listeners,
@@ -132,7 +144,7 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: tool.id });
+    } = useSortable({ id: tool.id, disabled: !isEditMode });
 
     const style = {
         transform: CSS.Transform.toString(transform),
@@ -147,18 +159,22 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
         <div
             ref={setNodeRef}
             style={style}
-            {...attributes}
-            {...listeners}
+            {...(isEditMode ? attributes : {})}
+            {...(isEditMode ? listeners : {})}
             className="w-full touch-none"
         >
             <motion.button
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.06 }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={onClick}
-                className={`group relative w-full text-left bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 hover:border-slate-600 hover:shadow-xl ${tool.glow} overflow-hidden flex flex-col gap-4 cursor-grab active:cursor-grabbing`}
+                whileHover={isEditMode ? {} : { y: -4 }}
+                whileTap={isEditMode ? { scale: 0.98 } : { scale: 0.97 }}
+                onClick={isEditMode ? undefined : onClick}
+                className={`group relative w-full text-left bg-slate-900 border rounded-2xl p-5 transition-all duration-300 ${
+                    isEditMode 
+                        ? 'border-dashed border-fuchsia-500/40 hover:border-fuchsia-500/60 shadow-lg shadow-fuchsia-500/5 cursor-grab active:cursor-grabbing' 
+                        : `border-slate-800 hover:border-slate-600 hover:shadow-xl ${tool.glow}`
+                } overflow-hidden flex flex-col gap-4`}
             >
                 {/* Top row: icon + tag */}
                 <div className="flex items-start justify-between">
@@ -182,13 +198,21 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
                             {tool.subtitle}
                         </p>
                     </div>
-                    <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
-                        <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
-                    </div>
+                    {isEditMode ? (
+                        <div className="w-8 h-8 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center shrink-0">
+                            <DragGripIcon />
+                        </div>
+                    ) : (
+                        <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0 group-hover:bg-slate-700">
+                            <Icons.ArrowUpRight className="w-4 h-4 text-slate-300" />
+                        </div>
+                    )}
                 </div>
 
                 {/* Shimmer line at top on hover */}
-                <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
+                {!isEditMode && (
+                    <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
+                )}
             </motion.button>
         </div>
     );
@@ -258,6 +282,24 @@ export const UtilityHub: React.FC = () => {
         return TOOLS;
     });
 
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [originalTools, setOriginalTools] = useState<ToolDef[]>([]);
+
+    const startEditing = () => {
+        setOriginalTools(tools);
+        setIsEditMode(true);
+    };
+
+    const saveEditing = () => {
+        setIsEditMode(false);
+        localStorage.setItem('utility-hub-tools-order', JSON.stringify(tools.map(t => t.id)));
+    };
+
+    const cancelEditing = () => {
+        setIsEditMode(false);
+        setTools(originalTools);
+    };
+
     const sensors = useSensors(
         useSensor(PointerSensor, {
             activationConstraint: {
@@ -282,9 +324,7 @@ export const UtilityHub: React.FC = () => {
             setTools((prevTools) => {
                 const oldIndex = prevTools.findIndex((t) => t.id === active.id);
                 const newIndex = prevTools.findIndex((t) => t.id === over.id);
-                const newOrder = arrayMove(prevTools, oldIndex, newIndex);
-                localStorage.setItem('utility-hub-tools-order', JSON.stringify(newOrder.map(t => t.id)));
-                return newOrder;
+                return arrayMove(prevTools, oldIndex, newIndex);
             });
         }
     };
@@ -295,15 +335,40 @@ export const UtilityHub: React.FC = () => {
                 title="Utility Hub"
                 subtitle="Precision tools for daily operations."
                 actions={
-                    <div className="relative">
-                        <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-                        <input
-                            type="text"
-                            placeholder="Search tools…"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-slate-900 border border-slate-700/80 text-white pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500/40 transition-all w-64 placeholder:text-slate-600"
-                        />
+                    <div className="flex items-center gap-4">
+                        <div className="relative">
+                            <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                            <input
+                                type="text"
+                                placeholder="Search tools…"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="bg-slate-900 border border-slate-700/80 text-white pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500/40 transition-all w-64 placeholder:text-slate-600"
+                            />
+                        </div>
+                        {isEditMode ? (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={cancelEditing}
+                                    className="px-4 py-2.5 border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 shrink-0"
+                                >
+                                    <Icons.X className="w-4 h-4" /> Cancel
+                                </button>
+                                <button
+                                    onClick={saveEditing}
+                                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-1.5 shrink-0"
+                                >
+                                    <Icons.Check className="w-4 h-4" /> Save Layout
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                onClick={startEditing}
+                                className="px-4 py-2.5 border border-fuchsia-500/30 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-400 hover:text-fuchsia-300 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 shrink-0"
+                            >
+                                <Icons.Edit className="w-4 h-4" /> Edit Layout
+                            </button>
+                        )}
                     </div>
                 }
             />
@@ -317,6 +382,7 @@ export const UtilityHub: React.FC = () => {
                                     key={tool.id}
                                     tool={tool}
                                     index={i}
+                                    isEditMode={isEditMode}
                                     onClick={() => setActiveModal(tool.id)}
                                 />
                             ))}
