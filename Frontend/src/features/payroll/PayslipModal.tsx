@@ -345,7 +345,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                     .no-print { display: none !important; }
                     #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
-                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 12mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; }
+                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 148mm !important; height: 210mm !important; min-height: 210mm !important; max-height: 210mm !important; padding: 6mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
                 }`}
             </style>
 
@@ -671,104 +671,100 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     </div>
                 </div>
 
-                {/* 7. Footer */}
-
             </div>
 
             {/* PAGE 2 APPENDIX: Employee Earnings Report Ledger */}
             {attachEarningsReport && (
-                <div id="earnings-report-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[12mm] overflow-hidden leading-tight mt-8 print:mt-0 print:shadow-none print:border-none print:transform-none">
+                <div id="earnings-report-card" className="bg-white w-[148mm] h-[210mm] shadow-2xl relative text-slate-800 flex flex-col p-[6mm] overflow-hidden leading-tight mt-8 print:mt-0 print:shadow-none print:border-none print:transform-none">
                     
                     {/* Header */}
-                    <div className="flex justify-between items-center border-b-2 border-slate-800 pb-4 mb-6">
+                    <div className="flex justify-between items-center border-b-2 border-slate-800 pb-2 mb-3">
                         <div>
-                            <h1 className="text-3xl font-black uppercase tracking-tight text-slate-900 leading-none">Employment Statistics Ledger</h1>
-                            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Official Cumulative Earnings Ledger</p>
-                            <div className="text-[9px] text-slate-400 font-mono mt-1">
+                            <h1 className="text-lg font-black uppercase tracking-tight text-slate-900 leading-none">Employment Statistics Ledger</h1>
+                            <p className="text-[9px] font-bold text-slate-550 uppercase tracking-wider mt-0.5">Official Cumulative Earnings Ledger</p>
+                            <div className="text-[8px] text-slate-400 font-mono mt-0.5">
                                 COMPILATION RANGE: {new Date('2025-10-27').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} — {paidDate}
                             </div>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2.5">
                             <div className="text-right">
-                                <div className="text-xl font-black text-slate-900 leading-none">{record.first_name} {record.last_name}</div>
-                                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">{record.job_title || 'Staff'}</div>
-                                <div className="text-[9px] text-slate-400 font-semibold mt-0.5">Department: {record.department || 'Operations'}</div>
+                                <div className="text-sm font-black text-slate-900 leading-none">{record.first_name} {record.last_name}</div>
+                                <div className="text-[8px] font-mono text-slate-500 mt-0.5">ID: {record.employee_id}</div>
+                                <div className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">{record.job_title || 'Staff'}</div>
                             </div>
-                            <div className="w-16 h-16 rounded-2xl bg-slate-550 p-0.5 shadow-sm border border-slate-200">
-                                <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
-                                    <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={60} variant="simple" className="w-full h-full" />
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 p-0.5 shadow-sm border border-slate-200">
+                                <div className="w-full h-full rounded-lg overflow-hidden bg-white flex items-center justify-center">
+                                    <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={36} variant="simple" className="w-full h-full" />
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Stats Summary Cards */}
-                    <div className="grid grid-cols-2 gap-4 mb-6">
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Total Days Worked</span>
-                            <div className="text-2xl font-black text-slate-800 tracking-tight mt-1 flex items-baseline gap-1">
+                    <div className="grid grid-cols-2 gap-2.5 mb-3">
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
+                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Total Days Worked</span>
+                            <div className="text-lg font-black text-slate-800 tracking-tight mt-0.5 flex items-baseline gap-0.5">
                                 {ledgerStats.totalDaysWorked}
-                                <span className="text-xs text-slate-550 font-bold uppercase">Days</span>
+                                <span className="text-[10px] text-slate-500 font-bold uppercase">Days</span>
                             </div>
-                            <span className="text-[9px] text-slate-500 font-semibold mt-1">Includes {ledgerStats.sundayOverrideCount} Sunday Overrides</span>
+                            <span className="text-[8px] text-slate-500 font-semibold mt-0.5">Includes {ledgerStats.sundayOverrideCount} Sunday Overrides</span>
                         </div>
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Employment Epoch</span>
-                            <div className="text-sm font-black text-slate-800 mt-1">
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
+                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Employment Epoch</span>
+                            <div className="text-xs font-black text-slate-800 mt-0.5">
                                 {new Date('2025-10-27').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                             </div>
-                            <span className="text-[9px] text-slate-500 font-semibold mt-1">Initial Record Start Date</span>
+                            <span className="text-[8px] text-slate-550 font-semibold mt-0.5">Initial Record Start Date</span>
                         </div>
                     </div>
 
                     {/* Ledger Breakdowns */}
-                    <div className="border border-slate-200 rounded-xl overflow-hidden mb-6 flex-grow">
-                        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 font-black text-slate-800 text-[10px] uppercase tracking-wider">
+                    <div className="border border-slate-200 rounded-lg overflow-hidden mb-3 flex-grow">
+                        <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 font-black text-slate-800 text-[10px] uppercase tracking-wider">
                             Cumulative Earnings Ledger Summary
                         </div>
-                        <table className="w-full text-xs text-left border-collapse">
+                        <table className="w-full text-[11px] text-left border-collapse">
                             <tbody className="divide-y divide-slate-150">
                                 <tr>
-                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Days Worked since Joining</td>
-                                    <td className="px-4 py-3 text-right font-bold text-slate-800">{ledgerStats.totalDaysWorked} Days</td>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Employee Name</td>
+                                    <td className="px-3 py-1.5 text-right font-bold text-slate-800">{record.first_name} {record.last_name}</td>
                                 </tr>
                                 <tr>
-                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Gross Earnings to Date</td>
-                                    <td className="px-4 py-3 text-right font-mono font-bold text-slate-800">{formatCurrency(ledgerStats.totalEarnings)}</td>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Employee ID</td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-800">{record.employee_id}</td>
                                 </tr>
                                 <tr>
-                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Bonus Credited to Date</td>
-                                    <td className="px-4 py-3 text-right font-mono font-bold text-purple-700">+{formatCurrency(ledgerStats.totalBonus)}</td>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Employment Start Date</td>
+                                    <td className="px-3 py-1.5 text-right font-bold text-slate-800">27 Oct 2025</td>
                                 </tr>
                                 <tr>
-                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Advance Salary Taken to Date</td>
-                                    <td className="px-4 py-3 text-right font-mono font-bold text-red-650">-{formatCurrency(ledgerStats.totalAdvance)}</td>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Total Days Worked</td>
+                                    <td className="px-3 py-1.5 text-right font-bold text-slate-800">{ledgerStats.totalDaysWorked} Days</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Total Earnings to Date</td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-800">{formatCurrency(ledgerStats.totalEarnings)}</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Total Bonus Credited to Date</td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold text-purple-750">+{formatCurrency(ledgerStats.totalBonus)}</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-3 py-1.5 text-slate-500 font-medium">Total Advance Salary Taken to Date</td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold text-red-600">-{formatCurrency(ledgerStats.totalAdvance)}</td>
                                 </tr>
                                 <tr className="bg-emerald-50/50">
-                                    <td className="px-4 py-3 font-bold text-emerald-800 uppercase text-[10px] tracking-wider">Net Earnings to Date</td>
-                                    <td className="px-4 py-3 text-right font-mono font-black text-emerald-800 text-sm">{formatCurrency(ledgerStats.netEarnings)}</td>
+                                    <td className="px-3 py-1.5 font-bold text-emerald-800 uppercase text-[9px] tracking-wider">Net Earnings to Date</td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-black text-emerald-800 text-xs">{formatCurrency(ledgerStats.netEarnings)}</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Signature Block */}
-                    <div className="mt-auto border-t border-slate-200 pt-6">
-                        <div className="flex justify-between items-center text-[10px]">
-                            <div className="flex flex-col items-center gap-1 w-[180px]">
-                                <div className="w-full border-b border-slate-300 h-8 mb-1"></div>
-                                <span className="font-bold text-slate-500 uppercase tracking-wider">Employee Signature</span>
-                                <span className="text-[9px] text-slate-400">Date: ____ / ____ / ________</span>
-                            </div>
-                            <div className="flex flex-col items-center gap-1 w-[180px]">
-                                <div className="w-full border-b border-slate-300 h-8 mb-1"></div>
-                                <span className="font-bold text-slate-500 uppercase tracking-wider">Authorized Signatory</span>
-                                <span className="text-[9px] text-slate-400">Maa Travels Human Resources</span>
-                            </div>
-                        </div>
-                        <div className="text-center text-[8px] text-slate-400 mt-10 uppercase tracking-widest leading-none">
-                            This document serves as an official appendix to the generated payslip. All values derived from approved and paid ledger records.
-                        </div>
+                    {/* Disclaimer Footer (No Signatures) */}
+                    <div className="text-center text-[8px] text-slate-400 mt-auto uppercase tracking-widest leading-none">
+                        This document serves as an official appendix to the generated payslip. All values derived from approved and paid ledger records.
                     </div>
                 </div>
             )}
