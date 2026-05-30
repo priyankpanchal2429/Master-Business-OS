@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
+import { getEmployeePayslipsHistory } from './payroll.service';
 
 interface PayslipRecord {
     id: string;
@@ -80,6 +81,111 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     manualDeductions = 0,
     manualReason = ''
 }) => {
+    // Cumulative Ledger History States
+    const [history, setHistory] = useState<any[]>([]);
+
+    useEffect(() => {
+        if (!record.employee_id) return;
+        getEmployeePayslipsHistory(record.employee_id)
+            .then(res => setHistory(res.data || []))
+            .catch(err => console.error("Error loading employee history inside PayslipModal", err));
+    }, [record.employee_id]);
+
+    const attachEarningsReport = useMemo(() => {
+        const saved = localStorage.getItem('business_os_attach_earnings_report_to_payslip');
+        return saved !== 'false'; // Default to true
+    }, []);
+
+    // --- Cumulative Ledger Calculations ---
+    const ledgerStats = useMemo(() => {
+        let totalDaysWorked = 0;
+        let totalEarnings = 0;
+        let totalBonus = 0;
+        let totalAdvance = 0;
+        let sundayOverrideCount = 0;
+
+        const start = new Date('2025-10-27');
+        const end = record.period_end ? new Date(record.period_end) : new Date();
+        start.setHours(0, 0, 0, 0);
+        end.setHours(23, 59, 59, 999);
+
+        // ONLY aggregate PAID or APPROVED records to protect financial accuracy
+        const approvedPayslips = history.filter(p => {
+            if (p.status !== 'PAID' && p.status !== 'APPROVED') return false;
+            
+            const pStart = p.payroll_period_id?.start_date ? new Date(p.payroll_period_id.start_date) : null;
+            const pEnd = p.payroll_period_id?.end_date ? new Date(p.payroll_period_id.end_date) : null;
+            
+            if (!pStart || !pEnd) return false;
+            
+            return pStart <= end;
+        });
+
+        approvedPayslips.forEach(p => {
+            let periodWorkedDays = 0;
+            let periodAdvance = 0;
+
+            if (p.timesheet && Array.isArray(p.timesheet)) {
+                p.timesheet.forEach((day: any) => {
+                    if (!day.date) return;
+                    const dayDate = new Date(day.date);
+                    if (dayDate >= start && dayDate <= end) {
+                        const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
+                                           (day.travelStartTime && day.travelStartTime.trim() !== '') || 
+                                           (day.otStartTime && day.otStartTime.trim() !== ''));
+                        
+                        const isSunday = dayDate.getDay() === 0;
+
+                        if (isSunday) {
+                            if (isPresent) {
+                                periodWorkedDays++;
+                                sundayOverrideCount++;
+                            }
+                        } else {
+                            if (isPresent) {
+                                periodWorkedDays++;
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (p.advance_entries && Array.isArray(p.advance_entries)) {
+                p.advance_entries.forEach((adv: any) => {
+                    if (!adv.date) return;
+                    const advDate = new Date(adv.date);
+                    if (advDate >= start && advDate <= end) {
+                        periodAdvance += Number(adv.amount || 0);
+                    }
+                });
+            } else if (p.total_deductions > 0) {
+                periodAdvance = Number(p.total_deductions || 0);
+            }
+
+            totalDaysWorked += periodWorkedDays;
+            totalAdvance += periodAdvance;
+
+            const loanEmi = Number(p.loan_emi_amount || 0);
+            const deductions = Number(p.total_deductions || 0);
+            const net = Number(p.net_pay || 0);
+            const periodGross = net + deductions + loanEmi;
+
+            totalEarnings += periodGross;
+            totalBonus += periodWorkedDays * 35;
+        });
+
+        const netEarnings = totalEarnings - totalAdvance;
+
+        return {
+            totalDaysWorked,
+            totalEarnings,
+            totalBonus,
+            totalAdvance,
+            netEarnings,
+            sundayOverrideCount
+        };
+    }, [history, record.period_end]);
+
     const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
     const paidDate = record.payment_date
         ? new Date(record.payment_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -238,7 +344,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     #payslip-print-area, #payslip-print-area * { visibility: visible; }
                     #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                     .no-print { display: none !important; }
-                    #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; }
+                    #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
+                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 12mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; }
                 }`}
             </style>
 
@@ -567,6 +674,104 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 {/* 7. Footer */}
 
             </div>
+
+            {/* PAGE 2 APPENDIX: Employee Earnings Report Ledger */}
+            {attachEarningsReport && (
+                <div id="earnings-report-card" className="bg-white w-[210mm] h-[297mm] shadow-2xl relative text-slate-800 flex flex-col p-[12mm] overflow-hidden leading-tight mt-8 print:mt-0 print:shadow-none print:border-none print:transform-none">
+                    
+                    {/* Header */}
+                    <div className="flex justify-between items-center border-b-2 border-slate-800 pb-4 mb-6">
+                        <div>
+                            <h1 className="text-3xl font-black uppercase tracking-tight text-slate-900 leading-none">Employment Statistics Ledger</h1>
+                            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Official Cumulative Earnings Ledger</p>
+                            <div className="text-[9px] text-slate-400 font-mono mt-1">
+                                COMPILATION RANGE: {new Date('2025-10-27').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} — {paidDate}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-right">
+                                <div className="text-xl font-black text-slate-900 leading-none">{record.first_name} {record.last_name}</div>
+                                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">{record.job_title || 'Staff'}</div>
+                                <div className="text-[9px] text-slate-400 font-semibold mt-0.5">Department: {record.department || 'Operations'}</div>
+                            </div>
+                            <div className="w-16 h-16 rounded-2xl bg-slate-550 p-0.5 shadow-sm border border-slate-200">
+                                <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                                    <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={60} variant="simple" className="w-full h-full" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Stats Summary Cards */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Total Days Worked</span>
+                            <div className="text-2xl font-black text-slate-800 tracking-tight mt-1 flex items-baseline gap-1">
+                                {ledgerStats.totalDaysWorked}
+                                <span className="text-xs text-slate-550 font-bold uppercase">Days</span>
+                            </div>
+                            <span className="text-[9px] text-slate-500 font-semibold mt-1">Includes {ledgerStats.sundayOverrideCount} Sunday Overrides</span>
+                        </div>
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Employment Epoch</span>
+                            <div className="text-sm font-black text-slate-800 mt-1">
+                                {new Date('2025-10-27').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </div>
+                            <span className="text-[9px] text-slate-500 font-semibold mt-1">Initial Record Start Date</span>
+                        </div>
+                    </div>
+
+                    {/* Ledger Breakdowns */}
+                    <div className="border border-slate-200 rounded-xl overflow-hidden mb-6 flex-grow">
+                        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 font-black text-slate-800 text-[10px] uppercase tracking-wider">
+                            Cumulative Earnings Ledger Summary
+                        </div>
+                        <table className="w-full text-xs text-left border-collapse">
+                            <tbody className="divide-y divide-slate-150">
+                                <tr>
+                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Days Worked since Joining</td>
+                                    <td className="px-4 py-3 text-right font-bold text-slate-800">{ledgerStats.totalDaysWorked} Days</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Gross Earnings to Date</td>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-slate-800">{formatCurrency(ledgerStats.totalEarnings)}</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Bonus Credited to Date</td>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-purple-700">+{formatCurrency(ledgerStats.totalBonus)}</td>
+                                </tr>
+                                <tr>
+                                    <td className="px-4 py-3 text-slate-650 font-medium">Total Advance Salary Taken to Date</td>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-red-650">-{formatCurrency(ledgerStats.totalAdvance)}</td>
+                                </tr>
+                                <tr className="bg-emerald-50/50">
+                                    <td className="px-4 py-3 font-bold text-emerald-800 uppercase text-[10px] tracking-wider">Net Earnings to Date</td>
+                                    <td className="px-4 py-3 text-right font-mono font-black text-emerald-800 text-sm">{formatCurrency(ledgerStats.netEarnings)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Signature Block */}
+                    <div className="mt-auto border-t border-slate-200 pt-6">
+                        <div className="flex justify-between items-center text-[10px]">
+                            <div className="flex flex-col items-center gap-1 w-[180px]">
+                                <div className="w-full border-b border-slate-300 h-8 mb-1"></div>
+                                <span className="font-bold text-slate-500 uppercase tracking-wider">Employee Signature</span>
+                                <span className="text-[9px] text-slate-400">Date: ____ / ____ / ________</span>
+                            </div>
+                            <div className="flex flex-col items-center gap-1 w-[180px]">
+                                <div className="w-full border-b border-slate-300 h-8 mb-1"></div>
+                                <span className="font-bold text-slate-500 uppercase tracking-wider">Authorized Signatory</span>
+                                <span className="text-[9px] text-slate-400">Maa Travels Human Resources</span>
+                            </div>
+                        </div>
+                        <div className="text-center text-[8px] text-slate-400 mt-10 uppercase tracking-widest leading-none">
+                            This document serves as an official appendix to the generated payslip. All values derived from approved and paid ledger records.
+                        </div>
+                    </div>
+                </div>
+            )}
 
         </div>,
         document.body
