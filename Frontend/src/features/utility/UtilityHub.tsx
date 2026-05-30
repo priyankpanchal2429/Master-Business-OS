@@ -173,7 +173,7 @@ const SortableToolCard: React.FC<{
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.06 }}
-                {...(!isEditMode ? {
+                {...(!isEditMode && isEnabled ? {
                     whileHover: { y: -4 },
                     whileTap: { scale: 0.97 },
                     onClick: onClick
@@ -181,7 +181,9 @@ const SortableToolCard: React.FC<{
                 className={`group relative w-full text-left bg-slate-900 border rounded-2xl p-5 transition-all duration-300 ${
                     isEditMode 
                         ? 'border-dashed border-fuchsia-500/40 hover:border-fuchsia-500/60 shadow-lg shadow-fuchsia-500/5' 
-                        : `border-slate-800 hover:border-slate-600 hover:shadow-xl ${tool.glow}`
+                        : isEnabled
+                            ? `border-slate-800 hover:border-slate-600 hover:shadow-xl ${tool.glow}`
+                            : 'border-slate-900 cursor-not-allowed'
                 } overflow-hidden flex flex-col gap-4`}
             >
                 {/* Top row: icon + tag & toggle */}
@@ -196,6 +198,11 @@ const SortableToolCard: React.FC<{
                         <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor} ${!isEnabled && 'opacity-50'}`}>
                             {tool.tag}
                         </span>
+                        {!isEditMode && !isEnabled && (
+                            <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/50 shrink-0">
+                                Inactive
+                            </span>
+                        )}
                         {isEditMode && (
                             <button
                                 type="button"
@@ -370,9 +377,7 @@ export const UtilityHub: React.FC = () => {
     );
 
     const visibleTools = useMemo(() => {
-        const baseTools = isEditMode
-            ? tools
-            : tools.filter(t => !disabledToolIds.includes(t.id));
+        const baseTools = tools;
 
         if (!searchQuery.trim()) return baseTools;
         const q = searchQuery.toLowerCase();
@@ -381,7 +386,7 @@ export const UtilityHub: React.FC = () => {
             t.subtitle.toLowerCase().includes(q) ||
             t.tag.toLowerCase().includes(q)
         );
-    }, [searchQuery, tools, isEditMode, disabledToolIds]);
+    }, [searchQuery, tools]);
 
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
@@ -459,9 +464,7 @@ export const UtilityHub: React.FC = () => {
             ) : (
                 <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
                     <Icons.Search className="w-10 h-10 mb-3 opacity-20" />
-                    <p className="font-semibold text-sm">
-                        {searchQuery ? `No tools found for "${searchQuery}"` : "All tools are disabled. Click Edit Layout to enable tools."}
-                    </p>
+                    <p className="font-semibold text-sm">No tools found for "{searchQuery}"</p>
                 </div>
             )}
 
