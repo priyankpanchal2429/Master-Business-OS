@@ -584,13 +584,19 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 border-bottom: 2px solid #94a3b8;
                             }
 
-                            /* Column Widths */
-                            .th-date { width: 12%; }
-                            .th-att { width: 15%; }
-                            .th-in { width: 18%; }
-                            .th-out { width: 18%; }
-                            .th-adv { width: 17%; }
-                            .th-sign { width: 20%; }
+                             /* Column Widths & Highlights */
+                             .th-date { width: 12%; }
+                             .th-att { width: 15%; }
+                             .th-in { width: 18%; }
+                             .th-out { width: 18%; }
+                             .th-adv { 
+                                 width: 17%; 
+                                 background-color: #dcfce7 !important; 
+                             }
+                             .td-adv { 
+                                 background-color: #f0fdf4 !important; 
+                             }
+                             .th-sign { width: 20%; }
 
                             /* Week Divider Row */
                             .week-divider {
