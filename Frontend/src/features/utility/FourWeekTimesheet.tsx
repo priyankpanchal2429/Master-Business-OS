@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getEmployees, Employee } from '../employees/employee.service';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, addDays, getWeek } from 'date-fns';
+import { format, addDays, getWeek, startOfWeek, addWeeks } from 'date-fns';
 import { Icons } from '../../components/Icons';
 
 interface FourWeekTimesheetProps {
@@ -131,9 +131,38 @@ const PrintableContent: React.FC<{
 export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, onClose }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
-    const [startDate, setStartDate] = useState<string>('2026-05-11');
-    const [salaryDate, setSalaryDate] = useState<string>('2026-05-23');
-    const [nextSalaryDate, setNextSalaryDate] = useState<string>('2026-06-06');
+    const [startDate, setStartDate] = useState<string>(() => {
+        const today = new Date();
+        const currentWeekMonday = startOfWeek(today, { weekStartsOn: 1 });
+        const nextWeekMonday = addWeeks(currentWeekMonday, 1);
+        return format(nextWeekMonday, 'yyyy-MM-dd');
+    });
+
+    const salaryDate = useMemo(() => {
+        const start = new Date(startDate);
+        return format(addDays(start, 12), 'yyyy-MM-dd');
+    }, [startDate]);
+
+    const nextSalaryDate = useMemo(() => {
+        const start = new Date(startDate);
+        return format(addDays(start, 26), 'yyyy-MM-dd');
+    }, [startDate]);
+
+    const weekOptions = useMemo(() => {
+        const today = new Date();
+        const currentWeekMonday = startOfWeek(today, { weekStartsOn: 1 });
+        const options = [];
+        // Generate a calendar of 52 weeks centered around today (-12 weeks to +40 weeks)
+        for (let i = -12; i <= 40; i++) {
+            const monday = addWeeks(currentWeekMonday, i);
+            const weekNum = getWeek(monday);
+            const year = monday.getFullYear();
+            const label = `Week ${weekNum} (${format(monday, 'dd MMM yyyy')} - ${format(addDays(monday, 27), 'dd MMM yyyy')}) ${year}`;
+            const value = format(monday, 'yyyy-MM-dd');
+            options.push({ value, label });
+        }
+        return options;
+    }, []);
     const [showPreview, setShowPreview] = useState<boolean>(false);
 
     useEffect(() => {
@@ -216,43 +245,50 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
 
                                 {/* Configuration Body */}
                                 <div className="p-8 space-y-8">
-                                    {/* Start Date + Salary Date Row */}
-                                    <div className="grid grid-cols-3 gap-6">
+                                    {/* Automatic Date Selection Selector */}
+                                    <div className="space-y-4">
                                         <div className="space-y-3">
                                             <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wide">
-                                                <Icons.Calendar className="w-4 h-4" /> Start Date
+                                                <Icons.Calendar className="w-4 h-4" /> Timesheet Period
                                             </label>
-                                            <input
-                                                type="date"
-                                                value={startDate}
-                                                onChange={(e) => setStartDate(e.target.value)}
-                                                className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-fuchsia-500/50 focus:border-fuchsia-500/50 outline-none transition-all cursor-pointer"
-                                            />
-                                            <p className="text-xs text-slate-500 font-medium">Pick a Monday to start from.</p>
+                                            <div className="relative">
+                                                <select
+                                                    value={startDate}
+                                                    onChange={(e) => setStartDate(e.target.value)}
+                                                    className="w-full appearance-none bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-4 text-white text-base focus:ring-2 focus:ring-fuchsia-500/50 focus:border-fuchsia-500/50 outline-none transition-all cursor-pointer"
+                                                >
+                                                    {weekOptions.map((opt) => (
+                                                        <option key={opt.value} value={opt.value} className="bg-slate-900">
+                                                            {opt.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                                    </svg>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="space-y-3">
-                                            <label className="flex items-center gap-2 text-sm font-semibold text-emerald-400 uppercase tracking-wide">
-                                                <Icons.Rupee className="w-4 h-4" /> Salary Day
-                                            </label>
-                                            <input
-                                                type="date"
-                                                value={salaryDate}
-                                                onChange={(e) => setSalaryDate(e.target.value)}
-                                                className="w-full bg-emerald-950/40 border border-emerald-700/50 rounded-xl px-4 py-3 text-emerald-300 text-base focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all cursor-pointer"
-                                            />
-                                            <p className="text-xs text-emerald-700 font-medium">This row will be highlighted green.</p>
-                                        </div>
-                                        <div className="space-y-3">
-                                            <label className="flex items-center gap-2 text-sm font-semibold text-emerald-400 uppercase tracking-wide">
-                                                <Icons.Rupee className="w-4 h-4" /> Next Salary Day
-                                            </label>
-                                            <input
-                                                type="date"
-                                                value={nextSalaryDate}
-                                                onChange={(e) => setNextSalaryDate(e.target.value)}
-                                                className="w-full bg-emerald-950/40 border border-emerald-700/50 rounded-xl px-4 py-3 text-emerald-300 text-base focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all cursor-pointer"
-                                            />
-                                            <p className="text-xs text-emerald-700 font-medium">This row will also be highlighted.</p>
+
+                                        {/* Calculated Paydays Review Card */}
+                                        <div className="grid grid-cols-2 gap-4 bg-slate-900/30 border border-slate-800 rounded-2xl p-4">
+                                            <div className="space-y-1">
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Calculated Payday</span>
+                                                <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                                                    <Icons.Rupee className="w-3.5 h-3.5" />
+                                                    {format(new Date(salaryDate), 'dd MMM yyyy')}
+                                                    <span className="text-[9px] bg-emerald-500/10 px-1.5 py-0.5 rounded font-medium text-emerald-500 uppercase tracking-wide">Week {getWeek(new Date(salaryDate))} Sat</span>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Calculated Next Payday</span>
+                                                <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                                                    <Icons.Rupee className="w-3.5 h-3.5" />
+                                                    {format(new Date(nextSalaryDate), 'dd MMM yyyy')}
+                                                    <span className="text-[9px] bg-emerald-500/10 px-1.5 py-0.5 rounded font-medium text-emerald-500 uppercase tracking-wide">Week {getWeek(new Date(nextSalaryDate))} Sat</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
