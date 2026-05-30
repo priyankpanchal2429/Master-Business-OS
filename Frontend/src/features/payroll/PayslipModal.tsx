@@ -755,63 +755,70 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
                         {/* Period badge */}
                         <div className="shrink-0 text-right">
-                            <div className="text-[7.5px] text-slate-400 uppercase tracking-widest font-bold">Period</div>
-                            <div className="text-[9px] font-black text-slate-700 font-mono mt-0.5">27 Oct 2025 – {paidDate}</div>
+                            <div className="text-[9px] text-slate-400 uppercase tracking-widest font-bold">Period</div>
+                            <div className="text-[11px] font-black text-slate-700 font-mono mt-0.5">27 Oct 2025 – {paidDate}</div>
                         </div>
                     </div>
 
-                    {/* ── Stats Row ──────────────────────────────────────── */}
-                    <div className="grid grid-cols-5 gap-2.5">
+                    {/* ── Row 1: Starting Date + Worked Days ──────────────── */}
+                    <div className="grid grid-cols-2 gap-2.5 mb-2.5">
 
                         {/* Starting Date */}
-                        <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
-                            <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-2">Starting Date</div>
-                            <div className="text-[12px] font-black text-slate-800 leading-snug">27 Oct<br />2025</div>
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-4">
+                            <div>
+                                <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Starting Date</div>
+                                <div className="text-[15px] font-black text-slate-800 leading-tight">27 October 2025</div>
+                            </div>
                         </div>
 
                         {/* Total Worked Days */}
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2.5">
-                            <div className="text-[7.5px] font-bold text-blue-500 uppercase tracking-widest leading-none mb-2">Worked Days</div>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2.5 flex items-center gap-4">
                             <div>
-                                <span className="text-[20px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
-                                <span className="text-[10px] font-bold text-blue-400"> / {totalPossibleDays}</span>
+                                <div className="text-[7.5px] font-bold text-blue-500 uppercase tracking-widest leading-none mb-1">Total Worked Days</div>
+                                <div className="flex items-baseline gap-1">
+                                    <span className="text-[22px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
+                                    <span className="text-[12px] font-bold text-blue-400">/ {totalPossibleDays} Days</span>
+                                </div>
                             </div>
-                            <div className="text-[7.5px] text-blue-400 font-semibold mt-1">Days worked</div>
                         </div>
+                    </div>
+
+                    {/* ── Row 2: Earnings | Bonus | Advance ───────────────── */}
+                    <div className="grid grid-cols-3 gap-2.5">
 
                         {/* Total Earnings */}
-                        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
-                            <div className="text-[7.5px] font-bold text-emerald-500 uppercase tracking-widest leading-none mb-2">Total Earnings</div>
-                            <div className="text-[13px] font-black text-emerald-800 leading-tight font-mono">{formatCurrency(ledgerStats.totalEarnings)}</div>
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5">
+                            <div className="text-[7.5px] font-bold text-emerald-500 uppercase tracking-widest leading-none mb-1.5">Total Earnings</div>
+                            <div className="text-[15px] font-black text-emerald-800 leading-tight font-mono">{formatCurrency(ledgerStats.totalEarnings)}</div>
                             <div className="text-[7.5px] text-emerald-400 font-semibold mt-1">Gross to date</div>
                         </div>
 
                         {/* Total Bonus */}
-                        <div className="bg-purple-50 border border-purple-200 rounded-lg px-3 py-2.5">
-                            <div className="text-[7.5px] font-bold text-purple-500 uppercase tracking-widest leading-none mb-2">Bonus Credited</div>
-                            <div className="text-[13px] font-black text-purple-800 leading-tight font-mono">+{formatCurrency(ledgerStats.totalBonus)}</div>
+                        <div className="bg-purple-50 border border-purple-200 rounded-lg px-4 py-2.5">
+                            <div className="text-[7.5px] font-bold text-purple-500 uppercase tracking-widest leading-none mb-1.5">Bonus Credited</div>
+                            <div className="text-[15px] font-black text-purple-800 leading-tight font-mono">+{formatCurrency(ledgerStats.totalBonus)}</div>
                             <div className="text-[7.5px] text-purple-400 font-semibold mt-1">All bonuses</div>
                         </div>
 
                         {/* Total Advance */}
-                        <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-                            <div className="text-[7.5px] font-bold text-red-500 uppercase tracking-widest leading-none mb-2">Advance Taken</div>
-                            <div className="text-[13px] font-black text-red-700 leading-tight font-mono">-{formatCurrency(ledgerStats.totalAdvance)}</div>
+                        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">
+                            <div className="text-[7.5px] font-bold text-red-500 uppercase tracking-widest leading-none mb-1.5">Advance Taken</div>
+                            <div className="text-[15px] font-black text-red-700 leading-tight font-mono">-{formatCurrency(ledgerStats.totalAdvance)}</div>
                             <div className="text-[7.5px] text-red-400 font-semibold mt-1">Total deducted</div>
                         </div>
                     </div>
 
                     {/* ── Net Earnings Banner ─────────────────────────────── */}
-                    <div className="mt-3.5 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg px-5 py-3 flex items-center justify-between print:bg-slate-900">
+                    <div className="mt-3 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg px-5 py-2.5 flex items-center justify-between print:bg-slate-900">
                         <div>
                             <div className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest leading-none">Net Cumulative Earnings</div>
-                            <div className="text-[8.5px] text-slate-500 mt-1">Earnings + Bonus &minus; Advance Salary</div>
+                            <div className="text-[9px] text-slate-500 mt-1">Earnings + Bonus &minus; Advance Salary</div>
                         </div>
-                        <div className="text-[22px] font-black text-white tracking-tight font-mono">{formatCurrency(ledgerStats.netEarnings)}</div>
+                        <div className="text-[28px] font-black text-white tracking-tight font-mono">{formatCurrency(ledgerStats.netEarnings)}</div>
                     </div>
 
                     {/* ── Footer ─────────────────────────────────────────── */}
-                    <div className="mt-2.5 text-center text-[6.5px] text-slate-400 uppercase tracking-widest leading-none border-t border-slate-100 pt-2">
+                    <div className="mt-2 text-center text-[6.5px] text-slate-400 uppercase tracking-widest leading-none border-t border-slate-100 pt-2">
                         Official cumulative ledger &nbsp;·&nbsp; All values from approved &amp; paid records only
                     </div>
                 </div>
