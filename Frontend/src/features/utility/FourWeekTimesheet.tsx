@@ -35,7 +35,7 @@ const PrintableContent: React.FC<{
                 <div className="meta-details">
                     <div className="meta-block">
                         <span className="meta-label">PERIOD</span>
-                        <span className="meta-value text-blue">{format(startDate, 'dd MMM')} - {format(dates[27], 'dd MMM yyyy')}</span>
+                        <span className="meta-value text-blue">WEEK {getWeek(startDate)}-{getWeek(dates[7])} / {getWeek(dates[14])}-{getWeek(dates[21])}</span>
                     </div>
                     <div className="meta-divider"></div>
                     <div className="meta-block">
