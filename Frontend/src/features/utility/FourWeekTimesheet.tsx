@@ -35,15 +35,14 @@ const PrintableContent: React.FC<{
                 <div className="meta-details">
                     <div className="meta-block">
                         <span className="meta-label">PERIOD</span>
-                        <span className="meta-value text-slate">WEEK {getWeek(startDate)}-{getWeek(dates[7])} / {getWeek(dates[14])}-{getWeek(dates[21])}</span>
+                        <span className="meta-value text-blue">WEEK {getWeek(startDate)}-{getWeek(dates[7])} / {getWeek(dates[14])}-{getWeek(dates[21])}</span>
+                    </div>
+                    <div className="meta-divider"></div>
+                    <div className="meta-block">
+                        <span className="meta-label">EMPLOYEE</span>
+                        <span className="meta-value text-red-bold">{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
                     </div>
                 </div>
-            </div>
-
-            {/* Employee Banner */}
-            <div className="employee-banner">
-                <span className="emp-banner-label">EMPLOYEE TIMESHEET</span>
-                <span className="emp-banner-name">{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
             </div>
 
             {/* Main Register Table */}
@@ -55,13 +54,12 @@ const PrintableContent: React.FC<{
                         <th className="th-in">In Time</th>
                         <th className="th-out">Out Time</th>
                         <th className="th-adv">Advance Salary</th>
-                        <th className="th-sign">Sign</th>
+                        <th className="th-sign">Signature</th>
                     </tr>
                 </thead>
                 <tbody>
                     {dates.map((date, idx) => {
                         const isSunday = date.getDay() === 0;
-                        const isSaturday = date.getDay() === 6;
                         const dateNum = format(date, 'dd');
                         const dayName = format(date, 'EEE');
                         const dateKey = format(date, 'yyyy-MM-dd');
@@ -93,8 +91,8 @@ const PrintableContent: React.FC<{
                                 {isNewWeekStart && (
                                     <tr><td colSpan={6} className="week-divider">Week {getWeek(date)}</td></tr>
                                 )}
-                                <tr className={`data-row ${isSaturday ? 'row-saturday' : ''}`}>
-                                    <td className={isSaturday ? 'td-date-saturday' : 'td-date'}>
+                                <tr className={`data-row${isSalaryDay ? ' row-salary' : isNextSalaryDay ? ' row-next-salary' : ''}`}>
+                                    <td className={`td-date${isSalaryDay ? ' td-salary-date' : isNextSalaryDay ? ' td-next-salary-date' : ''}`}>
                                         <span className="date-num">{dateNum}</span>
                                         <span className="date-day">{dayName}</span>
                                     </td>
@@ -556,47 +554,19 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 font-weight: 800;
                             }
                             .text-blue { color: #2563eb; }
-                            .text-slate { color: #000000; }
-
-                            /* --- EMPLOYEE BANNER --- */
-                            .employee-banner {
-                                display: flex;
-                                flex-direction: column;
-                                align-items: center;
-                                justify-content: center;
-                                background-color: #f8fafc;
-                                border: 2px solid #000000;
-                                padding: 2mm 3mm;
-                                margin-bottom: 3mm;
-                                border-radius: 6px;
-                                text-align: center;
-                            }
-                            .emp-banner-label {
-                                font-size: 7pt;
-                                font-weight: 800;
-                                color: #000000;
-                                text-transform: uppercase;
-                                letter-spacing: 1px;
-                                margin-bottom: 0.5mm;
-                            }
-                            .emp-banner-name {
-                                font-size: 24pt;
-                                font-weight: 900;
-                                color: #dc2626;
-                                letter-spacing: 0.5px;
-                                line-height: 1.1;
-                            }
+                            .text-slate { color: #0f172a; }
+                            .text-red-bold { color: #dc2626; font-weight: 900; }
 
                             /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
                                 border-collapse: collapse;
-                                border: 2px solid #000000;
+                                border: 1px solid #94a3b8;
                             }
                             .register-table th, .register-table td {
                                 text-align: center;
-                                border-right: 1px solid #000000;
-                                border-bottom: 1px solid #000000;
+                                border-right: 1px solid #94a3b8;
+                                border-bottom: 1px solid #94a3b8;
                             }
                             .register-table th:last-child, .register-table td:last-child {
                                 border-right: none;
@@ -605,40 +575,45 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                             /* Header Cells */
                             .register-table th {
                                 background-color: #f8fafc;
-                                color: #000000 !important;
-                                font-weight: 800 !important;
-                                font-size: 8pt;
-                                padding: 4px;
+                                color: #475569;
+                                font-weight: 700;
+                                font-size: 7pt;
+                                padding: 3px;
                                 text-transform: uppercase;
                                 letter-spacing: 0.5px;
-                                border-bottom: 2px solid #000000;
+                                border-bottom: 2px solid #94a3b8;
                             }
 
                              /* Column Widths & Highlights */
                              .th-date { width: 12%; }
-                             .th-att { width: 14%; }
-                             .th-in { width: 17%; }
-                             .th-out { width: 17%; }
-                             .th-adv { width: 24%; }
-                             .th-sign { width: 16%; }
+                             .th-att { width: 15%; }
+                             .th-in { width: 18%; }
+                             .th-out { width: 18%; }
+                             .th-adv { 
+                                 width: 17%; 
+                                 background-color: #dcfce7 !important; 
+                             }
+                             .td-adv { 
+                                 background-color: #f0fdf4 !important; 
+                             }
+                             .th-sign { width: 20%; }
 
                             /* Week Divider Row */
                             .week-divider {
-                                background-color: #e2e8f0 !important;
-                                color: #000000;
+                                background-color: #cbd5e1 !important;
+                                color: #0f172a;
                                 font-size: 8pt;
-                                font-weight: 800;
+                                font-weight: 900;
                                 text-transform: uppercase;
                                 letter-spacing: 2px;
                                 text-align: left !important;
                                 padding: 2px 6px !important;
                                 height: 6.5mm !important;
-                                border-bottom: 1px solid #000000 !important;
                             }
 
                             /* Normal Cells */
                             .td-date {
-                                background-color: #ffffff; 
+                                background-color: #f1f5f9; 
                                 display: flex;
                                 flex-direction: row;
                                 justify-content: center;
@@ -649,13 +624,13 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                             .date-num {
                                 font-weight: 800;
                                 font-size: 9pt;
-                                color: #000000;
+                                color: #0f172a;
                                 line-height: 1;
                             }
                             .date-day {
                                 font-weight: 800;
                                 font-size: 9pt;
-                                color: #000000;
+                                color: #0f172a;
                                 text-transform: uppercase;
                                 line-height: 1;
                             }
@@ -666,27 +641,9 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 padding: 0;
                             }
 
-                            /* SATURDAY ROW */
-                            .row-saturday td {
-                                background-color: #f0f9ff !important;
-                                border-bottom: 1px solid #000000;
-                            }
-                            .td-date-saturday {
-                                background-color: #f0f9ff !important;
-                                display: flex;
-                                flex-direction: row;
-                                justify-content: center;
-                                align-items: center;
-                                gap: 5px;
-                                height: 100%;
-                            }
-                            .td-date-saturday .date-num { color: #0284c7 !important; }
-                            .td-date-saturday .date-day { color: #0284c7 !important; }
-
                             /* SUNDAY ROW */
                             .row-sunday td {
-                                background-color: #fef2f2 !important;
-                                border-bottom: 1px solid #000000;
+                                border-bottom: 1px solid #fecaca;
                             }
                             .td-date-sunday {
                                 background-color: #fef2f2 !important;
@@ -697,28 +654,60 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 gap: 5px;
                                 height: 100%;
                             }
-                            .td-date-sunday .date-num { color: #dc2626 !important; }
-                            .td-date-sunday .date-day { color: #dc2626 !important; }
+                            .td-date-sunday .date-num { color: #dc2626; }
+                            .td-date-sunday .date-day { color: #f87171; }
                             
                             .td-sunday-banner {
                                 background-color: #fef2f2 !important;
-                                color: #dc2626 !important;
+                                color: #ef4444;
                                 font-weight: 800;
                                 font-size: 8pt;
                                 letter-spacing: 4px;
                                 text-transform: uppercase;
+                            }
+
+                            /* SALARY DAY ROW */
+                            .row-salary td {
+                                background-color: #f0fdf4 !important; /* Very light green */
+                                border-bottom: 1px solid #86efac !important;
+                            }
+                            .td-salary-date {
+                                background-color: #dcfce7 !important;
+                            }
+                            .td-salary-date .date-num,
+                            .td-salary-date .date-day {
+                                color: #0f172a !important;
+                            }
+                            
+                            /* NEXT SALARY DAY ROW */
+                            .row-next-salary td {
+                                background-color: #f0fdf4 !important; /* Very light green */
+                                border-bottom: 1px solid #86efac !important;
+                            }
+                            .td-next-salary-date {
+                                background-color: #dcfce7 !important;
+                            }
+                            .td-next-salary-date .date-num,
+                            .td-next-salary-date .date-day {
+                                color: #0f172a !important;
                             }
                             
                             /* WATERMARKS */
                             .salary-watermark, .next-salary-watermark {
                                 font-weight: 800;
                                 font-size: 7pt;
-                                color: #000000;
+                                opacity: 0.6;
                                 display: flex;
                                 justify-content: center;
                                 align-items: center;
                                 height: 100%;
                                 width: 100%;
+                            }
+                            .salary-watermark {
+                                color: #16a34a;
+                            }
+                            .next-salary-watermark {
+                                color: #16a34a;
                             }
 
                             /* --- FOOTER DESIGN --- */

@@ -112,15 +112,14 @@ const PrintableContent: React.FC<{
                 <div className="meta-details">
                     <div className="meta-block">
                         <span className="meta-label">MONTH & YEAR</span>
-                        <span className="meta-value text-slate">{months[selectedMonth].toUpperCase()} {selectedYear}</span>
+                        <span className="meta-value text-blue">{months[selectedMonth].toUpperCase()} {selectedYear}</span>
+                    </div>
+                    <div className="meta-divider"></div>
+                    <div className="meta-block">
+                        <span className="meta-label">EMPLOYEE</span>
+                        <span className="meta-value text-red-bold">{indexStr} &middot; {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
                     </div>
                 </div>
-            </div>
-
-            {/* Employee Banner */}
-            <div className="employee-banner">
-                <span className="emp-banner-label">EMPLOYEE TIMESHEET</span>
-                <span className="emp-banner-name">{indexStr} &middot; {selectedEmployee?.first_name} {selectedEmployee?.last_name}</span>
             </div>
 
             {/* Main Register Table */}
@@ -132,13 +131,12 @@ const PrintableContent: React.FC<{
                         <th className="th-in">In Time</th>
                         <th className="th-out">Out Time</th>
                         <th className="th-adv">Advance Salary</th>
-                        <th className="th-sign">Sign</th>
+                        <th className="th-sign">Signature</th>
                     </tr>
                 </thead>
                 <tbody>
                     {allDays.map((day) => {
                         const isSunday = day.isSunday;
-                        const isSaturday = day.date.getDay() === 6;
 
                         if (isSunday) {
                             return (
@@ -153,8 +151,8 @@ const PrintableContent: React.FC<{
                         }
 
                         return (
-                            <tr key={day.date.toISOString()} className={`data-row ${isSaturday ? 'row-saturday' : ''}`}>
-                                <td className={isSaturday ? 'td-date-saturday' : 'td-date'}>
+                            <tr key={day.date.toISOString()} className="data-row">
+                                <td className="td-date">
                                     <span className="date-num">{day.date.getDate().toString().padStart(2, '0')}</span>
                                     <span className="date-day">{day.dayName}</span>
                                 </td>
@@ -194,7 +192,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
     }, [isOpen]);
 
     const isAllSelected = employees.length > 0 && selectedEmployeeIds.length === employees.length;
-    const employeesToPrint = useMemo(() => employees.filter(emp => selectedEmployeeIds.includes(emp.id || (emp as { _id?: string })._id || '')), [employees, selectedEmployeeIds]);
+    const employeesToPrint = useMemo(() => employees.filter(emp => selectedEmployeeIds.includes(emp.id || (emp as any)._id)), [employees, selectedEmployeeIds]);
 
     const toggleEmployee = (id: string) => {
         setSelectedEmployeeIds(prev => prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]);
@@ -202,21 +200,28 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
 
     const toggleAll = () => {
         if (isAllSelected) setSelectedEmployeeIds([]);
-        else setSelectedEmployeeIds(employees.map(e => e.id || (e as { _id?: string })._id || ''));
+        else setSelectedEmployeeIds(employees.map(e => e.id || (e as any)._id));
     };
 
-    const weeks = useMemo(() => {
+    const { weeks, totalWorkingDays, totalSundays, totalHolidays } = useMemo(() => {
         const days = getDaysInMonth(selectedYear, selectedMonth);
         const holidays = parseHolidayDates(holidayInput, selectedYear, selectedMonth);
 
         const weekMap: Map<number, DayData[]> = new Map();
         let currentWeekNum = 1;
+        let workingDays = 0;
+        let sundays = 0;
+        let holidayCount = 0;
 
         days.forEach(date => {
             const isSunday = date.getDay() === 0;
             const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
             const isHoliday = holidays.has(dateKey);
             const holidayName = holidays.get(dateKey);
+
+            if (isSunday) sundays++;
+            else if (isHoliday) holidayCount++;
+            else workingDays++;
 
             const dayInfo: DayData = {
                 date,
@@ -250,7 +255,12 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
             });
         });
 
-        return weeksArray.sort((a, b) => a.weekNum - b.weekNum);
+        return {
+            weeks: weeksArray.sort((a, b) => a.weekNum - b.weekNum),
+            totalWorkingDays: workingDays,
+            totalSundays: sundays,
+            totalHolidays: holidayCount,
+        };
     }, [selectedYear, selectedMonth, holidayInput]);
 
     const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -320,7 +330,7 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                             <div className="max-h-48 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
                                                 {employees.length === 0 && <p className="text-slate-500 text-sm p-4 text-center">Loading employees...</p>}
                                                 {employees.map((emp) => {
-                                                    const empId = emp.id || (emp as { _id?: string })._id || '';
+                                                    const empId = emp.id || (emp as any)._id;
                                                     const isSelected = selectedEmployeeIds.includes(empId);
                                                     return (
                                                         <div 
@@ -457,14 +467,14 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             {/* The 'Paper' Visuals */}
                             <div className="flex flex-col gap-8 pb-10">
                                 {employeesToPrint.map((emp) => (
-                                    <div key={emp.id || (emp as { _id?: string })._id || ''} className="bg-white shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
+                                    <div key={emp.id || (emp as any)._id} className="bg-white shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
                                         <PrintableContent
                                             selectedEmployee={emp}
                                             selectedMonth={selectedMonth}
                                             selectedYear={selectedYear}
                                             months={months}
                                             weeks={weeks}
-                                            employeeIndex={employees.findIndex(e => (e.id || (e as { _id?: string })._id || '') === (emp.id || (emp as { _id?: string })._id || '')) + 1}
+                                            employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === (emp.id || (emp as any)._id)) + 1}
                                         />
                                     </div>
                                 ))}
@@ -620,47 +630,19 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 font-weight: 800;
                             }
                             .text-blue { color: #2563eb; }
-                            .text-slate { color: #000000; }
-
-                            /* --- EMPLOYEE BANNER --- */
-                            .employee-banner {
-                                display: flex;
-                                flex-direction: column;
-                                align-items: center;
-                                justify-content: center;
-                                background-color: #f8fafc;
-                                border: 2px solid #000000;
-                                padding: 2mm 3mm;
-                                margin-bottom: 3mm;
-                                border-radius: 6px;
-                                text-align: center;
-                            }
-                            .emp-banner-label {
-                                font-size: 7pt;
-                                font-weight: 800;
-                                color: #000000;
-                                text-transform: uppercase;
-                                letter-spacing: 1px;
-                                margin-bottom: 0.5mm;
-                            }
-                            .emp-banner-name {
-                                font-size: 24pt;
-                                font-weight: 900;
-                                color: #dc2626;
-                                letter-spacing: 0.5px;
-                                line-height: 1.1;
-                            }
+                            .text-slate { color: #0f172a; }
+                            .text-red-bold { color: #dc2626; font-weight: 900; }
 
                             /* --- TABLE DESIGN --- */
                             .register-table {
                                 width: 100%;
                                 border-collapse: collapse; /* Changed to collapse for strict printing borders */
-                                border: 2px solid #000000; /* Darker border */
+                                border: 1px solid #94a3b8; /* Darker border */
                             }
                             .register-table th, .register-table td {
                                 text-align: center;
-                                border-right: 1px solid #000000; /* Darker border */
-                                border-bottom: 1px solid #000000; /* Darker border */
+                                border-right: 1px solid #94a3b8; /* Darker border */
+                                border-bottom: 1px solid #94a3b8; /* Darker border */
                             }
                             .register-table th:last-child, .register-table td:last-child {
                                 border-right: none;
@@ -669,45 +651,50 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                             /* Header Cells */
                             .register-table th {
                                 background-color: #f8fafc;
-                                color: #000000 !important;
-                                font-weight: 800 !important;
+                                color: #475569;
+                                font-weight: 700;
                                 font-size: 8pt;
                                 padding: 4px;
                                 text-transform: uppercase;
                                 letter-spacing: 0.5px;
-                                border-bottom: 2px solid #000000; /* Darker border */
+                                border-bottom: 2px solid #94a3b8; /* Darker border */
                             }
 
                             /* Column Widths */
-                            .th-date { width: 12%; }
-                            .th-att { width: 14%; }
-                            .th-in { width: 17%; }
-                            .th-out { width: 17%; }
-                            .th-adv { width: 24%; }
-                            .th-sign { width: 16%; }
+                            .th-date { width: 10%; }
+                            .th-att { width: 16%; }
+                            .th-in { width: 18%; }
+                            .th-out { width: 18%; }
+                            .th-adv { width: 18%; }
+                            .th-sign { width: 20%; }
 
                             /* Normal Cells */
                             .td-date {
-                                background-color: #ffffff; 
+                                background-color: #f1f5f9; 
                                 display: flex;
-                                flex-direction: row;
+                                flex-direction: column;
                                 justify-content: center;
                                 align-items: center;
-                                gap: 5px;
                                 height: 100%;
                             }
                             .date-num {
                                 font-weight: 800;
-                                font-size: 9pt;
-                                color: #000000;
+                                font-size: 10pt;
+                                color: #0f172a;
                                 line-height: 1;
                             }
                             .date-day {
-                                font-weight: 800;
-                                font-size: 9pt;
-                                color: #000000;
+                                font-weight: 600;
+                                font-size: 6pt;
+                                color: #64748b;
                                 text-transform: uppercase;
-                                line-height: 1;
+                                margin-top: 1px;
+                            }
+
+                            .td-adv {
+                                background-color: #ecfccb; /* More visible light green */
+                                border-left: 1px solid #bef264 !important;
+                                border-right: 1px solid #bef264 !important;
                             }
 
                             /* Row Heights */
@@ -716,59 +703,40 @@ export const TimesheetRegister: React.FC<TimesheetRegisterProps> = ({ isOpen, on
                                 padding: 0;
                             }
 
-                            /* SATURDAY ROW */
-                            .row-saturday td {
-                                background-color: #f0f9ff !important;
-                                border-bottom: 1px solid #000000;
-                            }
-                            .td-date-saturday {
-                                background-color: #f0f9ff !important;
-                                display: flex;
-                                flex-direction: row;
-                                justify-content: center;
-                                align-items: center;
-                                gap: 5px;
-                                height: 100%;
-                            }
-                            .td-date-saturday .date-num { color: #0284c7 !important; }
-                            .td-date-saturday .date-day { color: #0284c7 !important; }
-
                             /* SUNDAY ROW */
                             .row-sunday td {
-                                background-color: #fef2f2 !important;
-                                border-bottom: 1px solid #000000;
+                                border-bottom: 1px solid #fecaca;
                             }
                             .td-date-sunday {
                                 background-color: #fef2f2 !important;
                                 display: flex;
-                                flex-direction: row;
+                                flex-direction: column;
                                 justify-content: center;
                                 align-items: center;
-                                gap: 5px;
                                 height: 100%;
                             }
-                            .td-date-sunday .date-num { color: #dc2626 !important; }
-                            .td-date-sunday .date-day { color: #dc2626 !important; }
+                            .td-date-sunday .date-num { color: #dc2626; }
+                            .td-date-sunday .date-day { color: #f87171; }
                             
                             .td-sunday-banner {
                                 background-color: #fef2f2 !important;
-                                color: #dc2626 !important;
+                                color: #ef4444;
                                 font-weight: 800;
-                                font-size: 8pt;
+                                font-size: 9pt;
                                 letter-spacing: 4px;
                                 text-transform: uppercase;
                             }
 
                         `}</style>
                         {employeesToPrint.map((emp) => (
-                            <div key={emp.id || (emp as { _id?: string })._id || ''} className="print-page-wrapper">
+                            <div key={emp.id || (emp as any)._id} className="print-page-wrapper">
                                 <PrintableContent
                                     selectedEmployee={emp}
                                     selectedMonth={selectedMonth}
                                     selectedYear={selectedYear}
                                     months={months}
                                     weeks={weeks}
-                                    employeeIndex={employees.findIndex(e => (e.id || (e as { _id?: string })._id || '') === (emp.id || (emp as { _id?: string })._id || '')) + 1}
+                                    employeeIndex={employees.findIndex(e => (e.id || (e as any)._id) === (emp.id || (emp as any)._id)) + 1}
                                 />
                             </div>
                         ))}
