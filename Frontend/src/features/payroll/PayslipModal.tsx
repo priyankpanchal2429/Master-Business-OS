@@ -356,7 +356,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     };
 
     return createPortal(
-        <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-[200] overflow-y-auto py-8 print:p-0 print:bg-white print:static print:block">
+        <div
+            id="payslip-print-area"
+            className="fixed inset-0 bg-[#1a1a2e] flex flex-col items-center z-[200] overflow-y-auto py-10 gap-0 print:p-0 print:bg-white print:static print:block print:gap-0"
+        >
             <style>
                 {`@media print { 
                     @page:first { size: A4 portrait; margin: 0; }
@@ -367,7 +370,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                     .no-print { display: none !important; }
                     #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
-                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; height: 148mm !important; min-height: 148mm !important; max-height: 148mm !important; padding: 8mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
+                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; height: 148mm !important; min-height: 148mm !important; max-height: 148mm !important; padding: 8mm 9mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
                 }`}
             </style>
 
@@ -696,101 +699,117 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             </div>
 
+            {/* ── Page divider — visible in preview only, hidden in print ── */}
+            {attachEarningsReport && (
+                <div className="no-print flex items-center gap-4 w-[210mm] my-5">
+                    <div className="flex-1 h-px bg-white/10" />
+                    <div className="flex items-center gap-2 bg-white/8 border border-white/15 rounded-full px-4 py-1.5 backdrop-blur-sm">
+                        <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Page 2 of 2 &nbsp;·&nbsp; A5 Landscape</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                    </div>
+                    <div className="flex-1 h-px bg-white/10" />
+                </div>
+            )}
+
             {/* PAGE 2 APPENDIX: Employment Statistics Ledger — A5 Landscape */}
             {attachEarningsReport && (
                 <div
                     id="earnings-report-card"
-                    className="bg-white w-[210mm] shadow-2xl relative text-slate-800 flex flex-col overflow-hidden leading-tight mt-6 print:mt-0 print:shadow-none print:border-none"
-                    style={{ minHeight: '148mm', maxHeight: '148mm', padding: '7mm' }}
+                    className="bg-white w-[210mm] h-[148mm] shadow-2xl text-slate-800 overflow-hidden print:shadow-none print:border-none"
+                    style={{ padding: '8mm 9mm', boxSizing: 'border-box' }}
                 >
-                    {/* ── Header ─────────────────────────────────────── */}
-                    <div className="flex items-center gap-5 pb-3 mb-3 border-b-2 border-slate-800">
+                    {/* ── Header ─────────────────────────────────────────── */}
+                    <div className="flex items-center gap-4 pb-3 mb-4 border-b-2 border-slate-800">
                         {/* Photo */}
-                        <div className="w-20 h-20 rounded-2xl bg-slate-100 p-0.5 shadow-sm border border-slate-200 shrink-0">
-                            <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
-                                <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={80} variant="simple" className="w-full h-full" />
+                        <div className="w-14 h-14 rounded-xl bg-slate-100 p-0.5 shadow-sm border border-slate-200 shrink-0">
+                            <div className="w-full h-full rounded-lg overflow-hidden bg-white flex items-center justify-center">
+                                <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={56} variant="simple" className="w-full h-full" />
                             </div>
                         </div>
 
                         {/* Identity */}
                         <div className="flex-grow min-w-0">
-                            <span className="text-[8px] font-black tracking-[0.2em] text-slate-400 uppercase">Employment Statistics Ledger</span>
-                            <h2 className="text-[26px] font-black text-slate-900 leading-tight tracking-tight truncate">
+                            <div className="text-[7.5px] font-black tracking-[0.18em] text-slate-400 uppercase leading-none mb-0.5">Employment Statistics Ledger</div>
+                            <h2 className="text-[20px] font-black text-slate-900 leading-tight tracking-tight truncate">
                                 {record.first_name} {record.last_name}
                             </h2>
-                            <div className="flex gap-4 mt-0.5">
+                            <div className="flex gap-3 mt-0.5">
                                 {record.job_title && (
-                                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{record.job_title}</span>
+                                    <span className="text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">{record.job_title}</span>
                                 )}
                                 {record.department && (
-                                    <span className="text-[9px] text-slate-400 font-semibold">· {record.department}</span>
+                                    <span className="text-[8.5px] text-slate-400">· {record.department}</span>
                                 )}
                             </div>
                         </div>
 
                         {/* Period badge */}
                         <div className="shrink-0 text-right">
-                            <div className="text-[8px] text-slate-400 uppercase tracking-widest font-bold">Period</div>
-                            <div className="text-[10px] font-black text-slate-700 font-mono">27 Oct 2025 – {paidDate}</div>
+                            <div className="text-[7.5px] text-slate-400 uppercase tracking-widest font-bold">Period</div>
+                            <div className="text-[9px] font-black text-slate-700 font-mono mt-0.5">27 Oct 2025 – {paidDate}</div>
                         </div>
                     </div>
 
-                    {/* ── Stats Grid ──────────────────────────────────── */}
-                    <div className="grid grid-cols-5 gap-3 flex-grow">
+                    {/* ── Stats Row ──────────────────────────────────────── */}
+                    <div className="grid grid-cols-5 gap-2.5">
 
                         {/* Starting Date */}
-                        <div className="flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-3">
-                            <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">Starting Date</div>
-                            <div className="text-[13px] font-black text-slate-800 leading-tight mt-1">27 Oct<br />2025</div>
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+                            <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-2">Starting Date</div>
+                            <div className="text-[12px] font-black text-slate-800 leading-snug">27 Oct<br />2025</div>
                         </div>
 
                         {/* Total Worked Days */}
-                        <div className="flex flex-col justify-between bg-blue-50 border border-blue-200 rounded-xl px-3 py-3">
-                            <div className="text-[8px] font-bold text-blue-500 uppercase tracking-widest leading-none">Worked Days</div>
-                            <div className="mt-1">
-                                <span className="text-[22px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
-                                <span className="text-[11px] font-bold text-blue-400"> / {totalPossibleDays}</span>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2.5">
+                            <div className="text-[7.5px] font-bold text-blue-500 uppercase tracking-widest leading-none mb-2">Worked Days</div>
+                            <div>
+                                <span className="text-[20px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
+                                <span className="text-[10px] font-bold text-blue-400"> / {totalPossibleDays}</span>
                             </div>
-                            <div className="text-[8px] text-blue-400 font-semibold mt-0.5">Days worked</div>
+                            <div className="text-[7.5px] text-blue-400 font-semibold mt-1">Days worked</div>
                         </div>
 
                         {/* Total Earnings */}
-                        <div className="flex flex-col justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-3">
-                            <div className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest leading-none">Total Earnings</div>
-                            <div className="text-[15px] font-black text-emerald-800 leading-tight mt-1 font-mono">{formatCurrency(ledgerStats.totalEarnings)}</div>
-                            <div className="text-[8px] text-emerald-400 font-semibold mt-0.5">Gross to date</div>
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
+                            <div className="text-[7.5px] font-bold text-emerald-500 uppercase tracking-widest leading-none mb-2">Total Earnings</div>
+                            <div className="text-[13px] font-black text-emerald-800 leading-tight font-mono">{formatCurrency(ledgerStats.totalEarnings)}</div>
+                            <div className="text-[7.5px] text-emerald-400 font-semibold mt-1">Gross to date</div>
                         </div>
 
                         {/* Total Bonus */}
-                        <div className="flex flex-col justify-between bg-purple-50 border border-purple-200 rounded-xl px-3 py-3">
-                            <div className="text-[8px] font-bold text-purple-500 uppercase tracking-widest leading-none">Bonus Credited</div>
-                            <div className="text-[15px] font-black text-purple-800 leading-tight mt-1 font-mono">+{formatCurrency(ledgerStats.totalBonus)}</div>
-                            <div className="text-[8px] text-purple-400 font-semibold mt-0.5">All bonuses</div>
+                        <div className="bg-purple-50 border border-purple-200 rounded-lg px-3 py-2.5">
+                            <div className="text-[7.5px] font-bold text-purple-500 uppercase tracking-widest leading-none mb-2">Bonus Credited</div>
+                            <div className="text-[13px] font-black text-purple-800 leading-tight font-mono">+{formatCurrency(ledgerStats.totalBonus)}</div>
+                            <div className="text-[7.5px] text-purple-400 font-semibold mt-1">All bonuses</div>
                         </div>
 
                         {/* Total Advance */}
-                        <div className="flex flex-col justify-between bg-red-50 border border-red-200 rounded-xl px-3 py-3">
-                            <div className="text-[8px] font-bold text-red-500 uppercase tracking-widest leading-none">Advance Taken</div>
-                            <div className="text-[15px] font-black text-red-700 leading-tight mt-1 font-mono">-{formatCurrency(ledgerStats.totalAdvance)}</div>
-                            <div className="text-[8px] text-red-400 font-semibold mt-0.5">Total deducted</div>
+                        <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+                            <div className="text-[7.5px] font-bold text-red-500 uppercase tracking-widest leading-none mb-2">Advance Taken</div>
+                            <div className="text-[13px] font-black text-red-700 leading-tight font-mono">-{formatCurrency(ledgerStats.totalAdvance)}</div>
+                            <div className="text-[7.5px] text-red-400 font-semibold mt-1">Total deducted</div>
                         </div>
                     </div>
 
-                    {/* ── Net Earnings Banner ──────────────────────────── */}
-                    <div className="mt-3 bg-gradient-to-r from-slate-800 to-slate-900 rounded-xl px-5 py-3 flex items-center justify-between print:bg-slate-900">
+                    {/* ── Net Earnings Banner ─────────────────────────────── */}
+                    <div className="mt-3.5 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg px-5 py-3 flex items-center justify-between print:bg-slate-900">
                         <div>
-                            <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Net Cumulative Earnings</div>
-                            <div className="text-[9px] text-slate-500 mt-0.5">Earnings + Bonus − Advance Salary</div>
+                            <div className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest leading-none">Net Cumulative Earnings</div>
+                            <div className="text-[8.5px] text-slate-500 mt-1">Earnings + Bonus &minus; Advance Salary</div>
                         </div>
-                        <div className="text-[24px] font-black text-white tracking-tight font-mono">{formatCurrency(ledgerStats.netEarnings)}</div>
+                        <div className="text-[22px] font-black text-white tracking-tight font-mono">{formatCurrency(ledgerStats.netEarnings)}</div>
                     </div>
 
-                    {/* ── Footer ──────────────────────────────────────── */}
-                    <div className="mt-2 text-center text-[7px] text-slate-400 uppercase tracking-widest leading-none border-t border-slate-100 pt-2">
-                        Official cumulative ledger · All values from approved &amp; paid records only
+                    {/* ── Footer ─────────────────────────────────────────── */}
+                    <div className="mt-2.5 text-center text-[6.5px] text-slate-400 uppercase tracking-widest leading-none border-t border-slate-100 pt-2">
+                        Official cumulative ledger &nbsp;·&nbsp; All values from approved &amp; paid records only
                     </div>
                 </div>
             )}
+
+            {/* Bottom padding spacer — screen only */}
+            <div className="no-print h-10 shrink-0" />
 
         </div>,
         document.body
