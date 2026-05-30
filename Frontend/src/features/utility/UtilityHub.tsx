@@ -136,7 +136,14 @@ const DragGripIcon = () => (
 );
 
 // --- Sortable Tool Card ---
-const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: number; isEditMode: boolean }> = ({ tool, onClick, index, isEditMode }) => {
+const SortableToolCard: React.FC<{
+    tool: ToolDef;
+    onClick: () => void;
+    index: number;
+    isEditMode: boolean;
+    isEnabled: boolean;
+    onToggleEnable?: () => void;
+}> = ({ tool, onClick, index, isEditMode, isEnabled, onToggleEnable }) => {
     const {
         attributes,
         listeners,
@@ -150,47 +157,69 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
         transform: CSS.Transform.toString(transform),
         transition,
         zIndex: isDragging ? 50 : undefined,
-        opacity: isDragging ? 0.6 : 1,
+        opacity: isDragging ? 0.6 : isEnabled ? 1 : 0.45,
     };
 
     const Icon = Icons[tool.icon];
+    const CardComponent = isEditMode ? motion.div : motion.button;
 
     return (
         <div
             ref={setNodeRef}
             style={style}
-            {...(isEditMode ? attributes : {})}
-            {...(isEditMode ? listeners : {})}
             className="w-full touch-none"
         >
-            <motion.button
+            <CardComponent
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.06 }}
-                whileHover={isEditMode ? {} : { y: -4 }}
-                whileTap={isEditMode ? { scale: 0.98 } : { scale: 0.97 }}
-                onClick={isEditMode ? undefined : onClick}
+                {...(!isEditMode ? {
+                    whileHover: { y: -4 },
+                    whileTap: { scale: 0.97 },
+                    onClick: onClick
+                } : {})}
                 className={`group relative w-full text-left bg-slate-900 border rounded-2xl p-5 transition-all duration-300 ${
                     isEditMode 
-                        ? 'border-dashed border-fuchsia-500/40 hover:border-fuchsia-500/60 shadow-lg shadow-fuchsia-500/5 cursor-grab active:cursor-grabbing' 
+                        ? 'border-dashed border-fuchsia-500/40 hover:border-fuchsia-500/60 shadow-lg shadow-fuchsia-500/5' 
                         : `border-slate-800 hover:border-slate-600 hover:shadow-xl ${tool.glow}`
                 } overflow-hidden flex flex-col gap-4`}
             >
-                {/* Top row: icon + tag */}
+                {/* Top row: icon + tag & toggle */}
                 <div className="flex items-start justify-between">
                     {/* Gradient Icon Container */}
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg`}>
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shadow-lg ${!isEnabled && 'grayscale opacity-70'}`}>
                         <Icon className="w-5 h-5 text-white" />
                     </div>
-                    {/* Category Tag */}
-                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor}`}>
-                        {tool.tag}
-                    </span>
+                    
+                    {/* Tag / Toggle Container */}
+                    <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full ${tool.tagColor} ${!isEnabled && 'opacity-50'}`}>
+                            {tool.tag}
+                        </span>
+                        {isEditMode && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onToggleEnable?.();
+                                }}
+                                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                                    isEnabled ? 'bg-emerald-500 shadow-md shadow-emerald-500/20' : 'bg-slate-700'
+                                }`}
+                            >
+                                <span
+                                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                                        isEnabled ? 'translate-x-4' : 'translate-x-0'
+                                    }`}
+                                />
+                            </button>
+                        )}
+                    </div>
                 </div>
 
-                {/* Bottom row: title + subtitle + arrow */}
+                {/* Bottom row: title + subtitle + drag or arrow */}
                 <div className="flex items-end justify-between gap-2">
-                    <div>
+                    <div className={`${!isEnabled && 'opacity-60'}`}>
                         <h3 className="text-sm font-bold text-white leading-snug line-clamp-1">
                             {tool.title}
                         </h3>
@@ -199,7 +228,12 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
                         </p>
                     </div>
                     {isEditMode ? (
-                        <div className="w-8 h-8 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center shrink-0">
+                        <div 
+                            {...attributes} 
+                            {...listeners} 
+                            className="w-8 h-8 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing hover:bg-fuchsia-500/20 hover:border-fuchsia-500/40 transition-all"
+                            title="Drag to reorder"
+                        >
                             <DragGripIcon />
                         </div>
                     ) : (
@@ -210,10 +244,10 @@ const SortableToolCard: React.FC<{ tool: ToolDef; onClick: () => void; index: nu
                 </div>
 
                 {/* Shimmer line at top on hover */}
-                {!isEditMode && (
+                {!isEditMode && isEnabled && (
                     <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${tool.gradient} opacity-0 group-hover:opacity-60 transition-opacity duration-300`} />
                 )}
-            </motion.button>
+            </CardComponent>
         </div>
     );
 };
@@ -282,22 +316,49 @@ export const UtilityHub: React.FC = () => {
         return TOOLS;
     });
 
+    const [disabledToolIds, setDisabledToolIds] = useState<string[]>(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('utility-hub-tools-disabled');
+            if (saved) {
+                try {
+                    return JSON.parse(saved) as string[];
+                } catch {
+                    return [];
+                }
+            }
+        }
+        return [];
+    });
+
     const [isEditMode, setIsEditMode] = useState(false);
     const [originalTools, setOriginalTools] = useState<ToolDef[]>([]);
+    const [tempDisabledIds, setTempDisabledIds] = useState<string[]>([]);
 
     const startEditing = () => {
         setOriginalTools(tools);
+        setTempDisabledIds(disabledToolIds);
         setIsEditMode(true);
     };
 
     const saveEditing = () => {
         setIsEditMode(false);
+        setDisabledToolIds(tempDisabledIds);
         localStorage.setItem('utility-hub-tools-order', JSON.stringify(tools.map(t => t.id)));
+        localStorage.setItem('utility-hub-tools-disabled', JSON.stringify(tempDisabledIds));
     };
 
     const cancelEditing = () => {
         setIsEditMode(false);
         setTools(originalTools);
+        setTempDisabledIds([]);
+    };
+
+    const handleToggleEnable = (id: string) => {
+        setTempDisabledIds(prev => 
+            prev.includes(id) 
+                ? prev.filter(x => x !== id) 
+                : [...prev, id]
+        );
     };
 
     const sensors = useSensors(
@@ -308,15 +369,19 @@ export const UtilityHub: React.FC = () => {
         })
     );
 
-    const filteredTools = useMemo(() => {
-        if (!searchQuery.trim()) return tools;
+    const visibleTools = useMemo(() => {
+        const baseTools = isEditMode
+            ? tools
+            : tools.filter(t => !disabledToolIds.includes(t.id));
+
+        if (!searchQuery.trim()) return baseTools;
         const q = searchQuery.toLowerCase();
-        return tools.filter(t =>
+        return baseTools.filter(t =>
             t.title.toLowerCase().includes(q) ||
             t.subtitle.toLowerCase().includes(q) ||
             t.tag.toLowerCase().includes(q)
         );
-    }, [searchQuery, tools]);
+    }, [searchQuery, tools, isEditMode, disabledToolIds]);
 
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
@@ -373,16 +438,18 @@ export const UtilityHub: React.FC = () => {
                 }
             />
 
-            {filteredTools.length > 0 ? (
+            {visibleTools.length > 0 ? (
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={filteredTools.map(t => t.id)} strategy={rectSortingStrategy}>
+                    <SortableContext items={visibleTools.map(t => t.id)} strategy={rectSortingStrategy}>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                            {filteredTools.map((tool, i) => (
+                            {visibleTools.map((tool, i) => (
                                 <SortableToolCard
                                     key={tool.id}
                                     tool={tool}
                                     index={i}
                                     isEditMode={isEditMode}
+                                    isEnabled={isEditMode ? !tempDisabledIds.includes(tool.id) : !disabledToolIds.includes(tool.id)}
+                                    onToggleEnable={() => handleToggleEnable(tool.id)}
                                     onClick={() => setActiveModal(tool.id)}
                                 />
                             ))}
@@ -392,7 +459,9 @@ export const UtilityHub: React.FC = () => {
             ) : (
                 <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-800 rounded-2xl text-slate-600">
                     <Icons.Search className="w-10 h-10 mb-3 opacity-20" />
-                    <p className="font-semibold text-sm">No tools found for "{searchQuery}"</p>
+                    <p className="font-semibold text-sm">
+                        {searchQuery ? `No tools found for "${searchQuery}"` : "All tools are disabled. Click Edit Layout to enable tools."}
+                    </p>
                 </div>
             )}
 
