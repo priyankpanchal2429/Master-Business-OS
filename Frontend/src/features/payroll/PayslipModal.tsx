@@ -363,7 +363,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             <style>
                 {`
                     @media screen {
-                        #pages-wrapper { zoom: 0.68; }
+                        #pages-wrapper { zoom: 0.85; }
                     }
                     @media print {
                         @page:first { size: A4 portrait; margin: 0; }
