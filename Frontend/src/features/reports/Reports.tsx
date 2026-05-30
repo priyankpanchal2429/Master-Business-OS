@@ -336,68 +336,22 @@ export const Reports: React.FC = () => {
 
                 {/* FILTERS & DATES SECTION */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-slate-900/50 backdrop-blur-md p-6 rounded-3xl border border-white/5">
-                    {/* Search & Select Employee */}
-                    <div className="flex flex-col gap-2" ref={dropdownRef}>
+                    {/* Select Employee */}
+                    <div className="flex flex-col gap-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Select Employee</label>
                         <div className="relative">
-                            <button
-                                onClick={() => setIsOpenDropdown(!isOpenDropdown)}
-                                className="w-full bg-slate-950 border border-slate-800 text-left px-4 py-3 rounded-xl font-bold text-white flex items-center justify-between hover:border-slate-700 transition-colors"
+                            <select
+                                value={selectedEmpId}
+                                onChange={(e) => setSelectedEmpId(e.target.value)}
+                                className="w-full appearance-none bg-slate-950 border border-slate-800 text-white pl-4 pr-10 py-3.5 rounded-xl font-bold focus:outline-none focus:border-blue-500 transition-colors text-sm h-full cursor-pointer"
                             >
-                                <div className="flex items-center gap-3">
-                                    {selectedEmployee ? (
-                                        <>
-                                            <div className="w-6 h-6 rounded-full overflow-hidden">
-                                                <LazyAvatar employeeId={selectedEmpId} name={selectedEmployee.first_name} size={24} variant="simple" />
-                                            </div>
-                                            <span>{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
-                                        </>
-                                    ) : (
-                                        <span className="text-slate-500">Choose Employee...</span>
-                                    )}
-                                </div>
-                                <Icons.ChevronDown className="w-4 h-4 text-slate-400" />
-                            </button>
-
-                            {isOpenDropdown && (
-                                <div className="absolute top-full left-0 right-0 mt-2 bg-slate-950 border border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden">
-                                    <div className="p-3 border-b border-slate-900 flex items-center gap-2">
-                                        <Icons.Search className="w-4 h-4 text-slate-500" />
-                                        <input
-                                            type="text"
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            placeholder="Search by name or role..."
-                                            className="w-full bg-transparent border-none text-sm text-white focus:outline-none focus:ring-0 placeholder:text-slate-600"
-                                        />
-                                    </div>
-                                    <div className="max-h-[250px] overflow-y-auto divide-y divide-slate-900">
-                                        {filteredEmployees.length > 0 ? (
-                                            filteredEmployees.map(emp => (
-                                                <button
-                                                    key={emp.id || emp._id}
-                                                    onClick={() => {
-                                                        setSelectedEmpId(emp.id || emp._id);
-                                                        setIsOpenDropdown(false);
-                                                        setSearchQuery('');
-                                                    }}
-                                                    className={`w-full text-left px-4 py-3 hover:bg-slate-900 transition-colors flex items-center gap-3 ${selectedEmpId === (emp.id || emp._id) ? 'bg-slate-900 text-white' : 'text-slate-300'}`}
-                                                >
-                                                    <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
-                                                        <LazyAvatar employeeId={emp.id || emp._id} name={emp.first_name} size={32} variant="simple" />
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <div className="font-bold text-sm truncate">{emp.first_name} {emp.last_name}</div>
-                                                        <div className="text-[10px] text-slate-500 uppercase tracking-wider truncate">{emp.job_title || 'Staff'}</div>
-                                                    </div>
-                                                </button>
-                                            ))
-                                        ) : (
-                                            <div className="p-4 text-center text-xs text-slate-600 italic">No employees found</div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
+                                {employees.map(emp => (
+                                    <option key={emp.id || emp._id} value={emp.id || emp._id} className="bg-slate-950 text-slate-200">
+                                        {emp.first_name} {emp.last_name} ({emp.job_title || 'Staff'})
+                                    </option>
+                                ))}
+                            </select>
+                            <Icons.ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                     </div>
 
