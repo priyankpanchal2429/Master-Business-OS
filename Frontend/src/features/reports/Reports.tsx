@@ -750,7 +750,7 @@ export const Reports: React.FC = () => {
 
                 {/* TAB CONTENT: 2. GRAPHS & VISUAL ANALYTICS (Toggled in screen, added to print appendix) */}
                 {(activeTab === 'charts' || typeof window === 'undefined') && (
-                    <div className="space-y-8 no-print print-only print-chart-card">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print print:flex print:flex-col print:gap-8 print-only print-chart-card">
                         
                         {/* CHART 1: ATTENDANCE TRENDS */}
                         <div id="attendance-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark">
