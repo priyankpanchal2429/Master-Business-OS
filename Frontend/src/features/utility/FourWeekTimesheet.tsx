@@ -1,0 +1,721 @@
+'use client';
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { getEmployees, Employee } from '../employees/employee.service';
+import { motion, AnimatePresence } from 'framer-motion';
+import { format, addDays, getWeek } from 'date-fns';
+import { Icons } from '../../components/Icons';
+
+interface FourWeekTimesheetProps {
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+// --- Printable Content Component ---
+const PrintableContent: React.FC<{
+    selectedEmployee: Employee;
+    startDate: Date;
+    dates: Date[];
+    salaryDate: string;
+    nextSalaryDate: string;
+}> = ({ selectedEmployee, startDate, dates, salaryDate, nextSalaryDate }) => {
+
+    return (
+        <div className="print-container">
+            {/* Premium Header */}
+            <div className="doc-header">
+                <div className="company-brand">
+                    <div className="company-logo-placeholder">RE</div>
+                    <div>
+                        <h1 className="company-name">RAJESH ENGINEERING</h1>
+                        <p className="company-sub">4-Week Timesheet Record</p>
+                    </div>
+                </div>
+                
+                <div className="meta-details">
+                    <div className="meta-block">
+                        <span className="meta-label">PERIOD</span>
+                        <span className="meta-value text-blue">{format(startDate, 'dd MMM')} - {format(dates[27], 'dd MMM yyyy')}</span>
+                    </div>
+                    <div className="meta-divider"></div>
+                    <div className="meta-block">
+                        <span className="meta-label">EMPLOYEE</span>
+                        <span className="meta-value text-red-bold">{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Main Register Table */}
+            <table className="register-table">
+                <thead>
+                    <tr>
+                        <th className="th-date">Date</th>
+                        <th className="th-att">Attendance</th>
+                        <th className="th-in">In Time</th>
+                        <th className="th-out">Out Time</th>
+                        <th className="th-adv">Advance Salary</th>
+                        <th className="th-sign">Signature</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {dates.map((date, idx) => {
+                        const isSunday = date.getDay() === 0;
+                        const dateNum = format(date, 'dd');
+                        const dayName = format(date, 'EEE');
+                        const dateKey = format(date, 'yyyy-MM-dd');
+                        const isSalaryDay = salaryDate && dateKey === salaryDate;
+                        const isNextSalaryDay = nextSalaryDate && dateKey === nextSalaryDate;
+
+                        // Check if it's the start of a new week (every 7 days)
+                        const isNewWeekStart = idx % 7 === 0;
+
+                        if (isSunday) {
+                            return (
+                                <React.Fragment key={date.toISOString()}>
+                                    {isNewWeekStart && (
+                                        <tr><td colSpan={6} className="week-divider">Week {getWeek(date)}</td></tr>
+                                    )}
+                                    <tr className="data-row row-sunday">
+                                        <td className="td-date-sunday">
+                                            <span className="date-num">{dateNum}</span>
+                                            <span className="date-day">{dayName}</span>
+                                        </td>
+                                        <td colSpan={5} className="td-sunday-banner">WEEKEND &bull; SUNDAY</td>
+                                    </tr>
+                                </React.Fragment>
+                            );
+                        }
+
+                        return (
+                            <React.Fragment key={date.toISOString()}>
+                                {isNewWeekStart && (
+                                    <tr><td colSpan={6} className="week-divider">Week {getWeek(date)}</td></tr>
+                                )}
+                                <tr className={`data-row${isSalaryDay ? ' row-salary' : isNextSalaryDay ? ' row-next-salary' : ''}`}>
+                                    <td className={`td-date${isSalaryDay ? ' td-salary-date' : isNextSalaryDay ? ' td-next-salary-date' : ''}`}>
+                                        <span className="date-num">{dateNum}</span>
+                                        <span className="date-day">{dayName}</span>
+                                    </td>
+                                    <td className="td-att"></td>
+                                    <td className="td-in"></td>
+                                    <td className="td-out"></td>
+                                    <td className="td-adv"></td>
+                                    <td className="td-sign">
+                                        {isSalaryDay && <span className="salary-watermark">SALARY DAY</span>}
+                                        {isNextSalaryDay && <span className="next-salary-watermark">NEXT PAY DAY</span>}
+                                    </td>
+                                </tr>
+                            </React.Fragment>
+                        );
+                    })}
+                </tbody>
+            </table>
+
+            {/* Footer Section to fill bottom gap */}
+            <div className="doc-footer">
+                <div className="footer-signatures">
+                    <div className="sign-block">
+                        <div className="sign-line"></div>
+                        <span>Employee Signature</span>
+                    </div>
+                    <div className="sign-block">
+                        <div className="sign-line"></div>
+                        <span>Supervisor Signature</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, onClose }) => {
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+    const [startDate, setStartDate] = useState<string>('2026-05-11');
+    const [salaryDate, setSalaryDate] = useState<string>('2026-05-23');
+    const [nextSalaryDate, setNextSalaryDate] = useState<string>('2026-06-06');
+    const [showPreview, setShowPreview] = useState<boolean>(false);
+
+    useEffect(() => {
+        const fetchEmployees = async () => {
+            try {
+                const employeeData = await getEmployees();
+                setEmployees(employeeData.filter((emp: Employee) => emp.status === 'ACTIVE'));
+            } catch (error) {
+                console.error('Failed to fetch employees:', error);
+            }
+        };
+        if (isOpen) fetchEmployees();
+    }, [isOpen]);
+
+    const isAllSelected = employees.length > 0 && selectedEmployeeIds.length === employees.length;
+    const employeesToPrint = useMemo(() => employees.filter(emp => selectedEmployeeIds.includes(emp.id || (emp as { _id?: string })._id || '')), [employees, selectedEmployeeIds]);
+
+    const toggleEmployee = (id: string) => {
+        setSelectedEmployeeIds(prev => prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]);
+    };
+
+    const toggleAll = () => {
+        if (isAllSelected) setSelectedEmployeeIds([]);
+        else setSelectedEmployeeIds(employees.map(e => e.id || (e as { _id?: string })._id || ''));
+    };
+
+    const dates = useMemo(() => {
+        const start = new Date(startDate);
+        const arr = [];
+        for (let i = 0; i < 28; i++) {
+            arr.push(addDays(start, i));
+        }
+        return arr;
+    }, [startDate]);
+
+    const handlePrint = () => window.print();
+
+    // Prevent scrolling background when modal is open
+    useEffect(() => {
+        if (isOpen) document.body.style.overflow = 'hidden';
+        else document.body.style.overflow = 'unset';
+        return () => { document.body.style.overflow = 'unset'; };
+    }, [isOpen]);
+
+    return (
+        <AnimatePresence>
+            {isOpen && (
+                <div className={`fixed inset-0 z-[60] p-4 print-wrapper-reset ${showPreview ? 'overflow-y-auto overflow-x-hidden' : 'flex items-center justify-center'}`}>
+                    {/* Backdrop */}
+                    <div
+                        onClick={onClose}
+                        className="fixed inset-0 bg-black/80 backdrop-blur-md no-print"
+                    />
+
+                    {/* Modal Content - CONFIG MODE */}
+                    {!showPreview && (
+                        <div className="relative min-h-screen flex items-center justify-center p-4 no-print w-full">
+                            <motion.div
+                                initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                                animate={{ scale: 1, opacity: 1, y: 0 }}
+                                exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                                className="relative bg-[#1e293b] border border-white/10 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden"
+                            >
+                                {/* Premium Header */}
+                                <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 p-6 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-32 translate-x-32 blur-3xl"></div>
+                                    <div className="relative z-10 flex justify-between items-start">
+                                        <div>
+                                            <h2 className="text-2xl font-bold text-white tracking-tight">4-Week Timesheet</h2>
+                                            <p className="text-fuchsia-100 text-sm mt-1">Generate print-ready 4-week timesheets on a single page.</p>
+                                        </div>
+                                        <button
+                                            onClick={onClose}
+                                            className="p-2 bg-white/10 hover:bg-white/20 rounded-xl text-white transition-colors"
+                                        >
+                                            <Icons.X className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Configuration Body */}
+                                <div className="p-8 space-y-8">
+                                    {/* Start Date + Salary Date Row */}
+                                    <div className="grid grid-cols-3 gap-6">
+                                        <div className="space-y-3">
+                                            <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wide">
+                                                <Icons.Calendar className="w-4 h-4" /> Start Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={startDate}
+                                                onChange={(e) => setStartDate(e.target.value)}
+                                                className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-fuchsia-500/50 focus:border-fuchsia-500/50 outline-none transition-all cursor-pointer"
+                                            />
+                                            <p className="text-xs text-slate-500 font-medium">Pick a Monday to start from.</p>
+                                        </div>
+                                        <div className="space-y-3">
+                                            <label className="flex items-center gap-2 text-sm font-semibold text-emerald-400 uppercase tracking-wide">
+                                                <Icons.Rupee className="w-4 h-4" /> Salary Day
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={salaryDate}
+                                                onChange={(e) => setSalaryDate(e.target.value)}
+                                                className="w-full bg-emerald-950/40 border border-emerald-700/50 rounded-xl px-4 py-3 text-emerald-300 text-base focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all cursor-pointer"
+                                            />
+                                            <p className="text-xs text-emerald-700 font-medium">This row will be highlighted green.</p>
+                                        </div>
+                                        <div className="space-y-3">
+                                            <label className="flex items-center gap-2 text-sm font-semibold text-emerald-400 uppercase tracking-wide">
+                                                <Icons.Rupee className="w-4 h-4" /> Next Salary Day
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={nextSalaryDate}
+                                                onChange={(e) => setNextSalaryDate(e.target.value)}
+                                                className="w-full bg-emerald-950/40 border border-emerald-700/50 rounded-xl px-4 py-3 text-emerald-300 text-base focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all cursor-pointer"
+                                            />
+                                            <p className="text-xs text-emerald-700 font-medium">This row will also be highlighted.</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Employee Selector */}
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wide">
+                                                <Icons.Users className="w-4 h-4" /> Select Employees
+                                            </label>
+                                            <button 
+                                                onClick={toggleAll}
+                                                className="text-xs font-bold text-fuchsia-400 hover:text-fuchsia-300 uppercase tracking-wider"
+                                            >
+                                                {isAllSelected ? 'Deselect All' : 'Select All'}
+                                            </button>
+                                        </div>
+                                        <div className="bg-slate-900/50 border border-slate-700/50 rounded-xl overflow-hidden flex flex-col">
+                                            <div className="max-h-56 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
+                                                {employees.length === 0 && <p className="text-slate-500 text-sm p-4 text-center">Loading employees...</p>}
+                                                {employees.map((emp) => {
+                                                    const empId = emp.id || (emp as { _id?: string })._id || '';
+                                                    const isSelected = selectedEmployeeIds.includes(empId);
+                                                    return (
+                                                        <div 
+                                                            key={empId}
+                                                            onClick={() => toggleEmployee(empId)}
+                                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${isSelected ? 'bg-fuchsia-600/20 text-white' : 'hover:bg-slate-800 text-slate-300'}`}
+                                                        >
+                                                            <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-fuchsia-500 border-fuchsia-500 text-white' : 'border-slate-600 bg-transparent'}`}>
+                                                                {isSelected && <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                                                            </div>
+                                                            <span className="font-medium text-sm">{emp.first_name} {emp.last_name}</span>
+                                                            <span className="text-xs text-slate-500 ml-auto uppercase font-bold tracking-widest">{emp.job_title || 'Staff'}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Footer Actions */}
+                                <div className="p-6 bg-slate-900/50 border-t border-white/5 flex items-center justify-end gap-3">
+                                    <button
+                                        onClick={onClose}
+                                        className="px-6 py-3 rounded-xl font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={() => setShowPreview(true)}
+                                        disabled={selectedEmployeeIds.length === 0}
+                                        className={`px-6 py-3 rounded-xl font-bold text-white border border-fuchsia-500/30 hover:bg-fuchsia-500/10 transition-all ${selectedEmployeeIds.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
+                                            }`}
+                                    >
+                                        Preview ({selectedEmployeeIds.length})
+                                    </button>
+                                    <button
+                                        onClick={handlePrint}
+                                        disabled={selectedEmployeeIds.length === 0}
+                                        className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-fuchsia-500/25 flex items-center gap-2 transition-all ${selectedEmployeeIds.length > 0
+                                            ? 'bg-fuchsia-600 hover:bg-fuchsia-500 hover:scale-[1.02] active:scale-[0.98]'
+                                            : 'bg-slate-700 cursor-not-allowed opacity-50'
+                                            }`}
+                                    >
+                                        <Icons.Printer className="w-4 h-4" />
+                                        Print Now
+                                    </button>
+                                </div>
+                            </motion.div>
+                        </div>
+                    )}
+
+                    {/* PREVIEW MODE CONTAINER (Screen Only) */}
+                    {showPreview && (
+                        <div className="relative min-h-screen py-10 flex flex-col items-center justify-start no-print pointer-events-auto w-full">
+                            {/* Preview Controls */}
+                            <div className="sticky top-4 z-50 flex items-center gap-4 bg-slate-900/90 backdrop-blur-xl p-2 pl-6 pr-2 rounded-full border border-white/10 shadow-2xl mb-8">
+                                <span className="text-white font-medium text-sm">Print Preview (A4)</span>
+                                <div className="h-6 w-px bg-white/10"></div>
+                                <button
+                                    onClick={() => setShowPreview(false)}
+                                    className="px-4 py-2 rounded-full text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                                >
+                                    Edit Config
+                                </button>
+                                <button
+                                    onClick={handlePrint}
+                                    className="px-5 py-2 rounded-full text-sm font-bold text-white bg-fuchsia-600 hover:bg-fuchsia-500 transition-colors flex items-center gap-2"
+                                >
+                                    <Icons.Printer className="w-4 h-4" /> Print All
+                                </button>
+                                <button
+                                    onClick={onClose}
+                                    className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+                                >
+                                    <Icons.X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            {/* The 'Paper' Visuals */}
+                            <div className="flex flex-col gap-8 pb-10">
+                                {employeesToPrint.map((emp) => (
+                                    <div key={emp.id || (emp as { _id?: string })._id} className="bg-white shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
+                                        <PrintableContent
+                                            selectedEmployee={emp}
+                                            startDate={new Date(startDate)}
+                                            dates={dates}
+                                            salaryDate={salaryDate}
+                                            nextSalaryDate={nextSalaryDate}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ACTUAL PRINT ELEMENT (Hidden on screen, Visible on Print) */}
+                    <div className="print-area">
+                        <style>{`
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+                            @media print {
+                                @page {
+                                    size: A4 portrait;
+                                    margin: 0; 
+                                }
+                                html, body {
+                                    margin: 0 !important;
+                                    padding: 0 !important;
+                                    background: white !important;
+                                    background-color: white !important;
+                                    height: auto !important;
+                                    -webkit-print-color-adjust: exact !important;
+                                    print-color-adjust: exact !important;
+                                }
+                                #root {
+                                    background: white !important;
+                                    background-color: white !important;
+                                }
+                                .no-print { display: none !important; }
+                                .print-wrapper-reset {
+                                    position: static !important;
+                                    display: block !important;
+                                    height: auto !important;
+                                    overflow: visible !important;
+                                }
+                                .print-area { 
+                                    display: block !important; 
+                                    position: absolute !important;
+                                    top: 0 !important;
+                                    left: 0 !important;
+                                    width: 100% !important; 
+                                    height: auto !important;
+                                    background: white !important;
+                                    z-index: 999999 !important;
+                                    margin: 0 !important;
+                                    padding: 0 !important;
+                                }
+                                .print-page-wrapper {
+                                    width: 100vw !important;
+                                    height: 100vh !important;
+                                    page-break-after: always;
+                                    break-after: page;
+                                    overflow: hidden;
+                                }
+                                .print-page-wrapper:last-child {
+                                    page-break-after: auto;
+                                    break-after: auto;
+                                }
+                            }
+                            
+                            @media screen {
+                                .print-area { display: none; }
+                            }
+
+                            .print-container { 
+                                width: 100%; 
+                                height: 100%;
+                                font-family: 'Inter', sans-serif;
+                                color: #0f172a;
+                                background: white;
+                                padding: 0.5cm 0.5cm 1cm 3cm; /* Margins for printing & binding */
+                                box-sizing: border-box;
+                                display: flex;
+                                flex-direction: column;
+                            }
+
+                            /* --- PREMIUM HEADER --- */
+                            .doc-header {
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: flex-end;
+                                padding-bottom: 3mm;
+                                margin-bottom: 2mm;
+                                border-bottom: 2px solid #e2e8f0;
+                            }
+                            
+                            .company-brand {
+                                display: flex;
+                                align-items: center;
+                                gap: 4mm;
+                            }
+                            .company-logo-placeholder {
+                                width: 10mm;
+                                height: 10mm;
+                                background: #0f172a;
+                                color: white;
+                                font-weight: 900;
+                                font-size: 12pt;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                border-radius: 4px;
+                                letter-spacing: -1px;
+                            }
+                            .company-name {
+                                margin: 0;
+                                font-size: 14pt;
+                                font-weight: 900;
+                                color: #0f172a;
+                                letter-spacing: -0.5px;
+                                line-height: 1.1;
+                            }
+                            .company-sub {
+                                margin: 0;
+                                font-size: 7pt;
+                                font-weight: 600;
+                                color: #64748b;
+                                text-transform: uppercase;
+                                letter-spacing: 1px;
+                            }
+
+                            .meta-details {
+                                display: flex;
+                                align-items: center;
+                                gap: 4mm;
+                                background: #f8fafc;
+                                padding: 2mm 4mm;
+                                border-radius: 6px;
+                                border: 1px solid #e2e8f0;
+                            }
+                            .meta-block {
+                                display: flex;
+                                flex-direction: column;
+                                align-items: flex-end;
+                            }
+                            .meta-divider {
+                                width: 1px;
+                                height: 6mm;
+                                background: #cbd5e1;
+                            }
+                            .meta-label {
+                                font-size: 5pt;
+                                font-weight: 700;
+                                color: #94a3b8;
+                                text-transform: uppercase;
+                                letter-spacing: 0.5px;
+                                margin-bottom: 1px;
+                            }
+                            .meta-value {
+                                font-size: 8pt;
+                                font-weight: 800;
+                            }
+                            .text-blue { color: #2563eb; }
+                            .text-slate { color: #0f172a; }
+                            .text-red-bold { color: #dc2626; font-weight: 900; }
+
+                            /* --- TABLE DESIGN --- */
+                            .register-table {
+                                width: 100%;
+                                border-collapse: collapse;
+                                border: 1px solid #94a3b8;
+                            }
+                            .register-table th, .register-table td {
+                                text-align: center;
+                                border-right: 1px solid #94a3b8;
+                                border-bottom: 1px solid #94a3b8;
+                            }
+                            .register-table th:last-child, .register-table td:last-child {
+                                border-right: none;
+                            }
+                            
+                            /* Header Cells */
+                            .register-table th {
+                                background-color: #f8fafc;
+                                color: #475569;
+                                font-weight: 700;
+                                font-size: 7pt;
+                                padding: 3px;
+                                text-transform: uppercase;
+                                letter-spacing: 0.5px;
+                                border-bottom: 2px solid #94a3b8;
+                            }
+
+                            /* Column Widths */
+                            .th-date { width: 12%; }
+                            .th-att { width: 15%; }
+                            .th-in { width: 18%; }
+                            .th-out { width: 18%; }
+                            .th-adv { width: 17%; }
+                            .th-sign { width: 20%; }
+
+                            /* Week Divider Row */
+                            .week-divider {
+                                background-color: #cbd5e1 !important;
+                                color: #0f172a;
+                                font-size: 8pt;
+                                font-weight: 900;
+                                text-transform: uppercase;
+                                letter-spacing: 2px;
+                                text-align: left !important;
+                                padding: 2px 6px !important;
+                                height: 6.5mm !important;
+                            }
+
+                            /* Normal Cells */
+                            .td-date {
+                                background-color: #f1f5f9; 
+                                display: flex;
+                                flex-direction: row;
+                                justify-content: center;
+                                align-items: center;
+                                gap: 5px;
+                                height: 100%;
+                            }
+                            .date-num {
+                                font-weight: 800;
+                                font-size: 9pt;
+                                color: #0f172a;
+                                line-height: 1;
+                            }
+                            .date-day {
+                                font-weight: 800;
+                                font-size: 9pt;
+                                color: #0f172a;
+                                text-transform: uppercase;
+                                line-height: 1;
+                            }
+
+                            /* Row Heights: Adjusting for 28 rows + 4 dividers */
+                            .register-table td {
+                                height: 8.5mm;
+                                padding: 0;
+                            }
+
+                            /* SUNDAY ROW */
+                            .row-sunday td {
+                                border-bottom: 1px solid #fecaca;
+                            }
+                            .td-date-sunday {
+                                background-color: #fef2f2 !important;
+                                display: flex;
+                                flex-direction: row;
+                                justify-content: center;
+                                align-items: center;
+                                gap: 5px;
+                                height: 100%;
+                            }
+                            .td-date-sunday .date-num { color: #dc2626; }
+                            .td-date-sunday .date-day { color: #f87171; }
+                            
+                            .td-sunday-banner {
+                                background-color: #fef2f2 !important;
+                                color: #ef4444;
+                                font-weight: 800;
+                                font-size: 8pt;
+                                letter-spacing: 4px;
+                                text-transform: uppercase;
+                            }
+
+                            /* SALARY DAY ROW */
+                            .row-salary td {
+                                background-color: #f0fdf4 !important; /* Very light green */
+                                border-bottom: 1px solid #86efac !important;
+                            }
+                            .td-salary-date {
+                                background-color: #dcfce7 !important;
+                            }
+                            .td-salary-date .date-num,
+                            .td-salary-date .date-day {
+                                color: #0f172a !important;
+                            }
+                            
+                            /* NEXT SALARY DAY ROW */
+                            .row-next-salary td {
+                                background-color: #f0fdf4 !important; /* Very light green */
+                                border-bottom: 1px solid #86efac !important;
+                            }
+                            .td-next-salary-date {
+                                background-color: #dcfce7 !important;
+                            }
+                            .td-next-salary-date .date-num,
+                            .td-next-salary-date .date-day {
+                                color: #0f172a !important;
+                            }
+                            
+                            /* WATERMARKS */
+                            .salary-watermark, .next-salary-watermark {
+                                font-weight: 800;
+                                font-size: 7pt;
+                                opacity: 0.6;
+                                display: flex;
+                                justify-content: center;
+                                align-items: center;
+                                height: 100%;
+                                width: 100%;
+                            }
+                            .salary-watermark {
+                                color: #16a34a;
+                            }
+                            .next-salary-watermark {
+                                color: #16a34a;
+                            }
+
+                            /* --- FOOTER DESIGN --- */
+                            .doc-footer {
+                                margin-top: auto;
+                                padding-top: 4mm;
+                                display: flex;
+                                flex-direction: column;
+                                gap: 4mm;
+                            }
+
+                            .footer-signatures {
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: flex-end;
+                                margin-top: 6mm;
+                                padding: 0 10mm;
+                            }
+                            .sign-block {
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                gap: 2mm;
+                            }
+                            .sign-line {
+                                width: 40mm;
+                                border-bottom: 1px solid #0f172a;
+                            }
+                            .sign-block span {
+                                font-size: 7pt;
+                                font-weight: 700;
+                                text-transform: uppercase;
+                                color: #0f172a;
+                            }
+
+                        `}</style>
+                        {employeesToPrint.map((emp) => (
+                            <div key={emp.id || (emp as { _id?: string })._id} className="print-page-wrapper">
+                                <PrintableContent
+                                    selectedEmployee={emp}
+                                    startDate={new Date(startDate)}
+                                    dates={dates}
+                                    salaryDate={salaryDate}
+                                    nextSalaryDate={nextSalaryDate}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </AnimatePresence>
+    );
+};

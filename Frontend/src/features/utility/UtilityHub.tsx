@@ -11,6 +11,7 @@ import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
 import { TimesheetRegister } from './TimesheetRegister';
 import { UnitConverter } from './UnitConverter';
 import { GstCalculator } from './GstCalculator';
+import { FourWeekTimesheet } from './FourWeekTimesheet';
 
 // --- Types & Data ---
 interface ToolDef {
@@ -74,6 +75,16 @@ const TOOLS: ToolDef[] = [
         glow: 'hover:shadow-rose-500/20',
         tag: 'HR',
         tagColor: 'bg-rose-500/15 text-rose-400',
+    },
+    {
+        id: 'biweekly-timesheet',
+        title: 'Bi-Weekly Timesheet',
+        subtitle: '2-Weeks Per Page Print',
+        icon: 'Calendar',
+        gradient: 'from-fuchsia-500 to-pink-600',
+        glow: 'hover:shadow-fuchsia-500/20',
+        tag: 'HR',
+        tagColor: 'bg-fuchsia-500/15 text-fuchsia-400',
     },
     {
         id: 'unit-converter',
@@ -252,6 +263,11 @@ export const UtilityHub: React.FC = () => {
 
             <TimesheetRegister
                 isOpen={activeModal === 'timesheet'}
+                onClose={() => setActiveModal(null)}
+            />
+
+            <FourWeekTimesheet
+                isOpen={activeModal === 'biweekly-timesheet'}
                 onClose={() => setActiveModal(null)}
             />
 
