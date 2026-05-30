@@ -5,17 +5,6 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 import { getEmployeePayslipsHistory } from './payroll.service';
-import {
-    ResponsiveContainer,
-    ComposedChart,
-    Area,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend
-} from 'recharts';
 
 interface PayslipRecord {
     id: string;
@@ -217,80 +206,6 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         return calculatePossibleWorkingDays('2025-10-27', record.period_end || new Date().toISOString());
     }, [record.period_end]);
 
-    const chartData = useMemo(() => {
-        const start = new Date('2025-10-27');
-        const end = record.period_end ? new Date(record.period_end) : new Date();
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-
-        const sortedPayslips = history
-            .filter(p => {
-                if (p.status !== 'PAID' && p.status !== 'APPROVED') return false;
-                const pEnd = p.payroll_period_id?.end_date ? new Date(p.payroll_period_id.end_date) : null;
-                return pEnd && pEnd <= end;
-            })
-            .sort((a, b) => {
-                const dateA = new Date(a.payroll_period_id?.end_date || 0);
-                const dateB = new Date(b.payroll_period_id?.end_date || 0);
-                return dateA.getTime() - dateB.getTime();
-            });
-
-        let cumulativeEarnings = 0;
-        let cumulativeBonus = 0;
-        let cumulativeDaysWorked = 0;
-
-        const dataPoints = sortedPayslips.map(p => {
-            let periodWorkedDays = 0;
-
-            if (p.timesheet && Array.isArray(p.timesheet)) {
-                p.timesheet.forEach((day: any) => {
-                    if (!day.date) return;
-                    const dayDate = new Date(day.date);
-                    if (dayDate >= start && dayDate <= end) {
-                        const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
-                                           (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                           (day.otStartTime && day.otStartTime.trim() !== ''));
-                        
-                        const isSunday = dayDate.getDay() === 0;
-                        if (isPresent) {
-                            periodWorkedDays++;
-                        }
-                    }
-                });
-            }
-
-            const loanEmi = Number(p.loan_emi_amount || 0);
-            const deductions = Number(p.total_deductions || 0);
-            const net = Number(p.net_pay || 0);
-            const periodGross = net + deductions + loanEmi;
-
-            cumulativeEarnings += periodGross;
-            cumulativeDaysWorked += periodWorkedDays;
-            cumulativeBonus += periodWorkedDays * 35;
-
-            const periodEnd = p.payroll_period_id?.end_date 
-                ? new Date(p.payroll_period_id.end_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) 
-                : '';
-
-            return {
-                name: periodEnd,
-                "Earnings (₹)": Math.round(cumulativeEarnings),
-                "Bonus (₹)": Math.round(cumulativeBonus),
-                "Attendance (Days)": periodWorkedDays
-            };
-        });
-
-        if (dataPoints.length === 0) {
-            dataPoints.push({
-                name: new Date(record.period_end || new Date()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
-                "Earnings (₹)": Math.round(ledgerStats.totalEarnings),
-                "Bonus (₹)": Math.round(ledgerStats.totalBonus),
-                "Attendance (Days)": presentDays
-            });
-        }
-
-        return dataPoints;
-    }, [history, record.period_end, ledgerStats, presentDays]);
 
     const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
     const paidDate = record.payment_date
@@ -444,14 +359,15 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         <div id="payslip-print-area" className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center z-[200] overflow-y-auto py-8 print:p-0 print:bg-white print:static print:block">
             <style>
                 {`@media print { 
-                    @page { size: A4 portrait; margin: 0; } 
+                    @page:first { size: A4 portrait; margin: 0; }
+                    @page { size: A5 landscape; margin: 0; }
                     body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
                     body * { visibility: hidden; }
                     #payslip-print-area, #payslip-print-area * { visibility: visible; }
                     #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                     .no-print { display: none !important; }
                     #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
-                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 297mm !important; height: 210mm !important; min-height: 210mm !important; max-height: 210mm !important; padding: 8mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
+                    #earnings-report-card { box-shadow: none !important; border: none !important; width: 210mm !important; height: 148mm !important; min-height: 148mm !important; max-height: 148mm !important; padding: 8mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-before: always !important; box-sizing: border-box !important; }
                 }`}
             </style>
 
@@ -780,111 +696,98 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             </div>
 
-            {/* PAGE 2 APPENDIX: Employee Earnings Report Ledger */}
+            {/* PAGE 2 APPENDIX: Employment Statistics Ledger — A5 Landscape */}
             {attachEarningsReport && (
-                <div id="earnings-report-card" className="bg-white w-[297mm] h-[210mm] shadow-2xl relative text-slate-800 flex flex-col p-[8mm] overflow-hidden leading-tight mt-8 print:mt-0 print:shadow-none print:border-none print:transform-none animate-fade-in">
-                    
-                    <div className="grid grid-cols-[1.1fr_1.9fr] gap-6 flex-grow overflow-hidden">
-                        {/* Left Column: Header & Key Summary Statistics */}
-                        <div className="flex flex-col gap-4 overflow-hidden">
-                            {/* Header Section */}
-                            <div className="flex items-center gap-4 border-b pb-3 border-slate-200">
-                                <div className="w-24 h-24 rounded-2xl bg-slate-100 p-0.5 shadow-sm border border-slate-200 shrink-0">
-                                    <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
-                                        <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={96} variant="simple" className="w-full h-full" />
-                                    </div>
-                                </div>
-                                <div className="min-w-0">
-                                    <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase leading-none">Employment statistics ledger</span>
-                                    <h2 className="text-3xl font-black text-slate-900 leading-tight tracking-tight truncate mt-0.5">{record.first_name} {record.last_name}</h2>
-                                    {record.job_title && (
-                                        <div className="text-[10px] font-bold text-slate-550 uppercase tracking-wider mt-0.5">{record.job_title}</div>
-                                    )}
-                                    {record.department && (
-                                        <div className="text-[9px] text-slate-400 font-semibold mt-0.5">Dept: {record.department}</div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Summary Table Section */}
-                            <div className="border border-slate-200 rounded-xl overflow-hidden flex-grow flex flex-col justify-between bg-slate-50/10">
-                                <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 font-black text-slate-800 text-[10px] uppercase tracking-wider">
-                                    Summary Section
-                                </div>
-                                <table className="w-full text-xs text-left border-collapse flex-grow">
-                                    <tbody className="divide-y divide-slate-150">
-                                        <tr>
-                                            <td className="px-3 py-2 text-slate-500 font-medium">Starting Date</td>
-                                            <td className="px-3 py-2 text-right font-bold text-slate-800">27 October 2025</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="px-3 py-2 text-slate-500 font-medium">Total Worked Days</td>
-                                            <td className="px-3 py-2 text-right font-bold text-slate-800">{ledgerStats.totalDaysWorked} / {totalPossibleDays} Days</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="px-3 py-2 text-slate-500 font-medium">Total Earnings</td>
-                                            <td className="px-3 py-2 text-right font-mono font-bold text-slate-800">{formatCurrency(ledgerStats.totalEarnings)}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="px-3 py-2 text-slate-500 font-medium">Total Bonus Credited</td>
-                                            <td className="px-3 py-2 text-right font-mono font-bold text-purple-700">+{formatCurrency(ledgerStats.totalBonus)}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="px-3 py-2 text-slate-500 font-medium">Total Advance Salary Taken</td>
-                                            <td className="px-3 py-2 text-right font-mono font-bold text-red-600">-{formatCurrency(ledgerStats.totalAdvance)}</td>
-                                        </tr>
-                                        <tr className="bg-emerald-50/50">
-                                            <td className="px-3 py-2 font-bold text-emerald-800 uppercase text-[9px] tracking-wider">Net Cumulative Earnings</td>
-                                            <td className="px-3 py-2 text-right font-mono font-black text-emerald-800 text-sm">{formatCurrency(ledgerStats.netEarnings)}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                <div
+                    id="earnings-report-card"
+                    className="bg-white w-[210mm] shadow-2xl relative text-slate-800 flex flex-col overflow-hidden leading-tight mt-6 print:mt-0 print:shadow-none print:border-none"
+                    style={{ minHeight: '148mm', maxHeight: '148mm', padding: '7mm' }}
+                >
+                    {/* ── Header ─────────────────────────────────────── */}
+                    <div className="flex items-center gap-5 pb-3 mb-3 border-b-2 border-slate-800">
+                        {/* Photo */}
+                        <div className="w-20 h-20 rounded-2xl bg-slate-100 p-0.5 shadow-sm border border-slate-200 shrink-0">
+                            <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                                <LazyAvatar employeeId={record.employee_id} name={record.first_name} size={80} variant="simple" className="w-full h-full" />
                             </div>
                         </div>
 
-                        {/* Right Column: Compact Multi-Trend Graph */}
-                        <div className="border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between bg-white shadow-sm overflow-hidden h-full">
-                            <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-slate-100 shrink-0">
-                                <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                    <Icons.TrendingUp className="w-3.5 h-3.5 text-blue-500" />
-                                    Employment Trends & Analytics
-                                </span>
-                                <span className="text-[8px] text-slate-400 font-mono">
-                                    27 OCT 2025 — {paidDate}
-                                </span>
+                        {/* Identity */}
+                        <div className="flex-grow min-w-0">
+                            <span className="text-[8px] font-black tracking-[0.2em] text-slate-400 uppercase">Employment Statistics Ledger</span>
+                            <h2 className="text-[26px] font-black text-slate-900 leading-tight tracking-tight truncate">
+                                {record.first_name} {record.last_name}
+                            </h2>
+                            <div className="flex gap-4 mt-0.5">
+                                {record.job_title && (
+                                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{record.job_title}</span>
+                                )}
+                                {record.department && (
+                                    <span className="text-[9px] text-slate-400 font-semibold">· {record.department}</span>
+                                )}
                             </div>
-                            
-                            <div className="flex-grow w-full min-h-0 relative">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <ComposedChart data={chartData} margin={{ top: 10, right: -5, left: -25, bottom: -5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                                        <XAxis dataKey="name" tick={{ fontSize: 8, fill: '#64748b' }} stroke="#cbd5e1" />
-                                        <YAxis yAxisId="left" tick={{ fontSize: 8, fill: '#64748b' }} stroke="#cbd5e1" />
-                                        <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 8, fill: '#64748b' }} stroke="#cbd5e1" />
-                                        <Tooltip 
-                                            contentStyle={{ fontSize: 9, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }} 
-                                            labelStyle={{ fontWeight: 'bold', color: '#1e293b' }}
-                                        />
-                                        <Legend wrapperStyle={{ fontSize: 8, paddingTop: 2 }} />
-                                        <Area yAxisId="left" type="monotone" dataKey="Earnings (₹)" fill="url(#colorEarnings)" stroke="#10b981" strokeWidth={1.5} name="Earnings" />
-                                        <Line yAxisId="left" type="monotone" dataKey="Bonus (₹)" stroke="#8b5cf6" strokeWidth={1.5} dot={{ r: 2 }} name="Bonus Growth" />
-                                        <Line yAxisId="right" type="monotone" dataKey="Attendance (Days)" stroke="#3b82f6" strokeWidth={1.5} dot={{ r: 2 }} name="Attendance (Days)" />
-                                        
-                                        <defs>
-                                            <linearGradient id="colorEarnings" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
-                                                <stop offset="95%" stopColor="#10b981" stopOpacity={0.01}/>
-                                            </linearGradient>
-                                        </defs>
-                                    </ComposedChart>
-                                </ResponsiveContainer>
-                            </div>
+                        </div>
+
+                        {/* Period badge */}
+                        <div className="shrink-0 text-right">
+                            <div className="text-[8px] text-slate-400 uppercase tracking-widest font-bold">Period</div>
+                            <div className="text-[10px] font-black text-slate-700 font-mono">27 Oct 2025 – {paidDate}</div>
                         </div>
                     </div>
 
-                    {/* Disclaimer Footer (No Signatures) */}
-                    <div className="text-center text-[8px] text-slate-400 mt-2.5 uppercase tracking-widest leading-none border-t border-slate-100 pt-2 shrink-0">
-                        This document serves as an official cumulative ledger appendix to the generated payslip. All values derived from approved and paid ledger records.
+                    {/* ── Stats Grid ──────────────────────────────────── */}
+                    <div className="grid grid-cols-5 gap-3 flex-grow">
+
+                        {/* Starting Date */}
+                        <div className="flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-3">
+                            <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">Starting Date</div>
+                            <div className="text-[13px] font-black text-slate-800 leading-tight mt-1">27 Oct<br />2025</div>
+                        </div>
+
+                        {/* Total Worked Days */}
+                        <div className="flex flex-col justify-between bg-blue-50 border border-blue-200 rounded-xl px-3 py-3">
+                            <div className="text-[8px] font-bold text-blue-500 uppercase tracking-widest leading-none">Worked Days</div>
+                            <div className="mt-1">
+                                <span className="text-[22px] font-black text-blue-800 leading-none">{ledgerStats.totalDaysWorked}</span>
+                                <span className="text-[11px] font-bold text-blue-400"> / {totalPossibleDays}</span>
+                            </div>
+                            <div className="text-[8px] text-blue-400 font-semibold mt-0.5">Days worked</div>
+                        </div>
+
+                        {/* Total Earnings */}
+                        <div className="flex flex-col justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-3">
+                            <div className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest leading-none">Total Earnings</div>
+                            <div className="text-[15px] font-black text-emerald-800 leading-tight mt-1 font-mono">{formatCurrency(ledgerStats.totalEarnings)}</div>
+                            <div className="text-[8px] text-emerald-400 font-semibold mt-0.5">Gross to date</div>
+                        </div>
+
+                        {/* Total Bonus */}
+                        <div className="flex flex-col justify-between bg-purple-50 border border-purple-200 rounded-xl px-3 py-3">
+                            <div className="text-[8px] font-bold text-purple-500 uppercase tracking-widest leading-none">Bonus Credited</div>
+                            <div className="text-[15px] font-black text-purple-800 leading-tight mt-1 font-mono">+{formatCurrency(ledgerStats.totalBonus)}</div>
+                            <div className="text-[8px] text-purple-400 font-semibold mt-0.5">All bonuses</div>
+                        </div>
+
+                        {/* Total Advance */}
+                        <div className="flex flex-col justify-between bg-red-50 border border-red-200 rounded-xl px-3 py-3">
+                            <div className="text-[8px] font-bold text-red-500 uppercase tracking-widest leading-none">Advance Taken</div>
+                            <div className="text-[15px] font-black text-red-700 leading-tight mt-1 font-mono">-{formatCurrency(ledgerStats.totalAdvance)}</div>
+                            <div className="text-[8px] text-red-400 font-semibold mt-0.5">Total deducted</div>
+                        </div>
+                    </div>
+
+                    {/* ── Net Earnings Banner ──────────────────────────── */}
+                    <div className="mt-3 bg-gradient-to-r from-slate-800 to-slate-900 rounded-xl px-5 py-3 flex items-center justify-between print:bg-slate-900">
+                        <div>
+                            <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Net Cumulative Earnings</div>
+                            <div className="text-[9px] text-slate-500 mt-0.5">Earnings + Bonus − Advance Salary</div>
+                        </div>
+                        <div className="text-[24px] font-black text-white tracking-tight font-mono">{formatCurrency(ledgerStats.netEarnings)}</div>
+                    </div>
+
+                    {/* ── Footer ──────────────────────────────────────── */}
+                    <div className="mt-2 text-center text-[7px] text-slate-400 uppercase tracking-widest leading-none border-t border-slate-100 pt-2">
+                        Official cumulative ledger · All values from approved &amp; paid records only
                     </div>
                 </div>
             )}
