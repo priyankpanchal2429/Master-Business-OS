@@ -387,95 +387,158 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                             <p className="text-slate-600 text-sm mt-1">Parts from the BOM will appear here</p>
                         </div>
                     ) : (
-                        <div className="flex-1 overflow-y-auto p-4 space-y-2.5 custom-scrollbar">
+                        <div className="flex-1 overflow-y-auto custom-scrollbar">
                             {filteredBomParts.length === 0 ? (
                                 <div className="text-center p-8 text-slate-500">
                                     {partsSearch ? 'No parts match your search.' : 'No parts found in this Model\'s BOM.'}
                                 </div>
                             ) : (
-                                filteredBomParts.map((bomPart) => {
-                                    const id = bomPart.part_id?._id || bomPart.part_id;
-                                    const isSelected = !!selectedParts[id];
-                                    const partData = selectedParts[id] || {};
+                                <table className="w-full text-sm">
+                                    {/* Sticky Table Header */}
+                                    <thead className="sticky top-0 z-10">
+                                        <tr className="bg-slate-800/90 backdrop-blur-sm text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                                            <th className="pl-4 pr-2 py-2.5 text-left w-10">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const allSelected = filteredBomParts.every(p => {
+                                                            const pid = p.part_id?._id || p.part_id;
+                                                            return !!selectedParts[pid];
+                                                        });
+                                                        if (allSelected) {
+                                                            // Deselect all filtered
+                                                            setSelectedParts(prev => {
+                                                                const next = { ...prev };
+                                                                filteredBomParts.forEach(p => {
+                                                                    const pid = p.part_id?._id || p.part_id;
+                                                                    delete next[pid];
+                                                                });
+                                                                return next;
+                                                            });
+                                                        } else {
+                                                            // Select all filtered
+                                                            setSelectedParts(prev => {
+                                                                const next = { ...prev };
+                                                                filteredBomParts.forEach(p => {
+                                                                    const pid = p.part_id?._id || p.part_id;
+                                                                    if (!next[pid]) {
+                                                                        next[pid] = {
+                                                                            part_id: pid,
+                                                                            part_name: p.part_id?.name || 'Unknown Part',
+                                                                            quantity: p.quantity_required || 1,
+                                                                            manual_size: p.manual_size || '',
+                                                                            notes: p.notes || ''
+                                                                        };
+                                                                    }
+                                                                });
+                                                                return next;
+                                                            });
+                                                        }
+                                                    }}
+                                                    className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
+                                                        filteredBomParts.length > 0 && filteredBomParts.every(p => !!selectedParts[p.part_id?._id || p.part_id])
+                                                        ? 'bg-indigo-500 border-indigo-500' 
+                                                        : 'border-slate-600 hover:border-slate-400'
+                                                    }`}
+                                                >
+                                                    {filteredBomParts.length > 0 && filteredBomParts.every(p => !!selectedParts[p.part_id?._id || p.part_id]) && (
+                                                        <Icons.Check className="w-2.5 h-2.5 text-white" />
+                                                    )}
+                                                </button>
+                                            </th>
+                                            <th className="px-2 py-2.5 text-left">Part Name</th>
+                                            <th className="px-2 py-2.5 text-center w-20">Qty</th>
+                                            <th className="px-2 py-2.5 text-left w-28">Size / Spec</th>
+                                            <th className="px-2 py-2.5 text-left w-36">Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {filteredBomParts.map((bomPart) => {
+                                            const id = bomPart.part_id?._id || bomPart.part_id;
+                                            const isSelected = !!selectedParts[id];
+                                            const partData = selectedParts[id] || {};
 
-                                    return (
-                                        <div 
-                                            key={id} 
-                                            className={`rounded-xl border transition-all duration-200 ${
-                                                isSelected 
-                                                ? 'bg-indigo-500/[0.08] border-indigo-500/25 shadow-[0_0_20px_rgba(99,102,241,0.05)]' 
-                                                : 'bg-slate-900/30 border-white/[0.04] hover:bg-slate-800/50 hover:border-white/[0.08]'
-                                            }`}
-                                        >
-                                            {/* Part Header Row */}
-                                            <div 
-                                                className="flex items-center gap-3 px-4 py-3 cursor-pointer"
-                                                onClick={() => togglePart(bomPart)}
-                                            >
-                                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 shrink-0 ${
-                                                    isSelected 
-                                                    ? 'bg-indigo-500 border-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.4)]' 
-                                                    : 'bg-transparent border-slate-600 hover:border-slate-400'
-                                                }`}>
-                                                    {isSelected && <Icons.Check className="w-3 h-3 text-white" />}
-                                                </div>
-                                                
-                                                <div className="flex-1 min-w-0">
-                                                    <span className={`font-semibold text-sm ${isSelected ? 'text-white' : 'text-slate-300'}`}>
-                                                        {bomPart.part_id?.name || 'Unknown Part'}
-                                                    </span>
-                                                </div>
+                                            return (
+                                                <tr
+                                                    key={id}
+                                                    className={`border-b border-white/[0.04] transition-colors cursor-pointer group ${
+                                                        isSelected
+                                                        ? 'bg-indigo-500/[0.06]'
+                                                        : 'hover:bg-white/[0.02]'
+                                                    }`}
+                                                >
+                                                    {/* Checkbox */}
+                                                    <td className="pl-4 pr-2 py-2" onClick={() => togglePart(bomPart)}>
+                                                        <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all shrink-0 ${
+                                                            isSelected 
+                                                            ? 'bg-indigo-500 border-indigo-500' 
+                                                            : 'border-slate-600 group-hover:border-slate-400'
+                                                        }`}>
+                                                            {isSelected && <Icons.Check className="w-2.5 h-2.5 text-white" />}
+                                                        </div>
+                                                    </td>
 
-                                                {bomPart.quantity_required && (
-                                                    <span className="text-[10px] font-bold text-slate-500 bg-slate-800/60 px-2 py-0.5 rounded-md border border-white/5 shrink-0">
-                                                        BOM: {bomPart.quantity_required}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            
-                                            {/* Expanded Details (when selected) */}
-                                            {isSelected && (
-                                                <div className="px-4 pb-3 pt-0">
-                                                    <div className="grid grid-cols-3 gap-3 pl-8">
-                                                        <div>
-                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Qty</label>
-                                                            <input 
-                                                                type="number" 
+                                                    {/* Part Name */}
+                                                    <td className="px-2 py-2" onClick={() => togglePart(bomPart)}>
+                                                        <span className={`text-sm font-medium ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`}>
+                                                            {bomPart.part_id?.name || 'Unknown Part'}
+                                                        </span>
+                                                        {bomPart.quantity_required && (
+                                                            <span className="ml-2 text-[9px] font-bold text-slate-600">
+                                                                (BOM: {bomPart.quantity_required})
+                                                            </span>
+                                                        )}
+                                                    </td>
+
+                                                    {/* Qty */}
+                                                    <td className="px-2 py-1.5">
+                                                        {isSelected ? (
+                                                            <input
+                                                                type="number"
                                                                 min="1"
                                                                 value={partData.quantity || 1}
-                                                                onClick={(e) => e.stopPropagation()}
                                                                 onChange={(e) => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
-                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-md px-2 py-1 text-xs text-white text-center focus:border-indigo-500/60 focus:outline-none transition-all"
                                                             />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Size / Spec</label>
-                                                            <input 
-                                                                type="text" 
+                                                        ) : (
+                                                            <span className="text-slate-600 text-xs block text-center">–</span>
+                                                        )}
+                                                    </td>
+
+                                                    {/* Size */}
+                                                    <td className="px-2 py-1.5">
+                                                        {isSelected ? (
+                                                            <input
+                                                                type="text"
                                                                 value={partData.manual_size || ''}
-                                                                onClick={(e) => e.stopPropagation()}
                                                                 onChange={(e) => updatePartDetails(id, 'manual_size', e.target.value)}
-                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
-                                                                placeholder="e.g. 5x5"
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-md px-2 py-1 text-xs text-white focus:border-indigo-500/60 focus:outline-none transition-all"
+                                                                placeholder="5x5"
                                                             />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Notes</label>
-                                                            <input 
-                                                                type="text" 
+                                                        ) : (
+                                                            <span className="text-slate-600 text-xs">–</span>
+                                                        )}
+                                                    </td>
+
+                                                    {/* Notes */}
+                                                    <td className="px-2 py-1.5 pr-4">
+                                                        {isSelected ? (
+                                                            <input
+                                                                type="text"
                                                                 value={partData.notes || ''}
-                                                                onClick={(e) => e.stopPropagation()}
                                                                 onChange={(e) => updatePartDetails(id, 'notes', e.target.value)}
-                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
-                                                                placeholder="Optional note"
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-md px-2 py-1 text-xs text-white focus:border-indigo-500/60 focus:outline-none transition-all"
+                                                                placeholder="Note..."
                                                             />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })
+                                                        ) : (
+                                                            <span className="text-slate-600 text-xs">–</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
                             )}
                         </div>
                     )}
