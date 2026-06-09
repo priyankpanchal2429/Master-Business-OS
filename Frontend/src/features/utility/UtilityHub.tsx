@@ -260,7 +260,7 @@ const SortableToolCard: React.FC<{
 };
 
 // --- Modal Wrapper ---
-const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => (
+const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode; maxWidth?: string }> = ({ isOpen, onClose, title, children, maxWidth = "max-w-5xl" }) => (
     <AnimatePresence>
         {isOpen && (
             <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
@@ -276,7 +276,7 @@ const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; chi
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97, y: 16 }}
                     transition={{ duration: 0.2 }}
-                    className="relative bg-[#0f172a] border border-slate-800 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+                    className={`relative bg-[#0f172a] border border-slate-800 rounded-3xl shadow-2xl ${maxWidth} w-full max-h-[90vh] overflow-hidden flex flex-col`}
                 >
                     <div className="flex items-center justify-between px-7 py-5 border-b border-slate-800">
                         <h2 className="text-base font-bold text-white tracking-wide">{title}</h2>
@@ -477,7 +477,7 @@ export const UtilityHub: React.FC = () => {
                 <MotorPriceCalculator />
             </Modal>
 
-            <Modal isOpen={activeModal === 'shaft-speed'} onClose={() => setActiveModal(null)} title="Shaft Speed Tool">
+            <Modal isOpen={activeModal === 'shaft-speed'} onClose={() => setActiveModal(null)} title="Shaft Speed Tool" maxWidth="max-w-2xl">
                 <ShaftSpeedCalculator />
             </Modal>
 

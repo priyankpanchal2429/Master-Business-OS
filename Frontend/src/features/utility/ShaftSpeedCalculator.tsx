@@ -18,27 +18,30 @@ const SpeedometerIcon = () => (
 
 // --- Component ---
 export const ShaftSpeedCalculator: React.FC = () => {
-    // --- State ---
     const [motorRPM, setMotorRPM] = useState<number | ''>(1440);
-    const [smallPulley, setSmallPulley] = useState<number | ''>('');
-    const [bigPulley, setBigPulley] = useState<number | ''>('');
-    const [smallGear, setSmallGear] = useState<number | ''>('');
-    const [bigGear, setBigGear] = useState<number | ''>('');
+    const [driverPulley, setDriverPulley] = useState<number | ''>('');
+    const [drivenPulley, setDrivenPulley] = useState<number | ''>('');
+    const [driverGear, setDriverGear] = useState<number | ''>('');
+    const [drivenGear, setDrivenGear] = useState<number | ''>('');
 
     // --- Calculations ---
     const finalRPM = useMemo(() => {
         const rpm = Number(motorRPM) || 0;
-        const sp = Number(smallPulley) || 0;
-        const bp = Number(bigPulley) || 1; // prevent div by zero
-        const sg = Number(smallGear) || 0;
-        const bg = Number(bigGear) || 1; // prevent div by zero
+        
+        const dp = Number(driverPulley) || 0;
+        const dnp = Number(drivenPulley) || 0;
+        const pulleyRatio = (dp > 0 && dnp > 0) ? (dp / dnp) : 1;
 
-        if (rpm === 0 || sp === 0 || Number(bigPulley) === 0 || sg === 0 || Number(bigGear) === 0) {
-            return 0;
-        }
+        const dg = Number(driverGear) || 0;
+        const dng = Number(drivenGear) || 0;
+        const gearRatio = (dg > 0 && dng > 0) ? (dg / dng) : 1;
 
-        return rpm * (sp / bp) * (sg / bg);
-    }, [motorRPM, smallPulley, bigPulley, smallGear, bigGear]);
+        if (rpm === 0) return 0;
+        
+        // If both ratios are 1 (meaning no inputs provided), we can return 0 so it doesn't just show motor RPM immediately, or just show motor RPM.
+        // Returning rpm * pulleyRatio * gearRatio is mathematically correct.
+        return rpm * pulleyRatio * gearRatio;
+    }, [motorRPM, driverPulley, drivenPulley, driverGear, drivenGear]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
@@ -72,21 +75,21 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
                             <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Pulley Ratio</h4>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Diameter</label>
+                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Driver Pulley Diameter</label>
                                 <input 
                                     type="number" 
-                                    value={smallPulley} 
-                                    onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                    value={driverPulley} 
+                                    onChange={(e) => setDriverPulley(e.target.value === '' ? '' : Number(e.target.value))}
                                     className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                     placeholder="e.g. 4"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Diameter</label>
+                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Driven Pulley Diameter</label>
                                 <input 
                                     type="number" 
-                                    value={bigPulley} 
-                                    onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                    value={drivenPulley} 
+                                    onChange={(e) => setDrivenPulley(e.target.value === '' ? '' : Number(e.target.value))}
                                     className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                     placeholder="e.g. 12"
                                 />
@@ -97,21 +100,21 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
                             <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Gear Ratio</h4>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Gear Teeth</label>
+                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Driver Gear Teeth</label>
                                 <input 
                                     type="number" 
-                                    value={smallGear} 
-                                    onChange={(e) => setSmallGear(e.target.value === '' ? '' : Number(e.target.value))}
+                                    value={driverGear} 
+                                    onChange={(e) => setDriverGear(e.target.value === '' ? '' : Number(e.target.value))}
                                     className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                     placeholder="e.g. 20"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Gear Teeth</label>
+                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Driven Gear Teeth</label>
                                 <input 
                                     type="number" 
-                                    value={bigGear} 
-                                    onChange={(e) => setBigGear(e.target.value === '' ? '' : Number(e.target.value))}
+                                    value={drivenGear} 
+                                    onChange={(e) => setDrivenGear(e.target.value === '' ? '' : Number(e.target.value))}
                                     className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                     placeholder="e.g. 60"
                                 />
@@ -135,8 +138,9 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         </span>
                         <span className="text-amber-500/60 font-bold text-lg uppercase">RPM</span>
                     </div>
-                    <div className="mt-4 pt-4 border-t border-amber-500/10 text-xs text-slate-400 font-mono bg-slate-900/40 px-4 py-2 rounded-lg inline-block">
-                        Motor RPM × (Small Pulley ÷ Big Pulley) × (Small Gear ÷ Big Gear)
+                    <div className="mt-4 pt-4 border-t border-amber-500/10 text-[11px] text-slate-400 font-mono bg-slate-900/40 px-4 py-2 rounded-lg inline-block text-center max-w-sm">
+                        Motor RPM × (Driver Pulley ÷ Driven Pulley) × (Driver Gear ÷ Driven Gear)<br />
+                        <span className="text-slate-500 mt-1 block">Leave empty if a stage is not used.</span>
                     </div>
                 </div>
             </section>
