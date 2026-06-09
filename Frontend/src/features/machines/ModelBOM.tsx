@@ -46,12 +46,12 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
             <td className="px-6 py-3 text-center">
                 <input
                     type="number"
-                    min="0.01"
-                    step="0.01"
+                    min="1"
+                    step="1"
                     value={qty}
                     onChange={(e) => setQty(e.target.value)}
                     onBlur={() => {
-                        const val = parseFloat(qty);
+                        const val = parseInt(qty, 10);
                         if (!isNaN(val) && val > 0) {
                             handleUpdatePart(index, 'quantity_required', val);
                         } else {
