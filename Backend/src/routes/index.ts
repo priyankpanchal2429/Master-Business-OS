@@ -6,6 +6,7 @@ import inventoryRoutes from '../modules/inventory/inventory.routes';
 import reportsRoutes from '../modules/reports/reports.routes';
 import vendorRoutes from '../modules/vendor/vendor.routes';
 import machineRoutes from '../modules/machines/machine.routes';
+import customerPartsRoutes from '../modules/customerParts/customerParts.routes';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/inventory', inventoryRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/vendors', vendorRoutes);
 router.use('/machines', machineRoutes);
+router.use('/customer-parts', customerPartsRoutes);
 
 export default router;

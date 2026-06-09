@@ -1,0 +1,46 @@
+@media print {
+  /* Hide all generic UI elements */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Ensure the print container and its children are visible */
+  #printable-a4-sheet, #printable-a4-sheet * {
+    visibility: visible;
+  }
+  
+  /* Position the print container absolutely to fill the page */
+  #printable-a4-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white !important;
+  }
+
+  /* Set page size to A4 and margins to 0.5 inch (12.7mm) */
+  @page {
+    size: A4;
+    margin: 0.5in;
+  }
+
+  /* Force background colors and remove shadows for clean printing */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Optional screen styling to visualize A4 on screen if needed */
+.a4-screen-preview {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 0.5in;
+  margin: 2rem auto;
+  background: white;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  color: black;
+}

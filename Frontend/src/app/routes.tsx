@@ -29,6 +29,7 @@ const Payslip = React.lazy(() => import('../features/payroll/Payslip').then(m =>
 const UtilityHub = React.lazy(() => import('../features/utility/UtilityHub').then(m => ({ default: m.UtilityHub })));
 const Settings = React.lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const MachinesHub = React.lazy(() => import('../features/machines/MachinesHub').then(m => ({ default: m.MachinesHub })));
+const CustomerPartsHub = React.lazy(() => import('../features/customer-parts/CustomerPartsHub').then(m => ({ default: m.CustomerPartsHub })));
 
 export const AppRoutes: React.FC = () => {
     return (
@@ -53,6 +54,7 @@ export const AppRoutes: React.FC = () => {
                         <Route path="/reports" element={<Reports />} />
                         <Route path="/utility-hub" element={<UtilityHub />} />
                         <Route path="/machines" element={<MachinesHub />} />
+                        <Route path="/customer-parts" element={<CustomerPartsHub />} />
                         <Route path="/settings" element={<Settings />} />
 
                         {/* Staff Routes */}
