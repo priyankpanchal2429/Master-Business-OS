@@ -350,7 +350,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                     <th className="px-3 py-2 text-center w-16">BOM</th>
                                     <th className="px-3 py-2 text-center w-20">Qty</th>
                                     <th className="px-3 py-2 text-left w-32">Size / Spec</th>
-                                    <th className="px-3 py-2 text-left pr-4">Notes</th>
+                                    <th className="px-3 py-2 text-left w-32">Notes</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -412,7 +412,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                             </td>
 
                                             {/* Editable Notes */}
-                                            <td className="px-2 py-1 pr-4">
+                                            <td className="px-2 py-1">
                                                 {isSelected ? (
                                                     <input type="text" value={partData.notes || ''}
                                                         onChange={e => updatePartDetails(id, 'notes', e.target.value)}
