@@ -12,6 +12,19 @@ interface SortableMachineItemProps {
     onDelete: (id: string, e: React.MouseEvent) => void;
 }
 
+const getMachineIcon = (name: string) => {
+    const lower = name.toLowerCase();
+    if (lower.includes('mix') || lower.includes('blend') || lower.includes('stir')) return Icons.RotateCcw;
+    if (lower.includes('weld') || lower.includes('laser') || lower.includes('cut')) return Icons.Zap;
+    if (lower.includes('print') || lower.includes('pack') || lower.includes('wrap')) return Icons.Printer;
+    if (lower.includes('screen') || lower.includes('siev') || lower.includes('filter')) return Icons.Grid;
+    if (lower.includes('press') || lower.includes('stamp') || lower.includes('mold')) return Icons.Maximize;
+    if (lower.includes('tool') || lower.includes('drill') || lower.includes('mill') || lower.includes('cnc')) return Icons.Tools;
+    if (lower.includes('convey') || lower.includes('belt') || lower.includes('lift')) return Icons.MoreVertical;
+    if (lower.includes('pump') || lower.includes('compress') || lower.includes('tank')) return Icons.Database;
+    return Icons.Settings; // Default for Grinders and general machines
+};
+
 const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: machine._id });
     
@@ -21,6 +34,8 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
         opacity: isDragging ? 0.5 : 1,
         zIndex: isDragging ? 10 : 1,
     };
+
+    const MachineIcon = getMachineIcon(machine.name || '');
 
     return (
         <div
@@ -42,7 +57,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
                 >
                     <Icons.GripVertical className="w-3.5 h-3.5" />
                 </div>
-                <Icons.Settings className={`w-4 h-4 shrink-0 ${selectedMachine?._id === machine._id ? 'text-blue-400' : 'text-slate-500'}`} />
+                <MachineIcon className={`w-4 h-4 shrink-0 ${selectedMachine?._id === machine._id ? 'text-blue-400' : 'text-slate-500'}`} />
                 <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
             </div>
             <button
