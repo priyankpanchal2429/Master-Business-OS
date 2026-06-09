@@ -397,7 +397,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                                 {isSelected ? (
                                                     <input type="number" min="1" value={partData.quantity || 1}
                                                         onChange={e => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
-                                                        className="w-full bg-slate-950/50 border border-white/10 rounded px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none" />
+                                                        className="w-full bg-slate-950/50 border border-white/10 rounded-none px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none" />
                                                 ) : <span className="text-slate-700 text-xs block text-center">–</span>}
                                             </td>
 
@@ -406,7 +406,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                                 {isSelected ? (
                                                     <input type="text" value={partData.manual_size || ''}
                                                         onChange={e => updatePartDetails(id, 'manual_size', e.target.value)}
-                                                        className="w-full bg-slate-950/50 border border-white/10 rounded px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
+                                                        className="w-full bg-slate-950/50 border border-white/10 rounded-none px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
                                                         placeholder="e.g. 5x5" />
                                                 ) : <span className="text-slate-700 text-xs">–</span>}
                                             </td>
@@ -416,7 +416,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                                 {isSelected ? (
                                                     <input type="text" value={partData.notes || ''}
                                                         onChange={e => updatePartDetails(id, 'notes', e.target.value)}
-                                                        className="w-full bg-slate-950/50 border border-white/10 rounded px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
+                                                        className="w-full bg-slate-950/50 border border-white/10 rounded-none px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
                                                         placeholder="Optional..." />
                                                 ) : <span className="text-slate-700 text-xs">–</span>}
                                             </td>
