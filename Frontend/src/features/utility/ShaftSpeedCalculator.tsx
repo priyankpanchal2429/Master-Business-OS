@@ -100,13 +100,13 @@ export const ShaftSpeedCalculator: React.FC = () => {
                 
                 <div className="p-6 space-y-6">
                     {/* Motor Setup */}
-                    <div className="flex items-center gap-5">
-                        <div className="bg-amber-500/10 p-4 rounded-2xl text-amber-500 border border-amber-500/20">
-                            <MotorIcon className="w-12 h-12" />
-                        </div>
-                        <div className="flex-1">
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Motor Speed</label>
-                            <div className="relative">
+                    <div>
+                        <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Motor Speed</label>
+                        <div className="flex items-center gap-4">
+                            <div className="bg-amber-500/10 p-3 rounded-xl text-amber-500 border border-amber-500/20 shrink-0">
+                                <MotorIcon className="w-8 h-8" />
+                            </div>
+                            <div className="relative flex-1">
                                 <input 
                                     type="number" 
                                     value={motorRPM} 
@@ -126,32 +126,32 @@ export const ShaftSpeedCalculator: React.FC = () => {
                             <div className="flex flex-col gap-4">
                                 {machineType === 'Grinder' ? (
                                     <>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                                <PulleyIcon className="w-8 h-8" />
-                                            </div>
-                                            <div className="flex-1">
-                                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                    <PulleyIcon className="w-7 h-7" />
+                                                </div>
                                                 <input 
                                                     type="number" 
                                                     value={bigPulley} 
                                                     onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                    className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                     placeholder="e.g. 12"
                                                 />
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                                <PulleyIcon className="w-5 h-5" />
-                                            </div>
-                                            <div className="flex-1">
-                                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                    <PulleyIcon className="w-4 h-4" />
+                                                </div>
                                                 <input 
                                                     type="number" 
                                                     value={smallPulley} 
                                                     onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                    className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                     placeholder="e.g. 4"
                                                 />
                                             </div>
@@ -159,32 +159,32 @@ export const ShaftSpeedCalculator: React.FC = () => {
                                     </>
                                 ) : (
                                     <>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                                <PulleyIcon className="w-5 h-5" />
-                                            </div>
-                                            <div className="flex-1">
-                                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                    <PulleyIcon className="w-4 h-4" />
+                                                </div>
                                                 <input 
                                                     type="number" 
                                                     value={smallPulley} 
                                                     onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                    className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                     placeholder="e.g. 4"
                                                 />
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                                <PulleyIcon className="w-8 h-8" />
-                                            </div>
-                                            <div className="flex-1">
-                                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                    <PulleyIcon className="w-7 h-7" />
+                                                </div>
                                                 <input 
                                                     type="number" 
                                                     value={bigPulley} 
                                                     onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                    className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                     placeholder="e.g. 12"
                                                 />
                                             </div>
@@ -199,32 +199,32 @@ export const ShaftSpeedCalculator: React.FC = () => {
                             <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
                                 <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Gear Configuration</h4>
                                 <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                            <GearIconSvg className="w-5 h-5" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Gear Teeth</label>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Gear Teeth</label>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                <GearIconSvg className="w-4 h-4" />
+                                            </div>
                                             <input 
                                                 type="number" 
                                                 value={smallGear} 
                                                 onChange={(e) => setSmallGear(e.target.value === '' ? '' : Number(e.target.value))}
-                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                 placeholder="e.g. 20"
                                             />
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
-                                            <GearIconSvg className="w-8 h-8" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Gear Teeth</label>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Gear Teeth</label>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 bg-slate-950 rounded-xl border border-white/5">
+                                                <GearIconSvg className="w-7 h-7" />
+                                            </div>
                                             <input 
                                                 type="number" 
                                                 value={bigGear} 
                                                 onChange={(e) => setBigGear(e.target.value === '' ? '' : Number(e.target.value))}
-                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
                                                 placeholder="e.g. 60"
                                             />
                                         </div>
@@ -238,22 +238,22 @@ export const ShaftSpeedCalculator: React.FC = () => {
 
             {/* Result Section */}
             <section className="bg-amber-500/5 rounded-2xl border border-amber-500/20 overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-16 opacity-5 pointer-events-none text-amber-500">
+                <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none text-amber-500">
                     <SpeedometerIcon />
                 </div>
                 
-                <div className="p-8 flex flex-col items-center justify-center text-center relative z-10 space-y-2">
-                    <h4 className="text-sm font-bold text-amber-500 uppercase tracking-widest">Final Shaft Speed</h4>
-                    <div className="flex items-baseline gap-2 justify-center">
-                        <span className="font-mono text-6xl font-black text-amber-400 tracking-tighter">
+                <div className="p-5 flex flex-col items-center justify-center text-center relative z-10 space-y-1.5">
+                    <h4 className="text-xs font-bold text-amber-500 uppercase tracking-widest">Final Shaft Speed</h4>
+                    <div className="flex items-baseline gap-1.5 justify-center">
+                        <span className="font-mono text-4xl font-black text-amber-400 tracking-tighter">
                             {finalRPM === 0 ? '--' : finalRPM.toFixed(2)}
                         </span>
-                        <span className="text-amber-500/60 font-bold text-lg uppercase">RPM</span>
+                        <span className="text-amber-500/60 font-bold text-sm uppercase">RPM</span>
                     </div>
                     {formulaText && (
-                        <div className="mt-4 pt-4 border-t border-amber-500/10 text-[11px] text-slate-400 font-mono bg-slate-900/40 px-4 py-2 rounded-lg inline-block text-center max-w-sm">
+                        <div className="mt-2 pt-2 border-t border-amber-500/10 text-[10px] text-slate-400 font-mono bg-slate-900/40 px-3 py-1.5 rounded-lg inline-block text-center max-w-sm">
                             {formulaText}<br />
-                            <span className="text-slate-500 mt-1 block">Calculated automatically based on inputs.</span>
+                            <span className="text-slate-500 mt-0.5 block">Calculated automatically based on inputs.</span>
                         </div>
                     )}
                 </div>
