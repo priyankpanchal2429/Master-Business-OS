@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import api from '../../services/api';
 import { createSheet, updateSheet, ICustomerPartsSheet, ISelectedPart } from '../../services/customerParts.service';
@@ -27,9 +27,10 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
     const [selectedParts, setSelectedParts] = useState<Record<string, ISelectedPart>>({});
 
     const [saving, setSaving] = useState(false);
+    const [partsSearch, setPartsSearch] = useState('');
 
+    // Fetch machines on mount
     useEffect(() => {
-        // Fetch machines on mount
         const fetchMachines = async () => {
             try {
                 const res = await api.get('/machines');
@@ -41,6 +42,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
         fetchMachines();
     }, []);
 
+    // Fetch models when machine changes
     useEffect(() => {
         if (!selectedMachineId) {
             setModels([]);
@@ -58,6 +60,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
         fetchModels();
     }, [selectedMachineId]);
 
+    // Load BOM parts when model changes
     useEffect(() => {
         if (!selectedModelId) {
             setBomParts([]);
@@ -95,6 +98,16 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
             setSelectedParts(initial);
         }
     }, [sheet]);
+
+    // Filter BOM parts by search query
+    const filteredBomParts = useMemo(() => {
+        if (!partsSearch.trim()) return bomParts;
+        const q = partsSearch.toLowerCase();
+        return bomParts.filter(p => {
+            const name = (p.part_id?.name || '').toLowerCase();
+            return name.includes(q);
+        });
+    }, [bomParts, partsSearch]);
 
     const togglePart = (bomPart: any) => {
         const id = bomPart.part_id?._id || bomPart.part_id;
@@ -159,9 +172,17 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
         }
     };
 
+    const selectedCount = Object.keys(selectedParts).length;
+
+    // Reusable input styling
+    const inputClass = 'w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition-all';
+    const selectClass = `${inputClass} appearance-none`;
+    const labelClass = 'block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5';
+
     return (
         <div className="flex flex-col h-full w-full">
-            <div className="flex items-center justify-between mb-8 pb-4">
+            {/* ── Header ── */}
+            <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <button 
                         onClick={onClose} 
@@ -174,86 +195,110 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                             {sheet ? 'Edit' : 'Create'} Parts Sheet
                         </h1>
                         <p className="text-xl text-slate-400 font-light mt-1">
-                            Fill customer details and select BOM parts
+                            Fill customer details and select parts from the BOM
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-4">
-                    <button onClick={onClose} className="px-4 py-2 text-slate-400 hover:text-white transition-colors font-bold">
+                <div className="flex items-center gap-3">
+                    <button 
+                        onClick={onClose} 
+                        className="px-5 py-2.5 text-slate-400 hover:text-white transition-colors font-bold rounded-xl hover:bg-white/5"
+                    >
                         Cancel
                     </button>
                     <button 
                         onClick={handleSave}
                         disabled={saving || !customerName}
-                        className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-6 py-2 rounded-lg font-bold shadow-lg shadow-indigo-500/20"
+                        className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-7 py-2.5 rounded-xl font-bold shadow-lg shadow-indigo-500/20 transition-all flex items-center gap-2"
                     >
-                        {saving ? 'Saving...' : 'Save Sheet'}
+                        {saving ? (
+                            <>
+                                <Icons.Loader className="w-4 h-4 animate-spin" />
+                                Saving...
+                            </>
+                        ) : (
+                            <>
+                                <Icons.Check className="w-4 h-4" />
+                                Save Sheet
+                            </>
+                        )}
                     </button>
                 </div>
-            </div>
+            </header>
 
-            <form className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Left Col: Details */}
-                <div className="space-y-6">
-                    <div className="bg-[#1e293b] p-6 rounded-2xl border border-white/5">
-                        <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-wider mb-4">Customer Details</h3>
-                        <div className="space-y-4">
+            {/* ── Form Body ── */}
+            <form className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
+                
+                {/* ── Left Sidebar: Customer Details + Machine Reference ── */}
+                <div className="lg:col-span-4 xl:col-span-3 space-y-5">
+
+                    {/* Customer Details Card */}
+                    <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-white/[0.06] overflow-hidden">
+                        <div className="px-5 py-3 border-b border-white/[0.06] bg-white/[0.02] flex items-center gap-2">
+                            <Icons.Users className="w-4 h-4 text-indigo-400" />
+                            <h3 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Customer Details</h3>
+                        </div>
+                        <div className="p-5 space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Customer Name <span className="text-red-400">*</span></label>
+                                <label className={labelClass}>Customer Name <span className="text-red-400">*</span></label>
                                 <input 
                                     type="text" 
                                     value={customerName} 
                                     onChange={e => setCustomerName(e.target.value)}
-                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                    className={inputClass}
                                     placeholder="Company / Individual"
                                     required
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Contact Person</label>
+                                <label className={labelClass}>Contact Person</label>
                                 <input 
                                     type="text" 
                                     value={contactPerson} 
                                     onChange={e => setContactPerson(e.target.value)}
-                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                    className={inputClass}
                                     placeholder="Name of contact"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Phone Number</label>
+                                <label className={labelClass}>Phone Number</label>
                                 <input 
                                     type="text" 
                                     value={phoneNumber} 
                                     onChange={e => setPhoneNumber(e.target.value)}
-                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                    className={inputClass}
                                     placeholder="+1 234 567 8900"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Location / Site</label>
+                                <label className={labelClass}>Location / Site</label>
                                 <input 
                                     type="text" 
                                     value={locationName} 
                                     onChange={e => setLocationName(e.target.value)}
-                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                    className={inputClass}
                                     placeholder="City or Site name"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-[#1e293b] p-6 rounded-2xl border border-white/5">
-                        <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-wider mb-4">Machine Reference</h3>
-                        <div className="space-y-4">
+                    {/* Machine Reference Card */}
+                    <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-white/[0.06] overflow-hidden">
+                        <div className="px-5 py-3 border-b border-white/[0.06] bg-white/[0.02] flex items-center gap-2">
+                            <Icons.Settings className="w-4 h-4 text-amber-400" />
+                            <h3 className="text-xs font-bold text-amber-400 uppercase tracking-wider">Machine Reference</h3>
+                        </div>
+                        <div className="p-5 space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Machine</label>
+                                <label className={labelClass}>Machine</label>
                                 <select 
                                     value={selectedMachineId}
                                     onChange={(e) => {
                                         setSelectedMachineId(e.target.value);
                                         setSelectedModelId('');
                                     }}
-                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                    className={selectClass}
                                 >
                                     <option value="">-- Select Machine --</option>
                                     {machines.map(m => (
@@ -263,11 +308,11 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                             </div>
                             {selectedMachineId && (
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-400 mb-1">Model</label>
+                                    <label className={labelClass}>Model</label>
                                     <select 
                                         value={selectedModelId}
                                         onChange={(e) => setSelectedModelId(e.target.value)}
-                                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500"
+                                        className={selectClass}
                                     >
                                         <option value="">-- Select Model --</option>
                                         {models.map(m => (
@@ -278,28 +323,77 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                             )}
                         </div>
                     </div>
+
+                    {/* Summary Card */}
+                    {selectedCount > 0 && (
+                        <div className="bg-gradient-to-br from-indigo-500/10 to-violet-500/10 rounded-2xl border border-indigo-500/20 p-5">
+                            <div className="flex items-center justify-between mb-3">
+                                <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider">Summary</span>
+                                <span className="bg-indigo-500/20 text-indigo-300 text-xs font-black px-2.5 py-1 rounded-full border border-indigo-500/30">
+                                    {selectedCount}
+                                </span>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                    <span className="text-slate-400">Total Parts</span>
+                                    <span className="text-white font-bold">{selectedCount}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-slate-400">Total Qty</span>
+                                    <span className="text-white font-bold">
+                                        {Object.values(selectedParts).reduce((sum, p) => sum + (p.quantity || 0), 0)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                {/* Right Col: Parts Selection */}
-                <div className="lg:col-span-2 bg-[#1e293b] p-6 rounded-2xl border border-white/5 flex flex-col max-h-[800px]">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-wider">Required Parts Selection</h3>
-                        <div className="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full border border-white/10">
-                            {Object.keys(selectedParts).length} parts selected
+                {/* ── Right: Parts Selection Panel ── */}
+                <div className="lg:col-span-8 xl:col-span-9 bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-white/[0.06] flex flex-col min-h-0 overflow-hidden">
+                    
+                    {/* Parts Panel Header */}
+                    <div className="px-5 py-3 border-b border-white/[0.06] bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <Icons.Tools className="w-4 h-4 text-emerald-400" />
+                            <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Required Parts Selection</h3>
+                            {selectedCount > 0 && (
+                                <span className="bg-emerald-500/15 text-emerald-400 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-500/20 ml-1">
+                                    {selectedCount} selected
+                                </span>
+                            )}
                         </div>
+                        {selectedModelId && bomParts.length > 0 && (
+                            <div className="relative w-full sm:w-56">
+                                <Icons.Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="text"
+                                    value={partsSearch}
+                                    onChange={e => setPartsSearch(e.target.value)}
+                                    placeholder="Search parts..."
+                                    className="w-full bg-slate-950/50 border border-white/10 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/50"
+                                />
+                            </div>
+                        )}
                     </div>
                     
+                    {/* Parts Content Area */}
                     {!selectedModelId ? (
-                        <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-slate-900/50 rounded-xl border border-dashed border-white/10">
-                            <Icons.Tools className="w-12 h-12 text-slate-600 mb-3" />
-                            <p className="text-slate-400">Select a Machine and Model first to load the BOM.</p>
+                        <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
+                            <div className="w-16 h-16 rounded-2xl bg-slate-700/30 border border-white/5 flex items-center justify-center mb-4">
+                                <Icons.Tools className="w-8 h-8 text-slate-600" />
+                            </div>
+                            <p className="text-slate-400 font-medium">Select a Machine and Model first</p>
+                            <p className="text-slate-600 text-sm mt-1">Parts from the BOM will appear here</p>
                         </div>
                     ) : (
-                        <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                            {bomParts.length === 0 ? (
-                                <div className="text-center p-8 text-slate-400">No parts found in this Model's BOM.</div>
+                        <div className="flex-1 overflow-y-auto p-4 space-y-2.5 custom-scrollbar">
+                            {filteredBomParts.length === 0 ? (
+                                <div className="text-center p-8 text-slate-500">
+                                    {partsSearch ? 'No parts match your search.' : 'No parts found in this Model\'s BOM.'}
+                                </div>
                             ) : (
-                                bomParts.map((bomPart) => {
+                                filteredBomParts.map((bomPart) => {
                                     const id = bomPart.part_id?._id || bomPart.part_id;
                                     const isSelected = !!selectedParts[id];
                                     const partData = selectedParts[id] || {};
@@ -307,62 +401,78 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                     return (
                                         <div 
                                             key={id} 
-                                            className={`p-4 rounded-xl border transition-colors ${
+                                            className={`rounded-xl border transition-all duration-200 ${
                                                 isSelected 
-                                                ? 'bg-indigo-500/10 border-indigo-500/30' 
-                                                : 'bg-slate-900/50 border-white/5 hover:bg-slate-800'
+                                                ? 'bg-indigo-500/[0.08] border-indigo-500/25 shadow-[0_0_20px_rgba(99,102,241,0.05)]' 
+                                                : 'bg-slate-900/30 border-white/[0.04] hover:bg-slate-800/50 hover:border-white/[0.08]'
                                             }`}
                                         >
-                                            <div className="flex items-start gap-4">
-                                                <button 
-                                                    type="button"
-                                                    onClick={() => togglePart(bomPart)}
-                                                    className={`mt-1 w-5 h-5 rounded border flex items-center justify-center transition-colors ${
-                                                        isSelected ? 'bg-indigo-500 border-indigo-500' : 'bg-slate-800 border-slate-600'
-                                                    }`}
-                                                >
+                                            {/* Part Header Row */}
+                                            <div 
+                                                className="flex items-center gap-3 px-4 py-3 cursor-pointer"
+                                                onClick={() => togglePart(bomPart)}
+                                            >
+                                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 shrink-0 ${
+                                                    isSelected 
+                                                    ? 'bg-indigo-500 border-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.4)]' 
+                                                    : 'bg-transparent border-slate-600 hover:border-slate-400'
+                                                }`}>
                                                     {isSelected && <Icons.Check className="w-3 h-3 text-white" />}
-                                                </button>
-                                                
-                                                <div className="flex-1">
-                                                    <div className="font-bold text-white text-sm mb-1">{bomPart.part_id?.name || 'Unknown Part'}</div>
-                                                    
-                                                    {isSelected && (
-                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
-                                                            <div>
-                                                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty</label>
-                                                                <input 
-                                                                    type="number" 
-                                                                    min="1"
-                                                                    value={partData.quantity || 1}
-                                                                    onChange={(e) => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
-                                                                    className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                                                                />
-                                                            </div>
-                                                            <div>
-                                                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Size/Spec</label>
-                                                                <input 
-                                                                    type="text" 
-                                                                    value={partData.manual_size || ''}
-                                                                    onChange={(e) => updatePartDetails(id, 'manual_size', e.target.value)}
-                                                                    className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                                                                    placeholder="e.g. 5x5"
-                                                                />
-                                                            </div>
-                                                            <div>
-                                                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Notes</label>
-                                                                <input 
-                                                                    type="text" 
-                                                                    value={partData.notes || ''}
-                                                                    onChange={(e) => updatePartDetails(id, 'notes', e.target.value)}
-                                                                    className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                                                                    placeholder="Optional note"
-                                                                />
-                                                            </div>
-                                                        </div>
-                                                    )}
                                                 </div>
+                                                
+                                                <div className="flex-1 min-w-0">
+                                                    <span className={`font-semibold text-sm ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                                                        {bomPart.part_id?.name || 'Unknown Part'}
+                                                    </span>
+                                                </div>
+
+                                                {bomPart.quantity_required && (
+                                                    <span className="text-[10px] font-bold text-slate-500 bg-slate-800/60 px-2 py-0.5 rounded-md border border-white/5 shrink-0">
+                                                        BOM: {bomPart.quantity_required}
+                                                    </span>
+                                                )}
                                             </div>
+                                            
+                                            {/* Expanded Details (when selected) */}
+                                            {isSelected && (
+                                                <div className="px-4 pb-3 pt-0">
+                                                    <div className="grid grid-cols-3 gap-3 pl-8">
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Qty</label>
+                                                            <input 
+                                                                type="number" 
+                                                                min="1"
+                                                                value={partData.quantity || 1}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={(e) => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Size / Spec</label>
+                                                            <input 
+                                                                type="text" 
+                                                                value={partData.manual_size || ''}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={(e) => updatePartDetails(id, 'manual_size', e.target.value)}
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
+                                                                placeholder="e.g. 5x5"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Notes</label>
+                                                            <input 
+                                                                type="text" 
+                                                                value={partData.notes || ''}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={(e) => updatePartDetails(id, 'notes', e.target.value)}
+                                                                className="w-full bg-slate-950/60 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500/60 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 transition-all"
+                                                                placeholder="Optional note"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     );
                                 })
