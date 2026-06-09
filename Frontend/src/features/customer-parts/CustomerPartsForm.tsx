@@ -350,7 +350,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                             }`}
                                         >
                                             {/* Checkbox */}
-                                            <td className="pl-4 pr-1 py-1.5 cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                            <td className="pl-4 pr-1 py-3 cursor-pointer" onClick={() => togglePart(bomPart)}>
                                                 <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
                                                     isSelected ? 'bg-indigo-500 border-indigo-500' : 'border-slate-600 group-hover:border-slate-400'
                                                 }`}>
@@ -359,24 +359,24 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                             </td>
 
                                             {/* Index */}
-                                            <td className="px-3 py-1.5 text-xs text-slate-600 font-mono cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                            <td className="px-3 py-3 text-xs text-slate-600 font-mono cursor-pointer" onClick={() => togglePart(bomPart)}>
                                                 {idx + 1}
                                             </td>
 
                                             {/* Part Name */}
-                                            <td className="px-3 py-1.5 cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                            <td className="px-3 py-3 cursor-pointer" onClick={() => togglePart(bomPart)}>
                                                 <span className={`text-sm font-medium transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`}>
                                                     {bomPart.part_id?.name || 'Unknown Part'}
                                                 </span>
                                             </td>
 
                                             {/* BOM Qty */}
-                                            <td className="px-3 py-1.5 text-center cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                            <td className="px-3 py-3 text-center cursor-pointer" onClick={() => togglePart(bomPart)}>
                                                 <span className="text-[10px] font-bold text-slate-600">{bomPart.quantity_required || '–'}</span>
                                             </td>
 
                                             {/* Editable Qty */}
-                                            <td className="px-2 py-1">
+                                            <td className="px-2 py-2.5">
                                                 {isSelected ? (
                                                     <input type="number" min="1" value={partData.quantity || 1}
                                                         onChange={e => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
@@ -385,7 +385,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                             </td>
 
                                             {/* Editable Size */}
-                                            <td className="px-2 py-1">
+                                            <td className="px-2 py-2.5">
                                                 {isSelected ? (
                                                     <input type="text" value={partData.manual_size || ''}
                                                         onChange={e => updatePartDetails(id, 'manual_size', e.target.value)}
@@ -395,7 +395,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                             </td>
 
                                             {/* Editable Notes */}
-                                            <td className="px-2 py-1">
+                                            <td className="px-2 py-2.5">
                                                 {isSelected ? (
                                                     <input type="text" value={partData.notes || ''}
                                                         onChange={e => updatePartDetails(id, 'notes', e.target.value)}
