@@ -105,26 +105,53 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
                             <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Pulley Configuration</h4>
                             <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
-                                    <input 
-                                        type="number" 
-                                        value={smallPulley} 
-                                        onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                        className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                        placeholder="e.g. 4"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
-                                    <input 
-                                        type="number" 
-                                        value={bigPulley} 
-                                        onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                        className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                        placeholder="e.g. 12"
-                                    />
-                                </div>
+                                {machineType === 'Grinder' ? (
+                                    <>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                            <input 
+                                                type="number" 
+                                                value={bigPulley} 
+                                                onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                placeholder="e.g. 12"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                            <input 
+                                                type="number" 
+                                                value={smallPulley} 
+                                                onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                placeholder="e.g. 4"
+                                            />
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                            <input 
+                                                type="number" 
+                                                value={smallPulley} 
+                                                onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                placeholder="e.g. 4"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                            <input 
+                                                type="number" 
+                                                value={bigPulley} 
+                                                onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                                className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                                placeholder="e.g. 12"
+                                            />
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </div>
 
