@@ -6,6 +6,75 @@ interface ModelBOMProps {
     model: any | null;
 }
 
+const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => {
+    const [qty, setQty] = useState(p.quantity_required);
+    const [manualSize, setManualSize] = useState(p.manual_size || item.sku || '');
+
+    useEffect(() => {
+        setQty(p.quantity_required);
+        setManualSize(p.manual_size || item.sku || '');
+    }, [p.quantity_required, p.manual_size, item.sku]);
+
+    return (
+        <tr className="hover:bg-white/[0.02] transition-colors group">
+            <td className="px-6 py-3 text-slate-400 text-center">
+                {index + 1}
+            </td>
+            <td className="px-6 py-3 font-medium text-white">
+                <div>{item.name}</div>
+                {item.description && (
+                    <div className="text-xs text-slate-500 mt-0.5 whitespace-normal max-w-xs leading-snug">
+                        {item.description}
+                    </div>
+                )}
+            </td>
+            <td className="px-6 py-3 text-center">
+                <input
+                    type="text"
+                    value={manualSize}
+                    onChange={(e) => setManualSize(e.target.value)}
+                    onBlur={() => {
+                        if (manualSize !== (p.manual_size || item.sku || '')) {
+                            handleUpdatePart(index, 'manual_size', manualSize);
+                        }
+                    }}
+                    placeholder={item.sku}
+                    className="w-32 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-center text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors mx-auto block"
+                />
+            </td>
+            <td className="px-6 py-3 text-center">
+                <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={qty}
+                    onChange={(e) => setQty(e.target.value)}
+                    onBlur={() => {
+                        const val = parseFloat(qty);
+                        if (!isNaN(val) && val > 0) {
+                            handleUpdatePart(index, 'quantity_required', val);
+                        } else {
+                            setQty(p.quantity_required);
+                        }
+                    }}
+                    className="w-16 bg-black/20 border border-white/10 rounded-lg px-2 py-1.5 text-center text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors mx-auto block"
+                />
+            </td>
+            <td className="px-6 py-3">
+                <div className="flex items-center justify-center">
+                    <button 
+                        onClick={() => handleRemovePart(index)}
+                        className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-all shadow-sm bg-red-500/10 border border-red-500/20"
+                        title="Remove from BOM"
+                    >
+                        <Icons.Trash className="w-4 h-4" />
+                    </button>
+                </div>
+            </td>
+        </tr>
+    );
+};
+
 export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
     const [parts, setParts] = useState<any[]>([]);
     const [inventoryItems, setInventoryItems] = useState<any[]>([]);
@@ -54,6 +123,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
             part_id: inventoryItem,
             quantity_required: 1,
             manual_price: undefined,
+            manual_size: undefined,
         };
 
         const updatedPartsPayload = [
@@ -61,9 +131,10 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 part_id: p.part_id._id || p.part_id, 
                 quantity_required: p.quantity_required, 
                 manual_price: p.manual_price,
+                manual_size: p.manual_size,
                 notes: p.notes 
             })),
-            { part_id: inventoryItem._id, quantity_required: 1, manual_price: undefined }
+            { part_id: inventoryItem._id, quantity_required: 1, manual_price: undefined, manual_size: undefined }
         ];
 
         // Optimistic UI update for instant feedback
@@ -95,6 +166,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
             part_id: p.part_id._id || p.part_id, 
             quantity_required: p.quantity_required, 
             manual_price: p.manual_price,
+            manual_size: p.manual_size,
             notes: p.notes 
         }));
 
@@ -113,7 +185,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         }
     };
 
-    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price', value: number | undefined) => {
+    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: any) => {
         if (!model) return;
         
         // Check if value actually changed before saving
@@ -124,6 +196,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 part_id: p.part_id._id || p.part_id, 
                 quantity_required: p.quantity_required, 
                 manual_price: p.manual_price,
+                manual_size: p.manual_size,
                 notes: p.notes 
             };
             if (i === index) {
@@ -227,10 +300,10 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-black/20 text-slate-400 text-xs uppercase font-semibold sticky top-0 z-0">
                         <tr>
-                            <th className="px-6 py-4 w-16">Sr. No</th>
+                            <th className="px-6 py-4 w-16 text-center">Sr. No</th>
                             <th className="px-6 py-4">Part Name</th>
-                            <th className="px-6 py-4">Size / Part No.</th>
-                            <th className="px-6 py-4 text-right">QTY</th>
+                            <th className="px-6 py-4 text-center">Size / Part No.</th>
+                            <th className="px-6 py-4 text-center">QTY</th>
                             <th className="px-6 py-4 text-center">Actions</th>
                         </tr>
                     </thead>
@@ -240,50 +313,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                             if (!item) return null;
 
                             return (
-                                <tr key={index} className="hover:bg-white/[0.02] transition-colors group">
-                                    <td className="px-6 py-3 text-slate-400">
-                                        {index + 1}
-                                    </td>
-                                    <td className="px-6 py-3 font-medium text-white">
-                                        <div>{item.name}</div>
-                                        {item.description && (
-                                            <div className="text-xs text-slate-500 mt-0.5 whitespace-normal max-w-xs leading-snug">
-                                                {item.description}
-                                            </div>
-                                        )}
-                                    </td>
-                                    <td className="px-6 py-3 text-slate-400">
-                                        {item.sku}
-                                    </td>
-                                    <td className="px-6 py-3 text-right">
-                                        <input
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
-                                            defaultValue={p.quantity_required}
-                                            onBlur={(e) => {
-                                                const val = parseFloat(e.target.value);
-                                                if (!isNaN(val) && val > 0) {
-                                                    handleUpdatePart(index, 'quantity_required', val);
-                                                } else {
-                                                    e.target.value = p.quantity_required.toString(); // revert visual
-                                                }
-                                            }}
-                                            className="w-20 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-right text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
-                                        />
-                                    </td>
-                                    <td className="px-6 py-3">
-                                        <div className="flex items-center justify-center">
-                                            <button 
-                                                onClick={() => handleRemovePart(index)}
-                                                className="p-1.5 opacity-50 hover:opacity-100 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-all"
-                                                title="Remove from BOM"
-                                            >
-                                                <Icons.Trash className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <BOMRow 
+                                    key={index} 
+                                    p={p} 
+                                    index={index} 
+                                    item={item} 
+                                    handleUpdatePart={handleUpdatePart} 
+                                    handleRemovePart={handleRemovePart} 
+                                />
                             );
                         })}
 
