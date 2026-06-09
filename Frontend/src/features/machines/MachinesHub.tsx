@@ -10,7 +10,7 @@ export const MachinesHub: React.FC = () => {
     const [selectedMachine, setSelectedMachine] = useState<any | null>(null);
     const [selectedModel, setSelectedModel] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
-    const [refreshModelsKey, setRefreshModelsKey] = useState(0);
+    const [updatedModelInfo, setUpdatedModelInfo] = useState<{ id: string; count: number } | null>(null);
 
     const fetchMachines = async () => {
         try {
@@ -64,7 +64,7 @@ export const MachinesHub: React.FC = () => {
                         machine={selectedMachine} 
                         selectedModel={selectedModel}
                         onSelectModel={setSelectedModel}
-                        refreshKey={refreshModelsKey}
+                        updatedModelInfo={updatedModelInfo}
                     />
                 </div>
 
@@ -72,7 +72,7 @@ export const MachinesHub: React.FC = () => {
                 <div className="lg:col-span-6 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
                     <ModelBOM 
                         model={selectedModel} 
-                        onBOMUpdated={() => setRefreshModelsKey(prev => prev + 1)}
+                        onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
                     />
                 </div>
             </div>

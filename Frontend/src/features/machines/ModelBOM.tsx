@@ -4,7 +4,7 @@ import { Icons } from '../../components/Icons';
 
 interface ModelBOMProps {
     model: any | null;
-    onBOMUpdated?: () => void;
+    onBOMUpdated?: (partsCount: number) => void;
 }
 
 const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => {
@@ -149,7 +149,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setSaving(true);
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
-            onBOMUpdated?.();
+            onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
             alert(error.message);
             setParts(previousParts); // Revert on failure
@@ -185,7 +185,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setSaving(true);
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
-            onBOMUpdated?.();
+            onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
             alert(error.message);
             setParts(previousParts); // Revert on failure
