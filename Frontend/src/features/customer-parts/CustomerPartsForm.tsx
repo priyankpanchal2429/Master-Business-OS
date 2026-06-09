@@ -29,7 +29,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
 
     const [saving, setSaving] = useState(false);
     const [partsSearch, setPartsSearch] = useState('');
-    const [detailsCollapsed, setDetailsCollapsed] = useState(!!sheet); // Auto-collapse on edit
+
 
     // ── Data Fetching ──
     useEffect(() => {
@@ -229,61 +229,44 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
             {/* COLLAPSIBLE DETAILS STRIP                                  */}
             {/* ═══════════════════════════════════════════════════════════ */}
             <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-white/[0.06] overflow-hidden">
-                {/* Toggle Header */}
-                <button
-                    type="button"
-                    onClick={() => setDetailsCollapsed(!detailsCollapsed)}
-                    className="w-full px-5 py-3 flex items-center justify-between hover:bg-white/[0.02] transition-colors"
-                >
-                    <div className="flex items-center gap-3">
-                        <Icons.Users className="w-4 h-4 text-indigo-400" />
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Customer & Machine Details</span>
-                        {detailsCollapsed && customerName && (
-                            <span className="text-xs text-slate-500 font-medium ml-2">
-                                — {customerName}{phoneNumber ? ` • ${phoneNumber}` : ''}{selectedMachineId ? ` • ${machines.find(m => m._id === selectedMachineId)?.name || ''}` : ''}
-                            </span>
-                        )}
-                    </div>
-                    <Icons.ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${detailsCollapsed ? '' : 'rotate-180'}`} />
-                </button>
-
-                {/* Collapsible Content */}
-                {!detailsCollapsed && (
-                    <div className="px-5 pb-5 border-t border-white/[0.04]">
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-4">
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Customer Name <span className="text-red-400">*</span></label>
-                                <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className={inputCls} placeholder="Company / Name" required />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Contact Person</label>
-                                <input type="text" value={contactPerson} onChange={e => setContactPerson(e.target.value)} className={inputCls} placeholder="Contact name" />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Phone</label>
-                                <input type="text" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} className={inputCls} placeholder="+1 234 567 8900" />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Location / Site</label>
-                                <input type="text" value={locationName} onChange={e => setLocationName(e.target.value)} className={inputCls} placeholder="City or site" />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Machine</label>
-                                <select value={selectedMachineId} onChange={e => { setSelectedMachineId(e.target.value); setSelectedModelId(''); }} className={inputCls}>
-                                    <option value="">Select Machine</option>
-                                    {machines.map(m => <option key={m._id} value={m._id}>{m.name}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Model</label>
-                                <select value={selectedModelId} onChange={e => setSelectedModelId(e.target.value)} className={inputCls} disabled={!selectedMachineId}>
-                                    <option value="">{selectedMachineId ? 'Select Model' : 'Pick machine first'}</option>
-                                    {models.map(m => <option key={m._id} value={m._id}>{m.model_number}</option>)}
-                                </select>
-                            </div>
+                <div className="px-5 py-3 border-b border-white/[0.06] bg-white/[0.02] flex items-center gap-2">
+                    <Icons.Users className="w-4 h-4 text-indigo-400" />
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Customer & Machine Details</span>
+                </div>
+                <div className="px-5 pb-5">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-4">
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Customer Name <span className="text-red-400">*</span></label>
+                            <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className={inputCls} placeholder="Company / Name" required />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Contact Person</label>
+                            <input type="text" value={contactPerson} onChange={e => setContactPerson(e.target.value)} className={inputCls} placeholder="Contact name" />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Phone</label>
+                            <input type="text" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} className={inputCls} placeholder="+1 234 567 8900" />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Location / Site</label>
+                            <input type="text" value={locationName} onChange={e => setLocationName(e.target.value)} className={inputCls} placeholder="City or site" />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Machine</label>
+                            <select value={selectedMachineId} onChange={e => { setSelectedMachineId(e.target.value); setSelectedModelId(''); }} className={inputCls}>
+                                <option value="">Select Machine</option>
+                                {machines.map(m => <option key={m._id} value={m._id}>{m.name}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Model</label>
+                            <select value={selectedModelId} onChange={e => setSelectedModelId(e.target.value)} className={inputCls} disabled={!selectedMachineId}>
+                                <option value="">{selectedMachineId ? 'Select Model' : 'Pick machine first'}</option>
+                                {models.map(m => <option key={m._id} value={m._id}>{m.model_number}</option>)}
+                            </select>
                         </div>
                     </div>
-                )}
+                </div>
             </div>
 
             {/* ═══════════════════════════════════════════════════════════ */}
