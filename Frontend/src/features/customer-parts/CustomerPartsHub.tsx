@@ -118,7 +118,7 @@ export const CustomerPartsHub: React.FC = () => {
                         </button>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div className="w-full pb-6">
                         <table className="w-full text-left text-sm text-slate-300">
                             <thead className="bg-slate-800/50 text-xs uppercase text-slate-400 border-b border-white/10">
                                 <tr>
