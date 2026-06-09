@@ -1,0 +1,113 @@
+import React, { useState } from 'react';
+import api from '../../services/api';
+import { Icons } from '../../components/Icons';
+
+interface MachineListProps {
+    machines: any[];
+    selectedMachine: any | null;
+    onSelectMachine: (machine: any) => void;
+    refreshMachines: () => void;
+    loading: boolean;
+}
+
+export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMachine, onSelectMachine, refreshMachines, loading }) => {
+    const [isAdding, setIsAdding] = useState(false);
+    const [newMachineName, setNewMachineName] = useState('');
+    const [saving, setSaving] = useState(false);
+
+    const handleAdd = async () => {
+        if (!newMachineName.trim()) return;
+        try {
+            setSaving(true);
+            await api.post('/machines', { name: newMachineName });
+            setNewMachineName('');
+            setIsAdding(false);
+            refreshMachines();
+        } catch (error: any) {
+            alert(error.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDelete = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!confirm('Are you sure you want to delete this machine?')) return;
+        try {
+            await api.delete(`/machines/${id}`);
+            refreshMachines();
+        } catch (error: any) {
+            alert(error.message);
+        }
+    };
+
+    return (
+        <div className="flex flex-col h-full">
+            <div className="p-4 border-b border-white/5 flex items-center justify-between">
+                <h2 className="font-semibold text-white flex items-center gap-2">
+                    <Icons.Database className="w-4 h-4 text-blue-400" />
+                    Machines
+                </h2>
+                <button 
+                    onClick={() => setIsAdding(!isAdding)}
+                    className="p-1.5 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors"
+                >
+                    <Icons.Plus className="w-4 h-4" />
+                </button>
+            </div>
+
+            {isAdding && (
+                <div className="p-3 border-b border-white/5 bg-white/5">
+                    <div className="flex gap-2">
+                        <input
+                            autoFocus
+                            type="text"
+                            placeholder="Machine name..."
+                            value={newMachineName}
+                            onChange={(e) => setNewMachineName(e.target.value)}
+                            className="flex-1 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500"
+                        />
+                        <button
+                            onClick={handleAdd}
+                            disabled={saving || !newMachineName.trim()}
+                            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+                        >
+                            Save
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto p-2">
+                {loading ? (
+                    <div className="p-4 text-center text-slate-400 text-sm">Loading machines...</div>
+                ) : machines.length === 0 ? (
+                    <div className="p-4 text-center text-slate-400 text-sm">No machines found</div>
+                ) : (
+                    <div className="flex flex-col gap-1">
+                        {machines.map((machine) => (
+                            <div
+                                key={machine._id}
+                                onClick={() => onSelectMachine(machine)}
+                                className={`
+                                    flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all
+                                    ${selectedMachine?._id === machine._id 
+                                        ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' 
+                                        : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
+                                `}
+                            >
+                                <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
+                                <button
+                                    onClick={(e) => handleDelete(machine._id, e)}
+                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded"
+                                >
+                                    <Icons.Trash className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};

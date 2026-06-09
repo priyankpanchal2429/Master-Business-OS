@@ -1,0 +1,38 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+export interface IMachinePart {
+    part_id: mongoose.Types.ObjectId;
+    quantity_required: number;
+    notes?: string;
+}
+
+export interface IMachineModel extends Document {
+    machine_id: mongoose.Types.ObjectId;
+    model_number: string;
+    description?: string;
+    parts: IMachinePart[];
+    isActive: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const MachinePartSchema = new Schema({
+    part_id: { type: Schema.Types.ObjectId, ref: 'InventoryItem', required: true },
+    quantity_required: { type: Number, required: true, min: 0.01 },
+    notes: { type: String }
+}, { _id: false });
+
+const MachineModelSchema: Schema = new Schema({
+    machine_id: { type: Schema.Types.ObjectId, ref: 'Machine', required: true },
+    model_number: { type: String, required: true },
+    description: { type: String },
+    parts: [MachinePartSchema],
+    isActive: { type: Boolean, default: true }
+}, {
+    timestamps: true
+});
+
+// Ensure a model_number is unique under the same machine
+MachineModelSchema.index({ machine_id: 1, model_number: 1 }, { unique: true });
+
+export const MachineModel = mongoose.model<IMachineModel>('MachineModel', MachineModelSchema);

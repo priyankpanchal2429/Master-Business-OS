@@ -79,6 +79,7 @@ export const MainLayout: React.FC = () => {
                     <SidebarItem to="/inventory" icon={Icons.Inventory} label="Inventory" onClick={closeMobileMenu} />
                     <SidebarItem to="/vendors" icon={Icons.List} label="Vendors" onClick={closeMobileMenu} />
                     <SidebarItem to="/employees" icon={Icons.Users} label="Employees" onClick={closeMobileMenu} />
+                    <SidebarItem to="/machines" icon={Icons.Database} label="Machine BOM" onClick={closeMobileMenu} />
 
                     <div className="px-4 text-[10px] font-bold text-slate-500 uppercase mb-2 mt-8">Finance</div>
                     <SidebarItem to="/payroll" icon={Icons.Payroll} label="Payroll" onClick={closeMobileMenu} />
