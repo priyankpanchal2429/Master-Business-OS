@@ -42,6 +42,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
                 >
                     <Icons.GripVertical className="w-3.5 h-3.5" />
                 </div>
+                <Icons.Settings className={`w-4 h-4 shrink-0 ${selectedMachine?._id === machine._id ? 'text-blue-400' : 'text-slate-500'}`} />
                 <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
             </div>
             <button
