@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { protect } from '../../middleware/auth';
+import { protect } from '../../middlewares/auth.middleware';
 import { 
     getSheets, 
     getSheetById, 
