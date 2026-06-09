@@ -3,6 +3,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IMachinePart {
     part_id: mongoose.Types.ObjectId;
     quantity_required: number;
+    manual_price?: number;
     notes?: string;
 }
 
@@ -20,6 +21,7 @@ export interface IMachineModel extends Document {
 const MachinePartSchema = new Schema({
     part_id: { type: Schema.Types.ObjectId, ref: 'InventoryItem', required: true },
     quantity_required: { type: Number, required: true, min: 0.01 },
+    manual_price: { type: Number },
     notes: { type: String }
 }, { _id: false });
 

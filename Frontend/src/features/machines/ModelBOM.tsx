@@ -11,15 +11,10 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
     const [inventoryItems, setInventoryItems] = useState<any[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
-    
-    // For editing quantity inline
-    const [editingPartIndex, setEditingPartIndex] = useState<number | null>(null);
-    const [editQuantity, setEditQuantity] = useState<number>(0);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (model) {
-            // The model already comes populated with parts
             setParts(model.parts || []);
         } else {
             setParts([]);
@@ -46,7 +41,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 item.name.toLowerCase().includes(lowerQ) || item.sku.toLowerCase().includes(lowerQ)
             );
         }
-        return available.slice(0, 20); // show max 20 results with scroll
+        return available.slice(0, 20);
     }, [searchQuery, inventoryItems, parts]);
 
     const handleAddPart = async (inventoryItem: any) => {
@@ -54,12 +49,17 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         
         const newPart = {
             part_id: inventoryItem._id,
-            quantity_required: 1, // Default to 1
+            quantity_required: 1,
+            manual_price: undefined,
         };
 
-        // Prepare the payload (map existing parts back to unpopulated IDs for saving)
         const updatedParts = [
-            ...parts.map(p => ({ part_id: p.part_id._id || p.part_id, quantity_required: p.quantity_required, notes: p.notes })),
+            ...parts.map(p => ({ 
+                part_id: p.part_id._id || p.part_id, 
+                quantity_required: p.quantity_required, 
+                manual_price: p.manual_price,
+                notes: p.notes 
+            })),
             newPart
         ];
 
@@ -81,7 +81,12 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         if (!confirm('Remove this part from the BOM?')) return;
 
         const updatedParts = parts.filter((_, i) => i !== index)
-            .map(p => ({ part_id: p.part_id._id || p.part_id, quantity_required: p.quantity_required, notes: p.notes }));
+            .map(p => ({ 
+                part_id: p.part_id._id || p.part_id, 
+                quantity_required: p.quantity_required, 
+                manual_price: p.manual_price,
+                notes: p.notes 
+            }));
 
         try {
             setSaving(true);
@@ -94,24 +99,36 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         }
     };
 
-    const handleSaveQuantity = async (index: number) => {
+    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price', value: number | undefined) => {
         if (!model) return;
         
+        // Check if value actually changed before saving
+        if (parts[index][field] === value) return;
+
         const updatedParts = parts.map((p, i) => {
-            const mapped = { part_id: p.part_id._id || p.part_id, quantity_required: p.quantity_required, notes: p.notes };
+            const mapped: any = { 
+                part_id: p.part_id._id || p.part_id, 
+                quantity_required: p.quantity_required, 
+                manual_price: p.manual_price,
+                notes: p.notes 
+            };
             if (i === index) {
-                mapped.quantity_required = editQuantity;
+                mapped[field] = value;
             }
             return mapped;
         });
 
         try {
             setSaving(true);
+            // Optimistic UI update
+            setParts(updatedParts.map((_, i) => i === index ? { ...parts[i], [field]: value } : parts[i]));
+            
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
             setParts(res.data.data.parts);
-            setEditingPartIndex(null);
         } catch (error: any) {
             alert(error.message);
+            // Revert on error
+            setParts(model.parts || []);
         } finally {
             setSaving(false);
         }
@@ -129,7 +146,6 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
 
     return (
         <div className="flex flex-col h-full bg-[#1e293b]">
-            {/* Header */}
             <div className="p-5 border-b border-white/5 bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h2 className="text-lg font-bold text-white flex items-center gap-2">
@@ -141,7 +157,6 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                     </p>
                 </div>
                 
-                {/* Search / Add Part */}
                 <div className="relative w-full sm:w-72">
                     <div className="relative">
                         <Icons.Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -158,7 +173,6 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                         />
                     </div>
 
-                    {/* Search Results Dropdown */}
                     {isSearching && (
                         <div className="absolute top-full left-0 right-0 mt-2 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-64 z-10">
                             {filteredInventory.length > 0 ? (
@@ -185,14 +199,18 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 </div>
             </div>
 
-            {/* Parts Table */}
-            <div className="flex-1 overflow-x-auto">
+            <div className="flex-1 overflow-x-auto relative">
+                {saving && (
+                    <div className="absolute top-2 right-2 flex items-center gap-2 bg-indigo-500/20 text-indigo-400 px-3 py-1.5 rounded-full text-xs font-medium z-10 animate-pulse">
+                        <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving...
+                    </div>
+                )}
                 <table className="w-full text-left text-sm whitespace-nowrap">
-                    <thead className="bg-black/20 text-slate-400 text-xs uppercase font-semibold sticky top-0">
+                    <thead className="bg-black/20 text-slate-400 text-xs uppercase font-semibold sticky top-0 z-0">
                         <tr>
                             <th className="px-6 py-4">Part Name</th>
                             <th className="px-6 py-4">SKU</th>
-                            <th className="px-6 py-4 text-right">Unit Price</th>
+                            <th className="px-6 py-4 text-right">Unit Price (₹)</th>
                             <th className="px-6 py-4 text-right">Qty Req.</th>
                             <th className="px-6 py-4 text-center">Actions</th>
                         </tr>
@@ -200,63 +218,59 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                     <tbody className="divide-y divide-white/5">
                         {parts.map((p, index) => {
                             const item = p.part_id;
-                            if (!item) return null; // Safety check
+                            if (!item) return null;
 
                             return (
-                                <tr key={index} className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="px-6 py-4 font-medium text-white">
+                                <tr key={index} className="hover:bg-white/[0.02] transition-colors group">
+                                    <td className="px-6 py-3 font-medium text-white">
                                         {item.name}
                                     </td>
-                                    <td className="px-6 py-4 text-slate-400">
+                                    <td className="px-6 py-3 text-slate-400">
                                         {item.sku}
                                     </td>
-                                    <td className="px-6 py-4 text-right text-slate-300">
-                                        ₹{item.unit_price?.toLocaleString()}
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        {editingPartIndex === index ? (
-                                            <div className="flex items-center justify-end gap-2">
-                                                <input
-                                                    type="number"
-                                                    min="0.01"
-                                                    step="0.01"
-                                                    value={editQuantity}
-                                                    onChange={(e) => setEditQuantity(Number(e.target.value))}
-                                                    className="w-20 bg-black/40 border border-white/20 rounded px-2 py-1 text-right text-sm text-white focus:outline-none focus:border-indigo-500"
-                                                />
-                                                <button 
-                                                    onClick={() => handleSaveQuantity(index)}
-                                                    disabled={saving}
-                                                    className="p-1 hover:bg-emerald-500/20 text-emerald-400 rounded"
-                                                >
-                                                    <Icons.Check className="w-4 h-4" />
-                                                </button>
-                                                <button 
-                                                    onClick={() => setEditingPartIndex(null)}
-                                                    className="p-1 hover:bg-white/10 text-slate-400 rounded"
-                                                >
-                                                    <Icons.X className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div 
-                                                className="cursor-pointer hover:text-indigo-400 font-medium inline-flex items-center gap-2 group"
-                                                onClick={() => {
-                                                    setEditingPartIndex(index);
-                                                    setEditQuantity(p.quantity_required);
+                                    <td className="px-6 py-3 text-right">
+                                        <div className="flex items-center justify-end gap-2">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                placeholder={item.unit_price?.toString() || '0'}
+                                                defaultValue={p.manual_price !== undefined ? p.manual_price : item.unit_price}
+                                                onBlur={(e) => {
+                                                    const val = parseFloat(e.target.value);
+                                                    if (!isNaN(val)) {
+                                                        handleUpdatePart(index, 'manual_price', val);
+                                                    } else {
+                                                        // Reset if empty
+                                                        handleUpdatePart(index, 'manual_price', undefined);
+                                                    }
                                                 }}
-                                            >
-                                                {p.quantity_required}
-                                                <Icons.Edit className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            </div>
-                                        )}
+                                                className="w-24 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-right text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                                            />
+                                        </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-6 py-3 text-right">
+                                        <input
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            defaultValue={p.quantity_required}
+                                            onBlur={(e) => {
+                                                const val = parseFloat(e.target.value);
+                                                if (!isNaN(val) && val > 0) {
+                                                    handleUpdatePart(index, 'quantity_required', val);
+                                                } else {
+                                                    e.target.value = p.quantity_required.toString(); // revert visual
+                                                }
+                                            }}
+                                            className="w-20 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-right text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                                        />
+                                    </td>
+                                    <td className="px-6 py-3">
                                         <div className="flex items-center justify-center">
                                             <button 
                                                 onClick={() => handleRemovePart(index)}
-                                                disabled={saving}
-                                                className="p-1.5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-colors"
+                                                className="p-1.5 opacity-50 hover:opacity-100 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded-lg transition-all"
                                                 title="Remove from BOM"
                                             >
                                                 <Icons.Trash className="w-4 h-4" />
@@ -278,7 +292,6 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 </table>
             </div>
             
-            {/* Overlay to close search dropdown */}
             {isSearching && (
                 <div 
                     className="fixed inset-0 z-0 bg-transparent" 
