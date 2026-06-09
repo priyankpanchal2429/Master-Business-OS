@@ -61,9 +61,10 @@ interface ModelListProps {
     machine: any | null;
     selectedModel: any | null;
     onSelectModel: (model: any) => void;
+    refreshKey?: number;
 }
 
-export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, onSelectModel }) => {
+export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, onSelectModel, refreshKey }) => {
     const [models, setModels] = useState<any[]>([]);
     const [isAdding, setIsAdding] = useState(false);
     const [newModelNumber, setNewModelNumber] = useState('');
@@ -93,7 +94,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
         fetchModels();
         setIsAdding(false);
         setNewModelNumber('');
-    }, [machine]);
+    }, [machine, refreshKey]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
