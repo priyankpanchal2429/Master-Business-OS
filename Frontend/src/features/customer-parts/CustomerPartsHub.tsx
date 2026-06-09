@@ -12,6 +12,17 @@ export const CustomerPartsHub: React.FC = () => {
     const [activeSheet, setActiveSheet] = useState<ICustomerPartsSheet | null>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [printSheet, setPrintSheet] = useState<ICustomerPartsSheet | null>(null);
+    const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (!(e.target as Element).closest('.dropdown-container')) {
+                setActiveDropdown(null);
+            }
+        };
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
+    }, []);
 
     const fetchSheets = async () => {
         try {
@@ -139,31 +150,49 @@ export const CustomerPartsHub: React.FC = () => {
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="grid grid-cols-2 gap-1.5 w-[130px] ml-auto">
+                                            <div className="flex flex-col gap-1.5 w-[130px] ml-auto relative dropdown-container">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
-                                                    className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
+                                                    className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
                                                     title="Print / View PDF"
                                                 >
                                                     <Icons.Printer className="w-3.5 h-3.5" />
-                                                    <span className="text-[10px] font-bold">Print</span>
+                                                    <span className="text-[10px] font-bold">View / Print</span>
                                                 </button>
-                                                <button 
-                                                    onClick={() => handleEdit(s)}
-                                                    className="flex items-center justify-center gap-1 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 rounded-lg transition-colors bg-emerald-500/5 border border-emerald-500/10 shadow-sm"
-                                                    title="Edit Sheet"
-                                                >
-                                                    <Icons.Edit className="w-3.5 h-3.5 -mt-0.5" />
-                                                    <span className="text-[10px] font-bold">Edit</span>
-                                                </button>
-                                                <button 
-                                                    onClick={() => handleDelete(s._id!)}
-                                                    className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded-lg transition-all active:scale-95 bg-red-500/10 border border-red-500/20 shadow-sm shadow-red-900/20"
-                                                    title="Delete Sheet"
-                                                >
-                                                    <Icons.Trash className="w-4 h-4" />
-                                                    <span className="text-[11px] font-bold uppercase tracking-wide">Delete</span>
-                                                </button>
+                                                
+                                                <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                                                    <button 
+                                                        onClick={() => handleEdit(s)}
+                                                        className="flex items-center justify-center gap-1 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 rounded-lg transition-colors bg-emerald-500/5 border border-emerald-500/10 shadow-sm"
+                                                        title="Edit Sheet"
+                                                    >
+                                                        <Icons.Edit className="w-3.5 h-3.5 -mt-0.5" />
+                                                        <span className="text-[10px] font-bold">Edit</span>
+                                                    </button>
+
+                                                    <button 
+                                                        onClick={() => setActiveDropdown(activeDropdown === s._id ? null : s._id!)}
+                                                        className="flex items-center justify-center px-2 py-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors bg-white/5 border border-white/5 shadow-sm"
+                                                        title="More Actions"
+                                                    >
+                                                        <Icons.ChevronDown className={`w-4 h-4 transition-transform ${activeDropdown === s._id ? 'rotate-180' : ''}`} />
+                                                    </button>
+                                                </div>
+
+                                                {activeDropdown === s._id && (
+                                                    <div className="absolute top-[105%] right-0 z-50 w-32 bg-slate-800 border border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+                                                        <button 
+                                                            onClick={() => {
+                                                                setActiveDropdown(null);
+                                                                handleDelete(s._id!);
+                                                            }}
+                                                            className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/10 transition-colors"
+                                                        >
+                                                            <Icons.Trash className="w-4 h-4" />
+                                                            <span className="text-[11px] font-bold uppercase tracking-wide">Delete</span>
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
