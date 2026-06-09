@@ -14,15 +14,17 @@ interface SortableMachineItemProps {
 
 const getMachineIcon = (name: string) => {
     const lower = name.toLowerCase();
-    if (lower.includes('mix') || lower.includes('blend') || lower.includes('stir')) return Icons.RotateCcw;
+    if (lower.includes('grind') || lower.includes('crush') || lower.includes('shred')) return Icons.Grinder;
+    if (lower.includes('mix') || lower.includes('blend') || lower.includes('stir')) return Icons.Mixer;
+    if (lower.includes('convey') || lower.includes('screw') || lower.includes('belt') || lower.includes('lift')) return Icons.Conveyor;
+    if (lower.includes('tank') || lower.includes('store') || lower.includes('silo')) return Icons.Tank;
     if (lower.includes('weld') || lower.includes('laser') || lower.includes('cut')) return Icons.Zap;
     if (lower.includes('print') || lower.includes('pack') || lower.includes('wrap')) return Icons.Printer;
     if (lower.includes('screen') || lower.includes('siev') || lower.includes('filter')) return Icons.Grid;
     if (lower.includes('press') || lower.includes('stamp') || lower.includes('mold')) return Icons.Maximize;
     if (lower.includes('tool') || lower.includes('drill') || lower.includes('mill') || lower.includes('cnc')) return Icons.Tools;
-    if (lower.includes('convey') || lower.includes('belt') || lower.includes('lift')) return Icons.MoreVertical;
-    if (lower.includes('pump') || lower.includes('compress') || lower.includes('tank')) return Icons.Database;
-    return Icons.Settings; // Default for Grinders and general machines
+    if (lower.includes('pump') || lower.includes('compress')) return Icons.Database;
+    return Icons.Settings; // Default for general machines
 };
 
 const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete }) => {

@@ -81,6 +81,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [partToDelete, setPartToDelete] = useState<number | null>(null);
 
     useEffect(() => {
         if (model) {
@@ -112,7 +113,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 (item.in_use && item.in_use.toLowerCase().includes(lowerQ))
             );
         }
-        return available.slice(0, 5);
+        return available.slice(0, 20); // Fetches 20 but UI limits view to ~5 visually
     }, [searchQuery, inventoryItems, parts]);
 
     const handleAddPart = async (inventoryItem: any) => {
@@ -155,9 +156,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         }
     };
 
-    const handleRemovePart = async (index: number) => {
-        if (!model) return;
-        if (!confirm('Remove this part from the BOM?')) return;
+    const handleRemovePartClick = (index: number) => {
+        setPartToDelete(index);
+    };
+
+    const confirmRemovePart = async () => {
+        if (!model || partToDelete === null) return;
+        const index = partToDelete;
+        setPartToDelete(null);
 
         const previousParts = [...parts];
         const newPartsUI = parts.filter((_, i) => i !== index);
@@ -261,7 +267,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                     </div>
 
                     {isSearching && (
-                        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-64 z-10">
+                        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-[350px] z-10">
                             {filteredInventory.length > 0 ? (
                                 filteredInventory.map(item => (
                                     <button
@@ -291,6 +297,34 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 </div>
             </div>
 
+            {partToDelete !== null && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                    <div className="bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 transform transition-all scale-100 opacity-100">
+                        <div className="flex items-center gap-3 text-red-400 mb-2">
+                            <Icons.AlertTriangle className="w-6 h-6" />
+                            <h3 className="text-lg font-bold text-white">Remove Part</h3>
+                        </div>
+                        <p className="text-slate-400 text-sm mb-6 mt-2">
+                            Are you sure you want to remove this part from the BOM? This action cannot be undone.
+                        </p>
+                        <div className="flex gap-3 justify-end">
+                            <button 
+                                onClick={() => setPartToDelete(null)}
+                                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/5 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={confirmRemovePart}
+                                className="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/20 transition-all flex items-center gap-2"
+                            >
+                                <Icons.Trash className="w-4 h-4" /> Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="flex-1 overflow-x-auto relative">
                 {saving && (
                     <div className="absolute top-2 right-2 flex items-center gap-2 bg-indigo-500/20 text-indigo-400 px-3 py-1.5 rounded-full text-xs font-medium z-10 animate-pulse">
@@ -319,7 +353,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                                     index={index} 
                                     item={item} 
                                     handleUpdatePart={handleUpdatePart} 
-                                    handleRemovePart={handleRemovePart} 
+                                    handleRemovePart={handleRemovePartClick} 
                                 />
                             );
                         })}
