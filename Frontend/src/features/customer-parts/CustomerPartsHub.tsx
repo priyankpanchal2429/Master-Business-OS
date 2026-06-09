@@ -13,6 +13,7 @@ export const CustomerPartsHub: React.FC = () => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [printSheet, setPrintSheet] = useState<ICustomerPartsSheet | null>(null);
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -90,13 +91,25 @@ export const CustomerPartsHub: React.FC = () => {
                 title="Customer Parts Sheets"
                 subtitle="Manage and print custom parts lists for customers"
                 actions={
-                    <button 
-                        onClick={handleCreateNew}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20"
-                    >
-                        <Icons.Plus className="w-5 h-5" />
-                        Create New Sheet
-                    </button>
+                    <div className="flex items-center gap-4">
+                        <div className="relative">
+                            <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                            <input
+                                type="text"
+                                placeholder="Search sheets..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="bg-slate-900 border border-slate-700/80 text-white pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 transition-all w-64 placeholder:text-slate-600"
+                            />
+                        </div>
+                        <button 
+                            onClick={handleCreateNew}
+                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20 whitespace-nowrap"
+                        >
+                            <Icons.Plus className="w-5 h-5" />
+                            Create New Sheet
+                        </button>
+                    </div>
                 }
             />
 
@@ -132,7 +145,16 @@ export const CustomerPartsHub: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {sheets.map((s) => (
+                                {sheets.filter(s => {
+                                    const search = searchQuery.toLowerCase();
+                                    return (
+                                        s.customer_name?.toLowerCase().includes(search) ||
+                                        s.location_name?.toLowerCase().includes(search) ||
+                                        s.contact_person?.toLowerCase().includes(search) ||
+                                        s.machine_id?.name?.toLowerCase().includes(search) ||
+                                        s.model_id?.model_number?.toLowerCase().includes(search)
+                                    );
+                                }).map((s) => (
                                     <tr key={s._id} className="border-b border-white/5 hover:bg-slate-800/30 transition-colors group">
                                         <td className="px-6 py-4 font-bold text-white">{s.customer_name}</td>
                                         <td className="px-6 py-4">{s.location_name || '-'}</td>
