@@ -161,14 +161,21 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
 
     return (
         <div className="flex flex-col h-full w-full">
-            <div className="flex items-center justify-between mb-8 border-b border-white/10 pb-4">
-                <div className="flex items-center gap-3">
-                    <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-400">
-                        <Icons.ChevronLeft className="w-6 h-6" />
+            <div className="flex items-center justify-between mb-8 pb-4">
+                <div className="flex items-center gap-4">
+                    <button 
+                        onClick={onClose} 
+                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                    >
+                        <Icons.ChevronLeft className="w-5 h-5" />
                     </button>
                     <div>
-                        <h2 className="text-2xl font-bold text-white">{sheet ? 'Edit' : 'Create'} Parts Sheet</h2>
-                        <p className="text-sm text-slate-400">Fill customer details and select BOM parts</p>
+                        <h1 className="text-6xl font-black text-white tracking-tighter mb-0 drop-shadow-2xl">
+                            {sheet ? 'Edit' : 'Create'} Parts Sheet
+                        </h1>
+                        <p className="text-xl text-slate-400 font-light mt-1">
+                            Fill customer details and select BOM parts
+                        </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-4">

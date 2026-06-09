@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { getSheets, deleteSheet, ICustomerPartsSheet } from '../../services/customerParts.service';
 import { CustomerPartsForm } from './CustomerPartsForm';
 import { CustomerPartsPrintView } from './CustomerPartsPrintView';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export const CustomerPartsHub: React.FC = () => {
     const [sheets, setSheets] = useState<ICustomerPartsSheet[]>([]);
@@ -74,24 +75,19 @@ export const CustomerPartsHub: React.FC = () => {
 
     return (
         <div className="flex flex-col h-full bg-[#0f172a] text-white relative">
-            <div className="flex items-center justify-between gap-3 mb-6">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-indigo-600/20 rounded-xl flex items-center justify-center border border-indigo-500/20">
-                        <Icons.Users className="w-5 h-5 text-indigo-400" />
-                    </div>
-                    <div>
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Customer Parts Sheets</h1>
-                        <p className="text-sm text-slate-400">Manage and print custom parts lists for customers</p>
-                    </div>
-                </div>
-                <button 
-                    onClick={handleCreateNew}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20"
-                >
-                    <Icons.Plus className="w-5 h-5" />
-                    Create New Sheet
-                </button>
-            </div>
+            <PageHeader
+                title="Customer Parts Sheets"
+                subtitle="Manage and print custom parts lists for customers"
+                actions={
+                    <button 
+                        onClick={handleCreateNew}
+                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20"
+                    >
+                        <Icons.Plus className="w-5 h-5" />
+                        Create New Sheet
+                    </button>
+                }
+            />
 
             <div className="bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex-1 shadow-xl">
                 {loading ? (
