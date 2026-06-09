@@ -11,7 +11,7 @@ import payrollRoutes from './modules/payroll/payroll.routes';
 import inventoryRoutes from './modules/inventory/inventory.routes';
 import reportRoutes from './modules/reports/reports.routes';
 import vendorRoutes from './modules/vendor/vendor.routes';
-
+import machineRoutes from './modules/machines/machine.routes';
 
 const app: Application = express();
 
@@ -90,8 +90,7 @@ app.use('/api/payroll', payrollRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/vendors', vendorRoutes);
-
-
+app.use('/api/machines', machineRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
     res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });
