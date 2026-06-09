@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import './PrintStyles.css';
-import { ICustomerPartsSheet } from '../../services/customerParts.service';
+import { ICustomerPartsSheet, ISelectedPart } from '../../services/customerParts.service';
 import { Icons } from '../../components/Icons';
 
 interface Props {
@@ -9,17 +9,47 @@ interface Props {
 }
 
 export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
+    
+    // Group parts by machine and model
+    const machineGroups = useMemo(() => {
+        const groups: Record<string, { machineName: string; modelName: string; parts: ISelectedPart[] }> = {};
+        
+        if (!sheet.parts || sheet.parts.length === 0) {
+            return [];
+        }
+
+        sheet.parts.forEach(p => {
+            const mId = p.machine_id || sheet.machine_id?._id || sheet.machine_id || 'unknown_machine';
+            const moId = p.model_id || sheet.model_id?._id || sheet.model_id || 'unknown_model';
+            const key = `${mId}_${moId}`;
+
+            if (!groups[key]) {
+                const machName = p.machine_name || sheet.machine_id?.name || 'Unknown Machine';
+                const modName = p.model_name || sheet.model_id?.model_number || 'Unknown Model';
+                groups[key] = {
+                    machineName: machName,
+                    modelName: modName,
+                    parts: []
+                };
+            }
+            groups[key].parts.push(p);
+        });
+
+        return Object.values(groups);
+    }, [sheet]);
+
     const handleWhatsApp = () => {
         let text = `*Customer Parts List*\n`;
-        text += `*Customer:* ${sheet.customer_name}\n`;
-        if (sheet.machine_id?.name) {
-            text += `*Machine:* ${sheet.machine_id.name}\n`;
-        }
-        text += `\n*Parts Required:*\n`;
-        sheet.parts.forEach((p, idx) => {
-            text += `${idx + 1}. ${p.part_name} - ${p.quantity} qty`;
-            if (p.manual_size) text += ` (${p.manual_size})`;
-            text += `\n`;
+        text += `*Customer:* ${sheet.customer_name}\n\n`;
+        
+        machineGroups.forEach((group, gIdx) => {
+            text += `*Machine:* ${group.machineName} (Model: ${group.modelName})\n`;
+            group.parts.forEach((p, idx) => {
+                text += `${idx + 1}. ${p.part_name} - ${p.quantity} qty`;
+                if (p.manual_size) text += ` (${p.manual_size})`;
+                text += `\n`;
+            });
+            if (gIdx < machineGroups.length - 1) text += `\n`;
         });
         
         const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -32,7 +62,6 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
         document.title = filename;
         window.print();
         
-        // Restore title after a small delay to ensure print dialog catches it
         setTimeout(() => {
             document.title = originalTitle;
         }, 1000);
@@ -63,7 +92,6 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
 
                 {/* Body with A4 Sheet */}
                 <div className="flex-1 overflow-y-auto bg-slate-950/50 p-4 sm:p-8 flex justify-center custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
-                    {/* A4 Sheet Container */}
                     <div id="printable-a4-sheet" className="a4-screen-preview shrink-0 bg-white text-slate-900 font-sans shadow-xl border border-slate-200">
                         {/* Header */}
                         <div className="border-b-2 border-slate-800 pb-6 mb-6">
@@ -79,56 +107,59 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                         </div>
 
                         {/* Customer Info */}
-                        <div className="grid grid-cols-2 gap-8 mb-8 bg-slate-50 p-6 rounded-lg border border-slate-200">
-                            <div>
-                                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Customer Details</h3>
-                                <div className="space-y-2 text-sm">
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Name:</span> <span className="font-bold text-slate-900">{sheet.customer_name}</span></p>
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Contact:</span> <span className="text-slate-800">{sheet.contact_person || 'N/A'}</span></p>
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Phone:</span> <span className="text-slate-800">{sheet.phone_number || 'N/A'}</span></p>
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Location:</span> <span className="text-slate-800">{sheet.location_name || 'N/A'}</span></p>
-                                </div>
-                            </div>
-                            <div>
-                                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Machine Reference</h3>
-                                <div className="space-y-2 text-sm">
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Machine:</span> <span className="font-bold text-slate-900">{sheet.machine_id?.name || 'Unknown'}</span></p>
-                                    <p><span className="font-semibold text-slate-700 inline-block w-24">Model:</span> <span className="font-bold text-slate-900">{sheet.model_id?.model_number || 'Unknown'}</span></p>
-                                </div>
+                        <div className="mb-8 bg-slate-50 p-6 rounded-lg border border-slate-200">
+                            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Customer Details</h3>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <p><span className="font-semibold text-slate-700 inline-block w-24">Name:</span> <span className="font-bold text-slate-900">{sheet.customer_name}</span></p>
+                                <p><span className="font-semibold text-slate-700 inline-block w-24">Contact:</span> <span className="text-slate-800">{sheet.contact_person || 'N/A'}</span></p>
+                                <p><span className="font-semibold text-slate-700 inline-block w-24">Phone:</span> <span className="text-slate-800">{sheet.phone_number || 'N/A'}</span></p>
+                                <p><span className="font-semibold text-slate-700 inline-block w-24">Location:</span> <span className="text-slate-800">{sheet.location_name || 'N/A'}</span></p>
                             </div>
                         </div>
 
-                        {/* Parts Table */}
-                        <div>
-                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 border-b-2 border-slate-800 pb-2">Required Parts</h3>
-                            <table className="w-full text-sm text-left">
-                                <thead className="bg-slate-100 text-slate-700 uppercase text-xs">
-                                    <tr>
-                                        <th className="px-4 py-3 border border-slate-300 w-16 text-center">#</th>
-                                        <th className="px-4 py-3 border border-slate-300">Part Name</th>
-                                        <th className="px-4 py-3 border border-slate-300 w-32">Size/Spec</th>
-                                        <th className="px-4 py-3 border border-slate-300 w-24 text-center">Qty</th>
-                                        <th className="px-4 py-3 border border-slate-300 w-48">Notes</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {sheet.parts.map((part, index) => (
-                                        <tr key={index} className="border-b border-slate-200">
-                                            <td className="px-4 py-3 border border-slate-300 text-center font-mono text-slate-500">{index + 1}</td>
-                                            <td className="px-4 py-3 border border-slate-300 font-bold text-slate-800">{part.part_name}</td>
-                                            <td className="px-4 py-3 border border-slate-300 text-slate-600">{part.manual_size || '-'}</td>
-                                            <td className="px-4 py-3 border border-slate-300 text-center font-bold text-slate-900">{part.quantity}</td>
-                                            <td className="px-4 py-3 border border-slate-300 text-slate-600 text-xs">{part.notes || ''}</td>
-                                        </tr>
-                                    ))}
-                                    {sheet.parts.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5} className="px-4 py-8 text-center text-slate-500 border border-slate-300">No parts selected for this sheet.</td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                        {/* Parts Tables grouped by Machine */}
+                        {machineGroups.length === 0 ? (
+                            <div className="text-center py-12 text-slate-500 border border-slate-300 rounded-lg">
+                                No parts selected for this sheet.
+                            </div>
+                        ) : (
+                            <div className="space-y-8">
+                                {machineGroups.map((group, gIdx) => (
+                                    <div key={gIdx}>
+                                        <div className="bg-slate-800 text-white px-4 py-2 rounded-t-lg flex justify-between items-center">
+                                            <h3 className="text-sm font-bold uppercase tracking-wider">
+                                                Machine: <span className="text-indigo-300">{group.machineName}</span>
+                                            </h3>
+                                            <p className="text-xs font-medium text-slate-300">
+                                                Model: <span className="text-white">{group.modelName}</span>
+                                            </p>
+                                        </div>
+                                        <table className="w-full text-sm text-left">
+                                            <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] font-bold">
+                                                <tr>
+                                                    <th className="px-4 py-2 border border-slate-300 w-12 text-center">#</th>
+                                                    <th className="px-4 py-2 border border-slate-300">Part Name</th>
+                                                    <th className="px-4 py-2 border border-slate-300 w-32">Size/Spec</th>
+                                                    <th className="px-4 py-2 border border-slate-300 w-20 text-center">Qty</th>
+                                                    <th className="px-4 py-2 border border-slate-300 w-48">Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {group.parts.map((part, index) => (
+                                                    <tr key={index} className="border-b border-slate-200">
+                                                        <td className="px-4 py-2 border border-slate-300 text-center font-mono text-slate-500 text-xs">{index + 1}</td>
+                                                        <td className="px-4 py-2 border border-slate-300 font-bold text-slate-800">{part.part_name}</td>
+                                                        <td className="px-4 py-2 border border-slate-300 text-slate-600">{part.manual_size || '-'}</td>
+                                                        <td className="px-4 py-2 border border-slate-300 text-center font-bold text-slate-900">{part.quantity}</td>
+                                                        <td className="px-4 py-2 border border-slate-300 text-slate-600 text-xs">{part.notes || ''}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
                         {/* Footer / Signatures */}
                         <div className="mt-24 grid grid-cols-2 gap-16 pt-8 border-t border-slate-200">

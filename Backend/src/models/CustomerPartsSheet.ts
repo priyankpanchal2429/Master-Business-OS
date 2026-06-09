@@ -6,6 +6,10 @@ export interface ISelectedPart {
     quantity: number;
     manual_size?: string;
     notes?: string;
+    machine_id?: mongoose.Types.ObjectId;
+    machine_name?: string;
+    model_id?: mongoose.Types.ObjectId;
+    model_name?: string;
 }
 
 export interface ICustomerPartsSheet extends Document {
@@ -25,7 +29,11 @@ const SelectedPartSchema = new Schema({
     part_name: { type: String, required: true },
     quantity: { type: Number, required: true, min: 0 },
     manual_size: { type: String },
-    notes: { type: String }
+    notes: { type: String },
+    machine_id: { type: Schema.Types.ObjectId, ref: 'Machine' },
+    machine_name: { type: String },
+    model_id: { type: Schema.Types.ObjectId, ref: 'MachineModel' },
+    model_name: { type: String }
 }, { _id: false });
 
 const CustomerPartsSheetSchema: Schema = new Schema({

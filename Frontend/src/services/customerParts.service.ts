@@ -6,6 +6,10 @@ export interface ISelectedPart {
     quantity: number;
     manual_size?: string;
     notes?: string;
+    machine_id?: string;
+    machine_name?: string;
+    model_id?: string;
+    model_name?: string;
 }
 
 export interface ICustomerPartsSheet {
