@@ -5,7 +5,7 @@ import { InventoryItem } from '../../models/Inventory';
 export class MachineService {
     // --- Machines ---
     static async getAllMachines() {
-        return Machine.find({ isActive: true }).sort({ name: 1 });
+        return Machine.find({ isActive: true }).sort({ sort_order: 1, name: 1 });
     }
 
     static async getMachineById(id: string) {
@@ -35,11 +35,24 @@ export class MachineService {
         return Machine.findByIdAndUpdate(id, { isActive: false }, { new: true });
     }
 
+    static async reorderMachines(items: { id: string; sort_order: number }[]) {
+        const bulkOps = items.map(item => ({
+            updateOne: {
+                filter: { _id: item.id },
+                update: { sort_order: item.sort_order }
+            }
+        }));
+        if (bulkOps.length > 0) {
+            await Machine.bulkWrite(bulkOps);
+        }
+        return true;
+    }
+
     // --- Machine Models ---
     static async getMachineModels(machineId: string) {
         return MachineModel.find({ machine_id: machineId, isActive: true })
             .populate('parts.part_id', 'sku name description current_stock unit_price')
-            .sort({ model_number: 1 });
+            .sort({ sort_order: 1, model_number: 1 });
     }
 
     static async getMachineModelById(modelId: string) {
@@ -76,6 +89,19 @@ export class MachineService {
 
     static async deleteMachineModel(modelId: string) {
         return MachineModel.findByIdAndUpdate(modelId, { isActive: false }, { new: true });
+    }
+
+    static async reorderModels(machineId: string, items: { id: string; sort_order: number }[]) {
+        const bulkOps = items.map(item => ({
+            updateOne: {
+                filter: { _id: item.id, machine_id: machineId },
+                update: { sort_order: item.sort_order }
+            }
+        }));
+        if (bulkOps.length > 0) {
+            await MachineModel.bulkWrite(bulkOps);
+        }
+        return true;
     }
 
     // --- Helpers ---

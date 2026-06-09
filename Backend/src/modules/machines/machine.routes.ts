@@ -8,6 +8,7 @@ const router = Router();
 router.use(protect);
 
 // --- Machines ---
+router.put('/reorder', MachineController.reorderMachines);
 router.get('/', MachineController.getMachines);
 router.get('/:id', MachineController.getMachine);
 router.post('/', MachineController.createMachine);
@@ -15,6 +16,7 @@ router.put('/:id', MachineController.updateMachine);
 router.delete('/:id', MachineController.deleteMachine);
 
 // --- Machine Models ---
+router.put('/:machineId/models/reorder', MachineController.reorderModels);
 router.get('/:machineId/models', MachineController.getModels);
 router.post('/:machineId/models', MachineController.createModel);
 

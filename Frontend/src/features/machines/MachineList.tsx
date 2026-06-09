@@ -1,6 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+interface SortableMachineItemProps {
+    machine: any;
+    selectedMachine: any | null;
+    onSelectMachine: (machine: any) => void;
+    onDelete: (id: string, e: React.MouseEvent) => void;
+}
+
+const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: machine._id });
+    
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        zIndex: isDragging ? 10 : 1,
+    };
+
+    return (
+        <div
+            ref={setNodeRef}
+            style={style}
+            onClick={() => onSelectMachine(machine)}
+            className={`
+                flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all relative
+                ${selectedMachine?._id === machine._id 
+                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' 
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
+            `}
+        >
+            <div className="flex items-center gap-2 overflow-hidden flex-1">
+                <div 
+                    {...attributes} 
+                    {...listeners} 
+                    className="p-1 -ml-1 text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                    <Icons.GripVertical className="w-3.5 h-3.5" />
+                </div>
+                <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
+            </div>
+            <button
+                onClick={(e) => onDelete(machine._id, e)}
+                className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded shrink-0"
+            >
+                <Icons.Trash className="w-3.5 h-3.5" />
+            </button>
+        </div>
+    );
+};
 
 interface MachineListProps {
     machines: any[];
@@ -14,6 +66,37 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
     const [isAdding, setIsAdding] = useState(false);
     const [newMachineName, setNewMachineName] = useState('');
     const [saving, setSaving] = useState(false);
+    const [localMachines, setLocalMachines] = useState<any[]>([]);
+
+    useEffect(() => {
+        setLocalMachines(machines);
+    }, [machines]);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            const oldIndex = localMachines.findIndex(m => m._id === active.id);
+            const newIndex = localMachines.findIndex(m => m._id === over.id);
+            const newArray = arrayMove(localMachines, oldIndex, newIndex);
+            
+            // Optimistic update
+            setLocalMachines(newArray);
+
+            // Save to backend
+            const payload = newArray.map((m, index) => ({ id: m._id, sort_order: index }));
+            try {
+                await api.put('/machines/reorder', { items: payload });
+            } catch (error) {
+                console.error('Failed to reorder machines', error);
+                setLocalMachines(machines); // Revert on failure
+            }
+        }
+    };
 
     const handleAdd = async () => {
         if (!newMachineName.trim()) return;
@@ -81,31 +164,24 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
             <div className="flex-1 overflow-y-auto p-2">
                 {loading ? (
                     <div className="p-4 text-center text-slate-400 text-sm">Loading machines...</div>
-                ) : machines.length === 0 ? (
+                ) : localMachines.length === 0 ? (
                     <div className="p-4 text-center text-slate-400 text-sm">No machines found</div>
                 ) : (
-                    <div className="flex flex-col gap-1">
-                        {machines.map((machine) => (
-                            <div
-                                key={machine._id}
-                                onClick={() => onSelectMachine(machine)}
-                                className={`
-                                    flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all
-                                    ${selectedMachine?._id === machine._id 
-                                        ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' 
-                                        : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
-                                `}
-                            >
-                                <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
-                                <button
-                                    onClick={(e) => handleDelete(machine._id, e)}
-                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded"
-                                >
-                                    <Icons.Trash className="w-3.5 h-3.5" />
-                                </button>
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                        <SortableContext items={localMachines.map(m => m._id)} strategy={verticalListSortingStrategy}>
+                            <div className="flex flex-col gap-1">
+                                {localMachines.map((machine) => (
+                                    <SortableMachineItem
+                                        key={machine._id}
+                                        machine={machine}
+                                        selectedMachine={selectedMachine}
+                                        onSelectMachine={onSelectMachine}
+                                        onDelete={handleDelete}
+                                    />
+                                ))}
                             </div>
-                        ))}
-                    </div>
+                        </SortableContext>
+                    </DndContext>
                 )}
             </div>
         </div>

@@ -1,6 +1,61 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+interface SortableModelItemProps {
+    model: any;
+    selectedModel: any | null;
+    onSelectModel: (model: any) => void;
+    onDelete: (id: string, e: React.MouseEvent) => void;
+}
+
+const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel, onDelete }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: model._id });
+    
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        zIndex: isDragging ? 10 : 1,
+    };
+
+    return (
+        <div
+            ref={setNodeRef}
+            style={style}
+            onClick={() => onSelectModel(model)}
+            className={`
+                flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all relative
+                ${selectedModel?._id === model._id 
+                    ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/20' 
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
+            `}
+        >
+            <div className="flex items-center gap-2 overflow-hidden flex-1">
+                <div 
+                    {...attributes} 
+                    {...listeners} 
+                    className="p-1 -ml-1 text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                    <Icons.GripVertical className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex flex-col truncate">
+                    <span className="font-bold text-sm truncate">{model.model_number}</span>
+                    <span className="text-[10px] opacity-70">{model.parts?.length || 0} parts</span>
+                </div>
+            </div>
+            <button
+                onClick={(e) => onDelete(model._id, e)}
+                className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded shrink-0"
+            >
+                <Icons.Trash className="w-3.5 h-3.5" />
+            </button>
+        </div>
+    );
+};
 
 interface ModelListProps {
     machine: any | null;
@@ -39,6 +94,32 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
         setIsAdding(false);
         setNewModelNumber('');
     }, [machine]);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id && machine) {
+            const oldIndex = models.findIndex(m => m._id === active.id);
+            const newIndex = models.findIndex(m => m._id === over.id);
+            const newArray = arrayMove(models, oldIndex, newIndex);
+            
+            // Optimistic update
+            setModels(newArray);
+
+            // Save to backend
+            const payload = newArray.map((m, index) => ({ id: m._id, sort_order: index }));
+            try {
+                await api.put(`/machines/${machine._id}/models/reorder`, { items: payload });
+            } catch (error) {
+                console.error('Failed to reorder models', error);
+                fetchModels(); // Revert on failure
+            }
+        }
+    };
 
     const handleAdd = async () => {
         if (!newModelNumber.trim() || !machine) return;
@@ -122,31 +203,21 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                 ) : models.length === 0 ? (
                     <div className="p-4 text-center text-slate-400 text-sm">No models found</div>
                 ) : (
-                    <div className="flex flex-col gap-1">
-                        {models.map((m) => (
-                            <div
-                                key={m._id}
-                                onClick={() => onSelectModel(m)}
-                                className={`
-                                    flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all
-                                    ${selectedModel?._id === m._id 
-                                        ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/20' 
-                                        : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
-                                `}
-                            >
-                                <div className="flex flex-col">
-                                    <span className="font-bold text-sm truncate">{m.model_number}</span>
-                                    <span className="text-[10px] opacity-70">{m.parts?.length || 0} parts</span>
-                                </div>
-                                <button
-                                    onClick={(e) => handleDelete(m._id, e)}
-                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded"
-                                >
-                                    <Icons.Trash className="w-3.5 h-3.5" />
-                                </button>
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                        <SortableContext items={models.map(m => m._id)} strategy={verticalListSortingStrategy}>
+                            <div className="flex flex-col gap-1">
+                                {models.map((m) => (
+                                    <SortableModelItem
+                                        key={m._id}
+                                        model={m}
+                                        selectedModel={selectedModel}
+                                        onSelectModel={onSelectModel}
+                                        onDelete={handleDelete}
+                                    />
+                                ))}
                             </div>
-                        ))}
-                    </div>
+                        </SortableContext>
+                    </DndContext>
                 )}
             </div>
         </div>

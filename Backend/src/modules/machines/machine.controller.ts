@@ -51,6 +51,15 @@ export class MachineController {
         }
     }
 
+    static async reorderMachines(req: Request, res: Response) {
+        try {
+            await MachineService.reorderMachines(req.body.items);
+            res.status(200).json({ success: true });
+        } catch (error: any) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    }
+
     // --- Machine Models ---
     static async getModels(req: Request, res: Response) {
         try {
@@ -95,6 +104,15 @@ export class MachineController {
             const model = await MachineService.deleteMachineModel(req.params.modelId);
             if (!model) return res.status(404).json({ success: false, error: 'Model not found' });
             res.status(200).json({ success: true, data: model });
+        } catch (error: any) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    }
+
+    static async reorderModels(req: Request, res: Response) {
+        try {
+            await MachineService.reorderModels(req.params.machineId, req.body.items);
+            res.status(200).json({ success: true });
         } catch (error: any) {
             res.status(500).json({ success: false, error: error.message });
         }

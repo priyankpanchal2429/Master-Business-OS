@@ -11,6 +11,7 @@ export interface IMachineModel extends Document {
     model_number: string;
     description?: string;
     parts: IMachinePart[];
+    sort_order: number;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
@@ -27,6 +28,7 @@ const MachineModelSchema: Schema = new Schema({
     model_number: { type: String, required: true },
     description: { type: String },
     parts: [MachinePartSchema],
+    sort_order: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true }
 }, {
     timestamps: true
