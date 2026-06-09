@@ -38,7 +38,9 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         if (searchQuery) {
             const lowerQ = searchQuery.toLowerCase();
             available = available.filter(item => 
-                item.name.toLowerCase().includes(lowerQ) || item.sku.toLowerCase().includes(lowerQ)
+                item.name.toLowerCase().includes(lowerQ) || 
+                item.sku.toLowerCase().includes(lowerQ) ||
+                (item.in_use && item.in_use.toLowerCase().includes(lowerQ))
             );
         }
         return available.slice(0, 20);
@@ -47,30 +49,36 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
     const handleAddPart = async (inventoryItem: any) => {
         if (!model) return;
         
+        // Optimistic part object with populated item for UI
         const newPart = {
-            part_id: inventoryItem._id,
+            part_id: inventoryItem,
             quantity_required: 1,
             manual_price: undefined,
         };
 
-        const updatedParts = [
+        const updatedPartsPayload = [
             ...parts.map(p => ({ 
                 part_id: p.part_id._id || p.part_id, 
                 quantity_required: p.quantity_required, 
                 manual_price: p.manual_price,
                 notes: p.notes 
             })),
-            newPart
+            { part_id: inventoryItem._id, quantity_required: 1, manual_price: undefined }
         ];
+
+        // Optimistic UI update for instant feedback
+        const previousParts = [...parts];
+        setParts([...parts, newPart]);
+        setSearchQuery('');
+        setIsSearching(false);
 
         try {
             setSaving(true);
-            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
+            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
-            setSearchQuery('');
-            setIsSearching(false);
         } catch (error: any) {
             alert(error.message);
+            setParts(previousParts); // Revert on failure
         } finally {
             setSaving(false);
         }
@@ -80,20 +88,26 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
         if (!model) return;
         if (!confirm('Remove this part from the BOM?')) return;
 
-        const updatedParts = parts.filter((_, i) => i !== index)
-            .map(p => ({ 
-                part_id: p.part_id._id || p.part_id, 
-                quantity_required: p.quantity_required, 
-                manual_price: p.manual_price,
-                notes: p.notes 
-            }));
+        const previousParts = [...parts];
+        const newPartsUI = parts.filter((_, i) => i !== index);
+
+        const updatedPartsPayload = newPartsUI.map(p => ({ 
+            part_id: p.part_id._id || p.part_id, 
+            quantity_required: p.quantity_required, 
+            manual_price: p.manual_price,
+            notes: p.notes 
+        }));
+
+        // Optimistic UI update
+        setParts(newPartsUI);
 
         try {
             setSaving(true);
-            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
+            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
         } catch (error: any) {
             alert(error.message);
+            setParts(previousParts); // Revert on failure
         } finally {
             setSaving(false);
         }
