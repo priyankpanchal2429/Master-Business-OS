@@ -98,11 +98,50 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
     }, [sheet]);
 
     // ── Derived ──
-    const filteredBomParts = useMemo(() => {
-        if (!partsSearch.trim()) return bomParts;
-        const q = partsSearch.toLowerCase();
-        return bomParts.filter(p => (p.part_id?.name || '').toLowerCase().includes(q));
-    }, [bomParts, partsSearch]);
+    const visibleParts = useMemo(() => {
+        const partsMap = new Map<string, any>();
+        
+        // 1. Always include all currently selected parts (even from other models)
+        Object.values(selectedParts).forEach(sp => {
+            partsMap.set(sp.part_id, {
+                part_id: { _id: sp.part_id, name: sp.part_name },
+                quantity_required: null, // Unknown BOM qty if from another model
+                isFromCurrentBOM: false,
+            });
+        });
+
+        // 2. Include BOM parts from the currently selected model
+        bomParts.forEach(bp => {
+            const id = bp.part_id?._id || bp.part_id;
+            partsMap.set(id, {
+                ...bp,
+                isFromCurrentBOM: true,
+            });
+        });
+
+        let result = Array.from(partsMap.values());
+        
+        // 3. Filter by search
+        if (partsSearch.trim()) {
+            const q = partsSearch.toLowerCase();
+            result = result.filter(p => (p.part_id?.name || '').toLowerCase().includes(q));
+        }
+        
+        // 4. Sort: Selected first, then alphabetically
+        return result.sort((a, b) => {
+            const idA = a.part_id?._id || a.part_id;
+            const idB = b.part_id?._id || b.part_id;
+            const selA = !!selectedParts[idA];
+            const selB = !!selectedParts[idB];
+            
+            if (selA && !selB) return -1;
+            if (!selA && selB) return 1;
+            
+            const nameA = (a.part_id?.name || '').toLowerCase();
+            const nameB = (b.part_id?.name || '').toLowerCase();
+            return nameA.localeCompare(nameB);
+        });
+    }, [selectedParts, bomParts, partsSearch]);
 
     const selectedCount = Object.keys(selectedParts).length;
     const totalQty = Object.values(selectedParts).reduce((sum, p) => sum + (p.quantity || 0), 0);
@@ -128,10 +167,10 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
     };
 
     const toggleAll = () => {
-        const allSelected = filteredBomParts.every(p => !!selectedParts[p.part_id?._id || p.part_id]);
+        const allSelected = visibleParts.every(p => !!selectedParts[p.part_id?._id || p.part_id]);
         setSelectedParts(prev => {
             const next = { ...prev };
-            filteredBomParts.forEach(p => {
+            visibleParts.forEach(p => {
                 const pid = p.part_id?._id || p.part_id;
                 if (allSelected) {
                     delete next[pid];
@@ -186,7 +225,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
         }
     };
 
-    const allFilteredSelected = filteredBomParts.length > 0 && filteredBomParts.every(p => !!selectedParts[p.part_id?._id || p.part_id]);
+    const allFilteredSelected = visibleParts.length > 0 && visibleParts.every(p => !!selectedParts[p.part_id?._id || p.part_id]);
 
     // Shared input styles
     const inputCls = 'w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/50 transition-colors';
@@ -290,7 +329,8 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                             </div>
                         )}
                     </div>
-                    {selectedModelId && bomParts.length > 0 && (
+                    {/* Parts Search */}
+                    {(selectedModelId || selectedCount > 0) && (
                         <div className="relative w-52">
                             <Icons.Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
@@ -305,17 +345,19 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                 </div>
 
                 {/* Content */}
-                {!selectedModelId ? (
+                {visibleParts.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
                         <div className="w-14 h-14 rounded-2xl bg-slate-700/30 border border-white/5 flex items-center justify-center mb-3">
                             <Icons.Tools className="w-7 h-7 text-slate-600" />
                         </div>
-                        <p className="text-slate-400 font-medium text-sm">Select a Machine and Model above</p>
-                        <p className="text-slate-600 text-xs mt-1">BOM parts will appear here for selection</p>
-                    </div>
-                ) : filteredBomParts.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center text-slate-500 text-sm p-8">
-                        {partsSearch ? 'No parts match your search.' : 'No parts in this model\'s BOM.'}
+                        {partsSearch ? (
+                            <p className="text-slate-500 text-sm">No parts match your search.</p>
+                        ) : (
+                            <>
+                                <p className="text-slate-400 font-medium text-sm">Select a Machine and Model above</p>
+                                <p className="text-slate-600 text-xs mt-1">BOM parts will appear here for selection</p>
+                            </>
+                        )}
                     </div>
                 ) : (
                     <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -337,7 +379,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredBomParts.map((bomPart, idx) => {
+                                {visibleParts.map((bomPart, idx) => {
                                     const id = bomPart.part_id?._id || bomPart.part_id;
                                     const isSelected = !!selectedParts[id];
                                     const partData = selectedParts[id] || {};
