@@ -12,9 +12,9 @@ export const MachinesHub: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [updatedModelInfo, setUpdatedModelInfo] = useState<{ id: string; count: number } | null>(null);
 
-    const fetchMachines = async () => {
+    const fetchMachines = async (silent = false) => {
         try {
-            setLoading(true);
+            if (!silent) setLoading(true);
             const res = await api.get('/machines');
             setMachines(res.data.data);
             if (!selectedMachine && res.data.data.length > 0) {
@@ -23,7 +23,7 @@ export const MachinesHub: React.FC = () => {
         } catch (error) {
             console.error('Error fetching machines:', error);
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
 

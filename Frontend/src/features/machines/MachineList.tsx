@@ -120,7 +120,7 @@ interface MachineListProps {
     machines: any[];
     selectedMachine: any | null;
     onSelectMachine: (machine: any) => void;
-    refreshMachines: () => void;
+    refreshMachines: (silent?: boolean) => void;
     loading: boolean;
 }
 
@@ -180,10 +180,10 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
             // Optimistic update
             setLocalMachines(prev => prev.map(m => m._id === id ? { ...m, name: newName } : m));
             await api.put(`/machines/${id}`, { name: newName });
-            refreshMachines();
+            refreshMachines(true); // silent refresh
         } catch (error: any) {
             alert(error.message);
-            refreshMachines(); // revert
+            refreshMachines(); // revert with loading state
         }
     };
 
