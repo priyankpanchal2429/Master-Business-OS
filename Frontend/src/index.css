@@ -72,14 +72,15 @@ body {
     opacity: 1;
 }
 
-/* Number Input Spinners/Arrows */
+/* Hide Number Input Spinners/Arrows globally */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
-    opacity: 1;
-    filter: invert(1) brightness(100%);
-    cursor: pointer;
-    height: auto;
-    /* Fix for some browsers */
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
 }
 
 /* Animation */
