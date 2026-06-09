@@ -10,9 +10,10 @@ interface SortableModelItemProps {
     selectedModel: any | null;
     onSelectModel: (model: any) => void;
     onDelete: (id: string, e: React.MouseEvent) => void;
+    onEdit: (id: string, newNumber: string) => void;
 }
 
-const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel, onDelete }) => {
+const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel, onDelete, onEdit }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: model._id });
     
     const style = {
@@ -22,11 +23,21 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
         zIndex: isDragging ? 10 : 1,
     };
 
+    const [isEditing, setIsEditing] = useState(false);
+    const [editNumber, setEditNumber] = useState(model.model_number);
+
+    const handleSave = () => {
+        if (editNumber.trim() && editNumber !== model.model_number) {
+            onEdit(model._id, editNumber.trim());
+        }
+        setIsEditing(false);
+    };
+
     return (
         <div
             ref={setNodeRef}
             style={style}
-            onClick={() => onSelectModel(model)}
+            onClick={() => { if (!isEditing) onSelectModel(model); }}
             className={`
                 flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all relative
                 ${selectedModel?._id === model._id 
@@ -42,17 +53,50 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                 >
                     <Icons.GripVertical className="w-3.5 h-3.5" />
                 </div>
-                <div className="flex flex-col truncate">
-                    <span className="font-bold text-sm truncate">{model.model_number}</span>
+                <div className="flex flex-col truncate flex-1">
+                    {isEditing ? (
+                        <input
+                            autoFocus
+                            value={editNumber}
+                            onChange={(e) => setEditNumber(e.target.value)}
+                            onBlur={handleSave}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSave();
+                                if (e.key === 'Escape') {
+                                    setEditNumber(model.model_number);
+                                    setIsEditing(false);
+                                }
+                            }}
+                            className="bg-black/40 border border-emerald-500/50 rounded px-1.5 py-0.5 text-sm font-bold text-white w-full focus:outline-none focus:border-emerald-400 mb-0.5"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    ) : (
+                        <span 
+                            onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                            className="font-bold text-sm truncate"
+                        >
+                            {model.model_number}
+                        </span>
+                    )}
                     <span className="text-[10px] opacity-70">{model.parts?.length || 0} parts</span>
                 </div>
             </div>
-            <button
-                onClick={(e) => onDelete(model._id, e)}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded shrink-0"
-            >
-                <Icons.Trash className="w-3.5 h-3.5" />
-            </button>
+            <div className="opacity-0 group-hover:opacity-100 flex items-center shrink-0">
+                {!isEditing && (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                        className="p-1 text-slate-500 hover:text-emerald-400 transition-all rounded mr-1"
+                    >
+                        <Icons.Edit className="w-3.5 h-3.5" />
+                    </button>
+                )}
+                <button
+                    onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
+                    className="p-1 text-slate-500 hover:text-red-400 transition-all rounded"
+                >
+                    <Icons.Trash className="w-3.5 h-3.5" />
+                </button>
+            </div>
         </div>
     );
 };
@@ -159,6 +203,19 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
         }
     };
 
+    const handleEdit = async (id: string, newNumber: string) => {
+        try {
+            // Optimistic update
+            setModels(prev => prev.map(m => m._id === id ? { ...m, model_number: newNumber } : m));
+            await api.put(`/machines/models/${id}`, { model_number: newNumber });
+            // Since there's no overall refresh function for Models except fetchModels(), we can just rely on the optimistic update
+            // if we wanted to be perfectly consistent we could fetchModels();
+        } catch (error: any) {
+            alert(error.message);
+            fetchModels(); // Revert on failure
+        }
+    };
+
     if (!machine) {
         return (
             <div className="flex flex-col items-center justify-center h-full text-slate-500 p-6 text-center">
@@ -224,6 +281,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         selectedModel={selectedModel}
                                         onSelectModel={onSelectModel}
                                         onDelete={handleDelete}
+                                        onEdit={handleEdit}
                                     />
                                 ))}
                             </div>

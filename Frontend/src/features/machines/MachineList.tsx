@@ -10,6 +10,7 @@ interface SortableMachineItemProps {
     selectedMachine: any | null;
     onSelectMachine: (machine: any) => void;
     onDelete: (id: string, e: React.MouseEvent) => void;
+    onEdit: (id: string, newName: string) => void;
 }
 
 const getMachineIcon = (name: string) => {
@@ -27,7 +28,7 @@ const getMachineIcon = (name: string) => {
     return Icons.Settings; // Default for general machines
 };
 
-const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete }) => {
+const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete, onEdit }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: machine._id });
     
     const style = {
@@ -39,11 +40,21 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
 
     const MachineIcon = getMachineIcon(machine.name || '');
 
+    const [isEditing, setIsEditing] = useState(false);
+    const [editName, setEditName] = useState(machine.name);
+
+    const handleSave = () => {
+        if (editName.trim() && editName !== machine.name) {
+            onEdit(machine._id, editName.trim());
+        }
+        setIsEditing(false);
+    };
+
     return (
         <div
             ref={setNodeRef}
             style={style}
-            onClick={() => onSelectMachine(machine)}
+            onClick={() => { if (!isEditing) onSelectMachine(machine); }}
             className={`
                 flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all relative
                 ${selectedMachine?._id === machine._id 
@@ -60,14 +71,47 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
                     <Icons.GripVertical className="w-3.5 h-3.5" />
                 </div>
                 <MachineIcon className={`w-4 h-4 shrink-0 ${selectedMachine?._id === machine._id ? 'text-blue-400' : 'text-slate-500'}`} />
-                <span className="font-medium text-sm truncate pr-2">{machine.name}</span>
+                {isEditing ? (
+                    <input
+                        autoFocus
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        onBlur={handleSave}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSave();
+                            if (e.key === 'Escape') {
+                                setEditName(machine.name);
+                                setIsEditing(false);
+                            }
+                        }}
+                        className="bg-black/40 border border-blue-500/50 rounded px-2 py-0.5 text-sm text-white w-full focus:outline-none focus:border-blue-400"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                ) : (
+                    <span 
+                        onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                        className="font-medium text-sm truncate pr-2 flex-1"
+                    >
+                        {machine.name}
+                    </span>
+                )}
             </div>
-            <button
-                onClick={(e) => onDelete(machine._id, e)}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-all rounded shrink-0"
-            >
-                <Icons.Trash className="w-3.5 h-3.5" />
-            </button>
+            <div className="opacity-0 group-hover:opacity-100 flex items-center shrink-0">
+                {!isEditing && (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                        className="p-1 text-slate-500 hover:text-blue-400 transition-all rounded mr-1"
+                    >
+                        <Icons.Edit className="w-3.5 h-3.5" />
+                    </button>
+                )}
+                <button
+                    onClick={(e) => { e.stopPropagation(); onDelete(machine._id, e); }}
+                    className="p-1 text-slate-500 hover:text-red-400 transition-all rounded"
+                >
+                    <Icons.Trash className="w-3.5 h-3.5" />
+                </button>
+            </div>
         </div>
     );
 };
@@ -128,6 +172,18 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
             alert(error.message);
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleEdit = async (id: string, newName: string) => {
+        try {
+            // Optimistic update
+            setLocalMachines(prev => prev.map(m => m._id === id ? { ...m, name: newName } : m));
+            await api.put(`/machines/${id}`, { name: newName });
+            refreshMachines();
+        } catch (error: any) {
+            alert(error.message);
+            refreshMachines(); // revert
         }
     };
 
@@ -195,6 +251,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                                         selectedMachine={selectedMachine}
                                         onSelectMachine={onSelectMachine}
                                         onDelete={handleDelete}
+                                        onEdit={handleEdit}
                                     />
                                 ))}
                             </div>
