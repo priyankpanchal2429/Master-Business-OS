@@ -208,10 +208,10 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-black/20 text-slate-400 text-xs uppercase font-semibold sticky top-0 z-0">
                         <tr>
+                            <th className="px-6 py-4 w-16">Sr. No</th>
                             <th className="px-6 py-4">Part Name</th>
-                            <th className="px-6 py-4">SKU</th>
-                            <th className="px-6 py-4 text-right">Unit Price (₹)</th>
-                            <th className="px-6 py-4 text-right">Qty Req.</th>
+                            <th className="px-6 py-4">Size</th>
+                            <th className="px-6 py-4 text-right">QTY</th>
                             <th className="px-6 py-4 text-center">Actions</th>
                         </tr>
                     </thead>
@@ -222,32 +222,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
 
                             return (
                                 <tr key={index} className="hover:bg-white/[0.02] transition-colors group">
+                                    <td className="px-6 py-3 text-slate-400">
+                                        {index + 1}
+                                    </td>
                                     <td className="px-6 py-3 font-medium text-white">
                                         {item.name}
                                     </td>
                                     <td className="px-6 py-3 text-slate-400">
                                         {item.sku}
-                                    </td>
-                                    <td className="px-6 py-3 text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                placeholder={item.unit_price?.toString() || '0'}
-                                                defaultValue={p.manual_price !== undefined ? p.manual_price : item.unit_price}
-                                                onBlur={(e) => {
-                                                    const val = parseFloat(e.target.value);
-                                                    if (!isNaN(val)) {
-                                                        handleUpdatePart(index, 'manual_price', val);
-                                                    } else {
-                                                        // Reset if empty
-                                                        handleUpdatePart(index, 'manual_price', undefined);
-                                                    }
-                                                }}
-                                                className="w-24 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-right text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
-                                            />
-                                        </div>
                                     </td>
                                     <td className="px-6 py-3 text-right">
                                         <input
