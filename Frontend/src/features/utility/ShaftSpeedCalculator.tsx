@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { Icons } from '../../components/Icons';
+
+type MachineType = 'Grinder' | 'Ribbon Mixer' | 'Screw Conveyor';
 
 // --- Icons ---
 const GearIcon = () => (
@@ -18,40 +21,67 @@ const SpeedometerIcon = () => (
 
 // --- Component ---
 export const ShaftSpeedCalculator: React.FC = () => {
+    const [machineType, setMachineType] = useState<MachineType>('Grinder');
     const [motorRPM, setMotorRPM] = useState<number | ''>(1440);
-    const [driverPulley, setDriverPulley] = useState<number | ''>('');
-    const [drivenPulley, setDrivenPulley] = useState<number | ''>('');
-    const [driverGear, setDriverGear] = useState<number | ''>('');
-    const [drivenGear, setDrivenGear] = useState<number | ''>('');
+    const [smallPulley, setSmallPulley] = useState<number | ''>('');
+    const [bigPulley, setBigPulley] = useState<number | ''>('');
+    const [smallGear, setSmallGear] = useState<number | ''>('');
+    const [bigGear, setBigGear] = useState<number | ''>('');
 
     // --- Calculations ---
-    const finalRPM = useMemo(() => {
+    const { finalRPM, formulaText } = useMemo(() => {
         const rpm = Number(motorRPM) || 0;
-        
-        const dp = Number(driverPulley) || 0;
-        const dnp = Number(drivenPulley) || 0;
-        const pulleyRatio = (dp > 0 && dnp > 0) ? (dp / dnp) : 1;
+        const sp = Number(smallPulley) || 0;
+        const bp = Number(bigPulley) || 0;
+        const sg = Number(smallGear) || 0;
+        const bg = Number(bigGear) || 0;
 
-        const dg = Number(driverGear) || 0;
-        const dng = Number(drivenGear) || 0;
-        const gearRatio = (dg > 0 && dng > 0) ? (dg / dng) : 1;
+        if (rpm === 0) return { finalRPM: 0, formulaText: '' };
 
-        if (rpm === 0) return 0;
-        
-        // If both ratios are 1 (meaning no inputs provided), we can return 0 so it doesn't just show motor RPM immediately, or just show motor RPM.
-        // Returning rpm * pulleyRatio * gearRatio is mathematically correct.
-        return rpm * pulleyRatio * gearRatio;
-    }, [motorRPM, driverPulley, drivenPulley, driverGear, drivenGear]);
+        if (machineType === 'Grinder') {
+            // Grinder: Motor RPM x Big Pulley / Small Pulley
+            const ratio = (bp > 0 && sp > 0) ? (bp / sp) : 1;
+            return {
+                finalRPM: rpm * ratio,
+                formulaText: 'Motor RPM × (Big Pulley ÷ Small Pulley)'
+            };
+        } else {
+            // Ribbon Mixer / Screw Conveyor: Motor RPM x Small Pulley / Big Pulley x Small Gear / Big Gear
+            const pulleyRatio = (sp > 0 && bp > 0) ? (sp / bp) : 1;
+            const gearRatio = (sg > 0 && bg > 0) ? (sg / bg) : 1;
+            return {
+                finalRPM: rpm * pulleyRatio * gearRatio,
+                formulaText: 'Motor RPM × (Small Pulley ÷ Big Pulley) × (Small Gear ÷ Big Gear)'
+            };
+        }
+    }, [machineType, motorRPM, smallPulley, bigPulley, smallGear, bigGear]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
+            {/* Machine Selection */}
+            <div className="flex bg-slate-900 rounded-xl p-1.5 border border-slate-800">
+                {(['Grinder', 'Ribbon Mixer', 'Screw Conveyor'] as MachineType[]).map((type) => (
+                    <button
+                        key={type}
+                        onClick={() => setMachineType(type)}
+                        className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
+                            machineType === type 
+                            ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' 
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                        }`}
+                    >
+                        {type}
+                    </button>
+                ))}
+            </div>
+
             {/* Input Section */}
             <section className="bg-slate-800/40 rounded-2xl border border-white/5 overflow-hidden">
                 <div className="bg-amber-500/10 px-5 py-3 border-b border-white/5 flex items-center gap-2">
                     <div className="text-amber-500">
                         <GearIcon />
                     </div>
-                    <h3 className="font-bold text-white text-sm uppercase tracking-wider">Parameters</h3>
+                    <h3 className="font-bold text-white text-sm uppercase tracking-wider">{machineType} Parameters</h3>
                 </div>
                 
                 <div className="p-6 space-y-6">
@@ -70,56 +100,62 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className={`grid grid-cols-1 ${machineType === 'Grinder' ? '' : 'md:grid-cols-2'} gap-6`}>
                         {/* Pulley Setup */}
                         <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
-                            <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Pulley Ratio</h4>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Diameter</label>
-                                <input 
-                                    type="number" 
-                                    value={driverPulley} 
-                                    onChange={(e) => setDriverPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                    placeholder="e.g. 4"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Diameter</label>
-                                <input 
-                                    type="number" 
-                                    value={drivenPulley} 
-                                    onChange={(e) => setDrivenPulley(e.target.value === '' ? '' : Number(e.target.value))}
-                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                    placeholder="e.g. 12"
-                                />
+                            <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Pulley Configuration</h4>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Pulley Dia.</label>
+                                    <input 
+                                        type="number" 
+                                        value={smallPulley} 
+                                        onChange={(e) => setSmallPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                        className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                        placeholder="e.g. 4"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Pulley Dia.</label>
+                                    <input 
+                                        type="number" 
+                                        value={bigPulley} 
+                                        onChange={(e) => setBigPulley(e.target.value === '' ? '' : Number(e.target.value))}
+                                        className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                        placeholder="e.g. 12"
+                                    />
+                                </div>
                             </div>
                         </div>
 
-                        {/* Gear Setup */}
-                        <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
-                            <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Gear Ratio</h4>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Gear Teeth</label>
-                                <input 
-                                    type="number" 
-                                    value={driverGear} 
-                                    onChange={(e) => setDriverGear(e.target.value === '' ? '' : Number(e.target.value))}
-                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                    placeholder="e.g. 20"
-                                />
+                        {/* Gear Setup - Hidden for Grinder */}
+                        {machineType !== 'Grinder' && (
+                            <div className="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
+                                <h4 className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2 border-b border-white/5 pb-2">Gear Configuration</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Small Gear Teeth</label>
+                                        <input 
+                                            type="number" 
+                                            value={smallGear} 
+                                            onChange={(e) => setSmallGear(e.target.value === '' ? '' : Number(e.target.value))}
+                                            className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                            placeholder="e.g. 20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Gear Teeth</label>
+                                        <input 
+                                            type="number" 
+                                            value={bigGear} 
+                                            onChange={(e) => setBigGear(e.target.value === '' ? '' : Number(e.target.value))}
+                                            className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
+                                            placeholder="e.g. 60"
+                                        />
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase">Big Gear Teeth</label>
-                                <input 
-                                    type="number" 
-                                    value={drivenGear} 
-                                    onChange={(e) => setDrivenGear(e.target.value === '' ? '' : Number(e.target.value))}
-                                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 font-mono"
-                                    placeholder="e.g. 60"
-                                />
-                            </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </section>
@@ -138,10 +174,12 @@ export const ShaftSpeedCalculator: React.FC = () => {
                         </span>
                         <span className="text-amber-500/60 font-bold text-lg uppercase">RPM</span>
                     </div>
-                    <div className="mt-4 pt-4 border-t border-amber-500/10 text-[11px] text-slate-400 font-mono bg-slate-900/40 px-4 py-2 rounded-lg inline-block text-center max-w-sm">
-                        Motor RPM × (Small Pulley ÷ Big Pulley) × (Small Gear ÷ Big Gear)<br />
-                        <span className="text-slate-500 mt-1 block">Leave empty if a stage is not used.</span>
-                    </div>
+                    {formulaText && (
+                        <div className="mt-4 pt-4 border-t border-amber-500/10 text-[11px] text-slate-400 font-mono bg-slate-900/40 px-4 py-2 rounded-lg inline-block text-center max-w-sm">
+                            {formulaText}<br />
+                            <span className="text-slate-500 mt-1 block">Calculated automatically based on inputs.</span>
+                        </div>
+                    )}
                 </div>
             </section>
         </div>
