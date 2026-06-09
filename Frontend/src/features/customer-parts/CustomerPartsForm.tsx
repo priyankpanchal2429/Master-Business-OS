@@ -138,10 +138,11 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                 contact_person: contactPerson,
                 phone_number: phoneNumber,
                 location_name: locationName,
-                machine_id: selectedMachineId,
-                model_id: selectedModelId,
                 parts: partsArray
             };
+
+            if (selectedMachineId) payload.machine_id = selectedMachineId;
+            if (selectedModelId) payload.model_id = selectedModelId;
 
             if (sheet && sheet._id) {
                 await updateSheet(sheet._id, payload);
@@ -151,14 +152,15 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
             onSaved();
         } catch (error) {
             console.error('Error saving sheet', error);
-            alert('Failed to save the sheet. Check console for details.');
+            const msg = (error as any).response?.data?.message || (error as any).message || 'Unknown error';
+            alert(`Failed to save the sheet: ${msg}`);
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <div className="max-w-5xl mx-auto p-6">
+        <div className="flex flex-col h-full w-full">
             <div className="flex items-center justify-between mb-8 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-3">
                     <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-400">
