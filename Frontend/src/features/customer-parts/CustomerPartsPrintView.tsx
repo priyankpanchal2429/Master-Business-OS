@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './PrintStyles.css';
 import { ICustomerPartsSheet } from '../../services/customerParts.service';
 import { Icons } from '../../components/Icons';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 interface Props {
     sheet: ICustomerPartsSheet;
@@ -24,6 +26,44 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
         
         const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
+    };
+
+    const [isDownloading, setIsDownloading] = useState(false);
+
+    const handleDownload = async () => {
+        const element = document.getElementById('printable-a4-sheet');
+        if (!element) return;
+        
+        try {
+            setIsDownloading(true);
+            const canvas = await html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff'
+            });
+            
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+            
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+            
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            
+            pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+            
+            const filename = `Parts_Sheet_${sheet.customer_name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`;
+            pdf.save(filename);
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            alert('Failed to generate PDF. Please try using the Print button instead.');
+        } finally {
+            setIsDownloading(false);
+        }
     };
 
     return (
@@ -144,11 +184,20 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                             WhatsApp
                         </button>
                         <button 
-                            onClick={() => window.print()}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 px-5 py-2.5 rounded-xl font-bold transition-colors border border-indigo-500/20"
+                            onClick={handleDownload}
+                            disabled={isDownloading}
+                            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all border ${
+                                isDownloading 
+                                ? 'bg-indigo-500/5 text-indigo-400/50 border-indigo-500/10 cursor-not-allowed'
+                                : 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border-indigo-500/20'
+                            }`}
                         >
-                            <Icons.Download className="w-4 h-4" />
-                            Download
+                            {isDownloading ? (
+                                <Icons.Loader className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <Icons.Download className="w-4 h-4" />
+                            )}
+                            {isDownloading ? 'Generating...' : 'Download'}
                         </button>
                         <button 
                             onClick={() => window.print()}
