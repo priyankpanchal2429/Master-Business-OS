@@ -100,7 +100,7 @@ export const CustomerPartsHub: React.FC = () => {
                 }
             />
 
-            <div className="bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex-1 shadow-xl">
+            <div className="bg-[#1e293b] rounded-2xl border border-white/5 flex-1 shadow-xl flex flex-col">
                 {loading ? (
                     <div className="p-8 text-center text-slate-400 font-medium">Loading sheets...</div>
                 ) : sheets.length === 0 ? (
@@ -118,7 +118,7 @@ export const CustomerPartsHub: React.FC = () => {
                         </button>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto pb-20 min-h-[300px]">
                         <table className="w-full text-left text-sm text-slate-300">
                             <thead className="bg-slate-800/50 text-xs uppercase text-slate-400 border-b border-white/10">
                                 <tr>
