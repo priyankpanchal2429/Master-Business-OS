@@ -8,12 +8,12 @@ interface ModelBOMProps {
 
 const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => {
     const [qty, setQty] = useState(p.quantity_required);
-    const [manualSize, setManualSize] = useState(p.manual_size || item.sku || '');
+    const [manualSize, setManualSize] = useState(p.manual_size || '');
 
     useEffect(() => {
         setQty(p.quantity_required);
-        setManualSize(p.manual_size || item.sku || '');
-    }, [p.quantity_required, p.manual_size, item.sku]);
+        setManualSize(p.manual_size || '');
+    }, [p.quantity_required, p.manual_size]);
 
     return (
         <tr className="hover:bg-white/[0.02] transition-colors group">
@@ -34,11 +34,11 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
                     value={manualSize}
                     onChange={(e) => setManualSize(e.target.value)}
                     onBlur={() => {
-                        if (manualSize !== (p.manual_size || item.sku || '')) {
+                        if (manualSize !== (p.manual_size || '')) {
                             handleUpdatePart(index, 'manual_size', manualSize);
                         }
                     }}
-                    placeholder={item.sku}
+                    placeholder="Enter Size/Part No"
                     className="w-32 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-center text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors mx-auto block"
                 />
             </td>
