@@ -184,7 +184,12 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                                     >
                                         <div>
                                             <div className="text-sm font-medium text-white">{item.name}</div>
-                                            <div className="text-[10px] text-slate-500">SKU: {item.sku}</div>
+                                            {item.description && (
+                                                <div className="text-[10px] text-slate-500 mt-0.5 whitespace-normal line-clamp-2">
+                                                    {item.description}
+                                                </div>
+                                            )}
+                                            <div className="text-[10px] text-slate-400 mt-1">Size / Part No: {item.sku}</div>
                                         </div>
                                         <Icons.Plus className="w-4 h-4 text-indigo-400" />
                                     </button>
@@ -210,7 +215,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                         <tr>
                             <th className="px-6 py-4 w-16">Sr. No</th>
                             <th className="px-6 py-4">Part Name</th>
-                            <th className="px-6 py-4">Size</th>
+                            <th className="px-6 py-4">Size / Part No.</th>
                             <th className="px-6 py-4 text-right">QTY</th>
                             <th className="px-6 py-4 text-center">Actions</th>
                         </tr>
@@ -226,7 +231,12 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                                         {index + 1}
                                     </td>
                                     <td className="px-6 py-3 font-medium text-white">
-                                        {item.name}
+                                        <div>{item.name}</div>
+                                        {item.description && (
+                                            <div className="text-xs text-slate-500 mt-0.5 whitespace-normal max-w-xs leading-snug">
+                                                {item.description}
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="px-6 py-3 text-slate-400">
                                         {item.sku}
