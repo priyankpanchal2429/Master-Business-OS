@@ -139,27 +139,30 @@ export const CustomerPartsHub: React.FC = () => {
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2">
+                                            <div className="grid grid-cols-2 gap-1.5 w-[130px] ml-auto">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
-                                                    className="p-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg transition-colors tooltip-trigger relative"
+                                                    className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
                                                     title="Print / View PDF"
                                                 >
-                                                    <Icons.Printer className="w-4 h-4" />
+                                                    <Icons.Printer className="w-3.5 h-3.5" />
+                                                    <span className="text-[10px] font-bold">Print</span>
                                                 </button>
                                                 <button 
                                                     onClick={() => handleEdit(s)}
-                                                    className="p-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+                                                    className="flex items-center justify-center gap-1 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 rounded-lg transition-colors bg-emerald-500/5 border border-emerald-500/10 shadow-sm"
                                                     title="Edit Sheet"
                                                 >
-                                                    <Icons.Edit className="w-4 h-4" />
+                                                    <Icons.Edit className="w-3.5 h-3.5 -mt-0.5" />
+                                                    <span className="text-[10px] font-bold">Edit</span>
                                                 </button>
                                                 <button 
                                                     onClick={() => handleDelete(s._id!)}
-                                                    className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg transition-colors"
+                                                    className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded-lg transition-all active:scale-95 bg-red-500/10 border border-red-500/20 shadow-sm shadow-red-900/20"
                                                     title="Delete Sheet"
                                                 >
                                                     <Icons.Trash className="w-4 h-4" />
+                                                    <span className="text-[11px] font-bold uppercase tracking-wide">Delete</span>
                                                 </button>
                                             </div>
                                         </td>
