@@ -112,7 +112,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                 (item.in_use && item.in_use.toLowerCase().includes(lowerQ))
             );
         }
-        return available.slice(0, 20);
+        return available.slice(0, 5);
     }, [searchQuery, inventoryItems, parts]);
 
     const handleAddPart = async (inventoryItem: any) => {
@@ -276,7 +276,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                                                     {item.description}
                                                 </div>
                                             )}
-                                            <div className="text-[10px] text-slate-400 mt-1">Size / Part No: {item.sku}</div>
+                                            <div className="text-[10px] text-slate-400 mt-1">IN USE: {item.in_use || 'None'}</div>
                                         </div>
                                         <Icons.Plus className="w-4 h-4 text-indigo-400" />
                                     </button>
