@@ -143,7 +143,7 @@ export const CustomerPartsHub: React.FC = () => {
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex items-center justify-end gap-2">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
                                                     className="p-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg transition-colors tooltip-trigger relative"
