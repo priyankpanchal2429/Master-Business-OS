@@ -39,13 +39,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
     }, []);
 
     const filteredInventory = useMemo(() => {
-        if (!searchQuery) return [];
-        const lowerQ = searchQuery.toLowerCase();
-        return inventoryItems.filter(item => 
-            (item.name.toLowerCase().includes(lowerQ) || item.sku.toLowerCase().includes(lowerQ)) &&
-            // Filter out already added parts
-            !parts.some(p => p.part_id?._id === item._id)
-        ).slice(0, 5); // show max 5 results
+        let available = inventoryItems.filter(item => !parts.some(p => p.part_id?._id === item._id));
+        if (searchQuery) {
+            const lowerQ = searchQuery.toLowerCase();
+            available = available.filter(item => 
+                item.name.toLowerCase().includes(lowerQ) || item.sku.toLowerCase().includes(lowerQ)
+            );
+        }
+        return available.slice(0, 20); // show max 20 results with scroll
     }, [searchQuery, inventoryItems, parts]);
 
     const handleAddPart = async (inventoryItem: any) => {
@@ -158,8 +159,8 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model }) => {
                     </div>
 
                     {/* Search Results Dropdown */}
-                    {isSearching && searchQuery && (
-                        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-10">
+                    {isSearching && (
+                        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-64 z-10">
                             {filteredInventory.length > 0 ? (
                                 filteredInventory.map(item => (
                                     <button
