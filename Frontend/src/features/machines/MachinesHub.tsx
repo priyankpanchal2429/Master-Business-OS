@@ -59,7 +59,7 @@ export const MachinesHub: React.FC = () => {
                 </div>
 
                 {/* Models List */}
-                <div className="lg:col-span-3 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
+                <div className="lg:col-span-2 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
                     <ModelList 
                         machine={selectedMachine} 
                         selectedModel={selectedModel}
@@ -69,7 +69,7 @@ export const MachinesHub: React.FC = () => {
                 </div>
 
                 {/* BOM Details */}
-                <div className="lg:col-span-6 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
+                <div className="lg:col-span-7 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
                     <ModelBOM 
                         model={selectedModel} 
                         onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
