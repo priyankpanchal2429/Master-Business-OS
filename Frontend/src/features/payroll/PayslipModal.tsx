@@ -368,8 +368,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                     @media print {
                         @page { size: A4 portrait; margin: 0; }
                         body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
-                        body * { visibility: hidden; }
-                        #payslip-print-area, #payslip-print-area * { visibility: visible; }
+                        body > *:not(#payslip-print-area) { display: none !important; }
                         #payslip-print-area { position: static; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                         .no-print { display: none !important; }
                         #pages-wrapper { zoom: unset !important; display: block !important; }
