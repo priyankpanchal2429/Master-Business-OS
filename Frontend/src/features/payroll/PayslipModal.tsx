@@ -366,12 +366,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         #pages-wrapper { zoom: 0.85; }
                     }
                     @media print {
-                        @page:first { size: A4 portrait; margin: 0; }
-                        @page { size: A5 landscape; margin: 0; }
+                        @page { size: A4 portrait; margin: 0; }
                         body { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white; }
                         body * { visibility: hidden; }
                         #payslip-print-area, #payslip-print-area * { visibility: visible; }
-                        #payslip-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
+                        #payslip-print-area { position: static; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; margin: 0; overflow: visible; display: block; }
                         .no-print { display: none !important; }
                         #pages-wrapper { zoom: unset !important; display: block !important; }
                         #payslip-card { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; padding: 10mm !important; margin: 0 auto !important; transform: none !important; overflow: hidden !important; page-break-after: always !important; }
@@ -381,7 +380,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             </style>
 
             {/* ── Horizontal layout: pages on left, controls on right ── */}
-            <div className="flex items-start justify-center gap-4 py-10 no-print-aware">
+            <div className="flex items-start justify-center gap-4 py-10 no-print-aware print:block print:py-0 print:gap-0">
 
             {/* ── Pages wrapper: zoom applied via @media screen for document-viewer preview ── */}
             <div id="pages-wrapper" className="flex flex-col items-center print:block">
