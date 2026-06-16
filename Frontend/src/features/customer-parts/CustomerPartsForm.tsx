@@ -450,11 +450,11 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                     </button>
                                 </th>
                                 <th className="px-3 py-2 text-left w-12">#</th>
-                                <th className="px-3 py-2 text-left w-[320px]">Part Name</th>
-                                <th className="px-3 py-2 text-center w-16">BOM</th>
-                                <th className="px-3 py-2 text-center w-20">Qty</th>
-                                <th className="px-3 py-2 text-left w-36">Size / Spec</th>
-                                <th className="px-3 py-2 text-left">Notes</th>
+                                <th className="px-3 py-2 text-left">Part Name</th>
+                                <th className="px-3 py-2 text-center w-24">BOM</th>
+                                <th className="px-3 py-2 text-center w-24">Qty</th>
+                                <th className="px-3 py-2 text-left w-24">Size / Spec</th>
+                                <th className="px-3 py-2 text-left w-24">Notes</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -480,22 +480,22 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                         <td className="px-3 py-3 text-xs text-slate-600 font-mono cursor-pointer w-12" onClick={() => togglePart(bomPart)}>
                                             {idx + 1}
                                         </td>
-                                        <td className="px-3 py-3 cursor-pointer w-[320px] max-w-[320px] truncate" onClick={() => togglePart(bomPart)}>
+                                        <td className="px-3 py-3 cursor-pointer truncate" onClick={() => togglePart(bomPart)}>
                                             <span className={`text-sm font-medium transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} title={bomPart.part_id?.name || 'Unknown Part'}>
                                                 {bomPart.part_id?.name || 'Unknown Part'}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-3 text-center cursor-pointer w-16" onClick={() => togglePart(bomPart)}>
+                                        <td className="px-3 py-3 text-center cursor-pointer w-24" onClick={() => togglePart(bomPart)}>
                                             <span className="text-[10px] font-bold text-slate-600">{bomPart.quantity_required || '–'}</span>
                                         </td>
-                                        <td className="px-2 py-2.5 w-20">
+                                        <td className="px-2 py-2.5 w-24">
                                             {isSelected ? (
                                                 <input type="number" min="1" value={partData.quantity || 1}
                                                     onChange={e => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
                                                     className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none" />
                                             ) : <span className="text-slate-700 text-xs block text-center">–</span>}
                                         </td>
-                                        <td className="px-2 py-2.5 w-36">
+                                        <td className="px-2 py-2.5 w-24">
                                             {isSelected ? (
                                                 <input type="text" value={partData.manual_size || ''}
                                                     onChange={e => updatePartDetails(id, 'manual_size', e.target.value)}
@@ -503,7 +503,7 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                                     placeholder="e.g. 5x5" />
                                             ) : <span className="text-slate-700 text-xs">–</span>}
                                         </td>
-                                        <td className="px-2 py-2.5">
+                                        <td className="px-2 py-2.5 w-24">
                                             {isSelected ? (
                                                 <input type="text" value={partData.notes || ''}
                                                     onChange={e => updatePartDetails(id, 'notes', e.target.value)}
