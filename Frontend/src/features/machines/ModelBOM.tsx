@@ -405,26 +405,22 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
             {/* Image Preview Modal */}
             {previewImage && (
-                <div 
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200 cursor-zoom-out"
+                <div
+                    className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200"
                     onClick={() => setPreviewImage(null)}
                 >
-                    <div className="relative max-w-5xl max-h-[90vh] flex flex-col items-center animate-in zoom-in-95 duration-300">
-                        <img 
-                            src={previewImage} 
-                            alt="Preview" 
-                            className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl border border-white/10"
-                        />
-                        <button 
-                            className="absolute top-4 right-4 w-10 h-10 bg-black/50 hover:bg-black/80 backdrop-blur-xl border border-white/10 rounded-full flex items-center justify-center text-white transition-all shadow-lg"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewImage(null);
-                            }}
-                        >
-                            <Icons.X className="w-5 h-5" />
-                        </button>
-                    </div>
+                    <button
+                        onClick={() => setPreviewImage(null)}
+                        className="absolute top-4 right-4 text-white hover:text-gray-300 p-2"
+                    >
+                        <Icons.X className="w-8 h-8" />
+                    </button>
+                    <img
+                        src={previewImage}
+                        alt="Preview"
+                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl scale-100 animate-in zoom-in-95 duration-300"
+                        onClick={(e) => e.stopPropagation()}
+                    />
                 </div>
             )}
 
