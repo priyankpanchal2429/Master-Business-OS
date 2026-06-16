@@ -261,8 +261,16 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                     </div>
                 </div>
 
+                {/* Click-away overlay for search */}
+                {isSearching && (
+                    <div
+                        className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px]"
+                        onClick={() => setIsSearching(false)}
+                    />
+                )}
+
                 {/* Floating Search */}
-                <div className="relative w-full sm:w-80 shrink-0">
+                <div className="relative w-full sm:w-80 shrink-0 z-50">
                     <div className="relative group">
                         <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
                         <input
@@ -378,13 +386,6 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 </div>
             )}
 
-            {/* Click-away overlay for search */}
-            {isSearching && (
-                <div
-                    className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px]"
-                    onClick={() => setIsSearching(false)}
-                />
-            )}
         </div>
     );
 };

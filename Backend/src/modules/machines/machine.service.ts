@@ -115,7 +115,10 @@ export class MachineService {
 
         const validItems = await InventoryItem.find({ _id: { $in: uniquePartIds }, deleted_at: null });
         if (validItems.length !== uniquePartIds.length) {
-            throw new Error('One or more inventory items are invalid or deleted');
+            const validIds = validItems.map(i => i._id.toString());
+            const missing = uniquePartIds.filter(id => !validIds.includes(id));
+            console.error("VALIDATION FAILED. Missing inventory items:", missing);
+            throw new Error(`One or more inventory items are invalid or deleted. Missing IDs: ${missing.join(', ')}`);
         }
     }
 }

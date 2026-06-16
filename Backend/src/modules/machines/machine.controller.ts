@@ -95,6 +95,7 @@ export class MachineController {
             if (!model) return res.status(404).json({ success: false, error: 'Model not found' });
             res.status(200).json({ success: true, data: model });
         } catch (error: any) {
+            console.error("UPDATE MODEL ERROR:", error.message);
             res.status(400).json({ success: false, error: error.message });
         }
     }
