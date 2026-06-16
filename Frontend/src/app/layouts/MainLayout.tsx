@@ -14,7 +14,7 @@ const SidebarItem = ({ to, icon: Icon, label, onClick }: { to: string; icon: Rea
         }
     >
         <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
-        <span className="text-sm">{label}</span>
+        <span className="text-sm whitespace-nowrap">{label}</span>
         {/* Hover Arrow indicator */}
         <span className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 transform translate-x-1">→</span>
     </NavLink>
