@@ -17,22 +17,22 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
     }, [p.quantity_required, p.manual_size]);
 
     return (
-        <tr className="hover:bg-white/[0.01] transition-colors group border-b border-white/[0.04]">
+        <tr className="hover:bg-white/[0.02] transition-colors group border-b border-white/[0.04]">
             {/* Sr. No */}
-            <td className="px-4 py-3 text-center">
-                <span className="text-xs font-mono text-slate-600">
+            <td className="px-6 py-4 text-center">
+                <span className="text-xs font-mono font-bold text-slate-500 bg-black/40 px-2 py-1 rounded-md">
                     {index + 1}
                 </span>
             </td>
             {/* Part Name */}
-            <td className="px-4 py-3">
-                <div className="font-semibold text-xs text-slate-200">{item.name}</div>
+            <td className="px-6 py-4">
+                <div className="font-bold text-sm text-slate-200">{item.name}</div>
                 {item.description && (
-                    <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1 max-w-sm">{item.description}</div>
+                    <div className="text-xs font-medium text-slate-500 mt-1 line-clamp-1 max-w-lg">{item.description}</div>
                 )}
             </td>
             {/* Size / Part No */}
-            <td className="px-4 py-3 text-center">
+            <td className="px-6 py-4 text-center">
                 <input
                     type="text"
                     value={manualSize}
@@ -43,11 +43,11 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
                         }
                     }}
                     placeholder="—"
-                    className="w-32 bg-transparent border-transparent hover:border-white/10 focus:border-slate-500/50 hover:bg-slate-800/30 focus:bg-slate-950 rounded px-2 py-1 text-center text-xs text-white placeholder-slate-700 focus:outline-none transition-all mx-auto block"
+                    className="w-40 bg-transparent border-transparent hover:border-white/20 focus:border-indigo-500/50 hover:bg-black/30 focus:bg-black/60 rounded-lg px-3 py-1.5 text-center text-sm font-medium text-white placeholder-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all mx-auto block"
                 />
             </td>
             {/* QTY */}
-            <td className="px-4 py-3 text-center">
+            <td className="px-6 py-4 text-center">
                 <input
                     type="number"
                     min="1"
@@ -62,18 +62,18 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
                             setQty(p.quantity_required);
                         }
                     }}
-                    className="w-14 bg-transparent border-transparent hover:border-white/10 focus:border-slate-500/50 hover:bg-slate-800/30 focus:bg-slate-950 rounded px-2 py-1 text-center text-xs font-semibold text-white focus:outline-none transition-all mx-auto block"
+                    className="w-20 bg-transparent border-transparent hover:border-white/20 focus:border-indigo-500/50 hover:bg-black/30 focus:bg-black/60 rounded-lg px-3 py-1.5 text-center text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all mx-auto block"
                 />
             </td>
             {/* Delete */}
-            <td className="px-4 py-3">
+            <td className="px-6 py-4">
                 <div className="flex items-center justify-center">
                     <button
                         onClick={() => handleRemovePart(index)}
-                        className="p-1.5 text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all rounded"
+                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all rounded-lg"
                         title="Remove from BOM"
                     >
-                        <Icons.Trash className="w-3.5 h-3.5" />
+                        <Icons.Trash className="w-4 h-4" />
                     </button>
                 </div>
             </td>
@@ -212,100 +212,119 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
     if (!model) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-900/10">
-                <span className="text-xs text-slate-600">Select a model to view Bill of Materials</span>
+            <div className="flex-1 flex items-center justify-center relative">
+                {/* Background ambient glow */}
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-500/5 via-transparent to-transparent pointer-events-none" />
+                <div className="flex flex-col items-center gap-6 z-10 opacity-60">
+                    <div className="w-24 h-24 rounded-[2rem] bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-3xl shadow-2xl">
+                        <Icons.Layers className="w-10 h-10 text-slate-400" />
+                    </div>
+                    <div className="text-center">
+                        <h3 className="text-xl font-black text-white tracking-tight mb-2">Workspace Empty</h3>
+                        <p className="text-sm font-medium text-slate-400 max-w-sm mx-auto">
+                            Select a machine from the fleet above, then pick a specific model to begin editing its Bill of Materials.
+                        </p>
+                    </div>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col h-full bg-slate-900/10">
-            {/* Header */}
-            <div className="px-5 py-4 border-b border-white/[0.04]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    {/* Left: Breadcrumbs & status */}
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                                Bill of Materials
-                            </span>
+        <div className="flex flex-col h-full bg-slate-900/20 relative z-10">
+            {/* Ambient Background Gradient */}
+            <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none" />
+
+            {/* Header Area */}
+            <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between z-20 backdrop-blur-sm">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.3)] ring-1 ring-indigo-500/50">
+                        <Icons.List className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-3 mb-1">
+                            <h2 className="text-xl font-black text-white tracking-tight">Bill of Materials</h2>
                             {saving && (
-                                <span className="flex items-center gap-1 text-[9px] font-medium text-slate-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/10">
-                                    <Icons.Refresh className="w-2.5 h-2.5 animate-spin" /> Saving...
+                                <span className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30 uppercase tracking-widest shadow-lg">
+                                    <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                            <span>Model</span>
-                            <span className="text-white font-bold bg-white/5 px-2 py-0.5 rounded border border-white/10">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Model</span>
+                            <span className="text-xs font-black text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20 shadow-sm">
                                 {model.model_number}
                             </span>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-slate-500">{parts.length} {parts.length === 1 ? 'part' : 'parts'}</span>
+                            <span className="text-slate-600 px-1">·</span>
+                            <span className="text-xs font-bold text-slate-400">{parts.length} {parts.length === 1 ? 'part' : 'parts'}</span>
                         </div>
                     </div>
+                </div>
 
-                    {/* Right: Modern Simple Search */}
-                    <div className="relative w-full sm:w-64 shrink-0">
-                        <div className="relative">
-                            <Icons.Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
-                            <input
-                                type="text"
-                                placeholder="Add part to BOM..."
-                                value={searchQuery}
-                                onChange={(e) => { setSearchQuery(e.target.value); setIsSearching(true); }}
-                                onFocus={() => setIsSearching(true)}
-                                className="w-full bg-slate-950 border border-white/10 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-slate-500 transition-colors"
-                            />
-                        </div>
-
-                        {isSearching && (
-                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-900 border border-white/10 rounded-lg shadow-xl overflow-y-auto max-h-64 z-10 divide-y divide-white/[0.04]">
-                                {filteredInventory.length > 0 ? (
-                                    filteredInventory.map(item => (
-                                        <button
-                                            key={item._id}
-                                            onClick={() => handleAddPart(item)}
-                                            className="w-full text-left px-3.5 py-2.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-3"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-semibold text-slate-200 truncate">{item.name}</div>
-                                                {item.description && (
-                                                    <div className="text-[10px] text-slate-500 truncate mt-0.5">{item.description}</div>
-                                                )}
-                                                <div className="text-[9px] text-slate-600 mt-0.5 uppercase tracking-wide">In use: {item.in_use || '—'}</div>
-                                            </div>
-                                            <div className="text-slate-500 hover:text-slate-200">
-                                                <Icons.Plus className="w-3.5 h-3.5" />
-                                            </div>
-                                        </button>
-                                    ))
-                                ) : (
-                                    <div className="px-4 py-6 text-xs text-slate-500 text-center">
-                                        No matching inventory items found
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                {/* Floating Search */}
+                <div className="relative w-full sm:w-80 shrink-0">
+                    <div className="relative group">
+                        <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
+                        <input
+                            type="text"
+                            placeholder="Add a part to this BOM..."
+                            value={searchQuery}
+                            onChange={(e) => { setSearchQuery(e.target.value); setIsSearching(true); }}
+                            onFocus={() => setIsSearching(true)}
+                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-sm font-medium text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/60 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10 transition-all shadow-xl"
+                        />
                     </div>
+
+                    {isSearching && (
+                        <div className="absolute top-full left-0 right-0 mt-3 bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-y-auto max-h-80 z-50 divide-y divide-white/[0.04]">
+                            {filteredInventory.length > 0 ? (
+                                filteredInventory.map(item => (
+                                    <button
+                                        key={item._id}
+                                        onClick={() => handleAddPart(item)}
+                                        className="w-full text-left px-5 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-4 group"
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="text-sm font-bold text-slate-200 truncate group-hover:text-white transition-colors">{item.name}</div>
+                                            {item.description && (
+                                                <div className="text-xs font-medium text-slate-500 truncate mt-1">{item.description}</div>
+                                            )}
+                                        </div>
+                                        <div className="w-8 h-8 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0 text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-all shadow-lg">
+                                            <Icons.Plus className="w-4 h-4" />
+                                        </div>
+                                    </button>
+                                ))
+                            ) : (
+                                <div className="px-5 py-8 flex flex-col items-center text-center gap-3">
+                                    <Icons.Search className="w-8 h-8 text-slate-600" />
+                                    <span className="text-sm font-semibold text-slate-400">No matching parts found</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* Table */}
-            <div className="flex-1 overflow-auto">
+            {/* Table Area */}
+            <div className="flex-1 overflow-auto z-20">
                 {parts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-center">
-                        <span className="text-xs text-slate-500">No parts linked. Search above to add.</span>
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                        <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                            <Icons.Package className="w-8 h-8 text-slate-500" />
+                        </div>
+                        <p className="text-base font-bold text-slate-400 mb-1">This BOM is empty</p>
+                        <p className="text-sm font-medium text-slate-500">Search for inventory parts above to begin.</p>
                     </div>
                 ) : (
                     <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="border-b border-white/[0.04] text-slate-500 text-[10px] uppercase font-bold tracking-wider">
-                                <th className="px-4 py-2.5 w-12 text-center">#</th>
-                                <th className="px-4 py-2.5">Part Name</th>
-                                <th className="px-4 py-2.5 text-center w-36">Size / Spec</th>
-                                <th className="px-4 py-2.5 text-center w-20">Qty</th>
-                                <th className="px-4 py-2.5 w-12 text-center"></th>
+                        <thead className="bg-slate-900/80 backdrop-blur-md border-b border-white/[0.08] sticky top-0 z-10 shadow-sm">
+                            <tr className="text-slate-400 text-[11px] uppercase font-black tracking-widest">
+                                <th className="px-6 py-4 w-16 text-center">#</th>
+                                <th className="px-6 py-4">Part Name</th>
+                                <th className="px-6 py-4 text-center w-48">Size / Spec</th>
+                                <th className="px-6 py-4 text-center w-28">Qty</th>
+                                <th className="px-6 py-4 w-16 text-center"></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -328,36 +347,41 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 )}
             </div>
 
-            {/* Delete Modal */}
+            {/* Delete Confirmation Modal */}
             {partToDelete !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <div className="bg-slate-900 border border-white/10 rounded-xl shadow-xl p-5 max-w-xs w-full mx-4">
-                        <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-2">Remove Part</h3>
-                        <p className="text-slate-400 text-xs mb-5 leading-relaxed">
-                            Are you sure you want to remove this part from the BOM?
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
+                    <div className="bg-slate-900 border border-white/10 rounded-3xl shadow-2xl p-8 max-w-sm w-full mx-4 animate-in fade-in zoom-in-95 duration-200">
+                        <div className="flex items-center gap-4 mb-4">
+                            <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+                                <Icons.AlertTriangle className="w-6 h-6 text-red-500" />
+                            </div>
+                            <h3 className="text-lg font-black text-white tracking-tight">Remove Part</h3>
+                        </div>
+                        <p className="text-slate-400 text-sm font-medium mb-8 leading-relaxed">
+                            Are you sure you want to remove this part from the Bill of Materials?
                         </p>
-                        <div className="flex gap-2.5 justify-end">
+                        <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setPartToDelete(null)}
-                                className="px-3 py-1.5 rounded text-xs font-medium text-slate-300 hover:bg-white/5 border border-white/10 transition-colors"
+                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/5 border border-white/10 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={confirmRemovePart}
-                                className="px-3 py-1.5 rounded text-xs font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-500 shadow-lg shadow-red-600/20 transition-all flex items-center gap-2"
                             >
-                                Remove
+                                <Icons.Trash className="w-4 h-4" /> Remove
                             </button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* Click-away */}
+            {/* Click-away overlay for search */}
             {isSearching && (
                 <div
-                    className="fixed inset-0 z-0 bg-transparent"
+                    className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px]"
                     onClick={() => setIsSearching(false)}
                 />
             )}

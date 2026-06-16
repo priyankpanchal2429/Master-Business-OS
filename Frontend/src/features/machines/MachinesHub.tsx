@@ -32,29 +32,29 @@ export const MachinesHub: React.FC = () => {
     return (
         <div className="flex flex-col h-full bg-[#0f172a] text-white">
             <PageHeader
-                title="Machine BOM System"
-                subtitle="Manage machines, models, and their linked inventory parts"
+                title="Machine Fleet"
+                subtitle="Manage hardware configurations and Bill of Materials"
+                className="mb-6"
             />
 
-            <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-[600px] lg:h-[calc(100vh-13rem)]">
-                {/* Minimalist Sidebar */}
-                <div className="w-full lg:w-72 shrink-0 flex flex-col bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden divide-y divide-white/5">
-                    {/* Machines (Top) */}
-                    <div className="flex-1 min-h-0 flex flex-col">
-                        <MachineList 
-                            machines={machines} 
-                            selectedMachine={selectedMachine} 
-                            onSelectMachine={(m) => {
-                                setSelectedMachine(m);
-                                setSelectedModel(null);
-                            }} 
-                            refreshMachines={fetchMachines} 
-                            loading={loading}
-                        />
-                    </div>
+            <div className="flex flex-col gap-6 w-full h-[calc(100vh-10rem)] min-h-[700px]">
+                {/* Top: Machines Row */}
+                <div className="w-full shrink-0">
+                    <MachineList 
+                        machines={machines} 
+                        selectedMachine={selectedMachine} 
+                        onSelectMachine={(m) => {
+                            setSelectedMachine(m);
+                            setSelectedModel(null);
+                        }} 
+                        refreshMachines={fetchMachines} 
+                        loading={loading}
+                    />
+                </div>
 
-                    {/* Models (Bottom) */}
-                    <div className="flex-1 min-h-0 flex flex-col">
+                {/* Middle: Models Row */}
+                {selectedMachine && (
+                    <div className="w-full shrink-0 animate-in fade-in slide-in-from-top-4 duration-300">
                         <ModelList 
                             machine={selectedMachine} 
                             selectedModel={selectedModel}
@@ -62,10 +62,10 @@ export const MachinesHub: React.FC = () => {
                             updatedModelInfo={updatedModelInfo}
                         />
                     </div>
-                </div>
+                )}
 
-                {/* Main BOM Panel */}
-                <div className="flex-1 min-h-0 flex flex-col bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden">
+                {/* Bottom: BOM Workspace */}
+                <div className="w-full flex-1 min-h-0 bg-slate-900/40 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col relative z-10">
                     <ModelBOM 
                         model={selectedModel} 
                         onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
