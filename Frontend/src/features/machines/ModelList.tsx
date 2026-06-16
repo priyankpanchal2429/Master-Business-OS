@@ -42,68 +42,73 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
             style={style}
             onClick={() => { if (!isEditing) onSelectModel(model); }}
             className={`
-                relative flex items-center gap-3 px-4 py-2.5 rounded-full border transition-all duration-300 cursor-pointer group shadow-lg backdrop-blur-xl shrink-0
+                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col justify-between p-3 cursor-pointer group shadow-lg backdrop-blur-xl
                 ${isActive
-                    ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border-emerald-500/50 text-white shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/50'
-                    : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08] hover:border-white/30 hover:text-white hover:shadow-xl'
+                    ? 'bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border-emerald-500/50 text-white shadow-[0_0_25px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/50'
+                    : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/[0.06] hover:border-white/20 hover:text-white hover:shadow-xl'
                 }
             `}
         >
-            {/* Drag Handle */}
-            <div
-                {...attributes}
-                {...listeners}
-                className="text-slate-500 hover:text-white cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity absolute -left-1"
-                style={{ transform: 'translateX(-50%)' }}
-            >
-                <Icons.GripVertical className="w-3.5 h-3.5 bg-slate-900 rounded shadow border border-white/10" />
+            {/* Top Row: Parts Count Pill & Actions */}
+            <div className="flex items-start justify-between relative z-10">
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg transition-colors ${
+                    isActive ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-500/30' : 'bg-slate-800/80 text-slate-400 group-hover:bg-slate-700/80 border border-white/5'
+                }`}>
+                    {partsCount} {partsCount === 1 ? 'part' : 'parts'}
+                </span>
+
+                {/* Actions */}
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {!isEditing && (
+                        <>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+                            >
+                                <Icons.Edit className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
+                                className="p-1.5 text-slate-400 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
+                            >
+                                <Icons.Trash className="w-3.5 h-3.5" />
+                            </button>
+                        </>
+                    )}
+                    <div
+                        {...attributes}
+                        {...listeners}
+                        className="p-1.5 text-slate-500 cursor-grab active:cursor-grabbing hover:text-white transition-colors"
+                    >
+                        <Icons.GripVertical className="w-3.5 h-3.5" />
+                    </div>
+                </div>
             </div>
 
-            {isEditing ? (
-                <input
-                    autoFocus
-                    value={editNumber}
-                    onChange={(e) => setEditNumber(e.target.value)}
-                    onBlur={handleSave}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSave();
-                        if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
-                    }}
-                    className="w-24 bg-black/50 border border-emerald-500/50 rounded px-2 py-0.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                    onClick={(e) => e.stopPropagation()}
-                />
-            ) : (
-                <span
-                    onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                    className="font-bold text-sm tracking-tight"
-                >
-                    {model.model_number}
-                </span>
-            )}
-            
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${
-                isActive ? 'bg-emerald-500 text-emerald-50 shadow-sm' : 'bg-slate-800 text-slate-400 group-hover:bg-slate-700 group-hover:text-slate-300'
-            }`}>
-                {partsCount} parts
-            </span>
-
-            {/* Actions (visible on hover if not editing) */}
-            {!isEditing && (
-                <div className="flex items-center gap-0.5 absolute -top-2 right-0 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 rounded-lg shadow-xl border border-white/10 px-1 py-0.5 translate-x-2">
-                    <button
-                        onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                        className="p-1 text-slate-400 hover:text-white rounded hover:bg-white/10"
+            {/* Bottom Row: Model Number */}
+            <div className="relative z-10">
+                {isEditing ? (
+                    <input
+                        autoFocus
+                        value={editNumber}
+                        onChange={(e) => setEditNumber(e.target.value)}
+                        onBlur={handleSave}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSave();
+                            if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
+                        }}
+                        className="w-full bg-black/40 border border-emerald-500/50 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                ) : (
+                    <span
+                        onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                        className="block font-bold text-sm tracking-tight truncate"
                     >
-                        <Icons.Edit className="w-3 h-3" />
-                    </button>
-                    <button
-                        onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
-                        className="p-1 text-slate-400 hover:text-red-400 rounded hover:bg-red-500/10"
-                    >
-                        <Icons.Trash className="w-3 h-3" />
-                    </button>
-                </div>
-            )}
+                        {model.model_number}
+                    </span>
+                )}
+            </div>
         </div>
     );
 };
@@ -220,7 +225,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     return (
         <div className="w-full relative px-2 flex items-start py-3">
             {/* Visual Label */}
-            <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10 mr-4 h-[38px]">
+            <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10 mr-4 h-20">
                 <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center">
                     <Icons.Grid className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
@@ -231,14 +236,14 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-y-3 gap-x-4">
                     {loading ? (
-                        <div className="flex items-center gap-2 px-4 text-slate-500 h-[38px]">
+                        <div className="flex items-center gap-2 px-4 text-slate-500 h-20">
                             <Icons.Refresh className="w-4 h-4 animate-spin" />
                             <span className="text-sm font-semibold">Loading Models...</span>
                         </div>
                     ) : (
                         <>
                             {models.length === 0 && !isAdding && (
-                                <span className="text-xs text-slate-500 italic px-2 h-[38px] flex items-center">No models linked to this machine.</span>
+                                <span className="text-xs text-slate-500 italic px-2 h-20 flex items-center">No models linked to this machine.</span>
                             )}
 
                             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -258,7 +263,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
                             {/* Add Model Element */}
                             {isAdding ? (
-                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/50 bg-black/40 backdrop-blur-xl shrink-0 h-[38px]">
+                                <div className="w-40 h-20 shrink-0 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col justify-center p-3.5 backdrop-blur-xl">
                                     <input
                                         autoFocus
                                         type="text"
@@ -266,30 +271,33 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         value={newModelNumber}
                                         onChange={(e) => setNewModelNumber(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                        className="w-28 bg-transparent text-sm font-bold text-white placeholder-slate-600 focus:outline-none"
+                                        className="w-full bg-black/40 border border-white/20 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:border-emerald-500/60 mb-2"
                                     />
-                                    <div className="h-4 w-px bg-white/20 mx-1"></div>
-                                    <button
-                                        onClick={handleAdd}
-                                        disabled={saving || !newModelNumber.trim()}
-                                        className="text-emerald-400 hover:text-emerald-300 font-bold text-xs uppercase tracking-wider disabled:opacity-40 transition-colors"
-                                    >
-                                        {saving ? '...' : 'Add'}
-                                    </button>
-                                    <button
-                                        onClick={() => setIsAdding(false)}
-                                        className="text-slate-500 hover:text-slate-300 ml-1 transition-colors"
-                                    >
-                                        <Icons.X className="w-3.5 h-3.5" />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={handleAdd}
+                                            disabled={saving || !newModelNumber.trim()}
+                                            className="flex-1 bg-white text-black py-1.5 rounded-lg text-xs font-bold disabled:opacity-50 transition-colors hover:bg-slate-200"
+                                        >
+                                            {saving ? '...' : 'Add'}
+                                        </button>
+                                        <button
+                                            onClick={() => setIsAdding(false)}
+                                            className="px-2.5 py-1.5 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors"
+                                        >
+                                            <Icons.X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
                                 </div>
                             ) : (
                                 <button
                                     onClick={() => setIsAdding(true)}
-                                    className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.05] transition-all group shrink-0 h-[38px]"
+                                    className="w-40 h-20 shrink-0 rounded-2xl border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.02] flex flex-col items-center justify-center gap-2 transition-all group backdrop-blur-xl"
                                 >
-                                    <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" />
-                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider group-hover:text-white transition-colors">Add Model</span>
+                                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                                        <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white" />
+                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-slate-400">Add Model</span>
                                 </button>
                             )}
                         </>
