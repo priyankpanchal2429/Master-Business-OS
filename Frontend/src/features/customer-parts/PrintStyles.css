@@ -2,59 +2,54 @@
 .a4-screen-preview {
   width: 210mm;
   min-height: 297mm;
-  padding: 14mm 16mm;
+  padding: 16mm 18mm;
   margin: 2rem auto;
   background: #ffffff;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
-  color: #0f172a;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.15);
+  color: #000000;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
 }
 
-/* ─── Force all print-sheet text to black ───────────────────────────────────── */
+/* ─── Force all text to black for print ─────────────────────────────────────── */
 #printable-a4-sheet,
 #printable-a4-sheet * {
   color: #000000 !important;
+  background: transparent !important;
 }
 
-/* ─── Print media ───────────────────────────────────────────────────────────── */
+/* ─── Print media ────────────────────────────────────────────────────────────── */
 @media print {
-  /* Hide everything by default */
   body * {
     visibility: hidden;
   }
 
-  /* Show only the printable sheet */
   #printable-a4-sheet,
   #printable-a4-sheet * {
     visibility: visible;
   }
 
-  /* Position sheet to fill the page */
   #printable-a4-sheet {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     margin: 0;
-    padding: 12mm 14mm;
+    padding: 14mm 16mm;
     background: white !important;
     box-shadow: none !important;
   }
 
-  /* A4 page settings */
   @page {
     size: A4 portrait;
     margin: 0;
   }
 
-  /* Preserve background fills (for header bar, alternating rows etc.) */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     box-shadow: none !important;
   }
 
-  /* Prevent page breaks inside a machine section */
   .machine-section {
     page-break-inside: avoid;
     break-inside: avoid;
