@@ -145,7 +145,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
-            alert(error.message);
+            alert(error.response?.data?.error || error.message);
             setParts(previousParts);
         } finally {
             setSaving(false);
@@ -176,7 +176,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
-            alert(error.message);
+            alert(error.response?.data?.error || error.message);
             setParts(previousParts);
         } finally {
             setSaving(false);
@@ -203,7 +203,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
             setParts(res.data.data.parts);
         } catch (error: any) {
-            alert(error.message);
+            alert(error.response?.data?.error || error.message);
             setParts(model.parts || []);
         } finally {
             setSaving(false);
@@ -281,7 +281,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                 filteredInventory.map(item => (
                                     <button
                                         key={item._id}
-                                        onClick={() => handleAddPart(item)}
+                                        onMouseDown={(e) => { e.preventDefault(); handleAddPart(item); }}
                                         className="w-full text-left px-5 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-4 group"
                                     >
                                         <div className="min-w-0">
