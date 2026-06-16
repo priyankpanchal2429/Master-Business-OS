@@ -113,12 +113,13 @@ export class MachineService {
             throw new Error('Duplicate parts are not allowed in the BOM');
         }
 
-        const validItems = await InventoryItem.find({ _id: { $in: uniquePartIds }, deleted_at: null });
+        // Only check if they exist in the DB at all. Allow soft-deleted parts to remain in the BOM.
+        const validItems = await InventoryItem.find({ _id: { $in: uniquePartIds } });
         if (validItems.length !== uniquePartIds.length) {
             const validIds = validItems.map(i => i._id.toString());
             const missing = uniquePartIds.filter(id => !validIds.includes(id));
-            console.error("VALIDATION FAILED. Missing inventory items:", missing);
-            throw new Error(`One or more inventory items are invalid or deleted. Missing IDs: ${missing.join(', ')}`);
+            console.warn("WARNING: Some parts in the BOM no longer exist in the Inventory database:", missing);
+            // Intentionally not throwing an error here. If an old part was hard-deleted, we still want to allow saving.
         }
     }
 }
