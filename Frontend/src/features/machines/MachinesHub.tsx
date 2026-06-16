@@ -4,6 +4,7 @@ import { Icons } from '../../components/Icons';
 import { MachineList } from './MachineList';
 import { ModelList } from './ModelList';
 import { ModelBOM } from './ModelBOM';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export const MachinesHub: React.FC = () => {
     const [machines, setMachines] = useState<any[]>([]);
@@ -33,15 +34,10 @@ export const MachinesHub: React.FC = () => {
 
     return (
         <div className="flex flex-col h-full bg-[#0f172a] text-white">
-            <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-blue-600/20 rounded-xl flex items-center justify-center border border-blue-500/20">
-                    <Icons.Database className="w-5 h-5 text-blue-400" />
-                </div>
-                <div>
-                    <h1 className="text-2xl font-bold text-white tracking-tight">Machine BOM System</h1>
-                    <p className="text-sm text-slate-400">Manage machines, models, and their linked inventory parts</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Machine BOM System"
+                subtitle="Manage machines, models, and their linked inventory parts"
+            />
 
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
                 {/* Machines List */}
