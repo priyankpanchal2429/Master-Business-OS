@@ -252,13 +252,16 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Model</span>
-                            <span className="text-xs font-black text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20 shadow-sm">
-                                {model.model_number}
-                            </span>
-                            <span className="text-slate-600 px-1">·</span>
-                            <span className="text-xs font-bold text-slate-400">{parts.length} {parts.length === 1 ? 'part' : 'parts'}</span>
-                        </div>
-                    </div>
+                <div>
+                    <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
+                        <Icons.Package className="w-7 h-7 text-indigo-400" />
+                        Bill of Materials
+                    </h2>
+                    <p className="text-slate-400 mt-1.5 flex items-center gap-2 font-medium">
+                        <span className="text-indigo-300">Model {model.model_number}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-600" />
+                        {parts.length} parts
+                    </p>
                 </div>
 
                 {/* Click-away overlay for search */}
@@ -284,7 +287,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                     </div>
 
                     {isSearching && (
-                        <div className="absolute top-full left-0 right-0 mt-3 bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-y-auto max-h-80 z-50 divide-y divide-white/[0.04]">
+                        <div className="absolute top-full left-0 right-0 mt-3 bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl max-h-80 z-50 divide-y divide-white/[0.04]">
                             {filteredInventory.length > 0 ? (
                                 filteredInventory.map(item => (
                                     <button
@@ -293,20 +296,19 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                         className="w-full text-left px-5 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-4 group"
                                     >
                                         <div className="min-w-0">
-                                            <div className="text-sm font-bold text-slate-200 truncate group-hover:text-white transition-colors">{item.name}</div>
-                                            {item.description && (
-                                                <div className="text-xs font-medium text-slate-500 truncate mt-1">{item.description}</div>
-                                            )}
+                                            <div className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors truncate">
+                                                {item.name}
+                                            </div>
+                                            <div className="text-xs text-slate-400 font-mono mt-0.5 truncate">
+                                                {item.sku}
+                                            </div>
                                         </div>
-                                        <div className="w-8 h-8 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0 text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-all shadow-lg">
-                                            <Icons.Plus className="w-4 h-4" />
-                                        </div>
+                                        <Icons.Plus className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                                     </button>
                                 ))
                             ) : (
-                                <div className="px-5 py-8 flex flex-col items-center text-center gap-3">
-                                    <Icons.Search className="w-8 h-8 text-slate-600" />
-                                    <span className="text-sm font-semibold text-slate-400">No matching parts found</span>
+                                <div className="p-5 text-center text-sm text-slate-500">
+                                    No parts found.
                                 </div>
                             )}
                         </div>
@@ -315,7 +317,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             </div>
 
             {/* Table Area */}
-            <div className="flex-1 overflow-auto z-20">
+            <div className="p-8 z-20">
                 {parts.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
                         <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">

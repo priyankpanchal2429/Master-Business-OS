@@ -37,7 +37,7 @@ export const MachinesHub: React.FC = () => {
                 className="mb-6"
             />
 
-            <div className="flex flex-col gap-6 w-full h-[calc(100vh-10rem)] min-h-[700px]">
+            <div className="flex flex-col gap-6 w-full min-h-[calc(100vh-10rem)] min-h-[700px]">
                 {/* Top: Machines Row */}
                 <div className="w-full shrink-0">
                     <MachineList 
@@ -65,7 +65,7 @@ export const MachinesHub: React.FC = () => {
                 )}
 
                 {/* Bottom: BOM Workspace */}
-                <div className="w-full flex-1 min-h-0 bg-slate-900/40 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col relative z-10">
+                <div className="w-full flex-1 min-h-0 bg-slate-900/40 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl flex flex-col relative z-10">
                     <ModelBOM 
                         model={selectedModel} 
                         onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
