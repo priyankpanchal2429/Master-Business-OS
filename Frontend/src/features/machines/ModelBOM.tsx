@@ -26,10 +26,23 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
             </td>
             {/* Part Name */}
             <td className="px-6 py-4">
-                <div className="font-bold text-sm text-slate-200">{item.name}</div>
-                {item.description && (
-                    <div className="text-xs font-medium text-slate-500 mt-1 line-clamp-1 max-w-lg">{item.description}</div>
-                )}
+                <div className="flex items-center gap-4">
+                    {item.image_url ? (
+                        <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-inner">
+                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-md" />
+                        </div>
+                    ) : (
+                        <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0 shadow-inner">
+                            <Icons.Package className="w-6 h-6 text-slate-500/50" />
+                        </div>
+                    )}
+                    <div>
+                        <div className="font-bold text-sm text-slate-200 group-hover:text-white transition-colors">{item.name}</div>
+                        {item.description && (
+                            <div className="text-xs font-medium text-slate-500 mt-1 line-clamp-1 max-w-lg">{item.description}</div>
+                        )}
+                    </div>
+                </div>
             </td>
             {/* Size / Part No */}
             <td className="px-6 py-4 text-center">
@@ -295,12 +308,19 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                         onMouseDown={(e) => { e.preventDefault(); handleAddPart(item); }}
                                         className="w-full text-left px-5 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-4 group"
                                     >
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors truncate">
-                                                {item.name}
-                                            </div>
-                                            <div className="text-xs text-slate-400 font-mono mt-0.5 truncate">
-                                                {item.sku}
+                                        <div className="flex items-center gap-4">
+                                            {item.image_url ? (
+                                                <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                                                    <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+                                                </div>
+                                            ) : (
+                                                <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0">
+                                                    <Icons.Package className="w-5 h-5 text-slate-500" />
+                                                </div>
+                                            )}
+                                            <div className="flex flex-col">
+                                                <span className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors">{item.name}</span>
+                                                <span className="text-xs text-slate-500 font-mono mt-0.5">{item.sku}</span>
                                             </div>
                                         </div>
                                         <Icons.Plus className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />

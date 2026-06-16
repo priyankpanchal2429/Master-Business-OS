@@ -51,12 +51,12 @@ export class MachineService {
     // --- Machine Models ---
     static async getMachineModels(machineId: string) {
         return MachineModel.find({ machine_id: machineId, isActive: true })
-            .populate('parts.part_id', 'sku name description current_stock unit_price')
+            .populate('parts.part_id', 'sku name description current_stock unit_price image_url')
             .sort({ sort_order: 1, model_number: 1 });
     }
 
     static async getMachineModelById(modelId: string) {
-        return MachineModel.findById(modelId).populate('parts.part_id', 'sku name description current_stock unit_price');
+        return MachineModel.findById(modelId).populate('parts.part_id', 'sku name description current_stock unit_price image_url');
     }
 
     static async createMachineModel(machineId: string, data: { model_number: string; description?: string; parts?: any[] }) {
@@ -84,7 +84,7 @@ export class MachineService {
             await this.validateParts(data.parts);
         }
 
-        return MachineModel.findByIdAndUpdate(modelId, data, { new: true }).populate('parts.part_id', 'sku name description current_stock unit_price');
+        return MachineModel.findByIdAndUpdate(modelId, data, { new: true }).populate('parts.part_id', 'sku name description current_stock unit_price image_url');
     }
 
     static async deleteMachineModel(modelId: string) {
