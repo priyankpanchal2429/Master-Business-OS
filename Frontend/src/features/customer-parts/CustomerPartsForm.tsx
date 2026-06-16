@@ -440,7 +440,16 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                 </div>
             ) : (
                 <div className="flex-1 overflow-x-auto">
-                    <table className="w-full min-w-[800px]">
+                    <table className="w-full table-fixed">
+                        <colgroup>
+                            <col style={{width: '40px'}} />
+                            <col style={{width: '40px'}} />
+                            <col />
+                            <col style={{width: '110px'}} />
+                            <col style={{width: '110px'}} />
+                            <col style={{width: '120px'}} />
+                            <col style={{width: '120px'}} />
+                        </colgroup>
                         <thead className="sticky top-0 z-10 bg-slate-800/95 backdrop-blur-sm">
                             <tr className="text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-white/[0.06]">
                                 <th className="pl-4 pr-1 py-2 w-12 text-left">
@@ -449,12 +458,12 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                         {allFilteredSelected && <Icons.Check className="w-2.5 h-2.5 text-white" />}
                                     </button>
                                 </th>
-                                <th className="px-3 py-2 text-left w-12">#</th>
+                                <th className="px-2 py-2 text-left">#</th>
                                 <th className="px-3 py-2 text-left">Part Name</th>
-                                <th className="px-3 py-2 text-center w-24">BOM</th>
-                                <th className="px-3 py-2 text-center w-24">Qty</th>
-                                <th className="px-3 py-2 text-left w-24">Size / Spec</th>
-                                <th className="px-3 py-2 text-left w-24">Notes</th>
+                                <th className="px-3 py-2 text-center">BOM</th>
+                                <th className="px-3 py-2 text-center">Qty</th>
+                                <th className="px-3 py-2 text-left">Size / Spec</th>
+                                <th className="px-3 py-2 text-left">Notes</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -470,45 +479,61 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                             isSelected ? 'bg-indigo-500/[0.06]' : 'hover:bg-white/[0.02]'
                                         }`}
                                     >
-                                        <td className="pl-4 pr-1 py-3 cursor-pointer w-12" onClick={() => togglePart(bomPart)}>
+                                        {/* Checkbox */}
+                                        <td className="pl-4 pr-1 py-3 cursor-pointer" onClick={() => togglePart(bomPart)}>
                                             <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
                                                 isSelected ? 'bg-indigo-500 border-indigo-500' : 'border-slate-600 group-hover:border-slate-400'
                                             }`}>
                                                 {isSelected && <Icons.Check className="w-2.5 h-2.5 text-white" />}
                                             </div>
                                         </td>
-                                        <td className="px-3 py-3 text-xs text-slate-600 font-mono cursor-pointer w-12" onClick={() => togglePart(bomPart)}>
+                                        {/* Row # */}
+                                        <td className="px-2 py-3 text-xs text-slate-600 font-mono cursor-pointer" onClick={() => togglePart(bomPart)}>
                                             {idx + 1}
                                         </td>
-                                        <td className="px-3 py-3 cursor-pointer truncate" onClick={() => togglePart(bomPart)}>
-                                            <span className={`text-sm font-medium transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} title={bomPart.part_id?.name || 'Unknown Part'}>
+                                        {/* Part Name — fills remaining space */}
+                                        <td className="px-3 py-3 cursor-pointer overflow-hidden" onClick={() => togglePart(bomPart)}>
+                                            <span
+                                                className={`text-sm font-medium transition-colors block truncate ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`}
+                                                title={bomPart.part_id?.name || 'Unknown Part'}
+                                            >
                                                 {bomPart.part_id?.name || 'Unknown Part'}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-3 text-center cursor-pointer w-24" onClick={() => togglePart(bomPart)}>
-                                            <span className="text-[10px] font-bold text-slate-600">{bomPart.quantity_required || '–'}</span>
+                                        {/* BOM (read-only) */}
+                                        <td className="px-3 py-3 text-center cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                            <span className="text-xs font-semibold text-slate-500">{bomPart.quantity_required || '–'}</span>
                                         </td>
-                                        <td className="px-2 py-2.5 w-24">
+                                        {/* Qty input */}
+                                        <td className="px-2 py-2.5">
                                             {isSelected ? (
-                                                <input type="number" min="1" value={partData.quantity || 1}
+                                                <input
+                                                    type="number" min="1" value={partData.quantity || 1}
                                                     onChange={e => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
-                                                    className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none" />
+                                                    className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none"
+                                                />
                                             ) : <span className="text-slate-700 text-xs block text-center">–</span>}
                                         </td>
-                                        <td className="px-2 py-2.5 w-24">
+                                        {/* Size / Spec input */}
+                                        <td className="px-2 py-2.5">
                                             {isSelected ? (
-                                                <input type="text" value={partData.manual_size || ''}
+                                                <input
+                                                    type="text" value={partData.manual_size || ''}
                                                     onChange={e => updatePartDetails(id, 'manual_size', e.target.value)}
                                                     className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
-                                                    placeholder="e.g. 5x5" />
+                                                    placeholder="e.g. 5×5"
+                                                />
                                             ) : <span className="text-slate-700 text-xs">–</span>}
                                         </td>
-                                        <td className="px-2 py-2.5 w-24">
+                                        {/* Notes input */}
+                                        <td className="px-2 py-2.5">
                                             {isSelected ? (
-                                                <input type="text" value={partData.notes || ''}
+                                                <input
+                                                    type="text" value={partData.notes || ''}
                                                     onChange={e => updatePartDetails(id, 'notes', e.target.value)}
                                                     className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white focus:border-indigo-500/50 focus:outline-none"
-                                                    placeholder="Optional..." />
+                                                    placeholder="Optional..."
+                                                />
                                             ) : <span className="text-slate-700 text-xs">–</span>}
                                         </td>
                                     </tr>
