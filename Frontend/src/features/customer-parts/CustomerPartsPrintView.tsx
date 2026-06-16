@@ -194,23 +194,23 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                 <div className="px-6 py-4 border-t border-white/10 bg-slate-800 flex items-center justify-between no-print">
                     <p className="text-xs text-slate-400 hidden sm:block">A4 size • Ensure background graphics are enabled.</p>
                     <div className="flex items-center gap-3 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
-                        <button 
+                        <button
                             onClick={handleWhatsApp}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#25D366] px-5 py-2.5 rounded-xl font-bold transition-colors border border-[#25D366]/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2.5 bg-[#1a3d2b] hover:bg-[#1f4a33] text-[#25D366] px-7 py-3 rounded-2xl font-black text-sm transition-colors border border-[#25D366]/25"
                         >
                             <Icons.MessageCircle className="w-4 h-4" />
                             WhatsApp
                         </button>
-                        <button 
+                        <button
                             onClick={handleDownload}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 px-5 py-2.5 rounded-xl font-bold transition-colors border border-indigo-500/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2.5 bg-[#1e2b4a] hover:bg-[#243355] text-indigo-400 px-7 py-3 rounded-2xl font-black text-sm transition-colors border border-indigo-500/25"
                         >
                             <Icons.Download className="w-4 h-4" />
                             Download
                         </button>
-                        <button 
+                        <button
                             onClick={() => window.print()}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-blue-600/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2.5 bg-blue-600 hover:bg-blue-500 text-white px-7 py-3 rounded-2xl font-black text-sm transition-colors shadow-lg shadow-blue-600/30"
                         >
                             <Icons.Printer className="w-4 h-4" />
                             Print
