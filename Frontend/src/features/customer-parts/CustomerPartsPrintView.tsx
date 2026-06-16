@@ -94,64 +94,72 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                 <div className="flex-1 overflow-y-auto bg-slate-950/50 p-4 sm:p-8 flex justify-center custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
                     <div id="printable-a4-sheet" className="a4-screen-preview shrink-0 bg-white text-slate-900 font-sans shadow-xl border border-slate-200">
                         {/* Header */}
-                        <div className="border-b-2 border-slate-800 pb-6 mb-6">
+                        <div className="border-b border-slate-200 pb-4 mb-4">
                             <div className="flex justify-between items-start">
                                 <div>
-                                    <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Customer Parts List</h1>
-                                    <p className="text-slate-500 mt-1 font-mono text-sm">Reference ID: {sheet._id || 'DRAFT'}</p>
+                                    <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">Customer Parts List</h1>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-slate-800 text-lg">{new Date(sheet.createdAt || Date.now()).toLocaleDateString()}</p>
+                                    <p className="font-bold text-slate-700 text-sm">{new Date(sheet.createdAt || Date.now()).toLocaleDateString()}</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Customer Info */}
-                        <div className="mb-8 bg-slate-50 p-6 rounded-lg border border-slate-200">
-                            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Customer Details</h3>
-                            <div className="grid grid-cols-2 gap-4 text-sm">
-                                <p><span className="font-semibold text-slate-700 inline-block w-24">Name:</span> <span className="font-bold text-slate-900">{sheet.customer_name}</span></p>
-                                <p><span className="font-semibold text-slate-700 inline-block w-24">Contact:</span> <span className="text-slate-800">{sheet.contact_person || 'N/A'}</span></p>
-                                <p><span className="font-semibold text-slate-700 inline-block w-24">Phone:</span> <span className="text-slate-800">{sheet.phone_number || 'N/A'}</span></p>
-                                <p><span className="font-semibold text-slate-700 inline-block w-24">Location:</span> <span className="text-slate-800">{sheet.location_name || 'N/A'}</span></p>
+                        <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div>
+                                <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Customer</p>
+                                <p className="font-black text-slate-900 text-sm mt-0.5">{sheet.customer_name}</p>
+                            </div>
+                            <div>
+                                <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Contact</p>
+                                <p className="font-semibold text-slate-800 mt-0.5">{sheet.contact_person || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Phone</p>
+                                <p className="font-semibold text-slate-800 mt-0.5">{sheet.phone_number || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Location</p>
+                                <p className="font-semibold text-slate-800 mt-0.5">{sheet.location_name || 'N/A'}</p>
                             </div>
                         </div>
 
                         {/* Parts Tables grouped by Machine */}
                         {machineGroups.length === 0 ? (
-                            <div className="text-center py-12 text-slate-500 border border-slate-300 rounded-lg">
+                            <div className="text-center py-8 text-slate-400 border border-slate-200 rounded-xl">
                                 No parts selected for this sheet.
                             </div>
                         ) : (
-                            <div className="space-y-8">
+                            <div className="space-y-6">
                                 {machineGroups.map((group, gIdx) => (
-                                    <div key={gIdx}>
-                                        <div className="bg-slate-800 text-white px-4 py-2 rounded-t-lg flex justify-between items-center">
-                                            <h3 className="text-sm font-bold uppercase tracking-wider">
-                                                Machine: <span className="text-indigo-300">{group.machineName}</span>
+                                    <div key={gIdx} className="border border-slate-200 rounded-xl overflow-hidden">
+                                        <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 flex justify-between items-center">
+                                            <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                                                Machine: <span className="text-indigo-600">{group.machineName}</span>
                                             </h3>
-                                            <p className="text-xs font-medium text-slate-300">
-                                                Model: <span className="text-white">{group.modelName}</span>
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                                Model: <span className="text-slate-800">{group.modelName}</span>
                                             </p>
                                         </div>
-                                        <table className="w-full text-sm text-left">
-                                            <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] font-bold">
-                                                <tr>
-                                                    <th className="px-4 py-2 border border-slate-300 w-12 text-center">#</th>
-                                                    <th className="px-4 py-2 border border-slate-300">Part Name</th>
-                                                    <th className="px-4 py-2 border border-slate-300 w-32">Size/Spec</th>
-                                                    <th className="px-4 py-2 border border-slate-300 w-20 text-center">Qty</th>
-                                                    <th className="px-4 py-2 border border-slate-300 w-48">Notes</th>
+                                        <table className="w-full text-xs text-left border-collapse">
+                                            <thead>
+                                                <tr className="bg-slate-50/50 border-b border-slate-200 text-slate-500 uppercase text-[9px] font-bold tracking-wider">
+                                                    <th className="py-2 w-10 text-center border-r border-slate-200">#</th>
+                                                    <th className="py-2 px-3 border-r border-slate-200">Part Name</th>
+                                                    <th className="py-2 px-3 w-32 border-r border-slate-200">Size/Spec</th>
+                                                    <th className="py-2 px-3 w-20 text-center border-r border-slate-200">Qty</th>
+                                                    <th className="py-2 px-3 w-48">Notes</th>
                                                 </tr>
                                             </thead>
-                                            <tbody>
+                                            <tbody className="divide-y divide-slate-100">
                                                 {group.parts.map((part, index) => (
-                                                    <tr key={index} className="border-b border-slate-200">
-                                                        <td className="px-4 py-2 border border-slate-300 text-center font-mono text-slate-500 text-xs">{index + 1}</td>
-                                                        <td className="px-4 py-2 border border-slate-300 font-bold text-slate-800">{part.part_name}</td>
-                                                        <td className="px-4 py-2 border border-slate-300 text-slate-600">{part.manual_size || '-'}</td>
-                                                        <td className="px-4 py-2 border border-slate-300 text-center font-bold text-slate-900">{part.quantity}</td>
-                                                        <td className="px-4 py-2 border border-slate-300 text-slate-600 text-xs">{part.notes || ''}</td>
+                                                    <tr key={index} className="text-slate-700 hover:bg-slate-50/20 transition-colors">
+                                                        <td className="py-2 text-center font-mono text-slate-400 border-r border-slate-200">{index + 1}</td>
+                                                        <td className="py-2 px-3 font-bold text-slate-900 border-r border-slate-200">{part.part_name}</td>
+                                                        <td className="py-2 px-3 text-slate-600 border-r border-slate-200">{part.manual_size || '-'}</td>
+                                                        <td className="py-2 px-3 text-center font-black text-slate-900 border-r border-slate-200">{part.quantity}</td>
+                                                        <td className="py-2 px-3 text-slate-500">{part.notes || '-'}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -160,20 +168,8 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                                 ))}
                             </div>
                         )}
-
-                        {/* Footer / Signatures */}
-                        <div className="mt-24 grid grid-cols-2 gap-16 pt-8 border-t border-slate-200">
-                            <div className="text-center">
-                                <div className="border-b border-slate-400 w-48 mx-auto mb-2 h-8"></div>
-                                <p className="text-xs font-bold text-slate-500 uppercase">Prepared By</p>
-                            </div>
-                            <div className="text-center">
-                                <div className="border-b border-slate-400 w-48 mx-auto mb-2 h-8"></div>
-                                <p className="text-xs font-bold text-slate-500 uppercase">Customer Signature</p>
-                            </div>
-                        </div>
                     </div>
-                </div>
+                    </div>
 
                 {/* Footer Actions (Not Printed) */}
                 <div className="px-6 py-4 border-t border-white/10 bg-slate-800 flex items-center justify-between no-print">

@@ -20,10 +20,10 @@
     background: white !important;
   }
 
-  /* Set page size to A4 and margins to 0.5 inch (12.7mm) */
+  /* Set page size to A4 and margins to 10mm */
   @page {
     size: A4;
-    margin: 0.5in;
+    margin: 10mm;
   }
 
   /* Force background colors and remove shadows for clean printing */
@@ -38,7 +38,7 @@
 .a4-screen-preview {
   width: 210mm;
   min-height: 297mm;
-  padding: 0.5in;
+  padding: 10mm;
   margin: 2rem auto;
   background: white;
   box-shadow: 0 0 10px rgba(0,0,0,0.1);

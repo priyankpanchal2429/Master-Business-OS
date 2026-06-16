@@ -9,6 +9,18 @@ export class InventoryService {
      */
     static async createItem(actorId: string, data: CreateItemDTO) {
         try {
+            // Check for duplicate name (case-insensitive) for active items
+            if (data.name) {
+                const name = data.name.trim();
+                const existingItem = await InventoryItem.findOne({
+                    name: { $regex: new RegExp(`^${name}$`, 'i') },
+                    deleted_at: null
+                });
+                if (existingItem) {
+                    throw new Error(`An item with name "${data.name}" already exists in inventory.`);
+                }
+            }
+
             let sku = data.sku;
             if (!sku) {
                 sku = await this.generateSku();
@@ -45,7 +57,11 @@ export class InventoryService {
             });
 
             return item;
-        } catch (error) {
+        } catch (error: any) {
+            if (error.code === 11000) {
+                const field = Object.keys(error.keyPattern || {})[0] || 'SKU';
+                throw new Error(`An item with this ${field.toUpperCase()} already exists.`);
+            }
             throw error;
         }
     }
@@ -109,6 +125,19 @@ export class InventoryService {
             const oldItem = await InventoryItem.findById(id);
             if (!oldItem) throw new Error('Item not found');
 
+            // Check for duplicate name (case-insensitive) for active items
+            if (data.name) {
+                const name = data.name.trim();
+                const existingItem = await InventoryItem.findOne({
+                    _id: { $ne: id },
+                    name: { $regex: new RegExp(`^${name}$`, 'i') },
+                    deleted_at: null
+                });
+                if (existingItem) {
+                    throw new Error(`An item with name "${data.name}" already exists in inventory.`);
+                }
+            }
+
             // If vendor_id is updated, sync vendor_name
             if (data.vendor_id) {
                 const vendor = await Vendor.findById(data.vendor_id);
@@ -131,7 +160,11 @@ export class InventoryService {
             });
 
             return item;
-        } catch (error) {
+        } catch (error: any) {
+            if (error.code === 11000) {
+                const field = Object.keys(error.keyPattern || {})[0] || 'SKU';
+                throw new Error(`An item with this ${field.toUpperCase()} already exists.`);
+            }
             throw error;
         }
     }

@@ -5,7 +5,10 @@ export const createItem = async (req: Request, res: Response, next: NextFunction
     try {
         const item = await InventoryService.createItem(req.user!.id, req.body);
         res.status(201).json({ success: true, data: item });
-    } catch (error) {
+    } catch (error: any) {
+        if (error.message.includes('already exists')) {
+            return res.status(400).json({ error: error.message });
+        }
         next(error);
     }
 };
@@ -36,7 +39,10 @@ export const updateItem = async (req: Request, res: Response, next: NextFunction
         const { id } = req.params;
         const item = await InventoryService.updateItem(req.user!.id, id, req.body);
         res.status(200).json({ success: true, data: item });
-    } catch (error) {
+    } catch (error: any) {
+        if (error.message.includes('already exists')) {
+            return res.status(400).json({ error: error.message });
+        }
         next(error);
     }
 };

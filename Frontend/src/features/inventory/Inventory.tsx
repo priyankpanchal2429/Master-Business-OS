@@ -75,14 +75,20 @@ export const Inventory: React.FC = () => {
 
         // 1. Search (debounced)
         if (debouncedSearch) {
-            const query = debouncedSearch.toLowerCase();
-            result = result.filter(item =>
-                item.name.toLowerCase().includes(query) ||
-                (item.vendor_name && item.vendor_name.toLowerCase().includes(query)) ||
-                (item.category && item.category.toLowerCase().includes(query)) ||
-                (item.sku && item.sku.toLowerCase().includes(query)) ||
-                (item.in_use && item.in_use.toLowerCase().includes(query))
-            );
+            const queryNormalized = debouncedSearch.replace(/\s+/g, '').toLowerCase();
+            result = result.filter(item => {
+                const nameNorm = item.name.replace(/\s+/g, '').toLowerCase();
+                const vendorNorm = item.vendor_name ? item.vendor_name.replace(/\s+/g, '').toLowerCase() : '';
+                const categoryNorm = item.category ? item.category.replace(/\s+/g, '').toLowerCase() : '';
+                const skuNorm = item.sku ? item.sku.replace(/\s+/g, '').toLowerCase() : '';
+                const inUseNorm = item.in_use ? item.in_use.replace(/\s+/g, '').toLowerCase() : '';
+
+                return nameNorm.includes(queryNormalized) ||
+                    vendorNorm.includes(queryNormalized) ||
+                    categoryNorm.includes(queryNormalized) ||
+                    skuNorm.includes(queryNormalized) ||
+                    inUseNorm.includes(queryNormalized);
+            });
         }
 
         // 2. Category Filter
@@ -390,7 +396,7 @@ export const Inventory: React.FC = () => {
                             <tbody className="divide-y divide-white/5">
                                 {filteredItems.map((item) => (
                                     <tr key={item._id} className="group hover:bg-white/5 transition-colors">
-                                        <td className="py-4 pl-4 align-top">
+                                        <td className="py-4 pl-4 align-middle">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-lg bg-[#0f172a] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                     {item.image_url ? (
@@ -404,27 +410,25 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-sm text-slate-400 min-w-[240px] pr-[40px] align-top">
+                                        <td className="py-4 text-sm text-slate-400 min-w-[240px] pr-[40px] align-middle">
                                             <p className="line-clamp-2 leading-relaxed" title={item.description || ''}>
                                                 {item.description || <span className="text-slate-600 italic">No description</span>}
                                             </p>
                                         </td>
-                                        <td className="py-4 text-sm font-medium text-slate-400 min-w-[180px] pr-[40px] align-top">
+                                        <td className="py-4 text-sm font-medium text-slate-400 min-w-[180px] pr-[40px] align-middle">
                                             {item.vendor_name || <span className="text-slate-600 italic">No Vendor</span>}
                                         </td>
-                                        <td className="py-4 text-sm text-slate-400 min-w-[140px] pr-[40px] align-top">
-                                            <span className="bg-white/5 text-slate-300 px-2 py-1 rounded text-xs font-mono border border-white/10 decoration-clone box-decoration-clone">
-                                                {item.category}
-                                            </span>
+                                        <td className="py-4 text-sm text-slate-400 min-w-[140px] pr-[40px] align-middle font-medium">
+                                            {item.category}
                                         </td>
-                                        <td className="py-4 min-w-[100px] pr-[40px] align-top">
+                                        <td className="py-4 min-w-[100px] pr-[40px] align-middle">
                                             {item.in_use ? (
                                                 <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{item.in_use}</span>
                                             ) : (
                                                 <span className="text-xs text-slate-600">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4 text-center pr-4 whitespace-nowrap">
+                                        <td className="py-4 text-center pr-4 whitespace-nowrap align-middle">
                                             <div className="flex justify-center gap-2">
                                                 <button
                                                     onClick={() => openEdit(item)}
@@ -505,7 +509,7 @@ export const Inventory: React.FC = () => {
 
                                         {/* 3. Category */}
                                         <div className="mb-1.5">
-                                            <span className="text-[10px] uppercase font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                                            <span className="text-[10px] uppercase font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded">
                                                 {item.category}
                                             </span>
                                         </div>
@@ -535,6 +539,7 @@ export const Inventory: React.FC = () => {
                             <InventoryForm
                                 initialData={editingItem || undefined}
                                 vendors={vendorList}
+                                items={itemList}
                                 onSubmit={handleSaveItem}
                                 onCancel={() => setShowModal(false)}
                             />

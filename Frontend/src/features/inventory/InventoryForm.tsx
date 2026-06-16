@@ -7,6 +7,7 @@ import { Vendor } from '../vendors/vendor.service';
 interface InventoryFormProps {
     initialData?: InventoryItem;
     vendors: Vendor[];
+    items: InventoryItem[];
     onSubmit: (data: Partial<InventoryItem>) => Promise<void>;
     onCancel: () => void;
 }
@@ -23,7 +24,7 @@ const defaultState: Partial<InventoryItem> = {
     image_url: ''
 };
 
-export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, onSubmit, onCancel }) => {
+export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, items, onSubmit, onCancel }) => {
     const { showToast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -65,6 +66,23 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
             return;
         }
 
+        if (!formData.vendor_id) {
+            showToast('Please select the vendor.', 'error');
+            return;
+        }
+
+        // Local duplicate name pre-validation (case-insensitive)
+        const newName = formData.name.trim().toLowerCase();
+        const isDuplicate = items.some(item => 
+            item.name.trim().toLowerCase() === newName && 
+            (!initialData || item._id !== initialData._id)
+        );
+
+        if (isDuplicate) {
+            showToast(`An item with name "${formData.name.trim()}" already exists in inventory.`, 'error');
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             // 2. Prepare Payload
@@ -72,30 +90,26 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 ...formData,
                 unit_price: formData.unit_price || 0,
                 reorder_level: formData.reorder_level || 5,
-                // Ensure empty strings are treated as undefined/null if backend logic prefers, 
-                // but Mongoose usually handles empty strings okay unless unique.
-                // SKU is unique, so if empty, we should not send it or send as undefined.
-                // Current backend service checks `if (!sku) generateSku()`, so empty string is falsy. Good.
             };
 
             await onSubmit(payload);
             // Success handled by parent (closing modal)
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            showToast('Failed to save product. Please try again.', 'error');
+            showToast(error.message || 'Failed to save product. Please try again.', 'error');
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-8 overflow-y-auto custom-scrollbar">
-            <div className="space-y-6">
-                {/* Image Section */}
-                <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-400 uppercase">Product Image</label>
+        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto custom-scrollbar">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                {/* Left Column: Image Section */}
+                <div className="md:col-span-4 flex flex-col gap-3">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Product Image</label>
                     <div
-                        className="border-2 border-dashed border-white/10 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-white/5 transition-colors cursor-pointer group relative overflow-hidden bg-[#0f172a]/30"
+                        className="relative aspect-square w-full border border-white/10 rounded-2xl flex flex-col items-center justify-center text-center hover:bg-white/5 hover:border-blue-500/30 transition-all duration-300 cursor-pointer overflow-hidden bg-[#0f172a]/30 group"
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <input
@@ -107,68 +121,81 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         />
 
                         {formData.image_url ? (
-                            <div className="w-full flex flex-col items-center">
-                                <div className="w-full h-40 mb-4 bg-[#0f172a] rounded-lg border border-white/10 flex items-center justify-center overflow-hidden relative">
-                                    <img
-                                        src={formData.image_url}
-                                        alt="Preview"
-                                        className="w-full h-full object-contain"
-                                        onError={(e) => (e.currentTarget.style.display = 'none')}
-                                    />
-                                </div>
-                                <p className="text-xs text-emerald-400 font-bold mb-2 flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Image Loaded
-                                </p>
-                            </div>
-                        ) : (
                             <>
-                                <div className="w-12 h-12 bg-blue-500/10 text-blue-400 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                                    <Icons.Inventory className="w-6 h-6" />
+                                <img
+                                    src={formData.image_url}
+                                    alt="Preview"
+                                    className="w-full h-full object-contain p-2"
+                                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                                />
+                                <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold text-white">
+                                    Change Image
                                 </div>
-                                <p className="text-sm font-medium text-slate-300">Drop your image here, or <span className="text-blue-400">browse</span></p>
-                                <p className="text-xs text-slate-500 mt-1">Supports JPG, PNG</p>
                             </>
+                        ) : (
+                            <div className="flex flex-col items-center p-4">
+                                <div className="w-10 h-10 bg-blue-500/10 text-blue-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300">
+                                    <Icons.Inventory className="w-5 h-5" />
+                                </div>
+                                <p className="text-xs font-semibold text-slate-300">Upload Image</p>
+                                <p className="text-[10px] text-slate-500 mt-1">Click to browse</p>
+                            </div>
                         )}
-
-                        <input
-                            type="url"
-                            placeholder="Paste Image URL here..."
-                            className="mt-2 w-full bg-[#0f172a]/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-center"
-                            value={formData.image_url || ''}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={e => setFormData({ ...formData, image_url: e.target.value })}
-                        />
                     </div>
+
+                    <input
+                        type="url"
+                        placeholder="Or paste Image URL..."
+                        className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all text-center"
+                        value={formData.image_url || ''}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={e => setFormData({ ...formData, image_url: e.target.value })}
+                    />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Product Name - Full Width */}
-                    <div className="col-span-1 md:col-span-2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Product Name</label>
+                {/* Right Column: Fields Section */}
+                <div className="md:col-span-8 flex flex-col gap-4">
+                    {/* Product Name */}
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Product Name</label>
                         <input
                             required
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
+                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
                             value={formData.name || ''}
                             onChange={e => setFormData({ ...formData, name: e.target.value })}
                             placeholder="e.g. Industrial Cutter X200"
                         />
                     </div>
 
-                    {/* Row 1: Category & Vendor */}
-                    <div>
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Category</label>
-                        <input
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
-                            placeholder="e.g. Electronics"
-                            value={formData.category || ''}
-                            onChange={e => setFormData({ ...formData, category: e.target.value })}
-                        />
+                    {/* Category & Used In */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Category</label>
+                            <input
+                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
+                                placeholder="e.g. Electronics"
+                                value={formData.category || ''}
+                                onChange={e => setFormData({ ...formData, category: e.target.value })}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Used In</label>
+                            <input
+                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
+                                placeholder="Machine/Location"
+                                value={formData.in_use || ''}
+                                onChange={e => setFormData({ ...formData, in_use: e.target.value })}
+                            />
+                        </div>
                     </div>
+
+                    {/* Vendor */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Vendor</label>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Vendor *</label>
                         <div className="relative">
                             <select
-                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all appearance-none"
+                                required
+                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 pr-8 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all appearance-none cursor-pointer"
                                 value={formData.vendor_id || ''}
                                 onChange={e => {
                                     const selectedId = e.target.value;
@@ -191,46 +218,26 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         </div>
                     </div>
 
-                    {/* Row 2: HSN Code & Used In */}
+                    {/* Description */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">HSN Code</label>
-                        <input
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-medium font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
-                            value={formData.hsn_code || ''}
-                            onChange={e => setFormData({ ...formData, hsn_code: e.target.value })}
-                            placeholder="e.g. 8479"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Used In (Machine/Location)</label>
-                        <input
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all placeholder-slate-500"
-                            placeholder="e.g. Machine A"
-                            value={formData.in_use || ''}
-                            onChange={e => setFormData({ ...formData, in_use: e.target.value })}
-                        />
-                    </div>
-
-                    {/* Description - Full Width */}
-                    <div className="col-span-1 md:col-span-2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Description</label>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</label>
                         <textarea
-                            rows={3}
-                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none placeholder-slate-500"
+                            rows={2}
+                            className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none placeholder-slate-500"
                             value={formData.description || ''}
                             onChange={e => setFormData({ ...formData, description: e.target.value })}
-                            placeholder="Enter product details..."
+                            placeholder="Short description..."
                         />
                     </div>
                 </div>
             </div>
 
-            <div className="mt-8 flex justify-end gap-3 pt-6 border-t border-white/5">
-                <button type="button" onClick={onCancel} className="px-6 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-colors">Cancel</button>
+            <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-white/5">
+                <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-white/5 transition-colors">Cancel</button>
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-6 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105 disabled:opacity-50"
                 >
                     {initialData ? 'Update Product' : 'Create Product'}
                 </button>
