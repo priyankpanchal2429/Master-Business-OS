@@ -39,33 +39,36 @@ export const MachinesHub: React.FC = () => {
                 subtitle="Manage machines, models, and their linked inventory parts"
             />
 
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
-                {/* Machines List */}
-                <div className="lg:col-span-3 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
-                    <MachineList 
-                        machines={machines} 
-                        selectedMachine={selectedMachine} 
-                        onSelectMachine={(m) => {
-                            setSelectedMachine(m);
-                            setSelectedModel(null);
-                        }} 
-                        refreshMachines={fetchMachines} 
-                        loading={loading}
-                    />
+            <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-[650px] lg:h-[calc(100vh-13rem)]">
+                {/* Unified Sidebar: Machines + Models */}
+                <div className="w-full lg:w-80 shrink-0 flex flex-col bg-[#1e293b] rounded-2xl border border-white/5 shadow-xl overflow-hidden divide-y divide-white/5">
+                    {/* Machines List (Top half) */}
+                    <div className="flex-1 min-h-0 flex flex-col">
+                        <MachineList 
+                            machines={machines} 
+                            selectedMachine={selectedMachine} 
+                            onSelectMachine={(m) => {
+                                setSelectedMachine(m);
+                                setSelectedModel(null);
+                            }} 
+                            refreshMachines={fetchMachines} 
+                            loading={loading}
+                        />
+                    </div>
+
+                    {/* Models List (Bottom half) */}
+                    <div className="flex-1 min-h-0 flex flex-col">
+                        <ModelList 
+                            machine={selectedMachine} 
+                            selectedModel={selectedModel}
+                            onSelectModel={setSelectedModel}
+                            updatedModelInfo={updatedModelInfo}
+                        />
+                    </div>
                 </div>
 
-                {/* Models List */}
-                <div className="lg:col-span-2 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
-                    <ModelList 
-                        machine={selectedMachine} 
-                        selectedModel={selectedModel}
-                        onSelectModel={setSelectedModel}
-                        updatedModelInfo={updatedModelInfo}
-                    />
-                </div>
-
-                {/* BOM Details */}
-                <div className="lg:col-span-7 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
+                {/* Main Panel: BOM Details */}
+                <div className="flex-1 min-h-0 bg-[#1e293b] rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-xl">
                     <ModelBOM 
                         model={selectedModel} 
                         onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
