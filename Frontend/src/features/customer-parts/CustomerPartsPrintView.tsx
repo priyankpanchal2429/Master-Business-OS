@@ -19,13 +19,17 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
         }
 
         sheet.parts.forEach(p => {
-            const mId = p.machine_id || sheet.machine_id?._id || sheet.machine_id || 'unknown_machine';
-            const moId = p.model_id || sheet.model_id?._id || sheet.model_id || 'unknown_model';
+            const mId = (p.machine_id || sheet.machine_id?._id || sheet.machine_id || 'unknown_machine').toString();
+            const moId = (p.model_id || sheet.model_id?._id || sheet.model_id || 'unknown_model').toString();
             const key = `${mId}_${moId}`;
 
             if (!groups[key]) {
-                const machName = p.machine_name || sheet.machine_id?.name || 'Unknown Machine';
-                const modName = p.model_name || sheet.model_id?.model_number || 'Unknown Model';
+                const machName = p.machine_name || 
+                    (sheet.machine_id && mId === (sheet.machine_id._id || sheet.machine_id).toString() ? sheet.machine_id.name : '') || 
+                    'Unknown Machine';
+                const modName = p.model_name || 
+                    (sheet.model_id && moId === (sheet.model_id._id || sheet.model_id).toString() ? sheet.model_id.model_number : '') || 
+                    'Unknown Model';
                 groups[key] = {
                     machineName: machName,
                     modelName: modName,
@@ -79,7 +83,6 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                             <Icons.List className="w-5 h-5 text-indigo-400" />
                             Parts Sheet Preview
                         </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">Reference: {sheet._id || 'DRAFT'}</p>
                     </div>
                     <button 
                         onClick={onClose}
@@ -100,7 +103,7 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                                     <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">Customer Parts List</h1>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-slate-700 text-sm">{new Date(sheet.createdAt || Date.now()).toLocaleDateString()}</p>
+                                    <p className="font-bold text-slate-700 text-sm">Date: {new Date(sheet.createdAt || Date.now()).toLocaleDateString()}</p>
                                 </div>
                             </div>
                         </div>

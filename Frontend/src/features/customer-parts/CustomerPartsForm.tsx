@@ -12,7 +12,9 @@ interface Props {
 interface MachineBlock {
     id: string;
     machine_id: string;
+    machine_name?: string;
     model_id: string;
+    model_name?: string;
     selectedParts: Record<string, ISelectedPart>;
 }
 
@@ -58,10 +60,14 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                     const p = groups[key][0];
                     const m_id = p.machine_id || sheet.machine_id?._id || sheet.machine_id || '';
                     const mo_id = p.model_id || sheet.model_id?._id || sheet.model_id || '';
+                    const m_name = p.machine_name || (m_id === (sheet.machine_id?._id || sheet.machine_id) ? sheet.machine_id?.name : '') || '';
+                    const mo_name = p.model_name || (mo_id === (sheet.model_id?._id || sheet.model_id) ? sheet.model_id?.model_number : '') || '';
                     initialBlocks.push({
                         id: Math.random().toString(),
                         machine_id: m_id,
+                        machine_name: m_name,
                         model_id: mo_id,
+                        model_name: mo_name,
                         selectedParts: groups[key].reduce((acc, part) => {
                             acc[part.part_id] = part;
                             return acc;
@@ -70,11 +76,11 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                 });
             }
             if (initialBlocks.length === 0) {
-                initialBlocks.push({ id: Math.random().toString(), machine_id: '', model_id: '', selectedParts: {} });
+                initialBlocks.push({ id: Math.random().toString(), machine_id: '', machine_name: '', model_id: '', model_name: '', selectedParts: {} });
             }
             setBlocks(initialBlocks);
         } else {
-            setBlocks([{ id: Math.random().toString(), machine_id: '', model_id: '', selectedParts: {} }]);
+            setBlocks([{ id: Math.random().toString(), machine_id: '', machine_name: '', model_id: '', model_name: '', selectedParts: {} }]);
         }
     }, [sheet]);
 
@@ -87,11 +93,10 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
                 Object.values(b.selectedParts).forEach(p => {
                     partsArray.push({
                         ...p,
-                        machine_id: b.machine_id,
-                        machine_name: machines.find(m => m._id === b.machine_id)?.name,
-                        model_id: b.model_id,
-                        // We will add model_name below or in the backend. 
-                        // It's fetched inside the block component, so let's just save the IDs
+                        machine_id: b.machine_id || undefined,
+                        machine_name: b.machine_name || machines.find(m => m._id === b.machine_id)?.name,
+                        model_id: b.model_id || undefined,
+                        model_name: b.model_name || undefined,
                     });
                 });
             });
@@ -106,8 +111,8 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
 
             // Set top level machine/model to the first block for backwards compatibility
             if (blocks.length > 0) {
-                payload.machine_id = blocks[0].machine_id;
-                payload.model_id = blocks[0].model_id;
+                payload.machine_id = blocks[0].machine_id || undefined;
+                payload.model_id = blocks[0].model_id || undefined;
             }
 
             if (sheet && sheet._id) {
@@ -126,7 +131,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
     };
 
     const addBlock = () => {
-        setBlocks(prev => [...prev, { id: Math.random().toString(), machine_id: '', model_id: '', selectedParts: {} }]);
+        setBlocks(prev => [...prev, { id: Math.random().toString(), machine_id: '', machine_name: '', model_id: '', model_name: '', selectedParts: {} }]);
     };
 
     const removeBlock = (id: string) => {
@@ -372,7 +377,11 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                     <div className="flex-1 max-w-xs">
                         <select 
                             value={block.machine_id} 
-                            onChange={e => onUpdate({ machine_id: e.target.value, model_id: '' })} 
+                            onChange={e => {
+                                const mId = e.target.value;
+                                const mName = machines.find(m => m._id === mId)?.name || '';
+                                onUpdate({ machine_id: mId, machine_name: mName, model_id: '', model_name: '' });
+                            }} 
                             className={inputCls}
                         >
                             <option value="">Select Machine</option>
@@ -382,7 +391,11 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                     <div className="flex-1 max-w-xs">
                         <select 
                             value={block.model_id} 
-                            onChange={e => onUpdate({ model_id: e.target.value })} 
+                            onChange={e => {
+                                const moId = e.target.value;
+                                const moName = models.find(m => m._id === moId)?.model_number || '';
+                                onUpdate({ model_id: moId, model_name: moName });
+                            }} 
                             className={inputCls} 
                             disabled={!block.machine_id}
                         >
@@ -430,18 +443,18 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                     <table className="w-full min-w-[800px]">
                         <thead className="sticky top-0 z-10 bg-slate-800/95 backdrop-blur-sm">
                             <tr className="text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-white/[0.06]">
-                                <th className="pl-4 pr-1 py-2 w-8 text-left">
+                                <th className="pl-4 pr-1 py-2 w-12 text-left">
                                     <button type="button" onClick={toggleAll}
                                         className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${allFilteredSelected ? 'bg-indigo-500 border-indigo-500' : 'border-slate-600 hover:border-slate-400'}`}>
                                         {allFilteredSelected && <Icons.Check className="w-2.5 h-2.5 text-white" />}
                                     </button>
                                 </th>
-                                <th className="px-3 py-2 text-left">#</th>
-                                <th className="px-3 py-2 text-left">Part Name</th>
+                                <th className="px-3 py-2 text-left w-12">#</th>
+                                <th className="px-3 py-2 text-left w-[320px]">Part Name</th>
                                 <th className="px-3 py-2 text-center w-16">BOM</th>
                                 <th className="px-3 py-2 text-center w-20">Qty</th>
-                                <th className="px-3 py-2 text-left w-32">Size / Spec</th>
-                                <th className="px-3 py-2 text-left w-32">Notes</th>
+                                <th className="px-3 py-2 text-left w-36">Size / Spec</th>
+                                <th className="px-3 py-2 text-left">Notes</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -457,32 +470,32 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                                             isSelected ? 'bg-indigo-500/[0.06]' : 'hover:bg-white/[0.02]'
                                         }`}
                                     >
-                                        <td className="pl-4 pr-1 py-3 cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                        <td className="pl-4 pr-1 py-3 cursor-pointer w-12" onClick={() => togglePart(bomPart)}>
                                             <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
                                                 isSelected ? 'bg-indigo-500 border-indigo-500' : 'border-slate-600 group-hover:border-slate-400'
                                             }`}>
                                                 {isSelected && <Icons.Check className="w-2.5 h-2.5 text-white" />}
                                             </div>
                                         </td>
-                                        <td className="px-3 py-3 text-xs text-slate-600 font-mono cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                        <td className="px-3 py-3 text-xs text-slate-600 font-mono cursor-pointer w-12" onClick={() => togglePart(bomPart)}>
                                             {idx + 1}
                                         </td>
-                                        <td className="px-3 py-3 cursor-pointer" onClick={() => togglePart(bomPart)}>
-                                            <span className={`text-sm font-medium transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`}>
+                                        <td className="px-3 py-3 cursor-pointer w-[320px] max-w-[320px] truncate" onClick={() => togglePart(bomPart)}>
+                                            <span className={`text-sm font-medium transition-colors ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} title={bomPart.part_id?.name || 'Unknown Part'}>
                                                 {bomPart.part_id?.name || 'Unknown Part'}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-3 text-center cursor-pointer" onClick={() => togglePart(bomPart)}>
+                                        <td className="px-3 py-3 text-center cursor-pointer w-16" onClick={() => togglePart(bomPart)}>
                                             <span className="text-[10px] font-bold text-slate-600">{bomPart.quantity_required || '–'}</span>
                                         </td>
-                                        <td className="px-2 py-2.5">
+                                        <td className="px-2 py-2.5 w-20">
                                             {isSelected ? (
                                                 <input type="number" min="1" value={partData.quantity || 1}
                                                     onChange={e => updatePartDetails(id, 'quantity', parseInt(e.target.value))}
                                                     className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-2 py-1 text-xs text-white text-center focus:border-indigo-500/50 focus:outline-none" />
                                             ) : <span className="text-slate-700 text-xs block text-center">–</span>}
                                         </td>
-                                        <td className="px-2 py-2.5">
+                                        <td className="px-2 py-2.5 w-36">
                                             {isSelected ? (
                                                 <input type="text" value={partData.manual_size || ''}
                                                     onChange={e => updatePartDetails(id, 'manual_size', e.target.value)}

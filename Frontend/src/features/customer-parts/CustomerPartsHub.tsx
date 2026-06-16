@@ -14,6 +14,7 @@ export const CustomerPartsHub: React.FC = () => {
     const [printSheet, setPrintSheet] = useState<ICustomerPartsSheet | null>(null);
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    const [sheetToDelete, setSheetToDelete] = useState<ICustomerPartsSheet | null>(null);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -42,13 +43,12 @@ export const CustomerPartsHub: React.FC = () => {
     }, []);
 
     const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this sheet?')) {
-            try {
-                await deleteSheet(id);
-                fetchSheets();
-            } catch (error) {
-                console.error('Error deleting sheet', error);
-            }
+        try {
+            await deleteSheet(id);
+            setSheetToDelete(null);
+            fetchSheets();
+        } catch (error) {
+            console.error('Error deleting sheet', error);
         }
     };
 
@@ -206,7 +206,7 @@ export const CustomerPartsHub: React.FC = () => {
                                                         <button 
                                                             onClick={() => {
                                                                 setActiveDropdown(null);
-                                                                handleDelete(s._id!);
+                                                                setSheetToDelete(s);
                                                             }}
                                                             className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/10 transition-colors"
                                                         >
@@ -224,6 +224,38 @@ export const CustomerPartsHub: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            {/* Delete Confirmation Modal */}
+            {sheetToDelete && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
+                    <div className="bg-[#1e293b] rounded-3xl w-full max-w-sm shadow-2xl border border-white/10 overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-8 text-center">
+                            <div className="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+                                <Icons.Alert className="w-8 h-8" />
+                            </div>
+                            <h3 className="text-xl font-black text-white mb-2">Delete Parts Sheet?</h3>
+                            <p className="text-sm text-slate-400 mb-8">
+                                Are you sure you want to delete the parts sheet for <span className="font-bold text-white">"{sheetToDelete.customer_name}"</span>?
+                                <br />This action cannot be undone.
+                            </p>
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setSheetToDelete(null)}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 bg-white/5 hover:bg-white/10 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={() => handleDelete(sheetToDelete._id!)}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-500 shadow-lg shadow-red-500/20 transition-all transform hover:scale-105"
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

@@ -44,3 +44,8 @@
   box-shadow: 0 0 10px rgba(0,0,0,0.1);
   color: black;
 }
+
+/* Ensure all text in the printable A4 sheet is black */
+#printable-a4-sheet, #printable-a4-sheet * {
+  color: #000000 !important;
+}
