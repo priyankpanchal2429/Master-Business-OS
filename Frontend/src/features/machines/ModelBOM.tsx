@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 
@@ -404,9 +405,9 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             )}
 
             {/* Image Preview Modal */}
-            {previewImage && (
+            {previewImage && createPortal(
                 <div
-                    className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200"
+                    className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200"
                     onClick={() => setPreviewImage(null)}
                 >
                     <button
@@ -421,7 +422,8 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                         className="max-w-full max-h-full object-contain rounded-lg shadow-2xl scale-100 animate-in zoom-in-95 duration-300"
                         onClick={(e) => e.stopPropagation()}
                     />
-                </div>
+                </div>,
+                document.body
             )}
 
         </div>
