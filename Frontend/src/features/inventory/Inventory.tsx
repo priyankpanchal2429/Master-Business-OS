@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -215,24 +216,25 @@ export const Inventory: React.FC = () => {
     return (
         <div className="h-full flex flex-col gap-8 relative">
             {/* Zoom Modal */}
-            {zoomedImage && (
+            {zoomedImage && createPortal(
                 <div
-                    className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200"
+                    className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8 backdrop-blur-md animate-in fade-in duration-200"
                     onClick={() => setZoomedImage(null)}
                 >
                     <button
                         onClick={() => setZoomedImage(null)}
-                        className="absolute top-4 right-4 text-white hover:text-gray-300 p-2"
+                        className="absolute top-6 right-6 text-white/50 hover:text-white p-2 transition-colors"
                     >
                         <Icons.X className="w-8 h-8" />
                     </button>
                     <img
                         src={zoomedImage}
                         alt="Zoomed Product"
-                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl scale-100 animate-in zoom-in-95 duration-300"
+                        className="max-w-[80%] max-h-[80%] object-contain rounded-2xl shadow-2xl animate-in zoom-in-95 duration-300"
                         onClick={(e) => e.stopPropagation()}
                     />
-                </div>
+                </div>,
+                document.body
             )}
 
             <PageHeader
