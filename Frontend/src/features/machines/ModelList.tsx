@@ -15,13 +15,16 @@ interface SortableModelItemProps {
 
 const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel, onDelete, onEdit }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: model._id });
-    
+
     const style = {
         transform: CSS.Transform.toString(transform),
         transition,
-        opacity: isDragging ? 0.5 : 1,
+        opacity: isDragging ? 0.4 : 1,
         zIndex: isDragging ? 10 : 1,
     };
+
+    const isActive = selectedModel?._id === model._id;
+    const partsCount = model.parts?.length || 0;
 
     const [isEditing, setIsEditing] = useState(false);
     const [editNumber, setEditNumber] = useState(model.model_number);
@@ -39,64 +42,78 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
             style={style}
             onClick={() => { if (!isEditing) onSelectModel(model); }}
             className={`
-                flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer group transition-all relative
-                ${selectedModel?._id === model._id 
-                    ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/20' 
-                    : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'}
+                relative flex items-center gap-2.5 px-3 py-3 rounded-xl cursor-pointer group transition-all
+                ${isActive
+                    ? 'bg-emerald-500/10 border border-emerald-500/25 shadow-sm'
+                    : 'border border-transparent hover:bg-white/[0.04] hover:border-white/[0.06]'
+                }
             `}
         >
-            <div className="flex items-center gap-2 overflow-hidden flex-1">
-                <div 
-                    {...attributes} 
-                    {...listeners} 
-                    className="p-1 -ml-1 text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                    <Icons.GripVertical className="w-3.5 h-3.5" />
-                </div>
-                <div className="flex flex-col truncate flex-1">
-                    {isEditing ? (
-                        <input
-                            autoFocus
-                            value={editNumber}
-                            onChange={(e) => setEditNumber(e.target.value)}
-                            onBlur={handleSave}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleSave();
-                                if (e.key === 'Escape') {
-                                    setEditNumber(model.model_number);
-                                    setIsEditing(false);
-                                }
-                            }}
-                            className="bg-black/40 border border-emerald-500/50 rounded px-1.5 py-0.5 text-sm font-bold text-white w-full focus:outline-none focus:border-emerald-400 mb-0.5"
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                    ) : (
-                        <span 
-                            onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                            className="font-bold text-sm truncate"
-                        >
-                            {model.model_number}
-                        </span>
-                    )}
-                    <span className="text-[10px] opacity-70">{model.parts?.length || 0} parts</span>
+            {/* Active accent bar */}
+            {isActive && (
+                <div className="absolute left-0 top-2 bottom-2 w-0.5 bg-emerald-400 rounded-full" />
+            )}
+
+            {/* Drag handle */}
+            <div
+                {...attributes}
+                {...listeners}
+                className="text-slate-700 hover:text-slate-500 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+            >
+                <Icons.GripVertical className="w-3 h-3" />
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+                {isEditing ? (
+                    <input
+                        autoFocus
+                        value={editNumber}
+                        onChange={(e) => setEditNumber(e.target.value)}
+                        onBlur={handleSave}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSave();
+                            if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
+                        }}
+                        className="w-full bg-black/40 border border-emerald-500/50 rounded-lg px-2 py-0.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-400"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                ) : (
+                    <span
+                        onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                        className={`block text-sm font-bold truncate transition-colors ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'}`}
+                    >
+                        {model.model_number}
+                    </span>
+                )}
+                <div className="flex items-center gap-1.5 mt-1">
+                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md transition-all ${
+                        isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-slate-500'
+                    }`}>
+                        {partsCount} {partsCount === 1 ? 'part' : 'parts'}
+                    </span>
                 </div>
             </div>
-            <div className="opacity-0 group-hover:opacity-100 flex items-center shrink-0">
-                {!isEditing && (
+
+            {/* Actions */}
+            {!isEditing && (
+                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 shrink-0 transition-opacity">
                     <button
                         onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                        className="p-1 text-slate-500 hover:text-emerald-400 transition-all rounded mr-1"
+                        className="p-1.5 text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-all"
+                        title="Rename"
                     >
-                        <Icons.Edit className="w-3.5 h-3.5" />
+                        <Icons.Edit className="w-3 h-3" />
                     </button>
-                )}
-                <button
-                    onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
-                    className="p-1 text-slate-500 hover:text-red-400 transition-all rounded"
-                >
-                    <Icons.Trash className="w-3.5 h-3.5" />
-                </button>
-            </div>
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
+                        className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                        title="Delete"
+                    >
+                        <Icons.Trash className="w-3 h-3" />
+                    </button>
+                </div>
+            )}
         </div>
     );
 };
@@ -116,17 +133,11 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     const [saving, setSaving] = useState(false);
 
     const fetchModels = async () => {
-        if (!machine) {
-            setModels([]);
-            return;
-        }
+        if (!machine) { setModels([]); return; }
         try {
             setLoading(true);
             const res = await api.get(`/machines/${machine._id}/models`);
             setModels(res.data.data);
-            if (res.data.data.length > 0 && !selectedModel) {
-                // Optional: Auto-select first model
-            }
         } catch (error) {
             console.error('Error fetching models:', error);
         } finally {
@@ -142,9 +153,9 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
     useEffect(() => {
         if (updatedModelInfo) {
-            setModels(prev => prev.map(m => 
-                m._id === updatedModelInfo.id 
-                    ? { ...m, parts: new Array(updatedModelInfo.count) } 
+            setModels(prev => prev.map(m =>
+                m._id === updatedModelInfo.id
+                    ? { ...m, parts: new Array(updatedModelInfo.count) }
                     : m
             ));
         }
@@ -161,17 +172,13 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             const oldIndex = models.findIndex(m => m._id === active.id);
             const newIndex = models.findIndex(m => m._id === over.id);
             const newArray = arrayMove(models, oldIndex, newIndex);
-            
-            // Optimistic update
             setModels(newArray);
-
-            // Save to backend
             const payload = newArray.map((m, index) => ({ id: m._id, sort_order: index }));
             try {
                 await api.put(`/machines/${machine._id}/models/reorder`, { items: payload });
             } catch (error) {
                 console.error('Failed to reorder models', error);
-                fetchModels(); // Revert on failure
+                fetchModels();
             }
         }
     };
@@ -205,46 +212,55 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
     const handleEdit = async (id: string, newNumber: string) => {
         try {
-            // Optimistic update
             setModels(prev => prev.map(m => m._id === id ? { ...m, model_number: newNumber } : m));
             await api.put(`/machines/models/${id}`, { model_number: newNumber });
-            // Since there's no overall refresh function for Models except fetchModels(), we can just rely on the optimistic update
-            // if we wanted to be perfectly consistent we could fetchModels();
         } catch (error: any) {
             alert(error.message);
-            fetchModels(); // Revert on failure
+            fetchModels();
         }
     };
 
     if (!machine) {
         return (
-            <div className="flex flex-col items-center justify-center h-full text-slate-500 p-6 text-center">
-                <Icons.Grid className="w-8 h-8 mb-3 opacity-20" />
-                <p className="text-sm">Select a machine to view its models</p>
+            <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center">
+                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
+                    <Icons.Grid className="w-5 h-5 text-slate-600" />
+                </div>
+                <div>
+                    <p className="text-xs font-semibold text-slate-500">No machine selected</p>
+                    <p className="text-[10px] text-slate-600 mt-0.5">Pick a machine first</p>
+                </div>
             </div>
         );
     }
 
     return (
         <div className="flex flex-col h-full">
-            <div className="p-4 border-b border-white/5 flex items-center justify-between">
-                <div className="flex flex-col">
-                    <h2 className="font-semibold text-white flex items-center gap-2">
-                        <Icons.Grid className="w-4 h-4 text-emerald-400" />
-                        Models
-                    </h2>
-                    <span className="text-xs text-slate-500 mt-0.5 truncate max-w-[150px]">{machine.name}</span>
+            {/* Panel Header */}
+            <div className="px-4 pt-4 pb-3 border-b border-white/[0.06]">
+                <div className="flex items-center justify-between mb-0.5">
+                    <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                            <Icons.Grid className="w-3.5 h-3.5 text-emerald-400" />
+                        </div>
+                        <h2 className="text-sm font-bold text-white tracking-wide uppercase">Models</h2>
+                    </div>
+                    <button
+                        onClick={() => setIsAdding(!isAdding)}
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
+                            isAdding ? 'bg-emerald-500 text-white' : 'bg-white/5 text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-400 border border-white/[0.06]'
+                        }`}
+                        title="Add Model"
+                    >
+                        <Icons.Plus className="w-3.5 h-3.5" />
+                    </button>
                 </div>
-                <button 
-                    onClick={() => setIsAdding(!isAdding)}
-                    className="p-1.5 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors"
-                >
-                    <Icons.Plus className="w-4 h-4" />
-                </button>
+                <p className="text-[10px] text-slate-500 pl-8 truncate">{machine.name}</p>
             </div>
 
+            {/* Add form */}
             {isAdding && (
-                <div className="p-3 border-b border-white/5 bg-white/5">
+                <div className="p-3 border-b border-white/[0.06] bg-emerald-500/[0.04]">
                     <div className="flex gap-2">
                         <input
                             autoFocus
@@ -252,39 +268,50 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                             placeholder="Model number..."
                             value={newModelNumber}
                             onChange={(e) => setNewModelNumber(e.target.value)}
-                            className="flex-1 bg-black/20 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
+                            className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500/60"
                         />
                         <button
                             onClick={handleAdd}
                             disabled={saving || !newModelNumber.trim()}
-                            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+                            className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
                         >
-                            Save
+                            {saving ? '...' : 'Add'}
                         </button>
                     </div>
                 </div>
             )}
 
-            <div className="flex-1 overflow-y-auto p-2">
+            {/* Model list */}
+            <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
                 {loading ? (
-                    <div className="p-4 text-center text-slate-400 text-sm">Loading models...</div>
+                    <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-600 py-12">
+                        <Icons.Refresh className="w-5 h-5 animate-spin" />
+                        <p className="text-xs">Loading models...</p>
+                    </div>
                 ) : models.length === 0 ? (
-                    <div className="p-4 text-center text-slate-400 text-sm">No models found</div>
+                    <div className="flex flex-col items-center justify-center h-full gap-3 py-12 text-center">
+                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
+                            <Icons.Grid className="w-5 h-5 text-slate-600" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-semibold text-slate-500">No models yet</p>
+                            <p className="text-[10px] text-slate-600 mt-0.5">Click + to add one</p>
+                        </div>
+                    </div>
                 ) : (
                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                         <SortableContext items={models.map(m => m._id)} strategy={verticalListSortingStrategy}>
-                            <div className="flex flex-col gap-1">
-                                {models.map((m) => (
-                                    <SortableModelItem
-                                        key={m._id}
-                                        model={m}
-                                        selectedModel={selectedModel}
-                                        onSelectModel={onSelectModel}
-                                        onDelete={handleDelete}
-                                        onEdit={handleEdit}
-                                    />
-                                ))}
-                            </div>
+                            {models.map((m) => (
+                                <SortableModelItem
+                                    key={m._id}
+                                    model={m}
+                                    selectedModel={selectedModel}
+                                    onSelectModel={onSelectModel}
+                                    onDelete={handleDelete}
+                                    onEdit={handleEdit}
+                                />
+                            ))}
                         </SortableContext>
                     </DndContext>
                 )}
