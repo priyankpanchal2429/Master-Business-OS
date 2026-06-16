@@ -49,14 +49,8 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                 }
             `}
         >
-            {/* Top Row: Parts Count Pill & Actions */}
-            <div className="flex items-start justify-between relative z-10">
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg transition-colors ${
-                    isActive ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-500/30' : 'bg-slate-800/80 text-slate-400 group-hover:bg-slate-700/80 border border-white/5'
-                }`}>
-                    {partsCount} {partsCount === 1 ? 'part' : 'parts'}
-                </span>
-
+            {/* Top Row: Actions */}
+            <div className="flex items-start justify-end relative z-10 h-7">
                 {/* Actions */}
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     {!isEditing && (
