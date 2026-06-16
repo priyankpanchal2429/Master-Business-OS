@@ -140,7 +140,9 @@ export const CustomerPartsHub: React.FC = () => {
                                     <th className="px-6 py-4 font-bold">Contact Person</th>
                                     <th className="px-6 py-4 font-bold">Machine</th>
                                     <th className="px-6 py-4 font-bold">Date</th>
-                                    <th className="px-6 py-4 font-bold text-right">Actions</th>
+                                    <th className="px-6 py-4 font-bold">
+                                        <div className="w-[130px] ml-auto text-center">Actions</div>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
