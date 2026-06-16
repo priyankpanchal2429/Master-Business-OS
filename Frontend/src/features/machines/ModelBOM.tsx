@@ -407,21 +407,23 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             {/* Image Preview Modal */}
             {previewImage && createPortal(
                 <div
-                    className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8 backdrop-blur-md animate-in fade-in duration-200"
+                    className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8 backdrop-blur-md animate-in fade-in duration-200 cursor-zoom-out"
                     onClick={() => setPreviewImage(null)}
                 >
-                    <button
-                        onClick={() => setPreviewImage(null)}
-                        className="absolute top-6 right-6 text-white/50 hover:text-white p-2 transition-colors"
-                    >
-                        <Icons.X className="w-8 h-8" />
-                    </button>
-                    <img
-                        src={previewImage}
-                        alt="Preview"
-                        className="max-w-[80%] max-h-[80%] object-contain rounded-2xl shadow-2xl animate-in zoom-in-95 duration-300"
-                        onClick={(e) => e.stopPropagation()}
-                    />
+                    <div className="relative inline-flex items-center justify-center animate-in zoom-in-95 duration-300">
+                        <img
+                            src={previewImage}
+                            alt="Preview"
+                            className="max-w-[60vw] max-h-[60vh] object-contain rounded-2xl shadow-2xl cursor-default"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                        <button
+                            onClick={(e) => { e.stopPropagation(); setPreviewImage(null); }}
+                            className="absolute -top-5 -right-5 w-10 h-10 bg-slate-800 border border-white/20 rounded-full flex items-center justify-center text-slate-300 hover:text-white shadow-2xl hover:bg-slate-700 hover:scale-110 transition-all z-10"
+                        >
+                            <Icons.X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>,
                 document.body
             )}
