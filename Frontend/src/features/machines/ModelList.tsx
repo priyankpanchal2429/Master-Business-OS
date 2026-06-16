@@ -42,14 +42,14 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
             style={style}
             onClick={() => { if (!isEditing) onSelectModel(model); }}
             className={`
-                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col p-3 cursor-pointer group shadow-lg backdrop-blur-xl
+                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col justify-between p-3 cursor-pointer group shadow-lg backdrop-blur-xl
                 ${isActive
                     ? 'bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border-emerald-500/50 text-white shadow-[0_0_25px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/50'
                     : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/[0.06] hover:border-white/20 hover:text-white hover:shadow-xl'
                 }
             `}
         >
-            {/* Top Row: Model Number & Actions */}
+            {/* Top Row: Model Number */}
             <div className="flex items-start justify-between relative z-10 w-full">
                 {/* Model Number */}
                 <div className="flex-1 min-w-0 pr-1">
@@ -75,9 +75,12 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                         </span>
                     )}
                 </div>
+            </div>
 
+            {/* Bottom Row: Actions */}
+            <div className="flex justify-end relative z-10 w-full">
                 {/* Actions */}
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 translate-x-1 -translate-y-1">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 translate-x-1 translate-y-1">
                     {!isEditing && (
                         <>
                             <button
