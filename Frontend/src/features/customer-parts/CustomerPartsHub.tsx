@@ -139,7 +139,6 @@ export const CustomerPartsHub: React.FC = () => {
                                     <th className="px-6 py-4 font-bold">Location</th>
                                     <th className="px-6 py-4 font-bold">Contact Person</th>
                                     <th className="px-6 py-4 font-bold">Machine</th>
-                                    <th className="px-6 py-4 font-bold text-center">Parts Count</th>
                                     <th className="px-6 py-4 font-bold">Date</th>
                                     <th className="px-6 py-4 font-bold text-right">Actions</th>
                                 </tr>
@@ -162,11 +161,6 @@ export const CustomerPartsHub: React.FC = () => {
                                         <td className="px-6 py-4">
                                             {s.machine_id?.name || 'Unknown'} 
                                             {s.model_id?.model_number ? ` - ${s.model_id.model_number}` : ''}
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="bg-slate-800 px-2 py-1 rounded text-xs font-bold border border-white/5 text-slate-300">
-                                                {s.parts?.length || 0}
-                                            </span>
                                         </td>
                                         <td className="px-6 py-4 text-slate-400">
                                             {new Date(s.createdAt!).toLocaleDateString()}
