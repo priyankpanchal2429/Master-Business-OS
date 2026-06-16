@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 interface SortableModelItemProps {
@@ -218,80 +218,83 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     if (!machine) return null;
 
     return (
-        <div className="w-full relative px-2">
-            <div className="flex items-center gap-4 overflow-x-auto py-3 custom-scrollbar touch-pan-x">
-                {/* Visual Label */}
-                <div className="flex items-center gap-2 shrink-0 pr-2 border-r border-white/10 mr-2">
-                    <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center">
-                        <Icons.Grid className="w-3.5 h-3.5 text-emerald-400" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500 drop-shadow-sm">Models</span>
+        <div className="w-full relative px-2 flex items-start py-3">
+            {/* Visual Label */}
+            <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10 mr-4 h-[38px]">
+                <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center">
+                    <Icons.Grid className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500 drop-shadow-sm">Models</span>
+            </div>
 
-                {loading ? (
-                    <div className="flex items-center gap-2 px-4 text-slate-500">
-                        <Icons.Refresh className="w-4 h-4 animate-spin" />
-                        <span className="text-sm font-semibold">Loading Models...</span>
-                    </div>
-                ) : (
-                    <>
-                        {models.length === 0 && !isAdding && (
-                            <span className="text-xs text-slate-500 italic px-2">No models linked to this machine.</span>
-                        )}
+            {/* Models Container */}
+            <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-y-3 gap-x-4">
+                    {loading ? (
+                        <div className="flex items-center gap-2 px-4 text-slate-500 h-[38px]">
+                            <Icons.Refresh className="w-4 h-4 animate-spin" />
+                            <span className="text-sm font-semibold">Loading Models...</span>
+                        </div>
+                    ) : (
+                        <>
+                            {models.length === 0 && !isAdding && (
+                                <span className="text-xs text-slate-500 italic px-2 h-[38px] flex items-center">No models linked to this machine.</span>
+                            )}
 
-                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                            <SortableContext items={models.map(m => m._id)} strategy={horizontalListSortingStrategy}>
-                                {models.map((m) => (
-                                    <SortableModelItem
-                                        key={m._id}
-                                        model={m}
-                                        selectedModel={selectedModel}
-                                        onSelectModel={onSelectModel}
-                                        onDelete={handleDelete}
-                                        onEdit={handleEdit}
+                            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                                <SortableContext items={models.map(m => m._id)} strategy={rectSortingStrategy}>
+                                    {models.map((m) => (
+                                        <SortableModelItem
+                                            key={m._id}
+                                            model={m}
+                                            selectedModel={selectedModel}
+                                            onSelectModel={onSelectModel}
+                                            onDelete={handleDelete}
+                                            onEdit={handleEdit}
+                                        />
+                                    ))}
+                                </SortableContext>
+                            </DndContext>
+
+                            {/* Add Model Element */}
+                            {isAdding ? (
+                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/50 bg-black/40 backdrop-blur-xl shrink-0 h-[38px]">
+                                    <input
+                                        autoFocus
+                                        type="text"
+                                        placeholder="Model number..."
+                                        value={newModelNumber}
+                                        onChange={(e) => setNewModelNumber(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
+                                        className="w-28 bg-transparent text-sm font-bold text-white placeholder-slate-600 focus:outline-none"
                                     />
-                                ))}
-                            </SortableContext>
-                        </DndContext>
-
-                        {/* Add Model Element */}
-                        {isAdding ? (
-                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/50 bg-black/40 backdrop-blur-xl shrink-0">
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    placeholder="Model number..."
-                                    value={newModelNumber}
-                                    onChange={(e) => setNewModelNumber(e.target.value)}
-                                    onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                    className="w-28 bg-transparent text-sm font-bold text-white placeholder-slate-600 focus:outline-none"
-                                />
-                                <div className="h-4 w-px bg-white/20 mx-1"></div>
+                                    <div className="h-4 w-px bg-white/20 mx-1"></div>
+                                    <button
+                                        onClick={handleAdd}
+                                        disabled={saving || !newModelNumber.trim()}
+                                        className="text-emerald-400 hover:text-emerald-300 font-bold text-xs uppercase tracking-wider disabled:opacity-40 transition-colors"
+                                    >
+                                        {saving ? '...' : 'Add'}
+                                    </button>
+                                    <button
+                                        onClick={() => setIsAdding(false)}
+                                        className="text-slate-500 hover:text-slate-300 ml-1 transition-colors"
+                                    >
+                                        <Icons.X className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            ) : (
                                 <button
-                                    onClick={handleAdd}
-                                    disabled={saving || !newModelNumber.trim()}
-                                    className="text-emerald-400 hover:text-emerald-300 font-bold text-xs uppercase tracking-wider disabled:opacity-40 transition-colors"
+                                    onClick={() => setIsAdding(true)}
+                                    className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.05] transition-all group shrink-0 h-[38px]"
                                 >
-                                    {saving ? '...' : 'Add'}
+                                    <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" />
+                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider group-hover:text-white transition-colors">Add Model</span>
                                 </button>
-                                <button
-                                    onClick={() => setIsAdding(false)}
-                                    className="text-slate-500 hover:text-slate-300 ml-1 transition-colors"
-                                >
-                                    <Icons.X className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        ) : (
-                            <button
-                                onClick={() => setIsAdding(true)}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.05] transition-all group shrink-0"
-                            >
-                                <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" />
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider group-hover:text-white transition-colors">Add Model</span>
-                            </button>
-                        )}
-                    </>
-                )}
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     );

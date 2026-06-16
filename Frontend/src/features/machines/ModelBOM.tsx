@@ -217,7 +217,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-500/5 via-transparent to-transparent pointer-events-none" />
                 <div className="flex flex-col items-center gap-6 z-10 opacity-60">
                     <div className="w-24 h-24 rounded-[2rem] bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-3xl shadow-2xl">
-                        <Icons.Layers className="w-10 h-10 text-slate-400" />
+                        <Icons.Logo className="w-10 h-10 text-slate-400" />
                     </div>
                     <div className="text-center">
                         <h3 className="text-xl font-black text-white tracking-tight mb-2">Workspace Empty</h3>
@@ -311,7 +311,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 {parts.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
                         <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-                            <Icons.Package className="w-8 h-8 text-slate-500" />
+                            <Icons.Inventory className="w-8 h-8 text-slate-500" />
                         </div>
                         <p className="text-base font-bold text-slate-400 mb-1">This BOM is empty</p>
                         <p className="text-sm font-medium text-slate-500">Search for inventory parts above to begin.</p>
