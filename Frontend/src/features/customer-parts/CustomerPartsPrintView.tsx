@@ -99,24 +99,21 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
 
                         {/* ── TOP HEADER BAND ── */}
                         <div style={{ borderBottom: '3px solid #111', paddingBottom: '12px', marginBottom: '16px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                {/* Left: Title */}
-                                <div>
-                                    <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 900, color: '#000', letterSpacing: '-0.5px', textTransform: 'uppercase' }}>
-                                        Customer Parts List
-                                    </h1>
-                                    <p style={{ margin: '3px 0 0', fontSize: '11px', color: '#444', fontWeight: 500 }}>
-                                        Official Parts Reference Sheet
-                                    </p>
-                                </div>
-                                {/* Right: Date + Doc info */}
-                                <div style={{ textAlign: 'right' }}>
-                                    <p style={{ margin: 0, fontSize: '11px', fontWeight: 700, color: '#000' }}>
-                                        Date: {new Date(sheet.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                    </p>
-                                </div>
+                            {/* Title + Date on the same baseline */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 900, color: '#000', letterSpacing: '-0.5px', textTransform: 'uppercase' }}>
+                                    Customer Parts List
+                                </h1>
+                                <p style={{ margin: 0, fontSize: '11px', fontWeight: 700, color: '#000' }}>
+                                    Date: {new Date(sheet.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                </p>
                             </div>
+                            {/* Subtitle below */}
+                            <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#444', fontWeight: 500 }}>
+                                Official Parts Reference Sheet
+                            </p>
                         </div>
+
 
                         {/* ── CUSTOMER INFO GRID ── */}
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 0, border: '1.5px solid #ccc', borderRadius: '6px', overflow: 'hidden', marginBottom: '20px' }}>
