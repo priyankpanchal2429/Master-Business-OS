@@ -7,7 +7,7 @@ interface ModelBOMProps {
     onBOMUpdated?: (partsCount: number) => void;
 }
 
-const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => {
+const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewImage }: any) => {
     const [qty, setQty] = useState(p.quantity_required);
     const [manualSize, setManualSize] = useState(p.manual_size || '');
 
@@ -28,8 +28,11 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
             <td className="px-6 py-4">
                 <div className="flex items-center gap-4">
                     {item.image_url ? (
-                        <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-inner">
-                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-md" />
+                        <div 
+                            className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-inner cursor-pointer hover:border-indigo-500/50 transition-colors hover:shadow-[0_0_15px_rgba(99,102,241,0.2)] group/img"
+                            onClick={() => onPreviewImage(item.image_url)}
+                        >
+                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-md group-hover/img:scale-110 transition-transform duration-300" />
                         </div>
                     ) : (
                         <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0 shadow-inner">
@@ -101,6 +104,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
     const [isSearching, setIsSearching] = useState(false);
     const [saving, setSaving] = useState(false);
     const [partToDelete, setPartToDelete] = useState<number | null>(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
 
     useEffect(() => {
         if (model) {
@@ -359,6 +363,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                         item={item}
                                         handleUpdatePart={handleUpdatePart}
                                         handleRemovePart={handleRemovePartClick}
+                                        onPreviewImage={setPreviewImage}
                                     />
                                 );
                             })}
@@ -394,6 +399,31 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                 <Icons.Trash className="w-4 h-4" /> Remove
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Image Preview Modal */}
+            {previewImage && (
+                <div 
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200 cursor-zoom-out"
+                    onClick={() => setPreviewImage(null)}
+                >
+                    <div className="relative max-w-5xl max-h-[90vh] flex flex-col items-center animate-in zoom-in-95 duration-300">
+                        <img 
+                            src={previewImage} 
+                            alt="Preview" 
+                            className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl border border-white/10"
+                        />
+                        <button 
+                            className="absolute top-4 right-4 w-10 h-10 bg-black/50 hover:bg-black/80 backdrop-blur-xl border border-white/10 rounded-full flex items-center justify-center text-white transition-all shadow-lg"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setPreviewImage(null);
+                            }}
+                        >
+                            <Icons.X className="w-5 h-5" />
+                        </button>
                     </div>
                 </div>
             )}
