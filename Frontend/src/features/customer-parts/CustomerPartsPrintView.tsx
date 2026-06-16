@@ -114,9 +114,6 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                                     <p style={{ margin: 0, fontSize: '11px', fontWeight: 700, color: '#000' }}>
                                         Date: {new Date(sheet.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                                     </p>
-                                    <p style={{ margin: '3px 0 0', fontSize: '10px', color: '#555' }}>
-                                        Total Parts: <strong style={{ color: '#000' }}>{sheet.parts?.length || 0}</strong>
-                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -147,17 +144,14 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                                     <div key={gIdx} style={{ border: '1.5px solid #ccc', borderRadius: '6px', overflow: 'hidden', pageBreakInside: 'avoid' }}>
 
                                         {/* Machine Header */}
-                                        <div style={{ backgroundColor: '#111', padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                                <span style={{ fontSize: '9px', fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Machine</span>
-                                                <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff' }}>{group.machineName}</span>
+                                        <div style={{ backgroundColor: '#fff', padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1.5px solid #ccc' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <span style={{ fontSize: '9px', fontWeight: 700, color: '#666', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Machine</span>
+                                                <span style={{ fontSize: '13px', fontWeight: 800, color: '#000' }}>{group.machineName}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <span style={{ fontSize: '9px', fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Model</span>
-                                                <span style={{ fontSize: '12px', fontWeight: 700, color: '#fff' }}>{group.modelName}</span>
-                                                <span style={{ marginLeft: '10px', fontSize: '9px', fontWeight: 600, color: '#ccc', backgroundColor: '#333', padding: '2px 8px', borderRadius: '20px' }}>
-                                                    {group.parts.length} {group.parts.length === 1 ? 'part' : 'parts'}
-                                                </span>
+                                                <span style={{ fontSize: '9px', fontWeight: 700, color: '#666', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Model</span>
+                                                <span style={{ fontSize: '12px', fontWeight: 700, color: '#000' }}>{group.modelName}</span>
                                             </div>
                                         </div>
 
@@ -183,16 +177,7 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                            {/* Totals row */}
-                                            <tfoot>
-                                                <tr style={{ backgroundColor: '#f4f4f4', borderTop: '1.5px solid #ccc' }}>
-                                                    <td colSpan={3} style={{ padding: '6px 12px', textAlign: 'right', fontSize: '9.5px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Quantity</td>
-                                                    <td style={{ padding: '6px 12px', textAlign: 'center', fontWeight: 800, color: '#000', fontSize: '13px', borderLeft: '1px solid #ddd', borderRight: '1px solid #ddd' }}>
-                                                        {group.parts.reduce((s, p) => s + (p.quantity || 0), 0)}
-                                                    </td>
-                                                    <td style={{ padding: '6px 12px' }}></td>
-                                                </tr>
-                                            </tfoot>
+
                                         </table>
                                     </div>
                                 ))}
