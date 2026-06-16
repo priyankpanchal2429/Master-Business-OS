@@ -140,7 +140,7 @@ export const CustomerPartsHub: React.FC = () => {
                                     <th className="px-6 py-4 font-bold">Contact Person</th>
                                     <th className="px-6 py-4 font-bold">Machine</th>
                                     <th className="px-6 py-4 font-bold">Date</th>
-                                    <th className="px-6 py-4 font-bold text-right">Actions</th>
+                                    <th className="px-6 py-4 font-bold text-center">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -165,8 +165,8 @@ export const CustomerPartsHub: React.FC = () => {
                                         <td className="px-6 py-4 text-slate-400">
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex flex-col gap-1.5 w-[130px] ml-auto relative dropdown-container">
+                                        <td className="px-6 py-4">
+                                            <div className="flex flex-col gap-1.5 w-[130px] mx-auto relative dropdown-container">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
                                                     className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
