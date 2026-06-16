@@ -1,51 +1,62 @@
+/* ─── Screen: A4 preview shell ─────────────────────────────────────────────── */
+.a4-screen-preview {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 16mm;
+  margin: 2rem auto;
+  background: #ffffff;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  color: #0f172a;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ─── Force all print-sheet text to black ───────────────────────────────────── */
+#printable-a4-sheet,
+#printable-a4-sheet * {
+  color: #000000 !important;
+}
+
+/* ─── Print media ───────────────────────────────────────────────────────────── */
 @media print {
-  /* Hide all generic UI elements */
+  /* Hide everything by default */
   body * {
     visibility: hidden;
   }
-  
-  /* Ensure the print container and its children are visible */
-  #printable-a4-sheet, #printable-a4-sheet * {
+
+  /* Show only the printable sheet */
+  #printable-a4-sheet,
+  #printable-a4-sheet * {
     visibility: visible;
   }
-  
-  /* Position the print container absolutely to fill the page */
+
+  /* Position sheet to fill the page */
   #printable-a4-sheet {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     margin: 0;
-    padding: 0;
+    padding: 12mm 14mm;
     background: white !important;
+    box-shadow: none !important;
   }
 
-  /* Set page size to A4 and margins to 10mm */
+  /* A4 page settings */
   @page {
-    size: A4;
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 0;
   }
 
-  /* Force background colors and remove shadows for clean printing */
+  /* Preserve background fills (for header bar, alternating rows etc.) */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     box-shadow: none !important;
   }
-}
 
-/* Optional screen styling to visualize A4 on screen if needed */
-.a4-screen-preview {
-  width: 210mm;
-  min-height: 297mm;
-  padding: 10mm;
-  margin: 2rem auto;
-  background: white;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
-  color: black;
-}
-
-/* Ensure all text in the printable A4 sheet is black */
-#printable-a4-sheet, #printable-a4-sheet * {
-  color: #000000 !important;
+  /* Prevent page breaks inside a machine section */
+  .machine-section {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 }
