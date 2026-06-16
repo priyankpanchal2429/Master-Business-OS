@@ -250,25 +250,15 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
             {/* Header Area */}
             <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between relative z-50 backdrop-blur-sm">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.3)] ring-1 ring-indigo-500/50">
-                        <Icons.List className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-3 mb-1">
-                            <h2 className="text-xl font-black text-white tracking-tight">Bill of Materials</h2>
-                            {saving && (
-                                <span className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30 uppercase tracking-widest shadow-lg">
-                                    <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving
-                                </span>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Model</span>
                 <div>
                     <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
                         <Icons.Package className="w-7 h-7 text-indigo-400" />
                         Bill of Materials
+                        {saving && (
+                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30 uppercase tracking-widest shadow-lg ml-3">
+                                <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving
+                            </span>
+                        )}
                     </h2>
                     <p className="text-slate-400 mt-1.5 flex items-center gap-2 font-medium">
                         <span className="text-indigo-300">Model {model.model_number}</span>
