@@ -42,17 +42,42 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
             style={style}
             onClick={() => { if (!isEditing) onSelectModel(model); }}
             className={`
-                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col justify-between p-3 cursor-pointer group shadow-lg backdrop-blur-xl
+                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col p-3 cursor-pointer group shadow-lg backdrop-blur-xl
                 ${isActive
                     ? 'bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border-emerald-500/50 text-white shadow-[0_0_25px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/50'
                     : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/[0.06] hover:border-white/20 hover:text-white hover:shadow-xl'
                 }
             `}
         >
-            {/* Top Row: Actions */}
-            <div className="flex items-start justify-end relative z-10 h-7">
+            {/* Top Row: Model Number & Actions */}
+            <div className="flex items-start justify-between relative z-10 w-full">
+                {/* Model Number */}
+                <div className="flex-1 min-w-0 pr-1">
+                    {isEditing ? (
+                        <input
+                            autoFocus
+                            value={editNumber}
+                            onChange={(e) => setEditNumber(e.target.value)}
+                            onBlur={handleSave}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSave();
+                                if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
+                            }}
+                            className="w-full bg-black/40 border border-emerald-500/50 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    ) : (
+                        <span
+                            onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
+                            className="block font-bold text-sm tracking-tight truncate pt-0.5"
+                        >
+                            {model.model_number}
+                        </span>
+                    )}
+                </div>
+
                 {/* Actions */}
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 translate-x-1 -translate-y-1">
                     {!isEditing && (
                         <>
                             <button
@@ -77,31 +102,6 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                         <Icons.GripVertical className="w-3.5 h-3.5" />
                     </div>
                 </div>
-            </div>
-
-            {/* Bottom Row: Model Number */}
-            <div className="relative z-10">
-                {isEditing ? (
-                    <input
-                        autoFocus
-                        value={editNumber}
-                        onChange={(e) => setEditNumber(e.target.value)}
-                        onBlur={handleSave}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSave();
-                            if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
-                        }}
-                        className="w-full bg-black/40 border border-emerald-500/50 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                        onClick={(e) => e.stopPropagation()}
-                    />
-                ) : (
-                    <span
-                        onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                        className="block font-bold text-sm tracking-tight truncate"
-                    >
-                        {model.model_number}
-                    </span>
-                )}
             </div>
         </div>
     );
