@@ -236,7 +236,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none" />
 
             {/* Header Area */}
-            <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between z-20 backdrop-blur-sm">
+            <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between relative z-50 backdrop-blur-sm">
                 <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.3)] ring-1 ring-indigo-500/50">
                         <Icons.List className="w-6 h-6 text-white" />
