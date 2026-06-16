@@ -33,7 +33,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart }: any) => 
                         </div>
                     ) : (
                         <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0 shadow-inner">
-                            <Icons.Package className="w-6 h-6 text-slate-500/50" />
+                            <Icons.Inventory className="w-6 h-6 text-slate-500/50" />
                         </div>
                     )}
                     <div>
@@ -252,7 +252,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between relative z-50 backdrop-blur-sm">
                 <div>
                     <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <Icons.Package className="w-7 h-7 text-indigo-400" />
+                        <Icons.Inventory className="w-7 h-7 text-indigo-400" />
                         Bill of Materials
                         {saving && (
                             <span className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30 uppercase tracking-widest shadow-lg ml-3">
@@ -305,7 +305,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                                                 </div>
                                             ) : (
                                                 <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0">
-                                                    <Icons.Package className="w-5 h-5 text-slate-500" />
+                                                    <Icons.Inventory className="w-5 h-5 text-slate-500" />
                                                 </div>
                                             )}
                                             <div className="flex flex-col">
