@@ -7,6 +7,7 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
+import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { ResignedEmployeeProfile } from './ResignedEmployeeProfile';
 
 import { useToast } from '../../components/ui/Toast';
@@ -103,6 +104,15 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         last_working_day: e.last_working_day,
         resignation_reason: e.resignation_reason,
     }));
+};
+
+const formatTo12Hour = (time: string) => {
+    if (!time) return '';
+    const [hours, minutes] = time.split(':');
+    const h = parseInt(hours, 10);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${minutes} ${ampm}`;
 };
 
 export const EmployeeList: React.FC = () => {
@@ -342,152 +352,99 @@ export const EmployeeList: React.FC = () => {
 
 
     return (
-        <div className="h-full flex flex-col gap-6">
-            {/* Page Header */}
-            <PageHeader
-                title="Workforce"
-                subtitle="Manage your team members and roles."
-                actions={
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            console.log('New Hire Clicked');
-                            setShowAddModal(true);
-                        }}
-                        className="relative z-50 bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:scale-105 flex items-center gap-2 cursor-pointer border border-blue-400/20"
-                    >
-                        <Icons.Plus className="w-5 h-5 pointer-events-none" />
-                        New Hire
-                    </button>
-                }
-            />
-
-            {/* Main Card Container */}
-            <GlassCard className="flex-1 flex flex-col min-h-0 !bg-[#151e32]/80 backdrop-blur-2xl !border-white/5">
-                {/* Header Bar */}
-                <div className="p-6 border-b border-white/5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-
-                    {/* Left: Title, Search, Tabs */}
-                    <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
-                        <h3 className="font-bold text-white text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
-                            <Icons.Users className="text-blue-400" />
-                            Team Directory
-                        </h3>
-
-                        {/* Search Bar */}
-                        <div className="relative w-full sm:w-96 lg:w-[500px]">
-                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <Icons.Search className="text-slate-400 w-4 h-4" />
-                            </div>
-                            <input
-                                type="text"
-                                placeholder="Search by name, role, email, phone..."
-                                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all font-medium placeholder-slate-500"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                            {search && (
-                                <button
-                                    onClick={() => setSearch('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
-                                >
-                                    <Icons.X className="w-4 h-4" />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Tabs */}
-                        <div className="flex items-center gap-1 bg-[#0f172a]/50 p-1 rounded-xl border border-white/5 shrink-0">
-                            <button
-                                onClick={() => setActiveTab('active')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
-                                    ? 'bg-blue-600/20 text-blue-400 shadow-lg border border-blue-500/20'
-                                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
-                                    }`}
-                            >
-                                <Icons.Users className="w-4 h-4" />
-                                Active
-                                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-black ${activeTab === 'active' ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-800 text-slate-500'}`}>{activeCount}</span>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('resigned')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
-                                    ? 'bg-red-500/20 text-red-400 shadow-lg border border-red-500/20'
-                                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
-                                    }`}
-                            >
-                                <Icons.LogOut className="w-4 h-4" />
-                                Resigned
-                                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-black ${activeTab === 'resigned' ? 'bg-red-500/20 text-red-400' : 'bg-slate-800 text-slate-500'}`}>{resignedCount}</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Right: Count & View Toggle */}
-                    <div className="flex items-center gap-4 shrink-0 border-l border-white/5 pl-4">
-                        <span className="text-sm font-bold text-slate-500 uppercase flex items-center gap-2">
-                            Total: <span className="text-white text-xl font-black">{String(filteredEmployees.length).padStart(2, '0')}</span>
-                        </span>
-
-                        <div className="flex bg-[#0f172a]/50 p-1 rounded-xl border border-white/5">
-                            <button
-                                onClick={() => setViewMode('list')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-[#1e293b] shadow-lg text-blue-400' : 'text-slate-500 hover:text-white'}`}
-                            >
-                                <Icons.List />
-                            </button>
-                            <button
-                                onClick={() => setViewMode('grid')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-[#1e293b] shadow-lg text-blue-400' : 'text-slate-500 hover:text-white'}`}
-                            >
-                                <Icons.Grid />
-                            </button>
-                        </div>
-                    </div>
+        <div className="font-['DM_Sans',sans-serif]">
+            {/* Header Area */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Team Directory</h1>
                 </div>
+                <div className="flex flex-wrap items-center gap-4 lg:gap-6">
+                    {/* Controls (Search, Tabs, View Toggle) */}
+                    <div className="flex items-center gap-2 bg-white rounded-xl p-1 shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-slate-100">
+                        <button
+                            onClick={() => setActiveTab('active')}
+                            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all flex items-center gap-2 ${activeTab === 'active'
+                                ? 'bg-slate-50 text-slate-900 shadow-sm border border-slate-200'
+                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                                }`}
+                        >
+                            Active <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'active' ? 'bg-white text-slate-900 border border-slate-200' : 'bg-slate-100 text-slate-500'}`}>{activeCount}</span>
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('resigned')}
+                            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all flex items-center gap-2 ${activeTab === 'resigned'
+                                ? 'bg-slate-50 text-slate-900 shadow-sm border border-slate-200'
+                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                                }`}
+                        >
+                            Resigned <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'resigned' ? 'bg-white text-slate-900 border border-slate-200' : 'bg-slate-100 text-slate-500'}`}>{resignedCount}</span>
+                        </button>
+                    </div>
 
-                {/* Employee List */}
-                <div className="flex-1 overflow-y-auto bg-[#0f172a]/20">
-                    {/* Table Header - Only show in List View */}
-                    {!loading && filteredEmployees.length > 0 && viewMode === 'list' && (
-                        <div className="grid grid-cols-12 gap-4 px-8 py-4 bg-[#1e293b]/50 border-b border-white/5 text-[11px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-md">
-                            <div className="col-span-3">Name & Contact</div>
-                            <div className="col-span-2 text-center">Shift Timing</div>
-                            <div className="col-span-2 text-center">Salary Details</div>
-                            <div className="col-span-1 text-center">Loans</div>
-                            <div className="col-span-1 text-center">Status</div>
-                            <div className="col-span-3 text-right pr-11">Action</div>
+                    <div className="relative w-full sm:w-64 lg:w-80">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <Icons.Search className="text-slate-400 w-4 h-4" />
                         </div>
-                    )}
+                        <input
+                            type="text"
+                            placeholder="Search team..."
+                            className="w-full bg-white border border-slate-100 rounded-xl pl-10 pr-10 py-2.5 text-[13px] text-slate-900 focus:outline-none focus:border-slate-300 shadow-[0_2px_12px_rgba(0,0,0,0.02)] transition-all font-bold placeholder-slate-400"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                        {search && (
+                            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        )}
+                    </div>
 
-                    <div className="p-5 pt-2">
+                    <div className="flex bg-white p-1 rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-slate-100">
+                        <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-slate-50 text-slate-900 border border-slate-200 shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
+                            <Icons.List className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => setViewMode('grid')} className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-slate-50 text-slate-900 border border-slate-200 shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
+                            <Icons.Grid className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    <button
+                        onClick={() => setShowAddModal(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.2)] transition-all flex items-center gap-2"
+                    >
+                        <Icons.Plus className="w-4 h-4" /> New Hire
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Content Area */}
+            <div className="w-full">
+                    {/* Employee List (Cards) */}                    <div className="p-5 pt-2">
                         {loading ? (
                             <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4' : 'space-y-3 pt-2'}>
                                 {Array.from({ length: 6 }).map((_, i) => (
-                                    <div key={i} className="bg-[#1e293b]/30 rounded-xl border border-white/5 p-4 animate-pulse">
+                                    <div key={i} className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm animate-pulse">
                                         <div className="flex items-center gap-5">
-                                            <div className="w-16 h-16 rounded-xl bg-white/5 flex-shrink-0"></div>
+                                            <div className="w-16 h-16 rounded-xl bg-slate-100 flex-shrink-0"></div>
                                             <div className="flex-1 space-y-2">
-                                                <div className="h-5 w-40 bg-white/5 rounded"></div>
-                                                <div className="h-4 w-64 bg-white/5 rounded"></div>
+                                                <div className="h-5 w-40 bg-slate-100 rounded"></div>
+                                                <div className="h-4 w-64 bg-slate-50 rounded"></div>
                                             </div>
-                                            <div className="h-6 w-20 bg-white/5 rounded-full"></div>
-                                            <div className="h-8 w-16 bg-white/5 rounded"></div>
+                                            <div className="h-6 w-20 bg-slate-100 rounded-full"></div>
+                                            <div className="h-8 w-16 bg-slate-100 rounded"></div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         ) : filteredEmployees.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-20 text-center">
-                                <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4 border border-white/5">
-                                    <Icons.Users className="w-10 h-10 text-slate-500" />
+                                <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4 border border-slate-200">
+                                    <Icons.Users className="w-10 h-10 text-slate-400" />
                                 </div>
-                                <h3 className="text-lg font-bold text-white mb-1">
+                                <h3 className="text-lg font-bold text-slate-900 mb-1">
                                     {search ? 'No matches found' : 'No team members yet'}
                                 </h3>
-                                <p className="text-slate-400 text-sm mb-4">
+                                <p className="text-slate-500 text-sm mb-4">
                                     {search ? 'Try adjusting your search terms' : 'Start by adding your first employee'}
                                 </p>
                                 {!search && activeTab === 'active' && (
@@ -499,7 +456,7 @@ export const EmployeeList: React.FC = () => {
                                             console.log('Empty State Add Clicked');
                                             setShowAddModal(true);
                                         }}
-                                        className="relative z-50 text-blue-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                                        className="relative z-50 text-blue-600 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                                     >
                                         <Icons.Plus className="w-4 h-4 pointer-events-none" />
                                         Add your first hire
@@ -516,7 +473,7 @@ export const EmployeeList: React.FC = () => {
                                     items={filteredEmployees.map(e => e.id)}
                                     strategy={verticalListSortingStrategy}
                                 >
-                                    <div className="space-y-3">
+                                    <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col">
                                         {filteredEmployees.map((emp) => (
                                             <SortableItem key={emp.id} id={emp.id} disabled={!!search}>
                                                 <EmployeeCard
@@ -546,78 +503,47 @@ export const EmployeeList: React.FC = () => {
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                         {filteredEmployees.map((emp) => (
                                             <SortableItem key={emp.id} id={emp.id} disabled={!!search} className="h-full">
-                                                <div
-                                                    className={`group relative overflow-hidden bg-[#0f172a]/80 backdrop-blur-xl rounded-3xl border border-white/5 p-5 transition-all duration-300 hover:border-white/10 hover:shadow-2xl hover:-translate-y-1 ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''} h-full`}
-                                                >
-                                                    {/* Glow Background */}
-                                                    <div className={`absolute -left-10 -top-10 w-40 h-40 blur-[60px] rounded-full pointer-events-none opacity-20 group-hover:opacity-30 transition-opacity ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`} />
-
-                                                    <div className="relative z-10 flex gap-5 items-center">
-                                                        {/* Left: Avatar with Ring */}
-                                                        <div className="flex-shrink-0 relative">
-                                                            <div className={`absolute inset-0 rounded-2xl opacity-20 blur-md ${emp.status === 'Active' ? 'bg-emerald-500' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></div>
-                                                            <MagnifyingAvatar
-                                                                src={emp.profile_picture}
-                                                                fallback={emp.name.split(' ').map(n => n[0]?.toUpperCase() || '').slice(0, 2).join('')}
-                                                                alt={emp.name}
-                                                                size={96}
-                                                                className={`rounded-2xl border-2 ${emp.status === 'Active' ? 'border-emerald-500/30' : emp.status === 'Resigned' ? 'border-red-500/30' : 'border-amber-500/30'}`}
-                                                                shape="square"
-                                                            />
-                                                            <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-bold border shadow-lg whitespace-nowrap ${emp.status === 'Active' ? 'bg-emerald-500 text-white border-emerald-400' : emp.status === 'Resigned' ? 'bg-red-500 text-white border-red-400' : 'bg-amber-500 text-white border-amber-400'}`}>
-                                                                {emp.status}
-                                                            </div>
+                                                <div className={`group bg-white rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-full min-h-[240px] relative overflow-hidden transition-all duration-300 hover:border-slate-200 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 ${activeTab === 'resigned' ? 'opacity-60 grayscale' : ''}`}>
+                                                    
+                                                    <div className="flex justify-between items-start mb-4">
+                                                        <div className="flex items-center gap-2 min-w-0 pr-2">
+                                                            <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${emp.status === 'Active' ? 'bg-emerald-500 animate-pulse' : emp.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}></div>
+                                                            <h3 className="text-slate-600 font-bold text-[14px] truncate">{emp.name}</h3>
                                                         </div>
+                                                        <div className="relative shrink-0">
+                                                            <LazyAvatar employeeId={emp.id} name={emp.name} size={36} shape="circle" className="rounded-full border border-slate-200 shadow-sm" />
+                                                            {emp.hasActiveLoan && <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-amber-500 rounded-full border-2 border-white" title="Active Loan"></div>}
+                                                        </div>
+                                                    </div>
 
-                                                        {/* Right: Info */}
-                                                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                                            <div className="mb-2.5">
-                                                                <h3 className="font-bold text-white text-xl truncate leading-tight tracking-tight hover:text-emerald-400 transition-colors cursor-pointer">{emp.name}</h3>
-                                                                {emp.mobile_number && (
-                                                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 font-medium">
-                                                                        <Icons.Phone className="w-3 h-3 text-emerald-500/70" />
-                                                                        {emp.mobile_number}
-                                                                    </div>
-                                                                )}
+                                                    <div className="flex flex-col justify-end h-full">
+                                                        <div className="z-10 pb-1 w-full">
+                                                            <div className="flex items-baseline justify-between w-full mb-3 pb-3 border-b border-slate-100">
+                                                                <p className="text-[28px] leading-none font-bold tracking-tight text-slate-900 truncate">
+                                                                    {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()}` : '-'}
+                                                                </p>
+                                                                <p className="text-[13px] font-bold text-slate-400 tracking-tight">/ day</p>
                                                             </div>
-
-                                                            <div className="space-y-1.5">
-                                                                <div className="flex items-center gap-2 text-xs">
-                                                                    <Icons.Clock className="w-3.5 h-3.5 text-slate-500" />
-                                                                    <span className="text-slate-300 font-medium">
-                                                                        {emp.shift_start_time ? `${emp.shift_start_time} - ${emp.shift_end_time}` : 'No Shift'}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="flex items-center gap-2 text-xs">
-                                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
-                                                                    <span className="text-white font-bold">
-                                                                        {emp.per_day_salary ? `₹${Number(emp.per_day_salary).toLocaleString()}` : '-'} <span className="text-slate-500 font-normal">/ day</span>
-                                                                    </span>
-                                                                </div>
+                                                            <div className="flex items-center justify-between w-full">
+                                                                <p className="text-[13px] font-bold text-slate-400 flex items-center gap-1.5"><Icons.Clock className="w-3.5 h-3.5" /> Shift</p>
+                                                                <p className="text-[13px] font-bold text-slate-700">
+                                                                    {emp.shift_start_time ? `${formatTo12Hour(emp.shift_start_time)} - ${emp.shift_end_time ? formatTo12Hour(emp.shift_end_time) : '?'}` : 'None'}
+                                                                </p>
                                                             </div>
                                                         </div>
                                                     </div>
 
-                                                    {/* Actions */}
-                                                    <div className="flex items-center gap-2 pt-3 border-t border-white/5">
-                                                        <button
-                                                            onClick={() => handleEditClick(emp)}
-                                                            className="flex-1 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                                                        >
+                                                    {/* Actions Container */}
+                                                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2 mt-auto">
+                                                        <button onClick={() => handleEditClick(emp)} className="flex-1 py-2 px-2 rounded-xl bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center gap-1.5 transition-colors text-xs font-bold" title="Edit">
                                                             <Icons.Edit className="w-3.5 h-3.5" /> Edit
                                                         </button>
                                                         {activeTab !== 'resigned' && (
-                                                            <button
-                                                                onClick={() => openResignModal(emp)}
-                                                                className="flex-1 px-3 py-2 text-xs font-medium text-amber-400 hover:bg-amber-500/10 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                                                            >
+                                                            <button onClick={() => openResignModal(emp)} className="flex-1 py-2 px-2 rounded-xl bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-600 flex items-center justify-center gap-1.5 transition-colors text-xs font-bold" title="Resign">
                                                                 <Icons.LogOut className="w-3.5 h-3.5" /> Resign
                                                             </button>
                                                         )}
-                                                        <button
-                                                            onClick={() => handleDeleteClick(emp)}
-                                                            className="flex-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                                                        >
+                                                        <button onClick={() => handleDeleteClick(emp)} className="flex-1 py-2 px-2 rounded-xl bg-slate-50 text-slate-600 hover:bg-red-50 hover:text-red-600 flex items-center justify-center gap-1.5 transition-colors text-xs font-bold" title="Delete">
                                                             <Icons.Trash className="w-3.5 h-3.5" /> Delete
                                                         </button>
                                                     </div>
@@ -629,8 +555,7 @@ export const EmployeeList: React.FC = () => {
                             </DndContext>
                         )}
                     </div>
-                </div >
-            </GlassCard >
+                </div>
 
             {/* Add Modal */}
             {/* NEW HIRE MODAL */}
@@ -652,22 +577,22 @@ export const EmployeeList: React.FC = () => {
             {/* Delete Confirmation Modal */}
             {
                 showDeleteConfirm && deletingEmployee && (
-                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
-                        <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-sm shadow-2xl shadow-black/50 border border-white/10 p-6">
+                    <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200">
+                        <div className="bg-white rounded-3xl w-full max-w-sm shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-slate-100 p-6">
                             <div className="text-center">
-                                <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-red-500/20">
+                                <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm">
                                     <Icons.Trash className="w-8 h-8 text-red-500" />
                                 </div>
-                                <h3 className="text-2xl font-black text-white tracking-tight mb-2">Delete Employee?</h3>
-                                <p className="text-slate-400 text-sm mb-8 leading-relaxed">
-                                    Are you sure you want to delete <strong className="text-white">{deletingEmployee.name}</strong>?<br />
+                                <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Delete Employee?</h3>
+                                <p className="text-slate-500 text-sm mb-8 leading-relaxed">
+                                    Are you sure you want to delete <strong className="text-slate-900">{deletingEmployee.name}</strong>?<br />
                                     This action cannot be undone.
                                 </p>
                                 <div className="flex gap-3">
                                     <button
                                         onClick={() => { if (!isDeleting) { setShowDeleteConfirm(false); setDeletingEmployee(null); } }}
                                         disabled={isDeleting}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-all disabled:opacity-50"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-50"
                                     >
                                         Cancel
                                     </button>
@@ -709,26 +634,26 @@ export const EmployeeList: React.FC = () => {
             {/* Resignation Modal */}
             {
                 showResignModal && resigningEmployee && (
-                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
-                        <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-3xl w-full max-w-md shadow-2xl shadow-black/50 border border-white/10 p-0 overflow-hidden">
+                    <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200">
+                        <div className="bg-white rounded-3xl w-full max-w-md shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-slate-100 p-0 overflow-hidden">
                             {/* Header */}
-                            <div className="relative p-6 border-b border-white/10">
-                                <div className="absolute inset-0 bg-gradient-to-r from-amber-600/10 via-orange-600/5 to-transparent"></div>
+                            <div className="relative p-6 border-b border-slate-100">
+                                <div className="absolute inset-0 bg-gradient-to-r from-amber-50 to-transparent"></div>
                                 <div className="relative flex justify-between items-center">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
-                                            <Icons.LogOut className="w-6 h-6 text-white" />
+                                        <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center shadow-sm">
+                                            <Icons.LogOut className="w-6 h-6 text-amber-600" />
                                         </div>
                                         <div>
-                                            <h2 className="text-xl font-black text-white tracking-tight">Mark as Resigned</h2>
-                                            <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{resigningEmployee.name}</p>
+                                            <h2 className="text-xl font-black text-slate-900 tracking-tight">Mark as Resigned</h2>
+                                            <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">{resigningEmployee.name}</p>
                                         </div>
                                     </div>
                                     <button
                                         onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                        className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all hover:scale-105"
+                                        className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center transition-all hover:scale-105"
                                     >
-                                        <Icons.X className="w-5 h-5 text-slate-400" />
+                                        <Icons.X className="w-5 h-5 text-slate-500" />
                                     </button>
                                 </div>
                             </div>
@@ -742,7 +667,7 @@ export const EmployeeList: React.FC = () => {
                                             value={resignationDate}
                                             onChange={(e) => setResignationDate(e.target.value)}
                                             required
-                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:dark]"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:light]"
                                         />
                                     </div>
                                     <div>
@@ -752,7 +677,7 @@ export const EmployeeList: React.FC = () => {
                                             value={lastWorkingDay}
                                             onChange={(e) => setLastWorkingDay(e.target.value)}
                                             required
-                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:dark]"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:light]"
                                         />
                                     </div>
                                     <div>
@@ -761,7 +686,7 @@ export const EmployeeList: React.FC = () => {
                                             value={resignationReason}
                                             onChange={(e) => setResignationReason(e.target.value)}
                                             rows={3}
-                                            className="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all resize-none placeholder-slate-600"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all resize-none placeholder-slate-400"
                                             placeholder="Enter reason for resignation..."
                                         />
                                     </div>
@@ -771,7 +696,7 @@ export const EmployeeList: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => { setShowResignModal(false); setResigningEmployee(null); }}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-all"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all"
                                     >
                                         Cancel
                                     </button>

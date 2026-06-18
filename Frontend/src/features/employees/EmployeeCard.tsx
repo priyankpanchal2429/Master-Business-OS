@@ -66,121 +66,89 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     };
 
     return (
-        <div
-            className={`
-                group relative border-b border-white/5 last:border-b-0
-                hover:bg-[#1e293b]/50 transition-colors
-                ${isResignedView ? 'opacity-60 grayscale' : ''}
-            `}
-        >
-            <div className="grid grid-cols-12 gap-4 p-4 items-center">
-                {/* 1. Name & Contact (Col Spread: 3) */}
-                <div className="col-span-3 flex items-center gap-4">
-                    {/* Avatar */}
-                    <div className="relative z-10">
-                        <LazyAvatar
-                            employeeId={employee.id}
-                            name={employee.name}
-                            size={48}
-                            shape="square"
-                            className="rounded-xl border border-blue-500/20 shadow-md bg-[#0f172a]"
-                        />
+        <div className={`grid grid-cols-1 xl:grid-cols-[minmax(250px,2fr)_minmax(150px,1fr)_minmax(150px,1fr)_auto] items-center gap-4 group p-3 hover:bg-slate-50 rounded-2xl transition-colors border-b border-transparent hover:border-slate-100 ${isResignedView ? 'opacity-60 grayscale' : ''}`}>
+            
+            {/* 1. Avatar & Name */}
+            <div className="flex items-center gap-4 min-w-0">
+                <div className="relative shrink-0">
+                    <LazyAvatar
+                        employeeId={employee.id}
+                        name={employee.name}
+                        size={48}
+                        shape="square"
+                        className="rounded-xl bg-slate-100 object-cover"
+                    />
+                    <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white flex items-center justify-center ${employee.status === 'Active' ? 'bg-emerald-500' : employee.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}>
+                        {employee.status === 'Active' && <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />}
                     </div>
-
-                    <div className="min-w-0">
-                        <h3 className="font-bold text-white text-sm truncate leading-tight">
-                            {employee.name}
-                        </h3>
-                        {employee.mobile_number && (
-                            <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-1">
-                                <Icons.Phone className="w-3 h-3 text-slate-500" />
-                                {employee.mobile_number}
-                            </div>
+                </div>
+                <div className="min-w-0">
+                    <h4 className="font-bold text-slate-900 text-[15px] group-hover:text-blue-600 transition-colors cursor-pointer truncate">
+                        {employee.name}
+                    </h4>
+                    <div className="flex items-center gap-2 mt-0.5">
+                        {employee.mobile_number ? (
+                            <p className="text-[13px] font-bold text-slate-400 flex items-center gap-1 truncate">
+                                <Icons.Phone className="w-3 h-3 shrink-0" /> {employee.mobile_number}
+                            </p>
+                        ) : (
+                            <p className="text-[13px] font-bold text-slate-400 truncate">{employee.role}</p>
+                        )}
+                        {employee.hasActiveLoan && (
+                            <span className="shrink-0 text-[9px] font-bold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Loan</span>
                         )}
                     </div>
                 </div>
+            </div>
 
-                {/* 2. Shift Timing (Col Spread: 2) */}
-                <div className="col-span-2 flex justify-center">
-                    {employee.shift_start_time && employee.shift_end_time ? (
-                        <div className="flex flex-col items-center gap-1">
-                            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-                                <Icons.Clock className="w-4 h-4 text-slate-500" />
-                                <span className="truncate">{formatTo12Hour(employee.shift_start_time)} - {formatTo12Hour(employee.shift_end_time)}</span>
-                            </div>
-                            <span className="text-[10px] text-slate-500 uppercase tracking-wide font-bold">Daily Shift</span>
-                        </div>
-                    ) : (
-                        <span className="text-slate-500 text-sm">-</span>
-                    )}
-                </div>
+            {/* 2. Shift Details */}
+            <div className="hidden xl:block text-left">
+                <p className="text-[12px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider">Shift</p>
+                <p className="font-bold text-slate-900 text-[14px]">
+                    {employee.shift_start_time ? `${formatTo12Hour(employee.shift_start_time)} - ${employee.shift_end_time ? formatTo12Hour(employee.shift_end_time) : '?'}` : '-'}
+                </p>
+            </div>
 
-                {/* 3. Salary (Col Spread: 2) */}
-                <div className="col-span-2 flex justify-center text-center">
-                    {employee.per_day_salary ? (
-                        <div className="flex flex-col items-center">
-                            <span className="text-sm font-bold text-white">
-                                ₹{Number(employee.per_day_salary).toLocaleString()} <span className="text-slate-500 font-normal text-xs">/ day</span>
-                            </span>
-                            <span className="text-xs text-slate-400 mt-0.5">
-                                ≈ ₹{Math.round(Number(employee.per_day_salary) / 9).toLocaleString()} / hr
-                            </span>
-                        </div>
-                    ) : (
-                        <span className="text-slate-500 text-sm">-</span>
-                    )}
-                </div>
+            {/* 3. Daily Salary */}
+            <div className="hidden xl:block text-left">
+                <p className="text-[12px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider">Pay / Day</p>
+                <p className="font-bold text-slate-900 text-[14px]">
+                    {employee.per_day_salary ? `₹${Number(employee.per_day_salary).toLocaleString()}` : '-'}
+                </p>
+            </div>
 
-                {/* 4. Loan (Col Spread: 1) */}
-                <div className="col-span-1 flex justify-center">
+            {/* 4. Actions */}
+            <div className="flex items-center justify-end gap-2 flex-wrap sm:flex-nowrap">
+                <button
+                    onClick={onEdit}
+                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                    title="Edit"
+                >
+                    <Icons.Edit className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                    onClick={onManageLoans}
+                    className={`px-3 py-2 rounded-xl border flex items-center gap-2 transition-all shadow-sm font-bold text-[13px] ${employee.hasActiveLoan ? 'bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'}`}
+                    title="Loans"
+                >
+                    <Icons.Landmark className="w-3.5 h-3.5" /> Loans
+                </button>
+                {!isResignedView && (
                     <button
-                        onClick={onManageLoans}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all text-[10px] font-bold border ${employee.hasActiveLoan
-                            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20'
-                            : 'bg-violet-500/10 text-violet-400 border-violet-500/20 hover:bg-violet-500/20'
-                            }`}
+                        onClick={onResign}
+                        className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                        title="Resign"
                     >
-                        <Icons.Landmark className="w-3.5 h-3.5 hidden sm:block" />
-                        {employee.hasActiveLoan ? 'Active' : 'Loans'}
+                        <Icons.LogOut className="w-3.5 h-3.5" /> Resign
                     </button>
-                </div>
-
-                {/* 4. Status (Col Spread: 1) */}
-                <div className="col-span-1 flex items-center justify-center">
-                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusStyles.bg} ${statusStyles.text}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusStyles.dot} ${employee.status === 'Active' ? 'animate-pulse' : ''}`}></span>
-                        {employee.status}
-                    </div>
-                </div>
-
-                {/* 5. Actions (Col Spread: 3) - BUTTONS */}
-                <div className="col-span-3 flex items-center justify-end gap-2 pr-2">
-                    <button
-                        onClick={onEdit}
-                        className="px-3 py-1.5 rounded-lg text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
-                        title="Edit Details"
-                    >
-                        <Icons.Edit className="w-3.5 h-3.5" /> Edit
-                    </button>
-
-                    {!isResignedView && (
-                        <button
-                            onClick={onResign}
-                            className="px-3 py-1.5 rounded-lg text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 hover:text-amber-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
-                            title="Mark as Resigned"
-                        >
-                            <Icons.LogOut className="w-3.5 h-3.5" /> Resign
-                        </button>
-                    )}
-
-                    <button
-                        onClick={onDelete}
-                        className="px-3 py-1.5 rounded-lg text-red-400 bg-red-500/10 hover:bg-red-500/20 hover:text-red-300 transition-colors flex items-center gap-1.5 text-xs font-bold"
-                        title="Delete Employee"
-                    >
-                        <Icons.Trash className="w-3.5 h-3.5" /> Delete
-                    </button>
-                </div>
+                )}
+                <button
+                    onClick={onDelete}
+                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                    title="Delete"
+                >
+                    <Icons.Trash className="w-3.5 h-3.5" /> Delete
+                </button>
             </div>
         </div>
     );

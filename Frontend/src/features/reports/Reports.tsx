@@ -451,7 +451,7 @@ export const Reports: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col gap-6 text-slate-200 pb-20">
+        <div className="min-h-screen flex flex-col gap-6 text-slate-900 pb-20">
             {/* Print configuration for gorgeous outputs */}
             <style>
                 {`@media print {
@@ -476,11 +476,11 @@ export const Reports: React.FC = () => {
                     actions={
                         <div className="flex gap-4 items-center">
                             {/* Toggle Switch */}
-                            <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2">
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Attach to Payslips</span>
+                            <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-sm">
+                                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Attach to Payslips</span>
                                 <button
                                     onClick={() => handleToggleAttach(!attachToPayslip)}
-                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${attachToPayslip ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${attachToPayslip ? 'bg-emerald-500' : 'bg-slate-200'}`}
                                 >
                                     <span
                                         className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${attachToPayslip ? 'translate-x-5' : 'translate-x-0'}`}
@@ -489,22 +489,22 @@ export const Reports: React.FC = () => {
                             </div>
                             <button
                                 onClick={triggerCSVExport}
-                                className="bg-slate-900 border border-slate-700 hover:bg-slate-850 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all"
+                                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-900 px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all shadow-sm"
                             >
-                                <Icons.Grid className="w-4 h-4 text-emerald-400" /> Export Excel
+                                <Icons.Grid className="w-4 h-4 text-emerald-500" /> Export Excel
                             </button>
                             <button
                                 onClick={() => window.print()}
-                                className="bg-slate-900 border border-slate-700 hover:bg-slate-850 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all"
+                                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-900 px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-all shadow-sm"
                             >
-                                <Icons.Download className="w-4 h-4 text-blue-400" /> Export PDF
+                                <Icons.Download className="w-4 h-4 text-blue-500" /> Export PDF
                             </button>
                         </div>
                     }
                 />
 
                 {/* SEARCH, PRESET FILTERS & CUSTOM DATETIMES */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-slate-900/50 backdrop-blur-md p-6 rounded-3xl border border-white/5">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100">
                     {/* Native Select Employee */}
                     <div className="flex flex-col gap-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Select Employee</label>
@@ -512,10 +512,10 @@ export const Reports: React.FC = () => {
                             <select
                                 value={selectedEmpId}
                                 onChange={(e) => setSelectedEmpId(e.target.value)}
-                                className="w-full appearance-none bg-slate-950 border border-slate-800 text-white pl-4 pr-10 py-3.5 rounded-xl font-bold focus:outline-none focus:border-blue-500 transition-colors text-sm h-full cursor-pointer"
+                                className="w-full appearance-none bg-white border border-slate-200 text-slate-900 pl-4 pr-10 py-3.5 rounded-xl font-bold focus:outline-none focus:border-blue-500 transition-colors text-sm h-full cursor-pointer shadow-sm"
                             >
                                 {employees.map(emp => (
-                                    <option key={emp.id || emp._id} value={emp.id || emp._id} className="bg-slate-950 text-slate-200">
+                                    <option key={emp.id || emp._id} value={emp.id || emp._id} className="bg-white text-slate-900">
                                         {emp.first_name} {emp.last_name} ({emp.job_title || 'Staff'})
                                     </option>
                                 ))}
@@ -528,7 +528,7 @@ export const Reports: React.FC = () => {
                     <div className="flex flex-col gap-2 lg:col-span-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Select Date Range</label>
                         <div className="flex flex-col md:flex-row gap-4 items-center">
-                            <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-1.5 w-full md:w-auto">
+                            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5 w-full md:w-auto shadow-sm">
                                 <input
                                     type="date"
                                     value={startDate}
@@ -536,9 +536,9 @@ export const Reports: React.FC = () => {
                                         setStartDate(e.target.value);
                                         setPresetActive('custom');
                                     }}
-                                    className="bg-transparent text-white text-sm border-none focus:ring-0 px-3 outline-none"
+                                    className="bg-transparent text-slate-900 text-sm border-none focus:ring-0 px-3 outline-none"
                                 />
-                                <span className="text-slate-600 font-bold">to</span>
+                                <span className="text-slate-400 font-bold">to</span>
                                 <input
                                     type="date"
                                     value={endDate}
@@ -546,7 +546,7 @@ export const Reports: React.FC = () => {
                                         setEndDate(e.target.value);
                                         setPresetActive('custom');
                                     }}
-                                    className="bg-transparent text-white text-sm border-none focus:ring-0 px-3 outline-none"
+                                    className="bg-transparent text-slate-900 text-sm border-none focus:ring-0 px-3 outline-none"
                                 />
                             </div>
 
@@ -554,31 +554,31 @@ export const Reports: React.FC = () => {
                             <div className="flex flex-wrap gap-1.5">
                                 <button
                                     onClick={() => setDatePreset('last_4_weeks')}
-                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_4_weeks' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shadow-sm ${presetActive === 'last_4_weeks' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'}`}
                                 >
                                     Last 4 W
                                 </button>
                                 <button
                                     onClick={() => setDatePreset('last_3_months')}
-                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_3_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shadow-sm ${presetActive === 'last_3_months' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'}`}
                                 >
                                     3 Months
                                 </button>
                                 <button
                                     onClick={() => setDatePreset('last_6_months')}
-                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_6_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shadow-sm ${presetActive === 'last_6_months' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'}`}
                                 >
                                     6 Months
                                 </button>
                                 <button
                                     onClick={() => setDatePreset('last_12_months')}
-                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'last_12_months' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shadow-sm ${presetActive === 'last_12_months' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'}`}
                                 >
                                     12 Months
                                 </button>
                                 <button
                                     onClick={() => setDatePreset('all_time')}
-                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors ${presetActive === 'all_time' ? 'bg-blue-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'}`}
+                                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors shadow-sm ${presetActive === 'all_time' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'}`}
                                 >
                                     All Time
                                 </button>
@@ -588,16 +588,16 @@ export const Reports: React.FC = () => {
                 </div>
 
                 {/* TABS SELECTOR FOR SCREEN HUB */}
-                <div className="flex border-b border-white/5">
+                <div className="flex border-b border-slate-200">
                     <button
                         onClick={() => setActiveTab('ledger')}
-                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'ledger' ? 'border-blue-500 text-white' : 'border-transparent text-slate-500 hover:text-white'}`}
+                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'ledger' ? 'border-blue-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
                     >
                         <Icons.List className="w-4 h-4" /> Detailed Ledger Table
                     </button>
                     <button
                         onClick={() => setActiveTab('charts')}
-                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'charts' ? 'border-blue-500 text-white' : 'border-transparent text-slate-500 hover:text-white'}`}
+                        className={`px-6 py-3 font-bold text-sm border-b-2 transition-all flex items-center gap-2 ${activeTab === 'charts' ? 'border-blue-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
                     >
                         <Icons.Reports className="w-4 h-4" /> Graphs & Analytics
                     </button>
@@ -605,7 +605,7 @@ export const Reports: React.FC = () => {
             </div>
 
             {/* LEDGER PRINT & VIEW AREA */}
-            <div id="earnings-ledger-print-wrapper" className="flex flex-col gap-6 bg-slate-950 border border-white/5 p-8 rounded-3xl shadow-2xl relative">
+            <div id="earnings-ledger-print-wrapper" className="flex flex-col gap-6 bg-white border border-slate-200 shadow-[0_4px_24px_rgba(0,0,0,0.02)] p-8 rounded-3xl relative">
                 
                 {/* Printable Header */}
                 <div className="hidden print-only print-text-dark border-b-2 border-slate-800 pb-4 mb-4">
@@ -629,83 +629,83 @@ export const Reports: React.FC = () => {
 
                 {/* Profile card summary */}
                 {selectedEmployee && (
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 bg-slate-900/40 border border-white/5 rounded-2xl gap-4 print-border print-bg-light print-text-dark">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 bg-slate-50 border border-slate-200 rounded-2xl gap-4 print-border print-bg-light print-text-dark">
                         <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-2xl bg-slate-800 p-0.5 border border-white/10 shadow-md flex-shrink-0 print-border">
+                            <div className="w-14 h-14 rounded-2xl bg-white p-0.5 border border-slate-200 shadow-sm flex-shrink-0 print-border">
                                 <div className="w-full h-full rounded-xl overflow-hidden bg-white flex items-center justify-center">
                                     <LazyAvatar employeeId={selectedEmpId} name={selectedEmployee.first_name} size={56} variant="simple" className="w-full h-full" />
                                 </div>
                             </div>
                             <div>
-                                <h2 className="text-xl font-black text-white truncate print-text-dark">{selectedEmployee.first_name} {selectedEmployee.last_name}</h2>
-                                <p className="text-xs font-semibold text-slate-400 mt-0.5 print-text-muted">{selectedEmployee.job_title || 'Staff Member'} • {selectedEmployee.department || 'Operations'}</p>
+                                <h2 className="text-xl font-black text-slate-900 truncate print-text-dark">{selectedEmployee.first_name} {selectedEmployee.last_name}</h2>
+                                <p className="text-xs font-semibold text-slate-500 mt-0.5 print-text-muted">{selectedEmployee.job_title || 'Staff Member'} • {selectedEmployee.department || 'Operations'}</p>
                             </div>
                         </div>
                         <div className="text-left sm:text-right">
                             <span className="block text-[9px] font-bold text-slate-500 uppercase tracking-widest">Base Salary Scale</span>
-                            <span className="text-md font-black text-blue-400">
+                            <span className="text-md font-black text-blue-600">
                                 {selectedEmployee.per_day_salary ? `${formatCurrency(selectedEmployee.per_day_salary)}/Day` : `${formatCurrency(selectedEmployee.base_salary)}/Month`}
                             </span>
-                            <span className="block text-[9px] text-slate-600 mt-1 uppercase font-bold">Standard epoch: {formatDate('2025-10-27')}</span>
+                            <span className="block text-[9px] text-slate-400 mt-1 uppercase font-bold">Standard epoch: {formatDate('2025-10-27')}</span>
                         </div>
                     </div>
                 )}
 
                 {/* Summary cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-sky-500 print-border print-bg-light print-text-dark">
+                    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 border-l-4 border-l-sky-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Total Days Worked</h4>
-                        <div className="text-2xl font-black text-white tracking-tight tabular-nums flex items-baseline gap-1 print-text-dark">
-                            {ledgerStats.totalDaysWorked} <span className="text-[10px] text-slate-550 font-bold uppercase">Days</span>
+                        <div className="text-2xl font-black text-slate-900 tracking-tight tabular-nums flex items-baseline gap-1 print-text-dark">
+                            {ledgerStats.totalDaysWorked} <span className="text-[10px] text-slate-400 font-bold uppercase">Days</span>
                         </div>
-                        <p className="text-[9px] text-slate-600 mt-2 uppercase font-bold print-text-muted">Includes {ledgerStats.sundayOverrideCount} Sundays worked</p>
+                        <p className="text-[9px] text-slate-400 mt-2 uppercase font-bold print-text-muted">Includes {ledgerStats.sundayOverrideCount} Sundays worked</p>
                     </div>
 
-                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-blue-500 print-border print-bg-light print-text-dark">
+                    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 border-l-4 border-l-blue-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Gross Earnings</h4>
-                        <div className="text-2xl font-black text-white tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-slate-900 tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.totalEarnings)}
                         </div>
-                        <p className="text-[9px] text-slate-600 mt-2 uppercase font-bold print-text-muted">Total Gross Earnings</p>
+                        <p className="text-[9px] text-slate-400 mt-2 uppercase font-bold print-text-muted">Total Gross Earnings</p>
                     </div>
 
-                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-purple-500 print-border print-bg-light print-text-dark">
+                    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 border-l-4 border-l-purple-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Bonus Credited</h4>
-                        <div className="text-2xl font-black text-purple-400 tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-purple-600 tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.totalBonus)}
                         </div>
-                        <p className="text-[9px] text-slate-650 mt-2 uppercase font-bold print-text-muted">Credited till Date</p>
+                        <p className="text-[9px] text-slate-400 mt-2 uppercase font-bold print-text-muted">Credited till Date</p>
                     </div>
 
-                    <div className="bg-slate-900 border border-slate-850 rounded-2xl p-5 border-l-4 border-l-emerald-500 print-border print-bg-light print-text-dark">
+                    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 border-l-4 border-l-emerald-500 print-border print-bg-light print-text-dark">
                         <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 print-text-muted">Net Earnings</h4>
-                        <div className="text-2xl font-black text-emerald-400 tracking-tight tabular-nums print-text-dark">
+                        <div className="text-2xl font-black text-emerald-600 tracking-tight tabular-nums print-text-dark">
                             {formatCurrency(ledgerStats.netEarnings)}
                         </div>
-                        <p className="text-[9px] text-slate-650 mt-2 uppercase font-bold print-text-muted">Less {formatCurrency(ledgerStats.totalAdvance)} advances</p>
+                        <p className="text-[9px] text-slate-400 mt-2 uppercase font-bold print-text-muted">Less {formatCurrency(ledgerStats.totalAdvance)} advances</p>
                     </div>
                 </div>
 
                 {/* TAB CONTENT: 1. LEDGER TABLE (Screen default & always printed) */}
                 {(activeTab === 'ledger' || typeof window === 'undefined') && (
-                    <div className="bg-slate-900/30 border border-white/5 rounded-2xl overflow-hidden print-border print-bg-light flex flex-col">
-                        <div className="p-4 border-b border-white/5 flex justify-between items-center print-border bg-slate-900/50 print-bg-light">
-                            <h3 className="text-xs font-black text-white tracking-widest uppercase print-text-dark">Detailed historical ledger</h3>
-                            <div className="text-[9px] text-slate-550 font-bold uppercase print-text-muted">Showing {ledgerStats.detailedPeriods.length} periods</div>
+                    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden print-border print-bg-light flex flex-col">
+                        <div className="p-4 border-b border-slate-200 flex justify-between items-center print-border bg-slate-50 print-bg-light">
+                            <h3 className="text-xs font-black text-slate-900 tracking-widest uppercase print-text-dark">Detailed historical ledger</h3>
+                            <div className="text-[9px] text-slate-500 font-bold uppercase print-text-muted">Showing {ledgerStats.detailedPeriods.length} periods</div>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                                 <thead>
-                                    <tr className="bg-slate-950/80 text-slate-500 text-[9px] uppercase font-bold border-b border-white/5 tracking-wider print-border print-text-muted print-bg-light">
+                                    <tr className="bg-slate-100 text-slate-500 text-[9px] uppercase font-bold border-b border-slate-200 tracking-wider print-border print-text-muted print-bg-light">
                                         <th className="p-4 pl-6">Payroll Period</th>
                                         <th className="p-4 text-center">Days Worked</th>
                                         <th className="p-4 text-center">Sunday Overrides</th>
                                         <th className="p-4 text-right">Gross Earnings</th>
-                                        <th className="p-4 text-right text-red-400 print-text-muted">Advance Deducted</th>
-                                        <th className="p-4 text-right pr-6 text-emerald-400 print-text-dark font-black">Net Disbursed</th>
+                                        <th className="p-4 text-right text-red-600 print-text-muted">Advance Deducted</th>
+                                        <th className="p-4 text-right pr-6 text-emerald-600 print-text-dark font-black">Net Disbursed</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/5 print-border print-text-dark">
+                                <tbody className="divide-y divide-slate-200 print-border print-text-dark">
                                     {loading ? (
                                         <tr>
                                             <td colSpan={6} className="p-12 text-center text-slate-500 font-bold uppercase tracking-wider">
@@ -714,30 +714,30 @@ export const Reports: React.FC = () => {
                                         </tr>
                                     ) : ledgerStats.detailedPeriods.length > 0 ? (
                                         ledgerStats.detailedPeriods.map((rec) => (
-                                            <tr key={rec.id} className="hover:bg-slate-900/10 transition-colors print-border">
-                                                <td className="p-4 pl-6 font-bold text-white print-text-dark">{rec.periodName}</td>
+                                            <tr key={rec.id} className="hover:bg-slate-50 transition-colors print-border">
+                                                <td className="p-4 pl-6 font-bold text-slate-900 print-text-dark">{rec.periodName}</td>
                                                 <td className="p-4 text-center">
-                                                    <span className="bg-slate-900 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold border border-white/5 print-border print-text-dark print-bg-light">
+                                                    <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-bold border border-slate-200 print-border print-text-dark print-bg-light">
                                                         {rec.attendanceDays} Days
                                                     </span>
                                                 </td>
                                                 <td className="p-4 text-center">
                                                     {rec.sundaysWorked > 0 ? (
-                                                        <span className="bg-sky-500/10 text-sky-400 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/20">
+                                                        <span className="bg-sky-50 text-sky-600 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-200">
                                                             +{rec.sundaysWorked} Sunday
                                                         </span>
                                                     ) : (
-                                                        <span className="text-slate-650 font-bold">—</span>
+                                                        <span className="text-slate-400 font-bold">—</span>
                                                     )}
                                                 </td>
-                                                <td className="p-4 text-right font-mono text-slate-400 print-text-muted">{formatCurrency(rec.grossEarnings)}</td>
-                                                <td className="p-4 text-right font-mono text-red-400 print-text-muted">-{formatCurrency(rec.advanceSalary)}</td>
-                                                <td className="p-4 text-right pr-6 font-mono text-emerald-400 font-bold print-text-dark">{formatCurrency(rec.netPay)}</td>
+                                                <td className="p-4 text-right font-mono text-slate-700 print-text-muted">{formatCurrency(rec.grossEarnings)}</td>
+                                                <td className="p-4 text-right font-mono text-red-600 print-text-muted">-{formatCurrency(rec.advanceSalary)}</td>
+                                                <td className="p-4 text-right pr-6 font-mono text-emerald-600 font-bold print-text-dark">{formatCurrency(rec.netPay)}</td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={6} className="p-12 text-center text-slate-650 italic">
+                                            <td colSpan={6} className="p-12 text-center text-slate-400 italic">
                                                 No approved history records found.
                                             </td>
                                         </tr>
@@ -753,16 +753,16 @@ export const Reports: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print print:flex print:flex-col print:gap-8 print-only print-chart-card">
                         
                         {/* CHART 1: ATTENDANCE TRENDS */}
-                        <div id="attendance-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark">
-                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                        <div id="attendance-chart-card" className="bg-white shadow-sm border border-slate-200 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark">
+                            <div className="flex justify-between items-center border-b border-slate-200 pb-3 print-border">
                                 <div>
-                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">1. Attendance Trends</h3>
+                                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider print-text-dark">1. Attendance Trends</h3>
                                     <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Days worked per week, Sundays worked, and ratios</p>
                                 </div>
                                 <div className="flex gap-2 no-print">
                                     <button 
                                         onClick={() => triggerSVGDownload('attendance-chart-container', 'Attendance_Trends')}
-                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                                         title="Download graph image"
                                     >
                                         <Icons.Download className="w-3.5 h-3.5" /> SVG
@@ -773,14 +773,14 @@ export const Reports: React.FC = () => {
                             <div id="attendance-chart-container" className="w-full h-[280px]">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={visualAnalyticsData.weeklyAttendanceTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                                        <XAxis dataKey="name" stroke="#475569" fontSize={9} tickLine={false} />
-                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#64748b" fontSize={9} tickLine={false} />
+                                        <YAxis stroke="#64748b" fontSize={9} tickLine={false} />
                                         <Tooltip 
-                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', color: '#0f172a' }}
                                             formatter={(value, name) => [value, name]}
                                         />
-                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px', color: '#64748b' }} />
                                         <Bar dataKey="Days Worked" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Days Worked" />
                                         <Bar dataKey="Sunday Overrides" fill="#e11d48" radius={[4, 4, 0, 0]} name="Sunday Overrides" />
                                     </BarChart>
@@ -789,16 +789,16 @@ export const Reports: React.FC = () => {
                         </div>
 
                         {/* CHART 2: EARNINGS TRENDS & GROWTH */}
-                        <div id="earnings-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
-                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                        <div id="earnings-chart-card" className="bg-white shadow-sm border border-slate-200 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
+                            <div className="flex justify-between items-center border-b border-slate-200 pb-3 print-border">
                                 <div>
-                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">2. Earnings Trends & YTD Growth</h3>
+                                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider print-text-dark">2. Earnings Trends & YTD Growth</h3>
                                     <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Bi-weekly gross pay cycle against cumulative growth curve</p>
                                 </div>
                                 <div className="flex gap-2 no-print">
                                     <button 
                                         onClick={() => triggerSVGDownload('earnings-chart-container', 'Earnings_Trends')}
-                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                                         title="Download graph image"
                                     >
                                         <Icons.Download className="w-3.5 h-3.5" /> SVG
@@ -815,14 +815,14 @@ export const Reports: React.FC = () => {
                                                 <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
                                             </linearGradient>
                                         </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                                        <XAxis dataKey="name" stroke="#475569" fontSize={8} tickLine={false} />
-                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#64748b" fontSize={8} tickLine={false} />
+                                        <YAxis stroke="#64748b" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
                                         <Tooltip 
-                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', color: '#0f172a' }}
                                             formatter={(value: any) => [formatCurrency(value), '']}
                                         />
-                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px', color: '#64748b' }} />
                                         <Area type="monotone" dataKey="Cumulative Earnings" stroke="#10b981" fillOpacity={1} fill="url(#colorEgrowth)" name="Cumulative Earnings Growth" strokeWidth={2} />
                                         <Line type="monotone" dataKey="Earnings Per Cycle" stroke="#3b82f6" strokeWidth={2.5} name="Gross Per Cycle" dot={{ r: 3 }} />
                                     </AreaChart>
@@ -831,16 +831,16 @@ export const Reports: React.FC = () => {
                         </div>
 
                         {/* CHART 3: ADVANCE SALARY TRENDS */}
-                        <div id="advance-chart-card" className="bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
-                            <div className="flex justify-between items-center border-b border-white/5 pb-3 print-border">
+                        <div id="advance-chart-card" className="bg-white shadow-sm border border-slate-200 p-6 rounded-2xl flex flex-col gap-4 print-border print-bg-light print-text-dark print-chart-card">
+                            <div className="flex justify-between items-center border-b border-slate-200 pb-3 print-border">
                                 <div>
-                                    <h3 className="text-sm font-black text-white uppercase tracking-wider print-text-dark">3. Advance Salary History</h3>
+                                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider print-text-dark">3. Advance Salary History</h3>
                                     <p className="text-[10px] text-slate-500 print-text-muted mt-0.5">Advances taken by pay period and running sums</p>
                                 </div>
                                 <div className="flex gap-2 no-print">
                                     <button 
                                         onClick={() => triggerSVGDownload('advance-chart-container', 'Advance_Salary_Trends')}
-                                        className="bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                                        className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                                         title="Download graph image"
                                     >
                                         <Icons.Download className="w-3.5 h-3.5" /> SVG
@@ -851,14 +851,14 @@ export const Reports: React.FC = () => {
                             <div id="advance-chart-container" className="w-full h-[280px]">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={visualAnalyticsData.periodGrowthTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                                        <XAxis dataKey="name" stroke="#475569" fontSize={8} tickLine={false} />
-                                        <YAxis stroke="#475569" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="#64748b" fontSize={8} tickLine={false} />
+                                        <YAxis stroke="#64748b" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
                                         <Tooltip 
-                                            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                                            contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', color: '#0f172a' }}
                                             formatter={(value: any) => [formatCurrency(value), '']}
                                         />
-                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                        <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px', color: '#64748b' }} />
                                         <Bar dataKey="Advance Taken" fill="#f43f5e" radius={[4, 4, 0, 0]} name="Advance Deducted" />
                                         <Line type="monotone" dataKey="Running Advances" stroke="#a855f7" strokeWidth={2} name="Total Advances Taken" dot={{ r: 2.5 }} />
                                     </BarChart>

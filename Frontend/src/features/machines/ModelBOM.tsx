@@ -18,10 +18,10 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
     }, [p.quantity_required, p.manual_size]);
 
     return (
-        <tr className="hover:bg-white/[0.02] transition-colors group border-b border-white/[0.04]">
+        <tr className="hover:bg-slate-50 transition-colors group border-b border-slate-100">
             {/* Sr. No */}
             <td className="px-6 py-4 text-center">
-                <span className="text-xs font-mono font-bold text-slate-500 bg-black/40 px-2 py-1 rounded-md">
+                <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
                     {index + 1}
                 </span>
             </td>
@@ -30,18 +30,18 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                 <div className="flex items-center gap-4">
                     {item.image_url ? (
                         <div 
-                            className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-inner cursor-pointer hover:border-indigo-500/50 transition-colors hover:shadow-[0_0_15px_rgba(99,102,241,0.2)] group/img"
+                            className="w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-sm cursor-pointer hover:border-blue-300 transition-colors hover:shadow-md group/img"
                             onClick={() => onPreviewImage(item.image_url)}
                         >
-                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-md group-hover/img:scale-110 transition-transform duration-300" />
+                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-sm group-hover/img:scale-110 transition-transform duration-300" />
                         </div>
                     ) : (
-                        <div className="w-12 h-12 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0 shadow-inner">
-                            <Icons.Inventory className="w-6 h-6 text-slate-500/50" />
+                        <div className="w-12 h-12 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 shadow-sm">
+                            <Icons.Inventory className="w-6 h-6 text-slate-300" />
                         </div>
                     )}
                     <div>
-                        <div className="font-bold text-sm text-slate-200 group-hover:text-white transition-colors">{item.name}</div>
+                        <div className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">{item.name}</div>
                         {item.description && (
                             <div className="text-xs font-medium text-slate-500 mt-1 line-clamp-1 max-w-lg">{item.description}</div>
                         )}
@@ -60,7 +60,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                         }
                     }}
                     placeholder="—"
-                    className="w-40 bg-transparent border-transparent hover:border-white/20 focus:border-indigo-500/50 hover:bg-black/30 focus:bg-black/60 rounded-lg px-3 py-1.5 text-center text-sm font-medium text-white placeholder-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all mx-auto block"
+                    className="w-40 bg-transparent border-transparent hover:border-slate-200 focus:border-blue-500 hover:bg-slate-50 focus:bg-white rounded-lg px-3 py-1.5 text-center text-sm font-medium text-slate-900 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all mx-auto block"
                 />
             </td>
             {/* QTY */}
@@ -79,7 +79,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                             setQty(p.quantity_required);
                         }
                     }}
-                    className="w-20 bg-transparent border-transparent hover:border-white/20 focus:border-indigo-500/50 hover:bg-black/30 focus:bg-black/60 rounded-lg px-3 py-1.5 text-center text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all mx-auto block"
+                    className="w-20 bg-transparent border-transparent hover:border-slate-200 focus:border-blue-500 hover:bg-slate-50 focus:bg-white rounded-lg px-3 py-1.5 text-center text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all mx-auto block"
                 />
             </td>
             {/* Delete */}
@@ -87,10 +87,10 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                 <div className="flex items-center justify-center">
                     <button
                         onClick={() => handleRemovePart(index)}
-                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all rounded-lg"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
                         title="Remove from BOM"
                     >
-                        <Icons.Trash className="w-4 h-4" />
+                        <Icons.Trash className="w-3.5 h-3.5" /> Remove
                     </button>
                 </div>
             </td>
@@ -230,16 +230,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
     if (!model) {
         return (
-            <div className="flex-1 flex items-center justify-center relative">
-                {/* Background ambient glow */}
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-500/5 via-transparent to-transparent pointer-events-none" />
-                <div className="flex flex-col items-center gap-6 z-10 opacity-60">
-                    <div className="w-24 h-24 rounded-[2rem] bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-3xl shadow-2xl">
-                        <Icons.Logo className="w-10 h-10 text-slate-400" />
+            <div className="flex-1 flex min-h-[500px] items-center justify-center relative bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100">
+                <div className="flex flex-col items-center gap-6 z-10">
+                    <div className="w-24 h-24 rounded-[2rem] bg-slate-50 border border-slate-100 flex items-center justify-center shadow-sm">
+                        <Icons.Logo className="w-10 h-10 text-slate-300" />
                     </div>
                     <div className="text-center">
-                        <h3 className="text-xl font-black text-white tracking-tight mb-2">Workspace Empty</h3>
-                        <p className="text-sm font-medium text-slate-400 max-w-sm mx-auto">
+                        <h3 className="text-xl font-bold text-slate-800 tracking-tight mb-2">Workspace Empty</h3>
+                        <p className="text-sm font-medium text-slate-500 max-w-sm mx-auto">
                             Select a machine from the fleet above, then pick a specific model to begin editing its Bill of Materials.
                         </p>
                     </div>
@@ -249,25 +247,22 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
     }
 
     return (
-        <div className="flex flex-col h-full bg-slate-900/20 relative z-10">
-            {/* Ambient Background Gradient */}
-            <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none" />
-
+        <div className="flex flex-col min-h-[500px] bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 relative z-10 overflow-hidden">
             {/* Header Area */}
-            <div className="px-8 py-6 border-b border-white/[0.08] flex items-center justify-between relative z-50 backdrop-blur-sm">
+            <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between relative z-50 bg-white">
                 <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <Icons.Inventory className="w-7 h-7 text-indigo-400" />
+                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
+                        <Icons.Inventory className="w-7 h-7 text-blue-600" />
                         Bill of Materials
                         {saving && (
-                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30 uppercase tracking-widest shadow-lg ml-3">
+                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 uppercase tracking-widest shadow-sm ml-3">
                                 <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving
                             </span>
                         )}
                     </h2>
-                    <p className="text-slate-400 mt-1.5 flex items-center gap-2 font-medium">
-                        <span className="text-indigo-300">Model {model.model_number}</span>
-                        <span className="w-1 h-1 rounded-full bg-slate-600" />
+                    <p className="text-slate-500 mt-1.5 flex items-center gap-2 font-medium">
+                        <span className="text-blue-600 font-semibold">Model {model.model_number}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300" />
                         {parts.length} parts
                     </p>
                 </div>
@@ -275,7 +270,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 {/* Click-away overlay for search */}
                 {isSearching && (
                     <div
-                        className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px]"
+                        className="fixed inset-0 z-40 bg-slate-900/5 backdrop-blur-[1px]"
                         onClick={() => setIsSearching(false)}
                     />
                 )}
@@ -283,42 +278,42 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                 {/* Floating Search */}
                 <div className="relative w-full sm:w-80 shrink-0 z-50">
                     <div className="relative group">
-                        <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
+                        <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                         <input
                             type="text"
                             placeholder="Add a part to this BOM..."
                             value={searchQuery}
                             onChange={(e) => { setSearchQuery(e.target.value); setIsSearching(true); }}
                             onFocus={() => setIsSearching(true)}
-                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-sm font-medium text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/60 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10 transition-all shadow-xl"
+                            className="w-full bg-white border border-slate-200 rounded-full pl-11 pr-4 py-3 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all shadow-sm"
                         />
                     </div>
 
                     {isSearching && (
-                        <div className="absolute top-full left-0 right-0 mt-3 bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl max-h-80 z-50 divide-y divide-white/[0.04]">
+                        <div className="absolute top-full left-0 right-0 mt-3 bg-white border border-slate-200 rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] max-h-80 overflow-y-auto z-50 divide-y divide-slate-100">
                             {filteredInventory.length > 0 ? (
                                 filteredInventory.map(item => (
                                     <button
                                         key={item._id}
                                         onMouseDown={(e) => { e.preventDefault(); handleAddPart(item); }}
-                                        className="w-full text-left px-5 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-4 group"
+                                        className="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition-colors flex items-center justify-between gap-4 group"
                                     >
                                         <div className="flex items-center gap-4">
                                             {item.image_url ? (
-                                                <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                                                     <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
                                                 </div>
                                             ) : (
-                                                <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0">
-                                                    <Icons.Inventory className="w-5 h-5 text-slate-500" />
+                                                <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                                                    <Icons.Inventory className="w-5 h-5 text-slate-400" />
                                                 </div>
                                             )}
                                             <div className="flex flex-col">
-                                                <span className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors">{item.name}</span>
+                                                <span className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{item.name}</span>
                                                 <span className="text-xs text-slate-500 font-mono mt-0.5">{item.sku}</span>
                                             </div>
                                         </div>
-                                        <Icons.Plus className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                                        <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                                     </button>
                                 ))
                             ) : (
@@ -332,19 +327,19 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             </div>
 
             {/* Table Area */}
-            <div className="p-8 z-20">
+            <div className="flex-1 overflow-auto bg-white z-20">
                 {parts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                        <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-                            <Icons.Inventory className="w-8 h-8 text-slate-500" />
+                    <div className="flex flex-col items-center justify-center h-full text-center py-20">
+                        <div className="w-16 h-16 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center mb-4">
+                            <Icons.Inventory className="w-8 h-8 text-slate-400" />
                         </div>
-                        <p className="text-base font-bold text-slate-400 mb-1">This BOM is empty</p>
+                        <p className="text-base font-bold text-slate-700 mb-1">This BOM is empty</p>
                         <p className="text-sm font-medium text-slate-500">Search for inventory parts above to begin.</p>
                     </div>
                 ) : (
                     <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-900/80 backdrop-blur-md border-b border-white/[0.08] sticky top-0 z-10 shadow-sm">
-                            <tr className="text-slate-400 text-[11px] uppercase font-black tracking-widest">
+                        <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+                            <tr className="text-slate-500 text-[11px] uppercase font-bold tracking-widest">
                                 <th className="px-6 py-4 w-16 text-center">#</th>
                                 <th className="px-6 py-4">Part Name</th>
                                 <th className="px-6 py-4 text-center w-48">Size / Spec</th>
@@ -375,27 +370,27 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
             {/* Delete Confirmation Modal */}
             {partToDelete !== null && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
-                    <div className="bg-slate-900 border border-white/10 rounded-3xl shadow-2xl p-8 max-w-sm w-full mx-4 animate-in fade-in zoom-in-95 duration-200">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/20 backdrop-blur-sm">
+                    <div className="bg-white border border-slate-200 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] p-8 max-w-sm w-full mx-4 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center gap-4 mb-4">
-                            <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-                                <Icons.AlertTriangle className="w-6 h-6 text-red-500" />
+                            <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
+                                <Icons.AlertTriangle className="w-6 h-6 text-red-600" />
                             </div>
-                            <h3 className="text-lg font-black text-white tracking-tight">Remove Part</h3>
+                            <h3 className="text-lg font-bold text-slate-900 tracking-tight">Remove Part</h3>
                         </div>
-                        <p className="text-slate-400 text-sm font-medium mb-8 leading-relaxed">
+                        <p className="text-slate-600 text-sm font-medium mb-8 leading-relaxed">
                             Are you sure you want to remove this part from the Bill of Materials?
                         </p>
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setPartToDelete(null)}
-                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/5 border border-white/10 transition-colors"
+                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 border border-slate-200 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={confirmRemovePart}
-                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-500 shadow-lg shadow-red-600/20 transition-all flex items-center gap-2"
+                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 shadow-sm transition-all flex items-center gap-2"
                             >
                                 <Icons.Trash className="w-4 h-4" /> Remove
                             </button>
@@ -407,19 +402,19 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             {/* Image Preview Modal */}
             {previewImage && createPortal(
                 <div
-                    className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8 backdrop-blur-md animate-in fade-in duration-200 cursor-zoom-out"
+                    className="fixed inset-0 bg-slate-900/80 z-[9999] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200 cursor-zoom-out"
                     onClick={() => setPreviewImage(null)}
                 >
                     <div className="relative inline-flex items-center justify-center animate-in zoom-in-95 duration-300">
                         <img
                             src={previewImage}
                             alt="Preview"
-                            className="max-w-[60vw] max-h-[60vh] object-contain rounded-2xl shadow-2xl cursor-default"
+                            className="max-w-[60vw] max-h-[60vh] object-contain rounded-2xl shadow-2xl cursor-default bg-white p-2"
                             onClick={(e) => e.stopPropagation()}
                         />
                         <button
                             onClick={(e) => { e.stopPropagation(); setPreviewImage(null); }}
-                            className="absolute -top-5 -right-5 w-10 h-10 bg-slate-800 border border-white/20 rounded-full flex items-center justify-center text-slate-300 hover:text-white shadow-2xl hover:bg-slate-700 hover:scale-110 transition-all z-10"
+                            className="absolute -top-5 -right-5 w-10 h-10 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 shadow-xl hover:bg-slate-50 hover:scale-110 transition-all z-10"
                         >
                             <Icons.X className="w-5 h-5" />
                         </button>

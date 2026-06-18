@@ -61,13 +61,12 @@ import { addWeeks, getISOWeek, format, addDays, getYear, differenceInCalendarWee
 
 // Helper: Format date range logic
 const getBiWeeklyPeriod = (offset: number = 0) => {
-    // Anchor Date: Feb 2, 2026 (Monday) - Known start of a period
-    // All calculation is anchored relative to this date for continuity.
-    const anchorDate = new Date('2026-02-02T00:00:00');
+    // Reference date: first monday of a known period (e.g., Jan 5, 2026)
+    const referenceDate = new Date('2026-01-05T00:00:00');
     const today = new Date();
 
     // Calculate difference in weeks from anchor to today
-    const diffWeeks = differenceInCalendarWeeks(today, anchorDate, { weekStartsOn: 1 });
+    const diffWeeks = differenceInCalendarWeeks(today, referenceDate, { weekStartsOn: 1 });
 
     // Floor to nearest 2-week interval to find current period
     const currentPeriodIndex = Math.floor(diffWeeks / 2);
@@ -75,7 +74,7 @@ const getBiWeeklyPeriod = (offset: number = 0) => {
     // Apply User's manual offset (navigation)
     const totalOffset = currentPeriodIndex + offset;
 
-    const periodStart = addWeeks(anchorDate, totalOffset * 2);
+    const periodStart = addWeeks(referenceDate, totalOffset * 2);
     const periodEnd = addDays(periodStart, 13); // 14 days total
     const payDate = addDays(periodStart, 12); // The second Saturday
 
@@ -689,7 +688,9 @@ export const Payroll: React.FC = () => {
                     data.records || [],
                     rate || 0,
                     (data.advanceEntries || []).reduce((sum, e) => sum + Math.max(0, e.amount || 0), 0),
-                    data.loanEmiAmount || 0
+                    data.loanEmiAmount || 0,
+                    data.manualAdditions || 0,
+                    data.manualDeductions || 0
                 );
 
                 const isPaid = isFinalized || paidEmployeeIds.has(emp.id);
@@ -749,15 +750,15 @@ export const Payroll: React.FC = () => {
                     title="Payroll"
                     subtitle="Bi-weekly salary calculation and payslip generation"
                     actions={
-                        <div className="flex items-center gap-4 p-2 rounded-2xl border-2 border-blue-600 bg-[#0f172a] shadow-xl shadow-blue-900/10">
+                        <div className="flex items-center gap-4 p-2 rounded-2xl border border-slate-200 bg-white shadow-sm">
                             {/* Icon - Defensive Check */}
-                            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
                                 {Icons && Icons.Calendar ? <Icons.Calendar className="w-6 h-6" /> : <span>📅</span>}
                             </div>
 
                             {/* Text Info - Defensive Date Parsing */}
                             <div className="flex flex-col mr-6">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
                                     {/* Subtitle: Actual Date Range */}
                                     {(function () {
                                         try {
@@ -771,7 +772,7 @@ export const Payroll: React.FC = () => {
                                         }
                                     })()}
                                 </span>
-                                <span className="text-xl font-black text-white tracking-tight tabular-nums">
+                                <span className="text-xl font-black text-slate-900 tracking-tight tabular-nums">
                                     {/* Main Title: Week XX - YY */}
                                     {/* Extract just the Week part from the label I made: "MMM YYYY • Week X - Y" -> "Week X - Y" */}
                                     {period.label.split('• ')[1] || period.label}
@@ -779,10 +780,10 @@ export const Payroll: React.FC = () => {
                             </div>
 
                             {/* Navigation */}
-                            <div className="flex items-center gap-3 pl-4 border-l border-white/10">
+                            <div className="flex items-center gap-3 pl-4 border-l border-slate-100">
                                 <button
                                     onClick={() => setPeriodOffset(p => p - 1)}
-                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 transition-all active:scale-95 group"
                                 >
                                     {Icons && Icons.ChevronRight ?
                                         <Icons.ChevronRight className="w-5 h-5 rotate-180 group-hover:-translate-x-0.5 transition-transform" /> :
@@ -791,7 +792,7 @@ export const Payroll: React.FC = () => {
                                 </button>
                                 <button
                                     onClick={() => setPeriodOffset(p => p + 1)}
-                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all active:scale-95 group"
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 transition-all active:scale-95 group"
                                 >
                                     {Icons && Icons.ChevronRight ?
                                         <Icons.ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" /> :
@@ -805,159 +806,280 @@ export const Payroll: React.FC = () => {
 
                 {/* Period Selector & Dashboard Cards */}
                 <div className="mt-6 flex flex-col gap-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 font-['DM_Sans',sans-serif]">
                         {/* Need to pay Card (Replaces Unpaid Obligations) */}
-                        <div className="bg-gradient-to-br from-red-600/20 to-red-800/30 border border-red-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
-                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center">
-                                <Icons.Rupee className="w-5 h-5 text-red-400" />
+                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                            <div className="flex justify-between items-start">
+                                <h3 className="text-slate-500 font-bold text-[14px]">Need to pay</h3>
+                                <Icons.Rupee className="w-4 h-4 text-slate-400" />
                             </div>
-                            <div>
-                                <div className="text-xs font-medium text-red-300/70 uppercase tracking-wide mb-1">Need to pay</div>
-                                <div className="text-3xl font-black text-white mb-1">
-                                    ₹{totalEstCost.toLocaleString()}
-                                </div>
-                                <div className="text-xs text-red-300/60 mb-3">
-                                    remaining amount to pay
-                                </div>
-                            </div>
+                            <div className="flex justify-between items-end relative">
+                                <div className="z-10 flex flex-col justify-between w-full pr-28">
+                                    <div className="py-1">
+                                        {loading ? (
+                                            periodOffset === 0 && localStorage.getItem('dashboard_totalSalary') ? (
+                                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                    ₹{parseInt(localStorage.getItem('dashboard_totalSalary') || '0', 10).toLocaleString()}
+                                                </p>
+                                            ) : (
+                                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                                            )
+                                        ) : (
+                                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                ₹{totalEstCost.toLocaleString()}
+                                            </p>
+                                        )}
+                                    </div>
 
-                            {/* Apple Dock Style Profile Pics - Full Width Overlap */}
-                            <div className="flex w-full mt-4 px-2 justify-start items-center h-12">
-                                {(() => {
-                                    const unpaidEmps = employees.filter(emp => !paidEmployeeIds.has(emp.id));
-                                    return (
-                                        <>
-                                            {unpaidEmps.map((emp, idx, arr) => {
-                                                const isLast = idx === arr.length - 1;
+                                    {/* Apple Dock Style Profile Pics - Full Width Overlap */}
+                                    <div className="flex justify-start items-center h-8 mt-2 relative w-full">
+                                        {(() => {
+                                            const unpaidEmps = employees.filter(emp => !paidEmployeeIds.has(emp.id));
+                                            return (
+                                                <>
+                                                    {unpaidEmps.map((emp, idx, arr) => {
+                                                        const isLast = idx === arr.length - 1;
+                                                        return (
+                                                            <div
+                                                                key={emp.id}
+                                                                className="relative group cursor-pointer hover:!z-50 h-full"
+                                                                style={{ 
+                                                                    flex: isLast ? '0 0 32px' : '0 1 24px', 
+                                                                    minWidth: 0, 
+                                                                    zIndex: 10 + idx 
+                                                                }}
+                                                            >
+                                                                <div className="w-8 h-8 rounded-full bg-white border border-slate-200 overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                                    <LazyAvatar
+                                                                        employeeId={emp.id}
+                                                                        name={emp.first_name}
+                                                                        size={32}
+                                                                        className="w-full h-full"
+                                                                        variant="simple"
+                                                                    />
+                                                                </div>
+                                                                {/* Tooltip */}
+                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white text-slate-900 text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100">
+                                                                    {emp.first_name} {emp.last_name}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                    {unpaidEmps.length === 0 && (
+                                                        <div className="text-xs text-slate-400 font-bold italic pl-1 h-full flex items-center">All paid</div>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+                                </div>
+
+                                {/* Gauge SVG Chart */}
+                                {loading && (periodOffset !== 0 || !localStorage.getItem('dashboard_totalSalary')) ? (
+                                    <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-50 bg-slate-100 rounded-tl-full rounded-tr-full animate-pulse"></div>
+                                ) : (
+                                    <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-80">
+                                        <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible">
+                                            <path d="M 10 45 A 40 40 0 0 1 90 45" fill="none" stroke="#f1f5f9" strokeWidth="6" strokeLinecap="round" />
+                                            {(() => {
+                                                const value = loading ? parseInt(localStorage.getItem('dashboard_totalSalary') || '0', 10) : totalEstCost;
+                                                const p = Math.max(Math.min(value / 30000, 1), 0.001);
+                                                const angle = Math.PI * (1 - p);
+                                                const endX = 50 + 40 * Math.cos(angle);
+                                                const endY = 45 - 40 * Math.sin(angle);
                                                 return (
-                                                    <div
-                                                        key={emp.id}
-                                                        className="relative group cursor-pointer hover:!z-50 h-full"
-                                                        style={{ 
-                                                            flex: isLast ? '0 0 48px' : '0 1 36px', 
-                                                            minWidth: 0, 
-                                                            zIndex: 10 + idx 
-                                                        }}
-                                                    >
-                                                        <div className="w-12 h-12 rounded-full bg-slate-700 border-2 border-[#450a0a] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(239,68,68,0.5)] group-hover:border-red-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
-                                                            <LazyAvatar
-                                                                employeeId={emp.id}
-                                                                name={emp.first_name}
-                                                                size={48}
-                                                                className="w-full h-full"
-                                                                variant="simple"
-                                                            />
-                                                        </div>
-                                                        {/* Tooltip */}
-                                                        <div className="absolute bottom-full mb-4 left-5 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
-                                                            {emp.first_name} {emp.last_name}
-                                                        </div>
-                                                    </div>
+                                                    <>
+                                                        <path d={`M 10 45 A 40 40 0 0 1 ${endX} ${endY}`} fill="none" stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
+                                                        <circle cx={endX} cy={endY} r="4" fill="white" stroke="#3b82f6" strokeWidth="2" />
+                                                    </>
                                                 );
-                                            })}
-                                            {unpaidEmps.length === 0 && (
-                                                <div className="text-xs text-red-300/40 italic pl-1 h-full flex items-center">All paid</div>
-                                            )}
-                                        </>
-                                    );
-                                })()}
+                                            })()}
+                                        </svg>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         {/* Total Bonus Card */}
-                        <div className="bg-gradient-to-br from-amber-600/20 to-amber-800/30 border border-amber-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
-                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                                <Icons.Star className="w-5 h-5 text-amber-400" />
+                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                            <div className="flex justify-between items-start">
+                                <h3 className="text-slate-500 font-bold text-[14px]">Total Bonus</h3>
+                                <Icons.Star className="w-4 h-4 text-slate-400" />
                             </div>
-                            <div>
-                                <div className="text-xs font-medium text-amber-300/70 uppercase tracking-wide mb-1">Total Bonus</div>
-                                <div className="text-3xl font-black text-white mb-1">
-                                    ₹{(dashboardStats.totalBonus || 0).toLocaleString()}
+                            <div className="flex justify-between items-end relative">
+                                <div className="z-10 flex flex-col justify-between">
+                                    <div className="py-1">
+                                        {loading ? (
+                                            periodOffset === 0 && localStorage.getItem('dashboard_totalBonus') ? (
+                                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                    ₹{parseInt(localStorage.getItem('dashboard_totalBonus') || '0', 10).toLocaleString()}
+                                                </p>
+                                            ) : (
+                                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                                            )
+                                        ) : (
+                                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                ₹{(dashboardStats.totalBonus || 0).toLocaleString()}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="text-[11px] font-bold text-slate-400 mt-2">
+                                        accumulated till date
+                                    </div>
                                 </div>
-                                <div className="text-xs text-amber-300/60 mt-2">
-                                    accumulated till date
+
+                                {/* Dot Chart (Dot Waffle) */}
+                                <div className="relative pb-1 pr-1 opacity-80">
+                                    <div className="grid grid-cols-10 gap-1">
+                                        {(() => {
+                                            const totalBonus = dashboardStats.totalBonus || 0;
+                                            // 1 dot per ₹250 of bonus, up to 40 dots
+                                            const activeDots = Math.min(Math.floor(totalBonus / 250), 40);
+                                            return Array.from({ length: 40 }).map((_, i) => (
+                                                <div
+                                                    key={i}
+                                                    className={`w-1.5 h-1.5 rounded-[2px] ${
+                                                        i < activeDots ? 'bg-emerald-400' : 'bg-slate-100'
+                                                    }`}
+                                                ></div>
+                                            ));
+                                        })()}
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
                         {/* Paid This Period - Custom Card with Profile Pics */}
-                        <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-800/30 border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
-                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
-                                <Icons.Check className="w-5 h-5 text-emerald-400" />
+                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                            <div className="flex justify-between items-start">
+                                <h3 className="text-slate-500 font-bold text-[14px]">Paid This Period</h3>
+                                <Icons.Check className="w-4 h-4 text-slate-400" />
                             </div>
-                            <div>
-                                <div className="text-xs font-medium text-emerald-300/70 uppercase tracking-wide mb-1">Paid This Period</div>
-                                <div className="text-3xl font-black text-white mb-1">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</div>
-                                <div className="text-xs text-emerald-300/60 mb-3">Successfully Disbursed</div>
-                            </div>
+                            <div className="flex justify-between items-end relative">
+                                <div className="z-10 flex flex-col justify-between w-full pr-28">
+                                    <div className="py-1">
+                                        <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</p>
+                                    </div>
 
-                            {/* Apple Dock Style Profile Pics - Full Width Overlap */}
-                            <div className="flex w-full mt-4 px-2 justify-start items-center h-12">
-                                {(() => {
-                                    const paidEmps = employees.filter(emp => paidEmployeeIds.has(emp.id));
-                                    return (
-                                        <>
-                                            {paidEmps.map((emp, idx, arr) => {
-                                                const isLast = idx === arr.length - 1;
-                                                return (
-                                                    <div
-                                                        key={emp.id}
-                                                        className="relative group cursor-pointer hover:!z-50 h-full"
-                                                        style={{ 
-                                                            flex: isLast ? '0 0 48px' : '0 1 36px', 
-                                                            minWidth: 0, 
-                                                            zIndex: 10 + idx 
-                                                        }}
-                                                    >
-                                                        <div className="w-12 h-12 rounded-full bg-slate-700 border-2 border-[#064e3b] overflow-hidden shadow-lg group-hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] group-hover:border-emerald-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
-                                                            <LazyAvatar
-                                                                employeeId={emp.id}
-                                                                name={emp.first_name}
-                                                                size={48}
-                                                                className="w-full h-full"
-                                                                variant="simple"
-                                                            />
-                                                        </div>
-                                                        {/* Tooltip */}
-                                                        <div className="absolute bottom-full mb-4 left-5 -translate-x-1/2 bg-[#0f172a] text-white text-[6px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-white/10 ring-1 ring-white/5">
-                                                            {emp.first_name} {emp.last_name}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                            {paidEmps.length === 0 && (
-                                                <div className="text-xs text-emerald-300/40 italic pl-1 h-full flex items-center">No payments yet</div>
-                                            )}
-                                        </>
-                                    );
-                                })()}
+                                    {/* Apple Dock Style Profile Pics - Full Width Overlap */}
+                                    <div className="flex justify-start items-center h-8 mt-2 relative w-full">
+                                        {(() => {
+                                            const paidEmps = employees.filter(emp => paidEmployeeIds.has(emp.id));
+                                            return (
+                                                <>
+                                                    {paidEmps.map((emp, idx, arr) => {
+                                                        const isLast = idx === arr.length - 1;
+                                                        return (
+                                                            <div
+                                                                key={emp.id}
+                                                                className="relative group cursor-pointer hover:!z-50 h-full"
+                                                                style={{ 
+                                                                    flex: isLast ? '0 0 32px' : '0 1 24px', 
+                                                                    minWidth: 0, 
+                                                                    zIndex: 10 + idx 
+                                                                }}
+                                                            >
+                                                                <div className="w-8 h-8 rounded-full bg-white border border-slate-200 overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                                    <LazyAvatar
+                                                                        employeeId={emp.id}
+                                                                        name={emp.first_name}
+                                                                        size={32}
+                                                                        className="w-full h-full"
+                                                                        variant="simple"
+                                                                    />
+                                                                </div>
+                                                                {/* Tooltip */}
+                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white text-slate-900 text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100">
+                                                                    {emp.first_name} {emp.last_name}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                    {paidEmps.length === 0 && (
+                                                        <div className="text-xs text-slate-400 font-bold italic pl-1 h-full flex items-center">No payments yet</div>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+                                </div>
+
+                                {/* Sparkline Area Chart */}
+                                <div className="absolute right-0 bottom-1 w-28 h-12 overflow-visible opacity-90">
+                                    <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible" preserveAspectRatio="none">
+                                        <defs>
+                                            <linearGradient id="emeraldGradient" x1="0" x2="0" y1="0" y2="1">
+                                                <stop offset="0%" stopColor="#10b981" stopOpacity="0.4" />
+                                                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path d="M 0 50 L 0 35 C 20 35, 30 15, 50 25 C 70 35, 85 10, 100 20 L 100 50 Z" fill="url(#emeraldGradient)" />
+                                        <path d="M 0 35 C 20 35, 30 15, 50 25 C 70 35, 85 10, 100 20" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                                        <circle cx="100" cy="20" r="4" fill="white" stroke="#10b981" strokeWidth="2" />
+                                    </svg>
+                                </div>
                             </div>
                         </div>
 
                         {/* Total Advance Salary - Custom Gradient Card */}
-                        <div className="bg-gradient-to-br from-blue-600/20 to-blue-800/30 border border-blue-500/20 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
-                            <div className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
-                                <Icons.Rupee className="w-5 h-5 text-blue-400" />
+                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                            <div className="flex justify-between items-start">
+                                <h3 className="text-slate-500 font-bold text-[14px]">Total Advance Salary</h3>
+                                <Icons.Rupee className="w-4 h-4 text-slate-400" />
                             </div>
-                            <div>
-                                <div className="text-xs font-medium text-blue-300/70 uppercase tracking-wide mb-1">Total Advance Salary</div>
-                                <div className="text-3xl font-black text-white mb-1">
-                                    ₹{dashboardStats.totalAdvance.toLocaleString()}
+                            <div className="flex justify-between items-end relative">
+                                <div className="z-10 flex flex-col justify-between w-full pr-28">
+                                    <div className="py-1">
+                                        <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                            ₹{dashboardStats.totalAdvance.toLocaleString()}
+                                        </p>
+                                    </div>
+                                    <div className="text-[11px] font-bold text-slate-400 mt-2">
+                                        Issued this Period
+                                    </div>
                                 </div>
-                                <div className="text-xs text-blue-300/60 mt-2">
-                                    Issued this Period
+
+                                {/* Radial Progress Ring */}
+                                <div className="absolute right-4 bottom-1 w-14 h-14 opacity-90">
+                                    <svg viewBox="0 0 36 36" className="w-full h-full transform -rotate-90">
+                                        <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f1f5f9" strokeWidth="3" />
+                                        {(() => {
+                                            const total = totalEstCost + dashboardStats.totalPaid;
+                                            const p = total > 0 ? Math.max(Math.min(dashboardStats.totalAdvance / total, 1), 0.001) : 0.001;
+                                            return (
+                                                <path 
+                                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+                                                    fill="none" 
+                                                    stroke="#f59e0b" 
+                                                    strokeWidth="3" 
+                                                    strokeLinecap="round"
+                                                    strokeDasharray={`${p * 100}, 100`} 
+                                                />
+                                            );
+                                        })()}
+                                    </svg>
+                                    <div className="absolute inset-0 flex items-center justify-center flex-col">
+                                        {(() => {
+                                            const total = totalEstCost + dashboardStats.totalPaid;
+                                            const p = total > 0 ? Math.max(Math.min(dashboardStats.totalAdvance / total, 1), 0.001) : 0.001;
+                                            return (
+                                                <span className="text-[11px] font-bold text-amber-500 tracking-tighter">
+                                                    {Math.round(p * 100)}%
+                                                </span>
+                                            );
+                                        })()}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>
 
             {/* Employee List Table */}
-            <GlassCard className="flex-1 overflow-hidden flex flex-col !bg-[#151e32]/80 backdrop-blur-2xl !border-white/5">
-                <div className="p-5 border-b border-white/5 flex items-center justify-between">
-                    <h3 className="font-bold text-white flex items-center gap-2">
+            <div className="flex-1 overflow-hidden flex flex-col bg-white rounded-3xl border border-slate-200 shadow-sm font-['DM_Sans',sans-serif]">
+                <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-slate-900 flex items-center gap-2 text-lg">
                         <Icons.Users className="text-slate-400 w-5 h-5" /> Employee Payroll
                     </h3>
                     <div className="flex gap-2">
@@ -965,17 +1087,17 @@ export const Payroll: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto bg-[#0f172a]/20">
+                <div className="flex-1 overflow-y-auto bg-white">
                     <table className="w-full text-left border-collapse table-fixed">
-                        <thead className="bg-[#1e293b]/50 sticky top-0 z-10 text-xs uppercase text-slate-400 font-bold tracking-wider backdrop-blur-sm border-b border-white/5">
+                        <thead className="bg-slate-50 sticky top-0 z-10 text-xs uppercase text-slate-500 font-bold tracking-wider backdrop-blur-sm border-b border-slate-200">
                             <tr>
                                 <th className="px-4 py-4 w-[16%]">Employee</th>
                                 <th className="px-2 py-4 text-center w-[9%]">Gross Pay</th>
-                                <th className="px-2 py-4 text-center text-amber-300 w-[9%]">Over Time</th>
+                                <th className="px-2 py-4 text-center text-amber-500 w-[9%]">Over Time</th>
                                 <th className="px-2 py-4 text-center w-[9%]">Advance</th>
-                                <th className="px-2 py-4 text-center text-red-400 w-[9%]">Loan EMI</th>
-                                <th className="px-2 py-4 text-center text-blue-400 w-[9%]">Misc</th>
-                                <th className="px-2 py-4 text-center text-emerald-400 w-[9%]">Bonus</th>
+                                <th className="px-2 py-4 text-center text-red-500 w-[9%]">Loan EMI</th>
+                                <th className="px-2 py-4 text-center text-blue-500 w-[9%]">Misc</th>
+                                <th className="px-2 py-4 text-center text-emerald-500 w-[9%]">Bonus</th>
                                 <th className="px-2 py-4 text-center w-[10%]">Net Pay</th>
                                 <th className="px-2 py-4 text-center w-[8%]">Status</th>
                                 <th className="px-2 py-4 text-center w-[12%]">Actions</th>
@@ -986,7 +1108,7 @@ export const Payroll: React.FC = () => {
                             collisionDetection={closestCenter}
                             onDragEnd={handleDragEnd}
                         >
-                            <tbody className="divide-y divide-white/5">
+                            <tbody className="divide-y divide-slate-100">
                                 <SortableContext
                                     items={employees.map(e => e.id)}
                                     strategy={verticalListSortingStrategy}
@@ -1031,7 +1153,7 @@ export const Payroll: React.FC = () => {
                                             <SortableRow key={emp.id} id={emp.id}>
                                                 <td className="px-4 py-5">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 overflow-hidden shadow-lg shadow-blue-500/10 hover:scale-105 transition-transform duration-300 flex-shrink-0">
+                                                        <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold border border-blue-100 overflow-hidden shadow-sm hover:scale-105 transition-transform duration-300 flex-shrink-0">
                                                             <LazyAvatar
                                                                 employeeId={emp.id}
                                                                 name={emp.first_name || emp.name}
@@ -1041,68 +1163,68 @@ export const Payroll: React.FC = () => {
                                                             />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <div className="font-bold text-white text-sm truncate">{emp.name}</div>
-                                                            <div className="text-xs text-slate-500 mt-0.5 truncate">{emp.role}</div>
+                                                            <div className="font-bold text-slate-900 text-sm truncate">{emp.name}</div>
+                                                            <div className="text-xs font-bold text-slate-500 mt-0.5 truncate">{emp.role}</div>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-bold text-white text-sm">₹{totals.grossPay.toLocaleString()}</div>
-                                                    <div className="text-[10px] text-slate-500">{totals.presentDays} Days</div>
+                                                    <div className="font-black text-slate-900 text-sm">₹{totals.grossPay.toLocaleString()}</div>
+                                                    <div className="text-[10px] font-bold text-slate-500">{totals.presentDays} Days</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-bold text-amber-300 text-sm">
+                                                    <div className="font-black text-amber-600 text-sm">
                                                         {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-500">{totals.totalOTHours > 0 ? `${formatDecimalAsTime(totals.totalOTHours)} Hrs` : ''}</div>
+                                                    <div className="text-[10px] font-bold text-slate-500">{totals.totalOTHours > 0 ? `${formatDecimalAsTime(totals.totalOTHours)} Hrs` : ''}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-bold text-slate-400 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                                    <div className="font-black text-slate-700 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-bold text-red-400 text-sm">
+                                                    <div className="font-black text-red-600 text-sm">
                                                         {totals.loanDeduction > 0 ? `-₹${totals.loanDeduction.toLocaleString()}` : '-'}
                                                     </div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     {(totals.manualAdditions > 0 || totals.manualDeductions > 0) ? (
                                                         <div className="flex flex-col items-center">
-                                                            <span className={`text-sm font-bold ${totals.manualAdditions > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                                            <span className={`text-sm font-black ${totals.manualAdditions > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                                                                 {totals.manualAdditions > 0 ? '+' : '-'}₹{(totals.manualAdditions || totals.manualDeductions).toLocaleString()}
                                                             </span>
-                                                            <span className="text-[10px] text-slate-500 max-w-[80px] truncate" title={payrollData[emp.id]?.manualReason}>
+                                                            <span className="text-[10px] font-bold text-slate-500 max-w-[80px] truncate" title={payrollData[emp.id]?.manualReason}>
                                                                 {payrollData[emp.id]?.manualReason || 'Misc'}
                                                             </span>
                                                         </div>
                                                     ) : '-'}
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-bold text-emerald-400 text-sm">
+                                                    <div className="font-black text-emerald-600 text-sm">
                                                         {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-500">
+                                                    <div className="text-[10px] font-bold text-slate-500">
                                                         {payrollData[emp.id]?.total_present_days_till_date || 0} days
                                                     </div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-black text-blue-400 text-sm">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
+                                                    <div className="font-black text-blue-600 text-sm">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     {isPaid ? (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-900/10">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 shadow-sm">
                                                             Paid
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-sm shadow-amber-900/10">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200 shadow-sm">
                                                             Unpaid
                                                         </span>
                                                     )}
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="grid grid-cols-2 gap-1.5 w-[110px] mx-auto">
+                                                    <div className="grid grid-cols-2 gap-1.5 w-[120px] mx-auto">
                                                         <button
                                                             onClick={() => setViewingPayslip(emp)}
-                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors bg-white/5 border border-white/5 shadow-sm"
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors bg-white border border-slate-200 shadow-sm"
                                                             title="View Payslip"
                                                         >
                                                             <Icons.Eye className="w-4 h-4" />
@@ -1110,7 +1232,7 @@ export const Payroll: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => setEditingEmployeeId(emp.id)}
-                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded-lg transition-colors bg-white border border-blue-200 shadow-sm"
                                                             title="Edit Timesheet"
                                                         >
                                                             <Icons.Calendar className="w-4 h-4 -mt-0.5" />
@@ -1120,7 +1242,7 @@ export const Payroll: React.FC = () => {
                                                         {!isPaid ? (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 rounded-lg transition-all active:scale-95 bg-emerald-500/10 border border-emerald-500/20 shadow-sm shadow-emerald-900/20"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 rounded-lg transition-all active:scale-95 bg-white border border-emerald-200 shadow-sm"
                                                                 title="Mark as Paid"
                                                             >
                                                                 <Icons.Rupee className="w-4 h-4" />
@@ -1129,7 +1251,7 @@ export const Payroll: React.FC = () => {
                                                         ) : (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-slate-400 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 rounded-lg transition-colors bg-slate-800/50 border border-white/5 shadow-sm group"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-slate-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 rounded-lg transition-colors bg-slate-50 border border-slate-200 shadow-sm group"
                                                                 title="Revert to Unpaid"
                                                             >
                                                                 <Icons.Check className="w-4 h-4 text-emerald-500 group-hover:hidden" />
@@ -1149,44 +1271,44 @@ export const Payroll: React.FC = () => {
                     </table>
 
                     {employees.length === 0 && !loading && (
-                        <div className="p-10 text-center text-slate-500">
+                        <div className="p-10 text-center font-bold text-slate-400">
                             No employees found.
                         </div>
                     )}
                 </div>
-            </GlassCard>
+            </div>
 
             {/* Confirmation Modal */}
             {
                 confirmingAction && (
-                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
-                        <div className="bg-[#1e293b] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
+                        <div className="bg-white border border-slate-200 rounded-3xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
                             <div className="flex flex-col items-center text-center gap-4">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
                                     {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
                                 </div>
 
                                 <div>
-                                    <h3 className="text-lg font-bold text-white mb-1">
+                                    <h3 className="text-lg font-bold text-slate-900 mb-1">
                                         {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
                                     </h3>
-                                    <p className="text-slate-400 text-sm leading-relaxed">
-                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-white font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
+                                    <p className="text-slate-500 font-medium text-sm leading-relaxed">
+                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-slate-900 font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
                                     </p>
                                 </div>
 
                                 <div className="flex gap-3 w-full mt-2">
                                     <button
                                         onClick={() => setConfirmingAction(null)}
-                                        className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl font-bold transition-colors text-sm"
+                                        className="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold transition-colors text-sm shadow-sm"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={executeTogglePaidStatus}
-                                        className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-lg ${confirmingAction.type === 'PAID'
-                                            ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20'
-                                            : 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20'
+                                        className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-sm flex items-center justify-center gap-2 ${confirmingAction.type === 'PAID'
+                                            ? 'bg-emerald-600 hover:bg-emerald-700'
+                                            : 'bg-amber-600 hover:bg-amber-700'
                                             }`}
                                     >
                                         Confirm

@@ -4,16 +4,15 @@ import { Icons } from '../../components/Icons';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { RenameModal } from '../../components/ui/RenameModal';
 
 interface SortableModelItemProps {
     model: any;
     selectedModel: any | null;
     onSelectModel: (model: any) => void;
-    onDelete: (id: string, e: React.MouseEvent) => void;
-    onEdit: (id: string, newNumber: string) => void;
 }
 
-const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel, onDelete, onEdit }) => {
+const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: model._id });
 
     const style = {
@@ -24,87 +23,35 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
     };
 
     const isActive = selectedModel?._id === model._id;
-    const partsCount = model.parts?.length || 0;
-
-    const [isEditing, setIsEditing] = useState(false);
-    const [editNumber, setEditNumber] = useState(model.model_number);
-
-    const handleSave = () => {
-        if (editNumber.trim() && editNumber !== model.model_number) {
-            onEdit(model._id, editNumber.trim());
-        }
-        setIsEditing(false);
-    };
 
     return (
         <div
             ref={setNodeRef}
             style={style}
-            onClick={() => { if (!isEditing) onSelectModel(model); }}
+            onClick={() => onSelectModel(model)}
             className={`
-                relative w-40 h-20 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col justify-between p-3 cursor-pointer group shadow-lg backdrop-blur-xl
+                relative h-12 shrink-0 rounded-full border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
                 ${isActive
-                    ? 'bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border-emerald-500/50 text-white shadow-[0_0_25px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/50'
-                    : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/[0.06] hover:border-white/20 hover:text-white hover:shadow-xl'
+                    ? 'bg-emerald-500 border-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
                 }
             `}
         >
-            {/* Top Row: Model Number */}
-            <div className="flex items-start justify-between relative z-10 w-full">
-                {/* Model Number */}
-                <div className="flex-1 min-w-0 pr-1">
-                    {isEditing ? (
-                        <input
-                            autoFocus
-                            value={editNumber}
-                            onChange={(e) => setEditNumber(e.target.value)}
-                            onBlur={handleSave}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleSave();
-                                if (e.key === 'Escape') { setEditNumber(model.model_number); setIsEditing(false); }
-                            }}
-                            className="w-full bg-black/40 border border-emerald-500/50 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                    ) : (
-                        <span
-                            onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                            className="block font-bold text-sm tracking-tight truncate pt-0.5"
-                        >
-                            {model.model_number}
-                        </span>
-                    )}
+            <div className="flex items-center">
+                <div
+                    {...attributes}
+                    {...listeners}
+                    onClick={(e) => e.stopPropagation()}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/80 hover:bg-white/20' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                >
+                    <Icons.GripVertical className="w-4 h-4" />
                 </div>
             </div>
 
-            {/* Bottom Row: Actions */}
-            <div className="flex justify-end relative z-10 w-full">
-                {/* Actions */}
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 translate-x-1 translate-y-1">
-                    {!isEditing && (
-                        <>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-                            >
-                                <Icons.Edit className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); onDelete(model._id, e); }}
-                                className="p-1.5 text-slate-400 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
-                            >
-                                <Icons.Trash className="w-3.5 h-3.5" />
-                            </button>
-                        </>
-                    )}
-                    <div
-                        {...attributes}
-                        {...listeners}
-                        className="p-1.5 text-slate-500 cursor-grab active:cursor-grabbing hover:text-white transition-colors"
-                    >
-                        <Icons.GripVertical className="w-3.5 h-3.5" />
-                    </div>
-                </div>
+            <div className="flex items-center gap-2 px-2 flex-1">
+                <span className="block font-bold text-sm tracking-tight truncate max-w-[150px]">
+                    {model.model_number}
+                </span>
             </div>
         </div>
     );
@@ -123,6 +70,9 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     const [newModelNumber, setNewModelNumber] = useState('');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    
+    // Modal State
+    const [isRenameModelModalOpen, setIsRenameModelModalOpen] = useState(false);
 
     const fetchModels = async () => {
         if (!machine) return;
@@ -195,52 +145,64 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
         }
     };
 
-    const handleDelete = async (id: string, e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!confirm('Are you sure you want to delete this model?')) return;
+    const handleRenameModel = async (newNumber: string) => {
+        if (!selectedModel) return;
         try {
-            await api.delete(`/machines/models/${id}`);
-            if (selectedModel?._id === id) onSelectModel(null);
-            fetchModels();
+            setModels(prev => prev.map(m => m._id === selectedModel._id ? { ...m, model_number: newNumber } : m));
+            await api.put(`/machines/models/${selectedModel._id}`, { model_number: newNumber });
+            onSelectModel({ ...selectedModel, model_number: newNumber });
+            setIsRenameModelModalOpen(false);
         } catch (error: any) {
             alert(error.message);
+            fetchModels();
         }
     };
 
-    const handleEdit = async (id: string, newNumber: string) => {
+    const handleDeleteModel = async () => {
+        if (!selectedModel) return;
+        if (!confirm(`Are you sure you want to delete the model "${selectedModel.model_number}"?`)) return;
         try {
-            setModels(prev => prev.map(m => m._id === id ? { ...m, model_number: newNumber } : m));
-            await api.put(`/machines/models/${id}`, { model_number: newNumber });
+            await api.delete(`/machines/models/${selectedModel._id}`);
+            onSelectModel(null);
+            fetchModels();
         } catch (error: any) {
             alert(error.message);
-            fetchModels();
         }
     };
 
     if (!machine) return null;
 
     return (
-        <div className="w-full relative px-2 flex items-start py-3">
-            {/* Visual Label */}
-            <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10 mr-4 h-20">
-                <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center">
-                    <Icons.Grid className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="flex w-full relative px-2 items-center py-2">
+            {/* Visual Label & Actions */}
+            <div className="flex flex-col justify-center shrink-0 pr-4 border-r border-slate-200 mr-4 min-h-[48px]">
+                <div className="flex items-center gap-2 mb-1">
+                    <div className="w-6 h-6 rounded bg-emerald-100 flex items-center justify-center">
+                        <Icons.Grid className="w-3.5 h-3.5 text-emerald-600" />
+                    </div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Models</span>
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500 drop-shadow-sm">Models</span>
+                {selectedModel && (
+                    <div className="flex items-center gap-1 mt-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
+                        <button onClick={() => setIsRenameModelModalOpen(true)} className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline">Rename</button>
+                        <span className="text-slate-300 text-[10px]">•</span>
+                        <button onClick={handleDeleteModel} className="text-[11px] font-bold text-red-500 hover:text-red-600 hover:underline">Delete</button>
+                    </div>
+                )}
             </div>
 
             {/* Models Container */}
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-y-3 gap-x-4">
                     {loading ? (
-                        <div className="flex items-center gap-2 px-4 text-slate-500 h-20">
+                        <div className="flex items-center gap-2 px-4 text-slate-500 h-12">
                             <Icons.Refresh className="w-4 h-4 animate-spin" />
                             <span className="text-sm font-semibold">Loading Models...</span>
                         </div>
                     ) : (
                         <>
                             {models.length === 0 && !isAdding && (
-                                <span className="text-xs text-slate-500 italic px-2 h-20 flex items-center">No models linked to this machine.</span>
+                                <span className="text-xs text-slate-500 italic px-2 h-12 flex items-center">No models linked to this machine.</span>
                             )}
 
                             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -251,8 +213,6 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                             model={m}
                                             selectedModel={selectedModel}
                                             onSelectModel={onSelectModel}
-                                            onDelete={handleDelete}
-                                            onEdit={handleEdit}
                                         />
                                     ))}
                                 </SortableContext>
@@ -260,7 +220,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
                             {/* Add Model Element */}
                             {isAdding ? (
-                                <div className="w-40 h-20 shrink-0 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col justify-center p-3.5 backdrop-blur-xl">
+                                <div className="h-12 shrink-0 rounded-full border border-emerald-200 bg-emerald-50 flex items-center px-4 gap-2 shadow-sm">
                                     <input
                                         autoFocus
                                         type="text"
@@ -268,19 +228,19 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         value={newModelNumber}
                                         onChange={(e) => setNewModelNumber(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                        className="w-full bg-black/40 border border-white/20 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:border-emerald-500/60 mb-2"
+                                        className="w-32 bg-transparent border-b border-emerald-300 px-1 py-0.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                                     />
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1">
                                         <button
                                             onClick={handleAdd}
                                             disabled={saving || !newModelNumber.trim()}
-                                            className="flex-1 bg-white text-black py-1.5 rounded-lg text-xs font-bold disabled:opacity-50 transition-colors hover:bg-slate-200"
+                                            className="p-1.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                                         >
-                                            {saving ? '...' : 'Add'}
+                                            <Icons.Check className="w-3.5 h-3.5" />
                                         </button>
                                         <button
                                             onClick={() => setIsAdding(false)}
-                                            className="px-2.5 py-1.5 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors"
+                                            className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
                                         >
                                             <Icons.X className="w-3.5 h-3.5" />
                                         </button>
@@ -289,18 +249,27 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                             ) : (
                                 <button
                                     onClick={() => setIsAdding(true)}
-                                    className="w-40 h-20 shrink-0 rounded-2xl border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.02] flex flex-col items-center justify-center gap-2 transition-all group backdrop-blur-xl"
+                                    className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 hover:text-slate-700 shadow-sm"
                                 >
-                                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                                        <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white" />
-                                    </div>
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-slate-400">Add Model</span>
+                                    <Icons.Plus className="w-4 h-4" />
+                                    <span className="text-sm font-medium">Add Model</span>
                                 </button>
                             )}
                         </>
                     )}
                 </div>
             </div>
+
+            {/* Modals */}
+            {selectedModel && (
+                <RenameModal
+                    isOpen={isRenameModelModalOpen}
+                    title="Rename Model"
+                    initialValue={selectedModel.model_number}
+                    onClose={() => setIsRenameModelModalOpen(false)}
+                    onSave={handleRenameModel}
+                />
+            )}
         </div>
     );
 };

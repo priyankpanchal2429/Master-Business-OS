@@ -10,38 +10,36 @@ interface PageHeaderProps {
     backButton?: boolean;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions, backButton, className = 'mb-10' }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions, backButton, className = 'mb-8 px-2' }) => {
     const navigate = useNavigate();
 
     return (
-        <header className={`${className} flex flex-col md:flex-row md:items-end justify-between gap-4`}>
-            <div className="flex items-center gap-4">
+        <header className={`${className} flex flex-col lg:flex-row lg:items-center justify-between gap-4`}>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 {backButton && (
                     <button
                         onClick={() => navigate(-1)}
-                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                        className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 shadow-sm shrink-0"
                     >
-                        <Icons.ArrowLeft className="w-5 h-5" />
+                        <Icons.ChevronLeft className="w-5 h-5 -ml-0.5" />
                     </button>
                 )}
-                <div>
-                    <h1 className="text-6xl font-black text-white tracking-tighter mb-0 drop-shadow-2xl">
+                <div className="flex flex-col">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
                         {title}
                     </h1>
                     {subtitle && (
-                        <p className="text-xl text-slate-400 font-light mt-1">
+                        <span className="text-[14px] font-bold text-slate-400 tracking-tight mt-1">
                             {subtitle}
-                        </p>
+                        </span>
                     )}
                 </div>
             </div>
             <div className="flex items-center gap-4">
                 {date && (
-                    <div className="flex items-center gap-3 bg-slate-800/50 backdrop-blur-md px-5 py-3 rounded-full shadow-lg border border-white/10">
-                        <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-                        <span className="text-slate-300 font-medium text-sm">
-                            {date}
-                        </span>
+                    <div className="flex items-center gap-2 text-slate-500 text-sm font-medium">
+                        <Icons.Clock className="w-4 h-4" />
+                        <span>{date}</span>
                     </div>
                 )}
                 {actions}

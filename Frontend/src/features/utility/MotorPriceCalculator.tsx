@@ -184,19 +184,19 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                     </div>
 
                     {/* Profit Card */}
-                    <div className="bg-emerald-50 rounded-xl p-5 border border-emerald-200">
-                        <h4 className="text-sm font-semibold text-emerald-600 mb-4">Profit Details</h4>
+                    <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                        <h4 className="text-sm font-semibold text-gray-500 mb-4">Profit Details</h4>
 
                         <div className="space-y-3">
                             <div className="flex justify-between">
-                                <span className="text-emerald-700">Profit Amount</span>
-                                <span className="font-semibold text-emerald-600">{formatCurrency(result.profitAmount)}</span>
+                                <span className="text-gray-600">Profit Amount</span>
+                                <span className="font-semibold text-gray-900">{formatCurrency(result.profitAmount)}</span>
                             </div>
                             <div className="flex gap-3">
-                                <span className="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">
+                                <span className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full">
                                     {result.markupPercent.toFixed(1)}% Markup
                                 </span>
-                                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">
+                                <span className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full">
                                     {result.marginPercent.toFixed(1)}% Margin
                                 </span>
                             </div>
@@ -204,7 +204,7 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                     </div>
 
                     {/* Final Price */}
-                    <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl p-5 text-white">
+                    <div className="bg-slate-900 rounded-xl p-5 text-white">
                         <div className="flex justify-between items-center">
                             <span className="font-bold text-lg">Final Sell Price</span>
                             <span className="text-3xl font-black">{formatCurrency(result.finalTotal)}</span>
@@ -222,7 +222,7 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                     </button>
                     <button
                         onClick={handleDownload}
-                        className="px-6 py-2.5 rounded-xl font-semibold text-white bg-blue-500 hover:bg-blue-600 transition-colors flex items-center gap-2"
+                        className="px-6 py-2.5 rounded-xl font-semibold text-white bg-slate-700 hover:bg-slate-600 transition-colors flex items-center gap-2"
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -315,14 +315,14 @@ export const MotorPriceCalculator: React.FC = () => {
         <div className="space-y-6">
             {/* Motor Name Input */}
             <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
                     Motor Name
                 </label>
                 <input
                     type="text"
                     value={motorName}
                     onChange={(e) => setMotorName(e.target.value)}
-                    className="w-full bg-slate-800/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200"
                     placeholder="e.g., 1 HP Submersible Motor"
                 />
             </div>
@@ -334,7 +334,7 @@ export const MotorPriceCalculator: React.FC = () => {
                     {/* Base Price & GST Row */}
                     <div className="grid grid-cols-5 gap-3">
                         <div className="col-span-3">
-                            <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
+                            <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
                                 Base Price
                             </label>
                             <div className="relative">
@@ -344,22 +344,22 @@ export const MotorPriceCalculator: React.FC = () => {
                                     inputMode="numeric"
                                     value={displayValue}
                                     onChange={handlePriceChange}
-                                    className="w-full bg-slate-800/50 border border-white/10 rounded-xl px-4 pl-10 py-3 text-white text-lg font-mono focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-4 pl-10 py-3 text-slate-900 text-lg font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200"
                                     placeholder="10,000"
                                 />
                             </div>
                         </div>
                         <div className="col-span-2">
-                            <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
+                            <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
                                 GST Rate
                             </label>
                             <select
                                 value={gstRate}
                                 onChange={(e) => setGstRate(Number(e.target.value))}
-                                className="w-full bg-slate-800/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30 appearance-none cursor-pointer"
+                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 appearance-none cursor-pointer"
                             >
                                 {gstOptions.map((rate) => (
-                                    <option key={rate} value={rate} className="bg-slate-800">
+                                    <option key={rate} value={rate} className="bg-white">
                                         {rate}%
                                     </option>
                                 ))}
@@ -369,7 +369,7 @@ export const MotorPriceCalculator: React.FC = () => {
 
                     {/* Profit Input */}
                     <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
+                        <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
                             My Profit
                         </label>
                         <div className="flex gap-3">
@@ -382,14 +382,14 @@ export const MotorPriceCalculator: React.FC = () => {
                                     inputMode="decimal"
                                     value={profitDisplayValue}
                                     onChange={handleProfitChange}
-                                    className="w-full bg-slate-800/50 border border-white/10 rounded-xl px-4 pl-10 py-3 text-white text-lg font-mono focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-4 pl-10 py-3 text-slate-900 text-lg font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200"
                                 />
                             </div>
                             <button
                                 onClick={() => {
                                     setProfitType(profitType === 'percentage' ? 'fixed' : 'percentage');
                                 }}
-                                className="px-5 py-3 rounded-xl font-semibold text-sm bg-slate-800/50 text-slate-300 border border-white/10 hover:bg-slate-700/50 hover:text-white transition-all"
+                                className="px-5 py-3 rounded-xl font-semibold text-sm bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 hover:text-slate-900 transition-all"
                             >
                                 {profitType === 'percentage' ? 'Percent' : 'Fixed ₹'}
                             </button>
@@ -400,7 +400,7 @@ export const MotorPriceCalculator: React.FC = () => {
                     <div className="flex gap-3">
                         <button
                             onClick={handleSave}
-                            className="flex-1 py-3 rounded-xl font-bold text-white bg-blue-500 hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
+                            className="flex-1 py-3 rounded-xl font-bold text-white bg-slate-700 hover:bg-slate-600 transition-all flex items-center justify-center gap-2"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
@@ -409,7 +409,7 @@ export const MotorPriceCalculator: React.FC = () => {
                         </button>
                         <button
                             onClick={() => setShowSummary(true)}
-                            className="flex-1 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2"
+                            className="flex-1 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-sm flex items-center justify-center gap-2"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -420,28 +420,28 @@ export const MotorPriceCalculator: React.FC = () => {
                 </div>
 
                 {/* Right Column - Results */}
-                <div className="bg-slate-800/30 rounded-2xl border border-white/5 p-5 space-y-4">
+                <div className="bg-slate-50 rounded-2xl border border-slate-100 p-5 space-y-4">
                     {/* Base Price */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-400">Base Price</span>
-                        <span className="text-lg font-bold text-white font-mono">
+                        <span className="text-slate-500">Base Price</span>
+                        <span className="text-lg font-bold text-slate-900 font-mono">
                             {formatCurrency(result.basePrice)}
                         </span>
                     </div>
 
                     {/* GST */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-400">GST ({gstRate}%)</span>
-                        <span className="text-lg font-bold text-slate-300 font-mono">
+                        <span className="text-slate-500">GST ({gstRate}%)</span>
+                        <span className="text-lg font-bold text-slate-700 font-mono">
                             + {formatCurrency(result.gstAmount)}
                         </span>
                     </div>
 
                     {/* Landed Cost Separator */}
-                    <div className="border-t border-dashed border-white/10 pt-3">
+                    <div className="border-t border-dashed border-slate-200 pt-3">
                         <div className="flex justify-between items-center">
-                            <span className="text-white font-semibold">Landed Cost</span>
-                            <span className="text-lg font-bold text-white font-mono">
+                            <span className="text-slate-900 font-semibold">Landed Cost</span>
+                            <span className="text-lg font-bold text-slate-900 font-mono">
                                 {formatCurrency(result.costWithGst)}
                             </span>
                         </div>
@@ -449,27 +449,27 @@ export const MotorPriceCalculator: React.FC = () => {
 
                     {/* Profit */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-400">Profit</span>
-                        <span className="text-lg font-bold text-emerald-400 font-mono">
+                        <span className="text-slate-500">Profit</span>
+                        <span className="text-lg font-bold text-slate-700 font-mono">
                             + {formatCurrency(result.profitAmount)}
                         </span>
                     </div>
 
                     {/* Markup & Margin Badges */}
                     <div className="flex gap-3">
-                        <span className="bg-emerald-500/10 text-emerald-400 text-xs font-bold px-3 py-1.5 rounded-full">
+                        <span className="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200">
                             {result.markupPercent.toFixed(1)}% Markup
                         </span>
-                        <span className="bg-blue-500/10 text-blue-400 text-xs font-bold px-3 py-1.5 rounded-full">
+                        <span className="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200">
                             {result.marginPercent.toFixed(1)}% Margin
                         </span>
                     </div>
 
                     {/* Final Price */}
-                    <div className="border-t-2 border-white/10 pt-4">
+                    <div className="border-t-2 border-slate-200 pt-4">
                         <div className="flex justify-between items-center">
-                            <span className="text-white font-bold text-lg">Total Sell Price</span>
-                            <span className="text-3xl font-black text-blue-400 font-mono">
+                            <span className="text-slate-900 font-bold text-lg">Total Sell Price</span>
+                            <span className="text-3xl font-black text-slate-900 font-mono">
                                 {formatCurrency(result.finalTotal)}
                             </span>
                         </div>
@@ -480,17 +480,17 @@ export const MotorPriceCalculator: React.FC = () => {
             {/* Saved Calculations History */}
             {savedCalculations.length > 0 && (
                 <div className="mt-6">
-                    <h4 className="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wider">
+                    <h4 className="text-sm font-semibold text-slate-500 mb-4 uppercase tracking-wider">
                         Saved Calculations
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {savedCalculations.slice(0, 6).map((calc) => (
                             <div
                                 key={calc.id}
-                                className="bg-slate-800/40 border border-white/5 rounded-xl p-4 flex flex-col gap-2"
+                                className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col gap-2"
                             >
                                 <div className="flex justify-between items-start">
-                                    <span className="font-semibold text-white truncate max-w-[70%]">
+                                    <span className="font-semibold text-slate-900 truncate max-w-[70%]">
                                         {calc.name}
                                     </span>
                                     <button
@@ -502,14 +502,14 @@ export const MotorPriceCalculator: React.FC = () => {
                                         </svg>
                                     </button>
                                 </div>
-                                <div className="text-xs text-slate-500">
+                                <div className="text-xs text-slate-400">
                                     Cost: {formatCurrency(calc.costWithGst)} • Profit: {formatCurrency(calc.profitAmount)}
                                 </div>
-                                <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                                    <span className="text-xs text-slate-600">
+                                <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                                    <span className="text-xs text-slate-400">
                                         {new Date(calc.date).toLocaleDateString('en-IN')}
                                     </span>
-                                    <span className="font-bold text-blue-400">
+                                    <span className="font-bold text-slate-900">
                                         {formatCurrency(calc.finalTotal)}
                                     </span>
                                 </div>
@@ -520,8 +520,8 @@ export const MotorPriceCalculator: React.FC = () => {
             )}
 
             {/* Note */}
-            <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl px-4 py-3">
-                <p className="text-sm text-blue-300">
+            <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
+                <p className="text-sm text-slate-500">
                     <span className="font-bold">Tip:</span> Markup = Profit / Cost. Margin = Profit / Sell Price.
                 </p>
             </div>

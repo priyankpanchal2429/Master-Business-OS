@@ -5,6 +5,7 @@ import { MachineList } from './MachineList';
 import { ModelList } from './ModelList';
 import { ModelBOM } from './ModelBOM';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { RenameModal } from '../../components/ui/RenameModal';
 
 export const MachinesHub: React.FC = () => {
     const [machines, setMachines] = useState<any[]>([]);
@@ -12,6 +13,9 @@ export const MachinesHub: React.FC = () => {
     const [selectedModel, setSelectedModel] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
     const [updatedModelInfo, setUpdatedModelInfo] = useState<{ id: string; count: number } | null>(null);
+    
+    // Modal State
+    const [isRenameFleetModalOpen, setIsRenameFleetModalOpen] = useState(false);
 
     const fetchMachines = async (silent = false) => {
         try {
@@ -29,15 +33,53 @@ export const MachinesHub: React.FC = () => {
         fetchMachines();
     }, []);
 
-    return (
-        <div className="flex flex-col h-full bg-[#0f172a] text-white">
-            <PageHeader
-                title="Machine Fleet"
-                subtitle="Manage hardware configurations and Bill of Materials"
-                className="mb-6"
-            />
+    const handleRenameMachine = async (newName: string) => {
+        if (!selectedMachine) return;
+        try {
+            await api.put(`/machines/${selectedMachine._id}`, { name: newName });
+            setSelectedMachine({ ...selectedMachine, name: newName });
+            fetchMachines(true);
+            setIsRenameFleetModalOpen(false);
+        } catch (error: any) {
+            alert(error.message);
+        }
+    };
 
-            <div className="flex flex-col gap-6 w-full min-h-[calc(100vh-10rem)] min-h-[700px]">
+    const handleDeleteMachine = async () => {
+        if (!selectedMachine) return;
+        if (!confirm(`Are you sure you want to delete the fleet "${selectedMachine.name}"?`)) return;
+        try {
+            await api.delete(`/machines/${selectedMachine._id}`);
+            setSelectedMachine(null);
+            setSelectedModel(null);
+            fetchMachines();
+        } catch (error: any) {
+            alert(error.message);
+        }
+    };
+
+    return (
+        <div className="font-['DM_Sans',sans-serif]">
+            {/* Header Area */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Machine Fleet</h1>
+                    {selectedMachine && (
+                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-in fade-in zoom-in-95 duration-200">
+                            <span className="text-sm font-bold text-slate-800 mr-2 border-r border-slate-200 pr-3">{selectedMachine.name}</span>
+                            <button onClick={() => setIsRenameFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors px-2 py-1 rounded-full hover:bg-blue-50" title="Rename Fleet">
+                                <Icons.Edit className="w-3.5 h-3.5" /> Rename
+                            </button>
+                            <button onClick={handleDeleteMachine} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
+                                <Icons.Trash className="w-3.5 h-3.5" /> Delete
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Main Content Area */}
+            <div className="w-full flex flex-col gap-8">
                 {/* Top: Machines Row */}
                 <div className="w-full shrink-0">
                     <MachineList 
@@ -65,13 +107,24 @@ export const MachinesHub: React.FC = () => {
                 )}
 
                 {/* Bottom: BOM Workspace */}
-                <div className="w-full flex-1 min-h-0 bg-slate-900/40 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl flex flex-col relative z-10">
+                <div className="w-full flex flex-col relative z-10">
                     <ModelBOM 
                         model={selectedModel} 
                         onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
                     />
                 </div>
             </div>
+
+            {/* Modals */}
+            {selectedMachine && (
+                <RenameModal
+                    isOpen={isRenameFleetModalOpen}
+                    title="Rename Machine Fleet"
+                    initialValue={selectedMachine.name}
+                    onClose={() => setIsRenameFleetModalOpen(false)}
+                    onSave={handleRenameMachine}
+                />
+            )}
         </div>
     );
 };

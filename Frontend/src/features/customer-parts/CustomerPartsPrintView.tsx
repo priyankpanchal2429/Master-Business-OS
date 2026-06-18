@@ -72,21 +72,21 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 print:bg-white print:p-0">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 print:bg-white print:p-0 font-['DM_Sans',sans-serif]">
             {/* Modal Box */}
-            <div className="bg-slate-900 w-full max-w-5xl h-[90vh] rounded-2xl shadow-2xl flex flex-col border border-white/10 print:border-none print:shadow-none print:h-auto print:rounded-none">
+            <div className="bg-white w-full max-w-5xl h-[90vh] rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] flex flex-col border border-slate-100 print:border-none print:shadow-none print:h-auto print:rounded-none">
                 
                 {/* Header (Not Printed) */}
-                <div className="px-6 py-4 border-b border-white/10 bg-slate-800/80 flex justify-between items-center no-print">
+                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 rounded-t-3xl flex justify-between items-center no-print">
                     <div>
-                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Icons.List className="w-5 h-5 text-indigo-400" />
+                        <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <Icons.List className="w-5 h-5 text-blue-600" />
                             Parts Sheet Preview
                         </h2>
                     </div>
                     <button 
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                        className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-lg transition-colors"
                         title="Close"
                     >
                         <Icons.X className="w-5 h-5" />
@@ -94,7 +94,7 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                 </div>
 
                 {/* Body with A4 Sheet */}
-                <div className="flex-1 overflow-y-auto bg-slate-950/50 p-4 sm:p-8 flex justify-center custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
+                <div className="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-8 flex justify-center custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
                     <div id="printable-a4-sheet" className="a4-screen-preview shrink-0 bg-white font-sans" style={{ fontFamily: "'Segoe UI', Arial, sans-serif" }}>
 
                         {/* ── TOP HEADER BAND ── */}
@@ -191,26 +191,26 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                     </div>
 
                 {/* Footer Actions (Not Printed) */}
-                <div className="px-6 py-4 border-t border-white/10 bg-slate-800 flex items-center justify-between no-print">
-                    <p className="text-xs text-slate-400 hidden sm:block">A4 size • Ensure background graphics are enabled.</p>
+                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-3xl flex items-center justify-between no-print">
+                    <p className="text-xs font-bold text-slate-500 hidden sm:block">A4 size • Ensure background graphics are enabled.</p>
                     <div className="flex items-center gap-3 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
                         <button 
                             onClick={handleWhatsApp}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1db954] text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-[#25D366]/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1db954] text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-sm"
                         >
                             <Icons.MessageCircle className="w-4 h-4" />
                             WhatsApp
                         </button>
                         <button 
                             onClick={handleDownload}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-indigo-600/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-sm"
                         >
                             <Icons.Download className="w-4 h-4" />
                             Download
                         </button>
                         <button 
                             onClick={() => window.print()}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-blue-600/20"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-sm"
                         >
                             <Icons.Printer className="w-4 h-4" />
                             Print

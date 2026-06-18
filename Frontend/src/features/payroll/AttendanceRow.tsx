@@ -56,15 +56,15 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     const hasOT = isOTOpen;
 
     // Background Logic: Travel > OT > Holiday > Sunday > Default
-    let bgClass = 'bg-[#1e293b]/30 border-white/5 hover:bg-[#1e293b]/50';
+    let bgClass = 'bg-white border-slate-200 hover:bg-slate-50';
     if (hasTravel) {
-        bgClass = 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20';
+        bgClass = 'bg-cyan-50 border-cyan-200 hover:bg-cyan-100';
     } else if (rec.otHours > 0 || hasOT) {
-        bgClass = 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20';
+        bgClass = 'bg-amber-50 border-amber-200 hover:bg-amber-100';
     } else if (isHolidayDate) {
-        bgClass = 'bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20';
+        bgClass = 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100';
     } else if (isSunday) {
-        bgClass = 'bg-red-500/20 border-red-500/30 hover:bg-red-500/30';
+        bgClass = 'bg-red-50 border-red-200 hover:bg-red-100';
     }
 
     const handleQuickFill = () => {
@@ -120,10 +120,10 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
             <div className="grid grid-cols-[0.8fr_1.15fr_1.15fr_0.7fr_0.8fr_1.6fr_0.7fr_0.6fr_1fr] gap-2 items-center w-full">
                 {/* Date - Left aligned */}
                 <div className="text-left pl-1 self-center">
-                    <div className={`text-[10px] font-bold uppercase tracking-widest flex flex-col p-1.5 rounded-lg ${isSunday ? 'bg-red-600/40 text-red-50 border border-red-500/50' : 'text-slate-500'}`}>
-                        <span className={isSunday || isHolidayDate ? (isSunday ? 'text-red-100' : 'text-red-400') : ''}>{rec.dayName}</span>
-                        {holidayName && <span className="text-[8px] text-emerald-400 font-extrabold normal-case tracking-normal">{holidayName}</span>}
-                        <div className={`text-sm font-bold ${isSunday ? 'text-white' : 'text-slate-200'}`}>
+                    <div className={`text-[10px] font-bold uppercase tracking-widest flex flex-col p-1.5 rounded-lg ${isSunday ? 'bg-red-100 text-red-700 border border-red-200' : 'text-slate-500'}`}>
+                        <span className={isSunday || isHolidayDate ? (isSunday ? 'text-red-700' : 'text-red-500') : ''}>{rec.dayName}</span>
+                        {holidayName && <span className="text-[8px] text-emerald-600 font-extrabold normal-case tracking-normal">{holidayName}</span>}
+                        <div className={`text-sm font-bold ${isSunday ? 'text-red-700' : 'text-slate-900'}`}>
                             {(() => {
                                 const [, m, d] = rec.date.split('-');
                                 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -144,7 +144,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                             onChange={(val) => updateRecord(idx, 'startTime', val)}
                             disabled={isFinalized}
                             placeholder="In"
-                            className="w-full bg-[#0f172a] border border-white/10 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:dark]"
+                            className="w-full bg-white border border-slate-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-slate-900 text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:light]"
                         />
                     </div>
                     {/* Travel In */}
@@ -155,7 +155,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 onChange={(val) => updateRecord(idx, 'travelStartTime', val)}
                                 disabled={isFinalized}
                                 placeholder="Travel"
-                                className="w-full bg-cyan-950/20 border border-cyan-500/30 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-cyan-200 text-center focus:outline-none focus:ring-1 focus:ring-cyan-500/50 focus:border-cyan-500/50 [color-scheme:dark]"
+                                className="w-full bg-cyan-50 border border-cyan-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-cyan-700 text-center focus:outline-none focus:ring-1 focus:ring-cyan-500/50 focus:border-cyan-500/50 [color-scheme:light]"
                             />
                         </div>
                     )}
@@ -167,7 +167,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 onChange={(val) => updateRecord(idx, 'otStartTime', val)}
                                 disabled={isFinalized}
                                 placeholder="OT"
-                                className="w-full bg-amber-950/20 border border-amber-500/30 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-amber-200 text-center focus:outline-none focus:ring-1 focus:ring-amber-500/50 focus:border-amber-500/50 [color-scheme:dark]"
+                                className="w-full bg-amber-50 border border-amber-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-amber-700 text-center focus:outline-none focus:ring-1 focus:ring-amber-500/50 focus:border-amber-500/50 [color-scheme:light]"
                             />
                         </div>
                     )}
@@ -182,7 +182,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                             onChange={(val) => updateRecord(idx, 'endTime', val)}
                             disabled={isFinalized}
                             placeholder="Out"
-                            className="w-full bg-[#0f172a] border border-white/10 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:dark]"
+                            className="w-full bg-white border border-slate-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-slate-900 text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:light]"
                         />
                     </div>
                     {/* Travel Out */}
@@ -193,7 +193,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 onChange={(val) => updateRecord(idx, 'travelEndTime', val)}
                                 disabled={isFinalized}
                                 placeholder="Travel"
-                                className="w-full bg-cyan-950/20 border border-cyan-500/30 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-cyan-200 text-center focus:outline-none focus:ring-1 focus:ring-cyan-500/50 focus:border-cyan-500/50 [color-scheme:dark]"
+                                className="w-full bg-cyan-50 border border-cyan-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-cyan-700 text-center focus:outline-none focus:ring-1 focus:ring-cyan-500/50 focus:border-cyan-500/50 [color-scheme:light]"
                             />
                         </div>
                     )}
@@ -205,7 +205,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 onChange={(val) => updateRecord(idx, 'otEndTime', val)}
                                 disabled={isFinalized}
                                 placeholder="OT"
-                                className="w-full bg-amber-950/20 border border-amber-500/30 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-amber-200 text-center focus:outline-none focus:ring-1 focus:ring-amber-500/50 focus:border-amber-500/50 [color-scheme:dark]"
+                                className="w-full bg-amber-50 border border-amber-200 rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-amber-700 text-center focus:outline-none focus:ring-1 focus:ring-amber-500/50 focus:border-amber-500/50 [color-scheme:light]"
                             />
                         </div>
                     )}
@@ -225,7 +225,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                             }}
                             disabled={isFinalized}
                             placeholder="60"
-                            className="w-full bg-[#0f172a] border border-white/10 rounded-lg pl-3 pr-7 h-8 py-0 leading-8 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50"
+                            className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-7 h-8 py-0 leading-8 text-xs text-slate-900 text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50"
                         />
                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 pointer-events-none">
                             min
@@ -241,7 +241,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 type="button"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleQuickFill(); }}
                                 title="Quick Fill (9-6)"
-                                className="w-7 h-7 flex items-center justify-center text-violet-400 hover:text-white bg-violet-500/10 hover:bg-violet-500/30 border border-violet-500/20 hover:border-violet-500/50 rounded-lg transition-all cursor-pointer"
+                                className="w-7 h-7 flex items-center justify-center text-violet-600 hover:text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 hover:border-violet-300 rounded-lg transition-all cursor-pointer"
                             >
                                 <Icons.Zap className="w-4 h-4" />
                             </button>
@@ -249,7 +249,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                                 type="button"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleReset(); }}
                                 title="Reset"
-                                className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-red-400 bg-[#1e293b]/50 hover:bg-red-500/10 border border-white/5 hover:border-red-500/20 rounded-lg transition-all cursor-pointer"
+                                className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-red-600 bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-lg transition-all cursor-pointer"
                             >
                                 <Icons.RotateCcw className="w-3.5 h-3.5" />
                             </button>
@@ -265,8 +265,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         onClick={toggleTravel}
                         disabled={isFinalized}
                         className={`w-[94px] mx-auto h-[24px] rounded px-0 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider transition-all border ${hasTravel
-                            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
-                            : 'bg-slate-800/40 text-slate-500 border-white/5 hover:bg-cyan-500/10 hover:text-cyan-400 hover:border-cyan-500/20'
+                            ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                            : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-cyan-50 hover:text-cyan-600 hover:border-cyan-200'
                             }`}
                         title={hasTravel ? "Remove Travel Time" : "Add Travel Time"}
                     >
@@ -280,8 +280,8 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                         onClick={toggleOT}
                         disabled={isFinalized}
                         className={`w-[94px] mx-auto h-[24px] rounded px-0 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider transition-all border ${hasOT
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                            : 'bg-slate-800/40 text-slate-500 border-white/5 hover:bg-amber-500/10 hover:text-amber-400 hover:border-amber-500/20'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-amber-50 hover:text-amber-600 hover:border-amber-200'
                             }`}
                         title={hasOT ? "Remove Overtime" : "Add Overtime"}
                     >
@@ -292,23 +292,23 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
 
                 {/* Calculated Values */}
                 <div className="text-center self-center">
-                    <div className="text-sm font-bold text-slate-300">
+                    <div className="text-sm font-bold text-slate-700">
                         {formatDecimalAsTime(rec.normalHours + rec.otHours)}
                         <span className="text-[10px] text-slate-500 font-normal ml-0.5">h</span>
                     </div>
                 </div>
                 <div className="text-right pr-2 self-center">
                     {rec.otHours > 0 ? (
-                        <div className="text-sm font-bold text-amber-400 inline-flex items-center gap-1">
+                        <div className="text-sm font-bold text-amber-600 inline-flex items-center gap-1">
                             {formatDecimalAsTime(rec.otHours)}
-                            <span className="text-[10px] text-amber-500/80 font-normal">h</span>
+                            <span className="text-[10px] text-amber-500 font-normal">h</span>
                         </div>
                     ) : (
-                        <div className="text-sm text-slate-600 font-medium">-</div>
+                        <div className="text-sm text-slate-400 font-medium">-</div>
                     )}
                 </div>
                 <div className="text-right pr-2 self-center">
-                    <div className="text-lg font-bold text-white tracking-tight">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
+                    <div className="text-lg font-bold text-slate-900 tracking-tight">₹{Math.round(rec.dailyEarnings).toLocaleString()}</div>
                 </div>
             </div>
         </div>

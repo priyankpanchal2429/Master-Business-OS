@@ -358,7 +358,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     return createPortal(
         <div
             id="payslip-print-area"
-            className="fixed inset-0 bg-[#1a1a2e] z-[200] overflow-y-auto print:p-0 print:bg-white print:static print:block"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] overflow-y-auto print:p-0 print:bg-white print:static print:block"
         >
             <style>
                 {`
@@ -650,13 +650,13 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             {/* ── Page divider — visible in preview only, hidden in print ── */}
             {attachEarningsReport && (
                 <div className="no-print flex items-center gap-4 w-[210mm] my-5">
-                    <div className="flex-1 h-px bg-white/10" />
-                    <div className="flex items-center gap-2 bg-white/8 border border-white/15 rounded-full px-4 py-1.5 backdrop-blur-sm">
+                    <div className="flex-1 h-px bg-slate-900/10" />
+                    <div className="flex items-center gap-2 bg-white border border-slate-200 shadow-sm rounded-full px-4 py-1.5 backdrop-blur-sm">
                         <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Page 2 of 2 &nbsp;·&nbsp; A5 Landscape</span>
+                        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">Page 2 of 2 &nbsp;·&nbsp; A5 Landscape</span>
                         <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                     </div>
-                    <div className="flex-1 h-px bg-white/10" />
+                    <div className="flex-1 h-px bg-slate-900/10" />
                 </div>
             )}
 
@@ -770,7 +770,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
 
             {/* ── Sticky Command Center — right of pages ── */}
             <div className="no-print sticky top-10 flex flex-col gap-3 animate-in fade-in slide-in-from-right-4 duration-500 z-[210]">
-                <div className="flex flex-col gap-3 p-3 bg-[#0f172a]/70 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/5">
+                <div className="flex flex-col gap-3 p-3 bg-white/90 backdrop-blur-2xl border border-slate-200 rounded-[24px] shadow-xl ring-1 ring-slate-900/5">
 
                     {/* Download PDF */}
                     <button
@@ -784,13 +784,13 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         title="Download PDF"
                     >
                         <Icons.Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-white text-slate-900 text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200 shadow-xl">
                             Download PDF
                         </span>
                     </button>
 
                     {/* Divider */}
-                    <div className="h-px bg-white/10 mx-1" />
+                    <div className="h-px bg-slate-200 mx-1" />
 
                     {/* WhatsApp */}
                     <button
@@ -802,31 +802,31 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                         title="Send WhatsApp"
                     >
                         <Icons.Whatsapp className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-white text-slate-900 text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200 shadow-xl">
                             Send WhatsApp
                         </span>
                     </button>
 
                     {/* Divider */}
-                    <div className="h-px bg-white/10 mx-1" />
+                    <div className="h-px bg-slate-200 mx-1" />
 
                     {/* Close */}
                     <button
                         onClick={onClose}
-                        className="w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 active:bg-white/20 text-slate-400 hover:text-white rounded-2xl transition-all border border-white/5 hover:border-white/10 group relative"
+                        className="w-12 h-12 flex items-center justify-center bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-slate-500 hover:text-slate-900 rounded-2xl transition-all border border-slate-200 hover:border-slate-300 group relative"
                         title="Close Viewer"
                     >
                         <Icons.X className="w-5 h-5" />
-                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-[#1e293b] text-white text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 shadow-xl">
+                        <span className="absolute left-full ml-3 px-3 py-1.5 bg-white text-slate-900 text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200 shadow-xl">
                             Close Viewer
                         </span>
                     </button>
                 </div>
 
                 {/* Net Pay mini badge */}
-                <div className="p-2.5 bg-[#0f172a]/50 backdrop-blur-xl border border-white/10 rounded-2xl flex flex-col items-center gap-0.5">
+                <div className="p-2.5 bg-white backdrop-blur-xl border border-slate-200 rounded-2xl flex flex-col items-center gap-0.5 shadow-sm">
                     <span className="text-[8px] font-black text-slate-500 uppercase tracking-tighter">Net Pay</span>
-                    <span className="text-[11px] font-black text-emerald-400">₹{Math.round(netPay).toLocaleString()}</span>
+                    <span className="text-[11px] font-black text-emerald-600">₹{Math.round(netPay).toLocaleString()}</span>
                 </div>
             </div>
 

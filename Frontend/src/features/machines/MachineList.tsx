@@ -9,8 +9,6 @@ interface SortableMachineItemProps {
     machine: any;
     selectedMachine: any | null;
     onSelectMachine: (machine: any) => void;
-    onDelete: (id: string, e: React.MouseEvent) => void;
-    onEdit: (id: string, newName: string) => void;
 }
 
 const getMachineIcon = (name: string) => {
@@ -28,7 +26,7 @@ const getMachineIcon = (name: string) => {
     return Icons.Settings;
 };
 
-const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine, onDelete, onEdit }) => {
+const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, selectedMachine, onSelectMachine }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: machine._id });
 
     const style = {
@@ -41,90 +39,35 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
     const MachineIcon = getMachineIcon(machine.name || '');
     const isActive = selectedMachine?._id === machine._id;
 
-    const [isEditing, setIsEditing] = useState(false);
-    const [editName, setEditName] = useState(machine.name);
-
-    const handleSave = () => {
-        if (editName.trim() && editName !== machine.name) {
-            onEdit(machine._id, editName.trim());
-        }
-        setIsEditing(false);
-    };
-
     return (
         <div
             ref={setNodeRef}
             style={style}
-            onClick={() => { if (!isEditing) onSelectMachine(machine); }}
+            onClick={() => onSelectMachine(machine)}
             className={`
-                relative w-48 h-24 shrink-0 rounded-2xl border transition-all duration-300 flex flex-col justify-between p-3.5 cursor-pointer group backdrop-blur-xl
+                relative h-12 shrink-0 rounded-full border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
                 ${isActive
-                    ? 'bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.15)] ring-1 ring-blue-500/50'
-                    : 'bg-white/[0.02] border-white/10 hover:bg-white/[0.05] hover:border-white/20'
+                    ? 'bg-black border-black text-white'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
                 }
             `}
         >
-            {/* Top row: Icon and Actions */}
-            <div className="flex items-start justify-between">
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors shadow-lg ${
-                    isActive ? 'bg-blue-500 text-white shadow-blue-500/30' : 'bg-slate-800 text-slate-400 group-hover:text-slate-200 group-hover:bg-slate-700'
-                }`}>
-                    <MachineIcon className="w-4 h-4" />
-                </div>
-                
-                {/* Actions / Drag */}
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {!isEditing && (
-                        <>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-                                title="Rename"
-                            >
-                                <Icons.Edit className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); onDelete(machine._id, e); }}
-                                className="p-1.5 text-slate-400 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
-                                title="Delete"
-                            >
-                                <Icons.Trash className="w-3.5 h-3.5" />
-                            </button>
-                        </>
-                    )}
-                    <div
-                        {...attributes}
-                        {...listeners}
-                        className="p-1.5 text-slate-500 cursor-grab active:cursor-grabbing hover:text-white transition-colors"
-                    >
-                        <Icons.GripVertical className="w-3.5 h-3.5" />
-                    </div>
+            <div className="flex items-center">
+                <div
+                    {...attributes}
+                    {...listeners}
+                    onClick={(e) => e.stopPropagation()}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/60 hover:text-white hover:bg-white/20' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}`}
+                >
+                    <Icons.GripVertical className="w-4 h-4" />
                 </div>
             </div>
 
-            {/* Bottom row: Title */}
-            <div className="mt-2">
-                {isEditing ? (
-                    <input
-                        autoFocus
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        onBlur={handleSave}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSave();
-                            if (e.key === 'Escape') { setEditName(machine.name); setIsEditing(false); }
-                        }}
-                        className="w-full bg-black/40 border border-blue-500/50 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                        onClick={(e) => e.stopPropagation()}
-                    />
-                ) : (
-                    <span
-                        onDoubleClick={(e) => { e.stopPropagation(); setIsEditing(true); }}
-                        className={`block text-sm font-bold truncate ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'}`}
-                    >
-                        {machine.name}
-                    </span>
-                )}
+            <div className="flex items-center gap-2 px-2 flex-1">
+                <MachineIcon className={`w-4.5 h-4.5 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
+                <span className={`text-sm truncate max-w-[150px] font-bold`}>
+                    {machine.name}
+                </span>
             </div>
         </div>
     );
@@ -185,34 +128,10 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
         }
     };
 
-    const handleEdit = async (id: string, newName: string) => {
-        try {
-            setLocalMachines(prev => prev.map(m => m._id === id ? { ...m, name: newName } : m));
-            await api.put(`/machines/${id}`, { name: newName });
-            refreshMachines(true);
-        } catch (error: any) {
-            alert(error.message);
-            refreshMachines();
-        }
-    };
 
-    const handleDelete = async (id: string, e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!confirm('Are you sure you want to delete this machine?')) return;
-        try {
-            await api.delete(`/machines/${id}`);
-            refreshMachines();
-        } catch (error: any) {
-            alert(error.message);
-        }
-    };
 
     return (
         <div className="w-full relative">
-            <div className="flex items-center gap-4 mb-3 px-2">
-                <h2 className="text-[10px] font-black tracking-[0.2em] uppercase text-slate-500 drop-shadow-sm">Machine Fleet</h2>
-                <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent"></div>
-            </div>
 
             <div className="flex items-center gap-4 overflow-x-auto pb-4 px-2 custom-scrollbar touch-pan-x">
                 {loading ? (
@@ -225,21 +144,19 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                             <SortableContext items={localMachines.map(m => m._id)} strategy={horizontalListSortingStrategy}>
                                 {localMachines.map((machine) => (
-                                    <SortableMachineItem
-                                        key={machine._id}
-                                        machine={machine}
-                                        selectedMachine={selectedMachine}
-                                        onSelectMachine={onSelectMachine}
-                                        onDelete={handleDelete}
-                                        onEdit={handleEdit}
-                                    />
+                                        <SortableMachineItem
+                                            key={machine._id}
+                                            machine={machine}
+                                            selectedMachine={selectedMachine}
+                                            onSelectMachine={onSelectMachine}
+                                        />
                                 ))}
                             </SortableContext>
                         </DndContext>
 
                         {/* Add Machine Card */}
                         {isAdding ? (
-                            <div className="w-48 h-24 shrink-0 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col justify-center p-3.5 backdrop-blur-xl">
+                            <div className="h-12 shrink-0 rounded-full border border-blue-200 bg-blue-50 flex items-center px-4 gap-2 shadow-sm">
                                 <input
                                     autoFocus
                                     type="text"
@@ -247,19 +164,19 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                                     value={newMachineName}
                                     onChange={(e) => setNewMachineName(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                    className="w-full bg-black/40 border border-white/20 rounded-lg px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-blue-500/60 mb-2"
+                                    className="w-32 bg-transparent border-b border-blue-300 px-1 py-0.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
                                 />
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1">
                                     <button
                                         onClick={handleAdd}
                                         disabled={saving || !newMachineName.trim()}
-                                        className="flex-1 bg-white text-black py-1.5 rounded-lg text-xs font-bold disabled:opacity-50 transition-colors hover:bg-slate-200"
+                                        className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:opacity-50 transition-colors"
                                     >
-                                        {saving ? '...' : 'Save'}
+                                        <Icons.Check className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                         onClick={() => setIsAdding(false)}
-                                        className="px-2.5 py-1.5 rounded-lg border border-white/20 text-white hover:bg-white/10 transition-colors"
+                                        className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
                                     >
                                         <Icons.X className="w-3.5 h-3.5" />
                                     </button>
@@ -268,12 +185,10 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                         ) : (
                             <button
                                 onClick={() => setIsAdding(true)}
-                                className="w-24 h-24 shrink-0 rounded-2xl border border-dashed border-white/20 hover:border-white/40 hover:bg-white/[0.02] flex flex-col items-center justify-center gap-2 transition-all group backdrop-blur-xl"
+                                className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 hover:text-slate-700 shadow-sm"
                             >
-                                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                                    <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-white" />
-                                </div>
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-slate-400">Add</span>
+                                <Icons.Plus className="w-4 h-4" />
+                                <span className="text-sm font-medium">Add Fleet</span>
                             </button>
                         )}
                     </>

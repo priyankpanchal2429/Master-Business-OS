@@ -1,18 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
-import { GlassCard } from '../../components/ui/GlassCard';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
-// useCountUp removed
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
-
-
-// ... (rest of imports)
-
-
+import { LazyAvatar } from '../../components/ui/LazyAvatar';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -39,35 +31,17 @@ export const Dashboard: React.FC = () => {
         };
     }, [showProfileDropdown]);
 
-    // Dynamic Greeting & Quotes
-    const getGreeting = () => {
-        const hour = new Date().getHours();
-        if (hour < 12) return 'Good Morning';
-        if (hour < 18) return 'Good Afternoon';
-        return 'Good Evening';
-    };
-
-    const getDailyQuote = () => {
-        const quotes = [
-            "Success is not final, failure is not fatal: It is the courage to continue that counts.",
-            "The only way to do great work is to love what you do.",
-            "Believe you can and you're halfway there.",
-            "Your limitation—it's only your imagination.",
-            "Push yourself, because no one else is going to do it for you.",
-            "Great things never come from comfort zones.",
-            "Dream it. Wish it. Do it.",
-            "Success doesn’t just find you. You have to go out and get it.",
-            "The harder you work for something, the greater you’ll feel when you achieve it.",
-            "Dream bigger. Do bigger."
-        ];
-        // Use day of year to rotate quotes daily
-        const dayOfYear = Math.floor((new Date().getTime() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 1000 / 60 / 60 / 24);
-        return quotes[dayOfYear % quotes.length];
-    };
-
     // Dashboard Data State
-    const [totalSalary, setTotalSalary] = React.useState<number>(0);
-    const [totalBonus, setTotalBonus] = React.useState<number>(0);
+    // Dashboard Data State (Instant Load via Cache)
+    const [isRefreshing, setIsRefreshing] = React.useState(false);
+    const [totalSalary, setTotalSalary] = React.useState<number | null>(() => {
+        const cached = localStorage.getItem('dashboard_totalSalary');
+        return cached ? parseInt(cached, 10) : null;
+    });
+    const [totalBonus, setTotalBonus] = React.useState<number | null>(() => {
+        const cached = localStorage.getItem('dashboard_totalBonus');
+        return cached ? parseInt(cached, 10) : null;
+    });
     const [attendanceStats, setAttendanceStats] = React.useState({
         present: 0,
         absent: 0,
@@ -75,39 +49,31 @@ export const Dashboard: React.FC = () => {
         details: [] as any[]
     });
 
-    // Animated Values removed
-
-
-    // Calendar State
     const [calendarDate, setCalendarDate] = React.useState(new Date());
 
-    const nextMonth = () => {
-        setCalendarDate(prev => {
-            const next = new Date(prev);
-            next.setMonth(prev.getMonth() + 1);
-            return next;
-        });
-    };
-
-    const prevMonth = () => {
-        setCalendarDate(prev => {
-            const prevD = new Date(prev);
-            prevD.setMonth(prev.getMonth() - 1);
-            return prevD;
-        });
-    };
-
-    // Fetch Stats - Only update if value changes
-    React.useEffect(() => {
-        const fetchStats = async () => {
-            try {
+    // Fetch Stats
+    const fetchStats = React.useCallback(async () => {
+        setIsRefreshing(true);
+        try {
                 const response = await getDashboardStats();
                 if (response && response.data) {
                     const { attendance, needToPay, totalBonus: newTotalBonus } = response.data;
-                    // User Request: "Total Salary" card should show "Need to pay" amount
-                    setTotalSalary(prev => prev !== needToPay ? (needToPay || 0) : prev);
-                    setTotalBonus(prev => prev !== newTotalBonus ? (newTotalBonus || 0) : prev);
-                    // Only update attendance if data has actually changed
+                    setTotalSalary(prev => {
+                        const next = needToPay || 0;
+                        if (prev !== next) {
+                            localStorage.setItem('dashboard_totalSalary', next.toString());
+                            return next;
+                        }
+                        return prev;
+                    });
+                    setTotalBonus(prev => {
+                        const next = newTotalBonus || 0;
+                        if (prev !== next) {
+                            localStorage.setItem('dashboard_totalBonus', next.toString());
+                            return next;
+                        }
+                        return prev;
+                    });
                     const newStats = attendance || { present: 0, absent: 0, total: 0, details: [] };
                     setAttendanceStats(prev => {
                         const isDifferent = 
@@ -121,684 +87,421 @@ export const Dashboard: React.FC = () => {
                 }
             } catch (error) {
                 console.error("Failed to fetch dashboard stats", error);
+            } finally {
+                setIsRefreshing(false);
             }
-        };
+        }, []);
 
-        // Initial Fetch
+    React.useEffect(() => {
         fetchStats();
-
-        // Poll every 30 seconds (reduced from 5 seconds)
         const intervalId = setInterval(fetchStats, 30000);
-
         return () => clearInterval(intervalId);
-    }, []);
+    }, [fetchStats]);
 
+    const today = new Date();
+    const todayReset = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
+    const birthdaysToday = React.useMemo(() => {
+        // Offset by 4 hours so late-night (12AM-4AM) is still considered the previous day
+        const realNow = new Date();
+        const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
 
+        return attendanceStats.details.filter(emp => {
+            if (!emp.date_of_birth) return false;
+            const dob = new Date(emp.date_of_birth);
+            return dob.getDate() === businessToday.getDate() && dob.getMonth() === businessToday.getMonth();
+        });
+    }, [attendanceStats.details]);
 
+    const nextHoliday = INDIAN_HOLIDAYS.find(h => new Date(h.date) >= todayReset) || INDIAN_HOLIDAYS[0];
+    const nextHolidayDate = new Date(nextHoliday.date);
+    const diffTimeHoliday = nextHolidayDate.getTime() - todayReset.getTime();
+    const daysUntilHoliday = Math.max(0, Math.ceil(diffTimeHoliday / (1000 * 60 * 60 * 24)));
 
+    // Compute Next Payday (Every 2nd Saturday Cycle - Ref Jan 3, 2026)
+    const referenceDate = new Date('2026-01-03T00:00:00');
+    const nextPayDate = new Date(referenceDate);
+
+    // Fast forward to next future date
+    while (nextPayDate < todayReset) {
+        nextPayDate.setDate(nextPayDate.getDate() + 14);
+    }
+
+    const diffTime = nextPayDate.getTime() - todayReset.getTime();
+    const daysUntilPayday = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    const nowHour = today.getHours();
+    const nowDay = today.getDay();
+    // Simplified bank hours: Mon-Fri 10:00 - 16:00
+    const isBankOpen = (nowDay >= 1 && nowDay <= 5) && (nowHour >= 10 && nowHour < 16);
+    
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowDay = tomorrow.getDay();
+    const isBankOpenTomorrow = (tomorrowDay >= 1 && tomorrowDay <= 5);
 
     return (
-        <div className="min-h-full space-y-8 font-['Inter'] text-slate-200">
-            {/* 1. Header & Hero Section */}
-            <div className="flex flex-col gap-8">
-                <PageHeader
-                    title={getGreeting()}
-                    subtitle={`"${getDailyQuote()}"`}
-                    date={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                    actions={
-                        <div className="relative" ref={dropdownRef}>
-                            <button
-                                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                                className="px-4 py-2 bg-[#1e2a3a]/60 rounded-full border border-white/10 flex items-center gap-2 hover:bg-[#1e2a3a] transition-colors"
-                            >
-                                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-400/30">
-                                    <span className="text-blue-400 font-bold text-sm">
-                                        {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                    </span>
-                                </div>
-                                <span className="text-xs font-medium text-slate-300">
-                                    {user?.first_name || user?.email?.split('@')[0] || 'User'}
-                                </span>
-                                <Icons.ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showProfileDropdown ? 'rotate-180' : ''}`} />
-                            </button>
+        <div className="font-['DM_Sans',sans-serif]">
+            
+            {/* Header Area */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
 
-                            {/* Dropdown Menu */}
-                            {showProfileDropdown && (
-                                <div className="absolute right-0 mt-2 w-64 bg-[#1a2332] rounded-2xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
-                                    {/* Header: User Info */}
-                                    <div className="p-3 border-b border-white/5 bg-gradient-to-br from-blue-600/10 to-purple-600/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 text-white font-bold text-sm">
-                                                {user?.first_name?.[0] || user?.email?.[0] || 'U'}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-white font-bold truncate text-sm">
-                                                    {user?.first_name || 'System Admin'}
-                                                </p>
-                                                <p className="text-[10px] text-slate-400 truncate">{user?.email || 'admin@business-os.com'}</p>
-                                            </div>
-                                        </div>
-                                    </div>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 lg:gap-6">
+                </div>
+            </div>
 
-                                    {/* Menu Options */}
-                                    <div className="p-2 space-y-1">
-                                        <button
-                                            onClick={() => navigate('/settings')}
-                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
-                                        >
-                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                                <Icons.Users className="w-4 h-4" />
-                                            </div>
-                                            <div className="text-left">
-                                                <span className="block text-sm font-medium">My Profile</span>
-                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">Account details & preferences</span>
-                                            </div>
-                                        </button>
+            {/* Birthday Banners */}
+            {birthdaysToday.map((emp, i) => {
+                const firstName = emp.name.split(' ')[0];
+                const message = `Happy Birthday ${firstName}! Wishing you a fantastic day filled with joy and a wonderful year ahead from all of us!`;
+                const whatsappUrl = emp.mobile_number ? `https://wa.me/${emp.mobile_number.replace(/\D/g, '')}?text=${encodeURIComponent(message)}` : '#';
 
-                                        <button
-                                            onClick={() => navigate('/settings')}
-                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group"
-                                        >
-                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                                <Icons.Settings className="w-4 h-4" />
-                                            </div>
-                                            <div className="text-left">
-                                                <span className="block text-sm font-medium">Settings</span>
-                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">System configuration</span>
-                                            </div>
-                                        </button>
+                return (
+                <div key={`bday-${i}`} className="mb-6 bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col sm:flex-row justify-between relative overflow-hidden group">
+                    <div className="flex items-stretch gap-6 relative z-10 w-full">
+                        {/* Huge Image filling left side */}
+                        {emp.profile_picture ? (
+                            <div className="relative w-[160px] shrink-0 bg-slate-100">
+                                <img src={emp.profile_picture} alt={emp.name} className="absolute inset-0 w-full h-full object-cover" />
+                                {/* Gradient overlay to blend perfectly into the white card */}
+                                <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white to-transparent"></div>
+                            </div>
+                        ) : (
+                            <div className="relative w-[160px] shrink-0 bg-slate-50 flex items-center justify-center border-r border-slate-100">
+                                <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse"></div>
+                            </div>
+                        )}
+                        
+                        <div className="py-6 flex-1 flex flex-col justify-center">
+                            <h3 className="font-bold text-slate-900 text-[22px] tracking-tight leading-tight">
+                                Happy Birthday, {firstName}!
+                            </h3>
+                            <p className="text-slate-500 text-[14px] mt-1">
+                                Wishing them a fantastic day filled with joy.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div className="hidden sm:flex items-center pr-6 relative z-10">
+                        <a 
+                            href={whatsappUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-white text-[13px] font-bold rounded-xl hover:bg-emerald-600 transition-colors shadow-sm whitespace-nowrap"
+                            onClick={(e) => { if(!emp.mobile_number) { e.preventDefault(); alert('No mobile number found for this employee.'); } }}
+                        >
+                            <Icons.Whatsapp className="w-4 h-4" />
+                            Send Wishes
+                        </a>
+                    </div>
+                </div>
+            )})}
 
-                                        <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
-                                            <div className="p-2 rounded-lg bg-slate-800/50 text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-colors">
-                                                <Icons.Info className="w-4 h-4" />
-                                            </div>
-                                            <div className="text-left">
-                                                <span className="block text-sm font-medium">Help & Support</span>
-                                                <span className="block text-[10px] text-slate-500 group-hover:text-slate-400">FAQs and documentation</span>
-                                            </div>
-                                        </button>
-                                    </div>
-
-                                    {/* Divider */}
-                                    <div className="h-px bg-white/5 mx-4 my-1"></div>
-
-                                    {/* Footer: Sign Out */}
-                                    <div className="p-2">
-                                        <button
-                                            onClick={() => logout()}
-                                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group"
-                                        >
-                                            <div className="p-2 rounded-lg bg-red-500/10 text-red-400 group-hover:bg-red-500/20 transition-colors">
-                                                <Icons.LogOut className="w-4 h-4" />
-                                            </div>
-                                            <span className="text-sm font-bold">Sign Out</span>
-                                        </button>
-                                    </div>
-                                </div>
+            {/* Metric Cards Grid Row 1 */}
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
+                
+                {/* Need to pay */}
+                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 shrink-0">
+                    <div className="flex justify-between items-start mb-4">
+                        <h3 className="text-slate-500 font-bold text-[14px]">Need to pay</h3>
+                    </div>
+                    <div className="flex justify-between items-end relative">
+                        <div className="z-10 pb-1">
+                            {totalSalary === null ? (
+                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
+                            ) : (
+                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                    ₹{totalSalary.toLocaleString()}
+                                </p>
                             )}
                         </div>
-                    }
-                />
-
-                {/* 2. Info Cards Grid (Replaces Big Metric) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:grid-rows-[13rem_auto] gap-6 mb-8">
-
-                    {/* Total Salary Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-emerald-500/30 flex flex-col justify-between h-52">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            {/* Top: Header & Badge */}
-                            <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total Salary</p>
-                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                                    This Period
-                                </span>
-                            </div>
-
-                            {/* Middle: Content */}
-                            <div className="mt-4">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-emerald-500">₹</span>
-                                    <h3 className="text-4xl font-black text-white tracking-tight">{totalSalary.toLocaleString()}</h3>
-                                </div>
-                                <p className="text-sm text-emerald-400 font-semibold mt-4">
-                                    Total Payroll Cost
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <Icons.Rupee className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-blue-500/30 flex flex-col justify-between h-52">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            {/* Top: Header & Badge */}
-                            <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Next Payday</p>
-                                <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-bold border border-blue-500/20">
-                                    Upcoming
-                                </span>
-                            </div>
-
-                            {/* Middle: Content */}
-                            <div className="mt-3">
-                                {(() => {
-                                    const now = new Date();
-                                    now.setHours(0, 0, 0, 0);
-
-                                    // 1. Calculate Next Bi-Weekly Payday
-                                    // Anchor: Jan 31, 2026 (Known bi-weekly Saturday payday)
-                                    const anchor = new Date(2026, 0, 31);
-                                    const payday = new Date(anchor);
-
-                                    // Find next date >= today
-                                    while (payday < now) {
-                                        payday.setDate(payday.getDate() + 14);
-                                    }
-
-                                    const diff = Math.ceil((payday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-                                    const renderCountdown = () => {
-                                        if (diff <= 0) {
-                                            return (
-                                                <div className="flex items-baseline gap-2">
-                                                    <h3 className="text-4xl font-black text-emerald-400 tracking-tight">Today</h3>
-                                                    <span className="text-sm text-slate-500 font-bold uppercase tracking-wider">Is Payday!</span>
-                                                </div>
-                                            );
-                                        }
-                                        if (diff === 1) {
-                                            return (
-                                                <div className="flex items-baseline gap-2">
-                                                    <h3 className="text-4xl font-black text-white tracking-tight">Tomorrow</h3>
-                                                </div>
-                                            );
-                                        }
-                                        return (
-                                            <div className="flex items-baseline gap-2">
-                                                <h3 className="text-5xl font-black text-white tracking-tight">{diff}</h3>
-                                                <span className="text-xl text-slate-500 font-bold">Days Left</span>
-                                            </div>
-                                        );
-                                    };
-
-                                    const day = payday.toLocaleDateString('en-GB', { day: '2-digit' });
-                                    const month = payday.toLocaleDateString('en-GB', { month: 'short' });
-                                    const year = payday.toLocaleDateString('en-GB', { year: '2-digit' });
-                                    const weekday = payday.toLocaleDateString('en-GB', { weekday: 'short' });
-                                    const dateStr = `${day} ${month} ${year} (${weekday})`;
-
+                        {/* Gauge SVG Chart */}
+                        <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-80">
+                            <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible">
+                                <path d="M 10 45 A 40 40 0 0 1 90 45" fill="none" stroke="#f1f5f9" strokeWidth="6" strokeLinecap="round" />
+                                {totalSalary !== null && (() => {
+                                    const p = Math.max(Math.min(totalSalary / 30000, 1), 0.001);
+                                    const angle = Math.PI * (1 - p);
+                                    const endX = 50 + 40 * Math.cos(angle);
+                                    const endY = 45 - 40 * Math.sin(angle);
                                     return (
                                         <>
-                                            {renderCountdown()}
-                                            <p className="text-sm text-blue-400 font-semibold mt-4">
-                                                {dateStr}
-                                            </p>
+                                            <path d={`M 10 45 A 40 40 0 0 1 ${endX} ${endY}`} fill="none" stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
+                                            <circle cx={endX} cy={endY} r="4" fill="white" stroke="#3b82f6" strokeWidth="2" />
                                         </>
                                     );
                                 })()}
-                            </div>
+                            </svg>
                         </div>
-
-                        {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            <Icons.Calendar className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
-
-                    {/* Total Bonus Card - Updated to Pink */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-pink-500/30 flex flex-col justify-between h-52">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-pink-500/10 rounded-full blur-2xl group-hover:bg-pink-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            {/* Top: Header & Badge */}
-                            <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total Bonus</p>
-                                <span className="px-3 py-1 rounded-full bg-pink-500/10 text-pink-400 text-xs font-bold border border-pink-500/20">
-                                    Accumulated
-                                </span>
-                            </div>
-
-                            {/* Middle: Content */}
-                            <div className="mt-4">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-light text-pink-500">₹</span>
-                                    <h3 className="text-4xl font-black text-white tracking-tight">{totalBonus.toLocaleString()}</h3>
-                                </div>
-                                <p className="text-sm text-pink-400 font-semibold mt-4">
-                                    Yearly Bonus
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-pink-500/10 text-pink-400 border border-pink-500/20">
-                            <Icons.Star className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
-
-                    {/* Next Holiday Card */}
-                    <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-amber-500/30 flex flex-col justify-between h-52">
-                        {/* Background Glow */}
-                        <div className="absolute -right-6 -top-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
-
-                        <div className="relative z-10">
-                            <div className="flex justify-between items-start mb-1">
-                                <p className="text-sm text-slate-400 font-medium uppercase tracking-wider">Next Holiday</p>
-                                <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20">
-                                    Upcoming
-                                </span>
-                            </div>
-
-                            {/* Middle: Content */}
-                            <div className="mt-3">
-                                <div className="flex items-baseline gap-2">
-                                    <h3 className="text-4xl font-black text-white tracking-tight">
-                                        {(() => {
-                                            const holidays = [
-                                                { date: '2026-01-26', name: 'Republic Day' },
-                                                { date: '2026-03-04', name: 'Holi' },
-                                                { date: '2026-04-03', name: 'Good Friday' },
-                                                { date: '2026-04-14', name: 'Ambedkar Jayanti' },
-                                                { date: '2026-08-15', name: 'Independence Day' },
-                                                { date: '2026-10-02', name: 'Gandhi Jayanti' },
-                                                { date: '2026-11-08', name: 'Diwali' },
-                                                { date: '2026-12-25', name: 'Christmas' }
-                                            ];
-                                            const today = new Date();
-                                            today.setHours(0, 0, 0, 0);
-                                            const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
-                                            const d = new Date(nextHoliday.date);
-                                            // Check if next holiday is TODAY or TOMORROW for specific formatting
-                                            return `${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
-                                        })()}
-                                    </h3>
-                                    <span className="text-sm text-slate-400 font-medium">
-                                        {(() => {
-                                            const holidays = [
-                                                { date: '2026-01-26', name: 'Republic Day' },
-                                                { date: '2026-03-04', name: 'Holi' },
-                                                { date: '2026-04-03', name: 'Good Friday' },
-                                                { date: '2026-04-14', name: 'Ambedkar Jayanti' },
-                                                { date: '2026-08-15', name: 'Independence Day' },
-                                                { date: '2026-10-02', name: 'Gandhi Jayanti' },
-                                                { date: '2026-11-08', name: 'Diwali' },
-                                                { date: '2026-12-25', name: 'Christmas' }
-                                            ];
-                                            const today = new Date();
-                                            today.setHours(0, 0, 0, 0);
-                                            const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
-                                            const d = new Date(nextHoliday.date);
-                                            return d.toLocaleDateString('en-GB', { weekday: 'short' });
-                                        })()}
-                                    </span>
-                                </div>
-                                <p className="text-sm text-amber-400 font-semibold mt-4">
-                                    {(() => {
-                                        const holidays = [
-                                            { date: '2026-01-26', name: 'Republic Day' },
-                                            { date: '2026-03-04', name: 'Holi' },
-                                            { date: '2026-04-03', name: 'Good Friday' },
-                                            { date: '2026-04-14', name: 'Ambedkar Jayanti' },
-                                            { date: '2026-08-15', name: 'Independence Day' },
-                                            { date: '2026-10-02', name: 'Gandhi Jayanti' },
-                                            { date: '2026-11-08', name: 'Diwali' },
-                                            { date: '2026-12-25', name: 'Christmas' }
-                                        ];
-                                        const today = new Date();
-                                        today.setHours(0, 0, 0, 0);
-                                        const nextHoliday = holidays.find(h => new Date(h.date) >= today) || holidays[0];
-                                        return nextHoliday.name;
-                                    })()}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Bottom Right: Icon */}
-                        <div className="absolute bottom-6 right-6 p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                            <Icons.Calendar className="w-6 h-6" />
-                        </div>
-                    </GlassCard>
-
-                    {/* Right Sidebar: Bank Status & Calendar */}
-                    <div className="flex flex-col gap-6 xl:col-start-5 xl:row-span-2 h-auto">
-
-                        {/* Bank Status Card */}
-                        <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-cyan-500/30 flex flex-col justify-between h-auto">
-                            {/* Background Glow */}
-                            <div className="absolute -right-6 -top-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
-
-                            <div className="relative z-10 flex flex-col h-full gap-6">
-                                {/* Header */}
-                                <div className="flex justify-between items-start">
-                                    <div>
-                                        <h3 className="text-lg font-bold text-white">Bank Status</h3>
-                                        <p className="text-cyan-400 font-medium text-sm">Bank of Baroda</p>
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                        <Icons.Landmark className="w-5 h-5" />
-                                    </div>
-                                </div>
-
-                                {/* Status Timeline */}
-                                <div className="flex-1 space-y-3">
-                                    {/* Helper to get status */}
-                                    {(() => {
-                                        const getStatus = (date: Date) => {
-                                            const day = date.getDay(); // 0 = Sun
-                                            const d = date.getDate();
-                                            const hour = date.getHours(); // Only relevant for Today
-                                            const isToday = date.toDateString() === new Date().toDateString();
-
-                                            // 1. Sunday
-                                            if (day === 0) return { status: 'Closed', label: 'Sunday', color: 'text-red-400', bg: 'bg-red-500/10' };
-
-                                            // 2. 2nd & 4th Saturday
-                                            if (day === 6) {
-                                                const weekNum = Math.ceil(d / 7);
-                                                if (weekNum === 2 || weekNum === 4) {
-                                                    return { status: 'Closed', label: 'Bank Holiday', color: 'text-red-400', bg: 'bg-red-500/10' };
-                                                }
-                                            }
-
-                                            // 3. Public Holidays (Simplified Check)
-                                            // Ideally check against the holidays array, but for now simplest logic
-                                            // ...
-
-                                            // 4. Time Check (Only if Today)
-                                            if (isToday) {
-                                                if (hour < 10) return { status: 'Closed', label: 'Opens 10 AM', color: 'text-amber-400', bg: 'bg-amber-500/10' };
-                                                if (hour >= 16) return { status: 'Closed', label: 'Closed', color: 'text-slate-400', bg: 'bg-slate-700/30' };
-                                                return { status: 'Open', label: 'Until 4 PM', color: 'text-emerald-400', bg: 'bg-emerald-500/10' };
-                                            }
-
-                                            // Tomorrow/Future
-                                            return { status: 'Open', label: '10 AM - 4 PM', color: 'text-emerald-400', bg: 'bg-emerald-500/10' };
-                                        };
-
-                                        const today = new Date();
-                                        const tomorrow = new Date(today);
-                                        tomorrow.setDate(tomorrow.getDate() + 1);
-
-                                        const sToday = getStatus(today);
-                                        const sTom = getStatus(tomorrow);
-
-                                        return (
-                                            <>
-                                                {/* Today */}
-                                                <div className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className={`w-2 h-2 rounded-full ${sToday.status === 'Open' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-red-500'}`}></div>
-                                                        <div>
-                                                            <p className="text-xs font-bold text-slate-400 uppercase">Today</p>
-                                                            <p className={`text-sm font-bold ${sToday.color}`}>{sToday.status}</p>
-                                                        </div>
-                                                    </div>
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${sToday.bg} ${sToday.color}`}>
-                                                        {sToday.label}
-                                                    </span>
-                                                </div>
-
-                                                {/* Tomorrow */}
-                                                <div className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className={`w-2 h-2 rounded-full ${sTom.status === 'Open' ? 'bg-emerald-500/50' : 'bg-red-500/50'}`}></div>
-                                                        <div>
-                                                            <p className="text-xs font-bold text-slate-400 uppercase">Tomorrow</p>
-                                                            <p className={`text-sm font-bold ${sTom.color}`}>{sTom.status}</p>
-                                                        </div>
-                                                    </div>
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${sTom.bg} ${sTom.color}`}>
-                                                        {sTom.label}
-                                                    </span>
-                                                </div>
-                                            </>
-                                        );
-                                    })()}
-                                </div>
-
-                                {/* Bank Details */}
-                                <div className="space-y-3 pt-3 border-t border-white/5">
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-slate-500">Branch</span>
-                                        <span className="text-white font-medium">Madhi, Surat</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-slate-500">IFSC</span>
-                                        <code className="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-mono text-xs cursor-pointer hover:bg-slate-700 transition-colors" title="Click to copy">
-                                            BARB0MADHIX
-                                        </code>
-                                    </div>
-                                </div>
-                            </div>
-                        </GlassCard>
-
-                        {/* Calendar Card */}
-                        <GlassCard className="p-6 relative overflow-hidden group hover:bg-[#1a2332] transition-all border-slate-500/30">
-                            {/* Background Glow */}
-                            <div className="absolute -right-6 -top-6 w-32 h-32 bg-slate-500/10 rounded-full blur-2xl group-hover:bg-slate-500/20 transition-all"></div>
-
-                            <div className="relative z-10">
-                                <div className="flex justify-between items-center mb-4">
-                                    <div className="flex items-center gap-2">
-                                        <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                            <Icons.Calendar className="w-5 h-5" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-lg font-bold text-white leading-none">Calendar</h3>
-                                            <p className="text-xs text-slate-400 font-medium mt-1">
-                                                {calendarDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-1">
-                                        <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors">
-                                            <Icons.ChevronLeft className="w-4 h-4" />
-                                        </button>
-                                        <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors">
-                                            <Icons.ChevronRight className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Simple Calendar Grid */}
-                                <div className="grid grid-cols-7 gap-1 text-center text-xs mb-4">
-                                    {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => (
-                                        <div key={d} className={`font-bold py-1 ${d === 'Su' ? 'text-red-400' : 'text-slate-500'}`}>{d}</div>
-                                    ))}
-                                    {(() => {
-                                        const now = new Date(); // Real "today"
-                                        const viewYear = calendarDate.getFullYear();
-                                        const viewMonth = calendarDate.getMonth();
-
-                                        // Monday Start Logic
-                                        // Standard: 0=Sun, 1=Mon...
-                                        // Desired: 0=Mon, ... 6=Sun
-                                        const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
-                                        // Convert standard getDay() (Sun=0) to Mon=0
-                                        const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
-
-                                        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-
-                                        const days = [];
-                                        // Empty cells
-                                        for (let i = 0; i < startOffset; i++) {
-                                            days.push(<div key={`empty-${i}`}></div>);
-                                        }
-                                        // Days
-                                        for (let d = 1; d <= daysInMonth; d++) {
-                                            const date = new Date(viewYear, viewMonth, d);
-                                            // Is Today? (Check against real now)
-                                            const isToday = d === now.getDate() && viewMonth === now.getMonth() && viewYear === now.getFullYear();
-                                            const isSunday = date.getDay() === 0;
-
-                                            // Format date for holiday check
-                                            const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                                            const holiday = INDIAN_HOLIDAYS.find(h => h.date === dateStr);
-                                            const isHoliday = !!holiday;
-
-                                            days.push(
-                                                <div key={d} className="relative py-1.5 flex items-center justify-center">
-                                                    <span
-                                                        className={`
-                                                            relative z-10 w-7 h-7 flex items-center justify-center rounded-lg text-[11px] font-medium transition-all
-                                                            ${isToday ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/50' : ''}
-                                                            ${isSunday && !isToday ? 'text-red-400' : ''}
-                                                            ${!isSunday && !isToday ? 'text-slate-300' : ''}
-                                                            ${isHoliday && !isToday ? 'text-amber-400 font-bold' : ''}
-                                                        `}
-                                                    >
-                                                        {d}
-
-                                                        {/* Hand-drawn circle for holidays */}
-                                                        {isHoliday && (
-                                                            <div className="absolute inset-0 border-2 border-amber-400/80 rounded-[50%] rotate-[-10deg] scale-110 pointer-events-none"
-                                                                style={{
-                                                                    borderRadius: '60% 40% 70% 30% / 60% 50% 50% 40%',
-                                                                    transform: 'rotate(-5deg) scale(1.2)'
-                                                                }}>
-                                                            </div>
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            );
-                                        }
-                                        return days;
-                                    })()}
-                                </div>
-
-                                {/* Holidays List */}
-                                <div className="border-t border-white/5 pt-3 space-y-2">
-                                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
-                                        Holidays in {calendarDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-                                    </p>
-                                    {(() => {
-                                        const viewYear = calendarDate.getFullYear();
-                                        const viewMonth = calendarDate.getMonth();
-
-                                        const currentMonthHolidays = INDIAN_HOLIDAYS.filter(h => {
-                                            const hDate = new Date(h.date);
-                                            return hDate.getMonth() === viewMonth && hDate.getFullYear() === viewYear;
-                                        });
-
-                                        if (currentMonthHolidays.length === 0) {
-                                            return <p className="text-xs text-slate-500 italic">No public holidays this month.</p>;
-                                        }
-
-                                        return currentMonthHolidays.map((h, idx) => (
-                                            <div key={idx} className="flex items-center gap-2 text-xs">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
-                                                <span className="text-slate-300">{h.name}</span>
-                                                <span className="text-slate-500 ml-auto font-mono text-[10px]">{new Date(h.date).getDate()}th</span>
-                                            </div>
-                                        ));
-                                    })()}
-                                </div>
-                            </div>
-                        </GlassCard>
                     </div>
+                </div>
 
+                {/* Next Payday / Bar Chart (Matches 'Open Rate') */}
+                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 relative">
+                    <div className="flex justify-between items-start mb-4">
+                        <h3 className="text-slate-500 font-bold text-[14px]">Next Payday</h3>
 
-                    {/* 3. Detailed Attendance Section - MOVED INSIDE GRID */}
-                    <GlassCard className="p-6 xl:col-span-4 h-fit">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                                <Icons.Users className="w-5 h-5 text-emerald-400" /> Today's Attendance
-                            </h3>
-                            <div className="flex items-center gap-3">
-                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                                    Present: {attendanceStats.present}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20">
-                                    Absent: {attendanceStats.absent}
-                                </span>
-                            </div>
+                    </div>
+                    <div className="flex justify-between items-end">
+                        <div className="z-10 pb-1">
+                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">{daysUntilPayday}<span className="text-xl">d</span></p>
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                            {(attendanceStats as any).details?.length > 0 ? (
-                                /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-                                (attendanceStats as any).details.map((emp: any) => (
-                                    <div key={emp.id} className="p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all group flex items-center gap-4 relative overflow-hidden">
-                                        {/* Status Dot */}
-                                        <div className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full ${emp.status === 'Present' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-red-500/20'
-                                            }`}></div>
-
-                                        {/* Avatar */}
-                                        <LazyAvatar
-                                            employeeId={emp.empId || emp.id} // Handle potential ID field differences
-                                            name={emp.name}
-                                            size={64}
-                                            shape="square"
-                                            className="rounded-xl shadow-sm"
-                                        />
-
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <h4 className="text-white font-bold truncate">{emp.name}</h4>
-
-                                            {/* Shift Time */}
-                                            {emp.status === 'Present' ? (
-                                                <div className="flex items-center gap-1.5 mt-1">
-                                                    <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                                                        {(() => {
-                                                            const formatTime = (time: string) => {
-                                                                if (!time || time === '-') return '-';
-                                                                const [hours, minutes] = time.split(':');
-                                                                const h = parseInt(hours, 10);
-                                                                const suffix = h >= 12 ? 'PM' : 'AM';
-                                                                const formattedH = h % 12 || 12;
-                                                                return `${formattedH}:${minutes} ${suffix}`;
-                                                            };
-                                                            return formatTime(emp.punchIn);
-                                                        })()}
-                                                    </span>
-                                                    <span className="text-[10px] text-slate-500">to</span>
-                                                    <span className="text-xs font-mono text-slate-400 bg-slate-700/30 px-1.5 py-0.5 rounded">
-                                                        {(() => {
-                                                            const formatTime = (time: string) => {
-                                                                if (!time || time === '-') return '-';
-                                                                const [hours, minutes] = time.split(':');
-                                                                const h = parseInt(hours, 10);
-                                                                const suffix = h >= 12 ? 'PM' : 'AM';
-                                                                const formattedH = h % 12 || 12;
-                                                                return `${formattedH}:${minutes} ${suffix}`;
-                                                            };
-                                                            return formatTime(emp.punchOut);
-                                                        })()}
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <div className="mt-1">
-                                                    <span className="text-[10px] uppercase font-bold text-slate-500 bg-slate-700/20 px-2 py-0.5 rounded-full">
-                                                        Absent
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="col-span-full p-8 text-center text-slate-500 border border-dashed border-slate-700 rounded-2xl">
-                                    No attendance data available for today yet.
+                        {/* Yellow Bar Chart */}
+                        <div className="flex items-end gap-[3px] h-14 pb-1 opacity-80">
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '30%' }}></div>
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '40%' }}></div>
+                            <div className="w-[6px] rounded-full bg-amber-400 relative" style={{ height: '70%' }}>
+                                <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-amber-100 text-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap">
+                                    {daysUntilPayday === 0 ? 'Today' : daysUntilPayday === 1 ? 'Tomorrow' : 'Soon'}
                                 </div>
+                            </div>
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '50%' }}></div>
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '20%' }}></div>
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '35%' }}></div>
+                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '45%' }}></div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Total Bonus / Dot Waffle (Matches 'Click Rate') */}
+                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40">
+                    <div className="flex justify-between items-start mb-4">
+                        <h3 className="text-slate-500 font-bold text-[14px]">Total Bonus</h3>
+
+                    </div>
+                    <div className="flex justify-between items-end">
+                        <div className="z-10 pb-1">
+                            {totalBonus === null ? (
+                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                            ) : (
+                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">₹{totalBonus.toLocaleString()}</p>
                             )}
                         </div>
-                    </GlassCard>
+                        {/* Dot Chart */}
+                        <div className="relative pt-6 opacity-80">
+                             <div className="grid grid-cols-10 gap-1 mt-1">
+                                {Array.from({length: 40}).map((_, i) => (
+                                    <div key={i} className={`w-1.5 h-1.5 rounded-[2px] ${i < 13 ? 'bg-emerald-400' : 'bg-slate-100'}`}></div>
+                                ))}
+                             </div>
+                        </div>
+                    </div>
+                </div>
 
+                {/* Next Holiday / Text (Matches 'Revenue') */}
+                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40">
+                    <div className="flex justify-between items-start mb-4">
+                        <h3 className="text-slate-500 font-bold text-[14px]">Next Holiday</h3>
+                    </div>
+                    <div className="flex justify-between items-end h-full pb-1">
+                        <div>
+                            <div className="flex items-center gap-1 mb-1">
+                                <span className="text-blue-500 text-[11px] font-bold">▲ {nextHoliday.name}</span>
+                            </div>
+                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                {nextHolidayDate.getDate()} {nextHolidayDate.toLocaleDateString('en-GB', { month: 'short' })}
+                            </p>
+                        </div>
+                        <div className="text-[10px] font-bold text-slate-400 max-w-[80px] text-right mb-1">
+                            {daysUntilHoliday === 0 ? (
+                                <span className="text-blue-500">Today</span>
+                            ) : daysUntilHoliday === 1 ? (
+                                <span className="text-blue-500">Tomorrow</span>
+                            ) : (
+                                <><span className="text-blue-500">In {daysUntilHoliday}</span> Days</>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Column 5: Bank Status & Calendar */}
+                <div className="flex flex-col gap-6 lg:row-span-2">
+                    {/* Bank Status Card */}
+                    <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 relative overflow-hidden shrink-0">
+                        <div className="flex justify-between items-start mb-4">
+                            <div className="flex items-center gap-2">
+                                <img src="/bob-logo.png" alt="Bank of Baroda" className="h-6 object-contain" />
+                                <h3 className="text-slate-500 font-bold text-[14px]">Bank Status</h3>
+                            </div>
+                            <div className="relative">
+                                 {isBankOpen ? (
+                                    <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center -mr-1 -mt-1">
+                                        <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+                                    </div>
+                                 ) : (
+                                    <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center -mr-1 -mt-1">
+                                        <div className="w-3 h-3 rounded-full bg-slate-300"></div>
+                                    </div>
+                                 )}
+                            </div>
+                        </div>
+                        <div className="flex flex-col justify-end h-full">
+                            <div className="z-10 pb-1 w-full">
+                                <div className="flex items-baseline justify-between w-full mb-2 pb-2 border-b border-slate-200">
+                                    <p className={`text-[28px] leading-none font-bold tracking-tight ${isBankOpen ? 'text-emerald-500' : 'text-slate-400'}`}>
+                                        {isBankOpen ? 'Open' : 'Closed'}
+                                    </p>
+                                    <p className="text-[13px] font-bold text-slate-500 tracking-tight">10:00 AM - 4:00 PM</p>
+                                </div>
+                                <div className="flex items-center justify-between w-full">
+                                    <p className="text-[13px] font-bold text-slate-500">Tomorrow</p>
+                                    <p className={`text-[13px] font-bold ${isBankOpenTomorrow ? 'text-emerald-500' : 'text-red-400'}`}>
+                                        {isBankOpenTomorrow ? 'Open' : 'Closed'}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Calendar Card */}
+                    <div className="bg-white rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col relative overflow-hidden shrink-0">
+                        <div className="flex justify-between items-center mb-3">
+                            <div className="flex items-center gap-1 -ml-2">
+                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 transition-colors">
+                                    <Icons.ChevronLeft className="w-4 h-4" />
+                                </button>
+                                <h3 className="text-slate-900 font-bold text-[14px] tracking-tight text-center">
+                                    {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </h3>
+                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 transition-colors">
+                                    <Icons.ChevronRight className="w-4 h-4" />
+                                </button>
+                            </div>
+                            <button onClick={() => setCalendarDate(new Date())} className="w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center hover:bg-slate-100 text-blue-500 transition-colors" title="Go to Today">
+                                <Icons.Calendar className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                            {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => (
+                                <div key={day} className="text-[10px] font-bold text-slate-400 py-1">{day}</div>
+                            ))}
+                        </div>
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                            {(() => {
+                                const daysInMonth = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
+                                const firstDay = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1).getDay();
+                                const days = [];
+                                for(let i=0; i<firstDay; i++) days.push(<div key={`empty-${i}`} className="p-1"></div>);
+                                for(let i=1; i<=daysInMonth; i++) {
+                                    const isToday = i === today.getDate() && calendarDate.getMonth() === today.getMonth() && calendarDate.getFullYear() === today.getFullYear();
+                                    days.push(
+                                        <div key={i} className={`text-[11px] font-bold p-1 rounded-full flex items-center justify-center aspect-square transition-colors ${isToday ? 'bg-blue-500 text-white shadow-md' : 'text-slate-600 hover:bg-slate-50 cursor-pointer'}`}>
+                                            {i}
+                                        </div>
+                                    );
+                                }
+                                return days;
+                            })()}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Daily Attendance Card (Spans across Col 1 to 4) */}
+                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start" style={{ height: 'auto' }}>
+                    <div className="flex justify-between items-end mb-6 shrink-0 px-2">
+                        <div>
+                            <h3 className="text-zinc-800 font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
+                        </div>
+                        <div className="flex gap-4">
+                            <div className="flex items-center gap-2">
+                                <span className="text-[12px] font-bold text-zinc-600">{attendanceStats.present} PRESENT</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="text-[12px] font-bold text-zinc-400">{attendanceStats.absent} ABSENT</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="flex-1 flex flex-wrap justify-between gap-4 pb-4 pt-2 px-2">
+                        {(() => {
+                            const kailash = attendanceStats.details.filter(e => e.name.toLowerCase().includes('kailash'));
+                            const others = attendanceStats.details.filter(e => !e.name.toLowerCase().includes('kailash'));
+                            return [...others, ...kailash];
+                        })().map((emp, i) => {
+                            const isPresent = emp.status === 'Present';
+                            const nameParts = emp.name.split(' ');
+                            const firstName = nameParts[0];
+                            const lastName = nameParts.slice(1).join(' ');
+                            
+                            const isShiva = emp.name === 'Shiva Gamit';
+                            let customImageStyle = 'object-top';
+                            if (isShiva) customImageStyle = 'scale-[0.85] origin-bottom object-top -translate-y-6';
+                            
+                            const realNow = new Date();
+                            const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
+                            const isBirthday = emp.date_of_birth ? (new Date(emp.date_of_birth).getDate() === businessToday.getDate() && new Date(emp.date_of_birth).getMonth() === businessToday.getMonth()) : false;
+
+                            return (
+                                <div key={i} className="relative w-[120px] h-[180px] bg-white border border-slate-200/60 shadow-sm shrink-0 flex flex-col overflow-hidden">
+                                    
+                                    {isBirthday && (
+                                        <div className="absolute top-2 right-2 z-20 w-5 h-5 bg-fuchsia-500 text-white rounded-full shadow-md flex items-center justify-center animate-pulse">
+                                            <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                                        </div>
+                                    )}
+
+                                    {/* Photo filling till top */}
+                                    <div className="absolute top-0 inset-x-0 bottom-[26px] z-0 overflow-hidden bg-slate-100">
+                                        {/* Blurred Background to seamlessly fill any empty edges */}
+                                        <LazyAvatar 
+                                            employeeId={emp.id} 
+                                            name={emp.name} 
+                                            size={50} 
+                                            variant="simple"
+                                            shape="square" 
+                                            className={`absolute inset-0 w-full h-full object-cover opacity-50 blur-lg scale-110 ${isPresent ? '' : 'grayscale'}`} 
+                                        />
+                                        
+                                        {/* Main Photo */}
+                                        <LazyAvatar 
+                                            employeeId={emp.id} 
+                                            name={emp.name} 
+                                            size={200} 
+                                            variant="simple"
+                                            shape="square" 
+                                            className={`relative w-full h-full object-cover contrast-125 mix-blend-multiply opacity-90 ${isPresent ? '' : 'grayscale'} ${customImageStyle}`} 
+                                        />
+                                        
+                                        {/* Gradient to ensure text readability */}
+                                        <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/20 to-transparent"></div>
+                                    </div>
+
+                                    {/* Text Section */}
+                                    <div className="pt-2.5 px-2.5 relative z-10 pointer-events-none">
+                                        <div className="flex flex-col text-zinc-900 leading-[1.1] tracking-tighter mb-1 drop-shadow-sm">
+                                            <span className="text-[13px] font-bold truncate">{firstName}</span>
+                                            <span className="text-[13px] font-bold truncate">{lastName}</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <div className="w-2.5 h-[1.5px] bg-zinc-500 shrink-0"></div>
+                                            <span className="text-zinc-600 font-bold text-[7px] italic truncate">{emp.role}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Vertical Text */}
+                                    <div className="absolute left-2.5 bottom-[35px] -rotate-90 origin-left text-zinc-500 font-bold text-[7px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
+                                        {isPresent && emp.punchIn !== '-' ? `IN: ${emp.punchIn}` : 'STATUS'}
+                                    </div>
+
+                                    {/* Bottom Block */}
+                                    <div className={`absolute bottom-0 inset-x-0 h-[26px] flex items-center justify-center text-white tracking-[0.2em] text-[8px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-[#1a1a1a]'}`}>
+                                        {isPresent ? 'PRESENT' : 'ABSENT'}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {attendanceStats.details.length === 0 && (
+                            <div className="w-full text-center text-zinc-400 py-12 text-[14px] font-medium">No attendance records found</div>
+                        )}
+                    </div>
                 </div>
 
             </div>
+
+
         </div>
     );
 };

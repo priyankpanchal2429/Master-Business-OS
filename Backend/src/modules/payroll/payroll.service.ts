@@ -821,16 +821,11 @@ export class PayrollService {
                 end_date: { $gte: todayDate }
             }).lean();
 
-            // Fallback: If no period contains today, use the most recent one
-            if (!currentPeriod) {
-                const periods = await PayrollPeriod.find().sort({ start_date: -1 }).limit(1).lean();
-                currentPeriod = periods[0] || null;
-            }
-
             if (!currentPeriod) {
                 return {
                     totalSalary: 0,
                     needToPay: 0,
+                    totalBonus: 0,
                     attendance: { present: 0, absent: 0, total: 0, details: [] }
                 };
             }
@@ -839,7 +834,7 @@ export class PayrollService {
             const [allEmployees, currentRecords] = await Promise.all([
                 // Employees (only needed fields, excluding separated employees)
                 Employee.find({ deleted_at: null, status: { $nin: ['RESIGNED', 'TERMINATED'] } })
-                    .select('_id first_name last_name job_title profile_picture')
+                    .select('_id first_name last_name job_title profile_picture date_of_birth mobile_number')
                     .lean(),
                 // Payroll records with all necessary fields for calculation
                 PayrollRecord.find({ payroll_period_id: currentPeriod._id })
@@ -900,7 +895,9 @@ export class PayrollService {
                     status: isPresent ? 'Present' : 'Absent',
                     punchIn: isPresent ? dayEntry.startTime : '-',
                     punchOut: isPresent ? dayEntry.endTime : '-',
-                    profile_picture: emp.profile_picture || ''
+                    profile_picture: emp.profile_picture || '',
+                    date_of_birth: emp.date_of_birth,
+                    mobile_number: emp.mobile_number
                 });
             }
 

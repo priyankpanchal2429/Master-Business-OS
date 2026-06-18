@@ -72,7 +72,7 @@ export const CustomerPartsHub: React.FC = () => {
 
     if (isFormOpen) {
         return (
-            <div className="h-full bg-[#0f172a] text-white overflow-y-auto pb-24">
+            <div className="h-full bg-white text-slate-900 overflow-y-auto pb-24">
                 <CustomerPartsForm 
                     sheet={activeSheet} 
                     onClose={() => setIsFormOpen(false)} 
@@ -86,54 +86,57 @@ export const CustomerPartsHub: React.FC = () => {
     }
 
     return (
-        <div className="flex flex-col h-full bg-[#0f172a] text-white relative">
-            <PageHeader
-                title="Customer Parts Sheets"
-                subtitle="Manage and print custom parts lists for customers"
-                actions={
-                    <div className="flex items-center gap-4">
-                        <div className="relative">
-                            <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-                            <input
-                                type="text"
-                                placeholder="Search sheets..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-slate-900 border border-slate-700/80 text-white pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 transition-all w-64 placeholder:text-slate-600"
-                            />
-                        </div>
-                        <button 
-                            onClick={handleCreateNew}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20 whitespace-nowrap"
-                        >
-                            <Icons.Plus className="w-5 h-5" />
-                            Create New Sheet
-                        </button>
+        <div className="font-['DM_Sans',sans-serif] h-full flex flex-col">
+            {/* Header Area */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Customer Parts Sheets</h1>
+                </div>
+                {/* Controls */}
+                <div className="flex items-center gap-4">
+                    <div className="relative">
+                        <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="Search sheets..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="bg-white border border-slate-200 text-slate-900 pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all w-64 placeholder:text-slate-400 shadow-sm"
+                        />
                     </div>
-                }
-            />
+                    <button 
+                        onClick={handleCreateNew}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap"
+                    >
+                        <Icons.Plus className="w-4 h-4" /> Create New Sheet
+                    </button>
+                </div>
+            </div>
 
-            <div className="bg-[#1e293b] rounded-2xl border border-white/5 flex-1 shadow-xl flex flex-col">
+            {/* Main Content Area */}
+            <div className="bg-white rounded-3xl border border-slate-100 flex-1 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col min-h-[500px]">
                 {loading ? (
-                    <div className="p-8 text-center text-slate-400 font-medium">Loading sheets...</div>
+                    <div className="p-8 text-center text-slate-500 font-bold flex items-center justify-center gap-2">
+                        <Icons.Refresh className="w-5 h-5 animate-spin" /> Loading sheets...
+                    </div>
                 ) : sheets.length === 0 ? (
                     <div className="p-16 text-center">
-                        <div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/5">
-                            <Icons.List className="w-8 h-8 text-slate-500" />
+                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-200 shadow-sm">
+                            <Icons.List className="w-8 h-8 text-slate-400" />
                         </div>
-                        <h3 className="text-lg font-bold text-white mb-2">No Sheets Found</h3>
-                        <p className="text-slate-400 text-sm mb-6 max-w-sm mx-auto">You haven't created any customer parts sheets yet. Click the button above to create your first one.</p>
+                        <h3 className="text-lg font-bold text-slate-900 mb-2">No Sheets Found</h3>
+                        <p className="text-slate-500 text-sm mb-6 max-w-sm mx-auto">You haven't created any customer parts sheets yet. Click the button above to create your first one.</p>
                         <button 
                             onClick={handleCreateNew}
-                            className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition-colors border border-white/10"
+                            className="bg-white hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-lg font-bold text-sm transition-colors border border-slate-200 shadow-sm"
                         >
                             Create First Sheet
                         </button>
                     </div>
                 ) : (
-                    <div className="w-full pb-6">
-                        <table className="w-full text-left text-sm text-slate-300">
-                            <thead className="bg-slate-800/50 text-xs uppercase text-slate-400 border-b border-white/10">
+                    <div className="w-full pb-6 overflow-x-auto">
+                        <table className="w-full text-left text-sm text-slate-600">
+                            <thead className="bg-slate-50/50 text-xs uppercase text-slate-400 tracking-wider border-b border-slate-100">
                                 <tr>
                                     <th className="px-6 py-4 font-bold">Customer Name</th>
                                     <th className="px-6 py-4 font-bold">Location</th>
@@ -141,11 +144,11 @@ export const CustomerPartsHub: React.FC = () => {
                                     <th className="px-6 py-4 font-bold">Machine</th>
                                     <th className="px-6 py-4 font-bold">Date</th>
                                     <th className="px-6 py-4 font-bold">
-                                        <div className="w-[130px] ml-auto text-center">Actions</div>
+                                        <div className="w-full text-right">Actions</div>
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-slate-100">
                                 {sheets.filter(s => {
                                     const search = searchQuery.toLowerCase();
                                     return (
@@ -156,61 +159,40 @@ export const CustomerPartsHub: React.FC = () => {
                                         s.model_id?.model_number?.toLowerCase().includes(search)
                                     );
                                 }).map((s) => (
-                                    <tr key={s._id} className="border-b border-white/5 hover:bg-slate-800/30 transition-colors group">
-                                        <td className="px-6 py-4 font-bold text-white">{s.customer_name}</td>
-                                        <td className="px-6 py-4">{s.location_name || '-'}</td>
-                                        <td className="px-6 py-4">{s.contact_person || '-'}</td>
-                                        <td className="px-6 py-4">
-                                            {s.machine_id?.name || 'Unknown'} 
-                                            {s.model_id?.model_number ? ` - ${s.model_id.model_number}` : ''}
+                                    <tr key={s._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors group">
+                                        <td className="px-6 py-4 font-bold text-slate-900 text-[15px] group-hover:text-blue-600 transition-colors">{s.customer_name}</td>
+                                        <td className="px-6 py-4 font-medium">{s.location_name || '-'}</td>
+                                        <td className="px-6 py-4 font-bold text-slate-700">{s.contact_person || '-'}</td>
+                                        <td className="px-6 py-4 font-medium">
+                                            <span className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md text-[13px] font-bold border border-slate-200 mr-2">{s.machine_id?.name || 'Unknown'}</span>
+                                            {s.model_id?.model_number && <span className="text-slate-500 font-bold text-[13px]">{s.model_id.model_number}</span>}
                                         </td>
-                                        <td className="px-6 py-4 text-slate-400">
+                                        <td className="px-6 py-4 text-[13px] font-bold text-slate-500">
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="flex flex-col gap-1.5 w-[130px] ml-auto relative dropdown-container">
+                                            <div className="flex items-center justify-end gap-2">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
-                                                    className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg transition-colors bg-blue-500/5 border border-blue-500/10 shadow-sm"
+                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
                                                     title="Print / View PDF"
                                                 >
-                                                    <Icons.Printer className="w-3.5 h-3.5" />
-                                                    <span className="text-[10px] font-bold">View / Print</span>
+                                                    <Icons.Printer className="w-3.5 h-3.5" /> View
                                                 </button>
-                                                
-                                                <div className="grid grid-cols-[1fr_auto] gap-1.5">
-                                                    <button 
-                                                        onClick={() => handleEdit(s)}
-                                                        className="flex items-center justify-center gap-1 px-2 py-1.5 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 rounded-lg transition-colors bg-emerald-500/5 border border-emerald-500/10 shadow-sm"
-                                                        title="Edit Sheet"
-                                                    >
-                                                        <Icons.Edit className="w-3.5 h-3.5 -mt-0.5" />
-                                                        <span className="text-[10px] font-bold">Edit</span>
-                                                    </button>
-
-                                                    <button 
-                                                        onClick={() => setActiveDropdown(activeDropdown === s._id ? null : s._id!)}
-                                                        className="flex items-center justify-center px-2 py-1.5 text-slate-400 hover:bg-white/10 hover:text-white rounded-lg transition-colors bg-white/5 border border-white/5 shadow-sm"
-                                                        title="More Actions"
-                                                    >
-                                                        <Icons.ChevronDown className={`w-4 h-4 transition-transform ${activeDropdown === s._id ? 'rotate-180' : ''}`} />
-                                                    </button>
-                                                </div>
-
-                                                {activeDropdown === s._id && (
-                                                    <div className="absolute top-[105%] right-0 z-50 w-32 bg-slate-800 border border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
-                                                        <button 
-                                                            onClick={() => {
-                                                                setActiveDropdown(null);
-                                                                setSheetToDelete(s);
-                                                            }}
-                                                            className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/10 transition-colors"
-                                                        >
-                                                            <Icons.Trash className="w-4 h-4" />
-                                                            <span className="text-[11px] font-bold uppercase tracking-wide">Delete</span>
-                                                        </button>
-                                                    </div>
-                                                )}
+                                                <button 
+                                                    onClick={() => handleEdit(s)}
+                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
+                                                    title="Edit Sheet"
+                                                >
+                                                    <Icons.Edit className="w-3.5 h-3.5" /> Edit
+                                                </button>
+                                                <button 
+                                                    onClick={() => setSheetToDelete(s)}
+                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
+                                                    title="Delete Sheet"
+                                                >
+                                                    <Icons.Trash className="w-3.5 h-3.5" /> Delete
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
@@ -223,29 +205,29 @@ export const CustomerPartsHub: React.FC = () => {
 
             {/* Delete Confirmation Modal */}
             {sheetToDelete && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-                    <div className="bg-[#1e293b] rounded-3xl w-full max-w-sm shadow-2xl border border-white/10 overflow-hidden animate-in zoom-in-95 duration-200">
+                <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 overflow-hidden animate-in zoom-in-95 duration-200">
                         <div className="p-8 text-center">
-                            <div className="w-16 h-16 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
-                                <Icons.Alert className="w-8 h-8" />
+                            <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm">
+                                <Icons.Alert className="w-8 h-8 text-red-500" />
                             </div>
-                            <h3 className="text-xl font-black text-white mb-2">Delete Parts Sheet?</h3>
-                            <p className="text-sm text-slate-400 mb-8">
-                                Are you sure you want to delete the parts sheet for <span className="font-bold text-white">"{sheetToDelete.customer_name}"</span>?
+                            <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Delete Parts Sheet?</h3>
+                            <p className="text-slate-500 text-sm font-medium mb-8 leading-relaxed">
+                                Are you sure you want to delete the parts sheet for <strong className="text-slate-900">"{sheetToDelete.customer_name}"</strong>?
                                 <br />This action cannot be undone.
                             </p>
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setSheetToDelete(null)}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-400 bg-white/5 hover:bg-white/10 transition-colors"
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={() => handleDelete(sheetToDelete._id!)}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-500 shadow-lg shadow-red-500/20 transition-all transform hover:scale-105"
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm flex items-center justify-center gap-2"
                                 >
-                                    Delete
+                                    <Icons.Trash className="w-4 h-4" /> Delete
                                 </button>
                             </div>
                         </div>
