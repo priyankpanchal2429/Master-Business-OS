@@ -750,15 +750,15 @@ export const Payroll: React.FC = () => {
                     title="Payroll"
                     subtitle="Bi-weekly salary calculation and payslip generation"
                     actions={
-                        <div className="flex items-center gap-4 p-2 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <div className="flex items-center gap-4 p-2 rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-sm">
                             {/* Icon - Defensive Check */}
-                            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+                            <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
                                 {Icons && Icons.Calendar ? <Icons.Calendar className="w-6 h-6" /> : <span>📅</span>}
                             </div>
 
                             {/* Text Info - Defensive Date Parsing */}
                             <div className="flex flex-col mr-6">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
+                                <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-widest mb-0.5">
                                     {/* Subtitle: Actual Date Range */}
                                     {(function () {
                                         try {
@@ -772,7 +772,7 @@ export const Payroll: React.FC = () => {
                                         }
                                     })()}
                                 </span>
-                                <span className="text-xl font-black text-slate-900 tracking-tight tabular-nums">
+                                <span className="text-xl font-black text-slate-900 dark:text-dark-text tracking-tight tabular-nums">
                                     {/* Main Title: Week XX - YY */}
                                     {/* Extract just the Week part from the label I made: "MMM YYYY • Week X - Y" -> "Week X - Y" */}
                                     {period.label.split('• ')[1] || period.label}
@@ -780,10 +780,10 @@ export const Payroll: React.FC = () => {
                             </div>
 
                             {/* Navigation */}
-                            <div className="flex items-center gap-3 pl-4 border-l border-slate-100">
+                            <div className="flex items-center gap-3 pl-4 border-l border-slate-100 dark:border-dark-card">
                                 <button
                                     onClick={() => setPeriodOffset(p => p - 1)}
-                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 transition-all active:scale-95 group"
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white transition-all active:scale-95 group"
                                 >
                                     {Icons && Icons.ChevronRight ?
                                         <Icons.ChevronRight className="w-5 h-5 rotate-180 group-hover:-translate-x-0.5 transition-transform" /> :
@@ -792,7 +792,7 @@ export const Payroll: React.FC = () => {
                                 </button>
                                 <button
                                     onClick={() => setPeriodOffset(p => p + 1)}
-                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 transition-all active:scale-95 group"
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white transition-all active:scale-95 group"
                                 >
                                     {Icons && Icons.ChevronRight ?
                                         <Icons.ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" /> :
@@ -808,9 +808,9 @@ export const Payroll: React.FC = () => {
                 <div className="mt-6 flex flex-col gap-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 font-['DM_Sans',sans-serif]">
                         {/* Need to pay Card (Replaces Unpaid Obligations) */}
-                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                        <div className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
                             <div className="flex justify-between items-start">
-                                <h3 className="text-slate-500 font-bold text-[14px]">Need to pay</h3>
+                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Need to pay</h3>
                                 <Icons.Rupee className="w-4 h-4 text-slate-400" />
                             </div>
                             <div className="flex justify-between items-end relative">
@@ -818,14 +818,14 @@ export const Payroll: React.FC = () => {
                                     <div className="py-1">
                                         {loading ? (
                                             periodOffset === 0 && localStorage.getItem('dashboard_totalSalary') ? (
-                                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                                     ₹{parseInt(localStorage.getItem('dashboard_totalSalary') || '0', 10).toLocaleString()}
                                                 </p>
                                             ) : (
                                                 <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
                                             )
                                         ) : (
-                                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                                 ₹{totalEstCost.toLocaleString()}
                                             </p>
                                         )}
@@ -849,7 +849,7 @@ export const Payroll: React.FC = () => {
                                                                     zIndex: 10 + idx 
                                                                 }}
                                                             >
-                                                                <div className="w-8 h-8 rounded-full bg-white border border-slate-200 overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                                <div className="w-8 h-8 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
                                                                     <LazyAvatar
                                                                         employeeId={emp.id}
                                                                         name={emp.first_name}
@@ -859,7 +859,7 @@ export const Payroll: React.FC = () => {
                                                                     />
                                                                 </div>
                                                                 {/* Tooltip */}
-                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white text-slate-900 text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100">
+                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100 dark:border-dark-card">
                                                                     {emp.first_name} {emp.last_name}
                                                                 </div>
                                                             </div>
@@ -876,11 +876,11 @@ export const Payroll: React.FC = () => {
 
                                 {/* Gauge SVG Chart */}
                                 {loading && (periodOffset !== 0 || !localStorage.getItem('dashboard_totalSalary')) ? (
-                                    <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-50 bg-slate-100 rounded-tl-full rounded-tr-full animate-pulse"></div>
+                                    <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-50 bg-slate-100 dark:bg-dark-hover rounded-tl-full rounded-tr-full animate-pulse"></div>
                                 ) : (
                                     <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-80">
                                         <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible">
-                                            <path d="M 10 45 A 40 40 0 0 1 90 45" fill="none" stroke="#f1f5f9" strokeWidth="6" strokeLinecap="round" />
+                                            <path d="M 10 45 A 40 40 0 0 1 90 45" fill="none" stroke="currentColor" className="text-slate-100 dark:text-dark-border" strokeWidth="6" strokeLinecap="round" />
                                             {(() => {
                                                 const value = loading ? parseInt(localStorage.getItem('dashboard_totalSalary') || '0', 10) : totalEstCost;
                                                 const p = Math.max(Math.min(value / 30000, 1), 0.001);
@@ -901,9 +901,9 @@ export const Payroll: React.FC = () => {
                         </div>
 
                         {/* Total Bonus Card */}
-                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                        <div className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
                             <div className="flex justify-between items-start">
-                                <h3 className="text-slate-500 font-bold text-[14px]">Total Bonus</h3>
+                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Total Bonus</h3>
                                 <Icons.Star className="w-4 h-4 text-slate-400" />
                             </div>
                             <div className="flex justify-between items-end relative">
@@ -911,14 +911,14 @@ export const Payroll: React.FC = () => {
                                     <div className="py-1">
                                         {loading ? (
                                             periodOffset === 0 && localStorage.getItem('dashboard_totalBonus') ? (
-                                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                                     ₹{parseInt(localStorage.getItem('dashboard_totalBonus') || '0', 10).toLocaleString()}
                                                 </p>
                                             ) : (
                                                 <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
                                             )
                                         ) : (
-                                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                                 ₹{(dashboardStats.totalBonus || 0).toLocaleString()}
                                             </p>
                                         )}
@@ -939,7 +939,7 @@ export const Payroll: React.FC = () => {
                                                 <div
                                                     key={i}
                                                     className={`w-1.5 h-1.5 rounded-[2px] ${
-                                                        i < activeDots ? 'bg-emerald-400' : 'bg-slate-100'
+                                                        i < activeDots ? 'bg-emerald-400' : 'bg-slate-100 dark:bg-dark-border'
                                                     }`}
                                                 ></div>
                                             ));
@@ -950,15 +950,15 @@ export const Payroll: React.FC = () => {
                         </div>
 
                         {/* Paid This Period - Custom Card with Profile Pics */}
-                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                        <div className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
                             <div className="flex justify-between items-start">
-                                <h3 className="text-slate-500 font-bold text-[14px]">Paid This Period</h3>
+                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Paid This Period</h3>
                                 <Icons.Check className="w-4 h-4 text-slate-400" />
                             </div>
                             <div className="flex justify-between items-end relative">
                                 <div className="z-10 flex flex-col justify-between w-full pr-28">
                                     <div className="py-1">
-                                        <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</p>
+                                        <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">{`₹${dashboardStats.totalPaid.toLocaleString()}`}</p>
                                     </div>
 
                                     {/* Apple Dock Style Profile Pics - Full Width Overlap */}
@@ -979,7 +979,7 @@ export const Payroll: React.FC = () => {
                                                                     zIndex: 10 + idx 
                                                                 }}
                                                             >
-                                                                <div className="w-8 h-8 rounded-full bg-white border border-slate-200 overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
+                                                                <div className="w-8 h-8 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
                                                                     <LazyAvatar
                                                                         employeeId={emp.id}
                                                                         name={emp.first_name}
@@ -989,7 +989,7 @@ export const Payroll: React.FC = () => {
                                                                     />
                                                                 </div>
                                                                 {/* Tooltip */}
-                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white text-slate-900 text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100">
+                                                                <div className="absolute bottom-full mb-4 left-4 -translate-x-1/2 bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text text-[8px] font-bold px-2 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] shadow-xl border border-slate-100 dark:border-dark-card">
                                                                     {emp.first_name} {emp.last_name}
                                                                 </div>
                                                             </div>
@@ -1022,15 +1022,15 @@ export const Payroll: React.FC = () => {
                         </div>
 
                         {/* Total Advance Salary - Custom Gradient Card */}
-                        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
+                        <div className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col justify-between h-40">
                             <div className="flex justify-between items-start">
-                                <h3 className="text-slate-500 font-bold text-[14px]">Total Advance Salary</h3>
+                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Total Advance Salary</h3>
                                 <Icons.Rupee className="w-4 h-4 text-slate-400" />
                             </div>
                             <div className="flex justify-between items-end relative">
                                 <div className="z-10 flex flex-col justify-between w-full pr-28">
                                     <div className="py-1">
-                                        <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                        <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                             ₹{dashboardStats.totalAdvance.toLocaleString()}
                                         </p>
                                     </div>
@@ -1077,9 +1077,9 @@ export const Payroll: React.FC = () => {
             </div>
 
             {/* Employee List Table */}
-            <div className="flex-1 overflow-hidden flex flex-col bg-white rounded-3xl border border-slate-200 shadow-sm font-['DM_Sans',sans-serif]">
-                <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 flex items-center gap-2 text-lg">
+            <div className="flex-1 overflow-hidden flex flex-col bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border shadow-sm font-['DM_Sans',sans-serif]">
+                <div className="p-5 border-b border-slate-100 dark:border-dark-card flex items-center justify-between">
+                    <h3 className="font-bold text-slate-900 dark:text-dark-text flex items-center gap-2 text-lg">
                         <Icons.Users className="text-slate-400 w-5 h-5" /> Employee Payroll
                     </h3>
                     <div className="flex gap-2">
@@ -1087,9 +1087,9 @@ export const Payroll: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto bg-white">
+                <div className="flex-1 overflow-y-auto bg-white dark:bg-dark-card">
                     <table className="w-full text-left border-collapse table-fixed">
-                        <thead className="bg-slate-50 sticky top-0 z-10 text-xs uppercase text-slate-500 font-bold tracking-wider backdrop-blur-sm border-b border-slate-200">
+                        <thead className="bg-slate-50 dark:bg-dark-bg sticky top-0 z-10 text-xs uppercase text-slate-500 dark:text-dark-muted font-bold tracking-wider backdrop-blur-sm border-b border-slate-200 dark:border-dark-border">
                             <tr>
                                 <th className="px-4 py-4 w-[16%]">Employee</th>
                                 <th className="px-2 py-4 text-center w-[9%]">Gross Pay</th>
@@ -1108,7 +1108,7 @@ export const Payroll: React.FC = () => {
                             collisionDetection={closestCenter}
                             onDragEnd={handleDragEnd}
                         >
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border">
                                 <SortableContext
                                     items={employees.map(e => e.id)}
                                     strategy={verticalListSortingStrategy}
@@ -1142,7 +1142,7 @@ export const Payroll: React.FC = () => {
                                         if (!totals) {
                                             return (
                                                 <tr key={emp.id}>
-                                                    <td colSpan={6} className="px-6 py-4 text-center text-slate-500 text-xs animate-pulse">
+                                                    <td colSpan={6} className="px-6 py-4 text-center text-slate-500 dark:text-dark-muted text-xs animate-pulse">
                                                         Loading payroll data...
                                                     </td>
                                                 </tr>
@@ -1153,7 +1153,7 @@ export const Payroll: React.FC = () => {
                                             <SortableRow key={emp.id} id={emp.id}>
                                                 <td className="px-4 py-5">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold border border-blue-100 overflow-hidden shadow-sm hover:scale-105 transition-transform duration-300 flex-shrink-0">
+                                                        <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-dark-hover text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold border border-blue-100 dark:border-dark-border overflow-hidden shadow-sm hover:scale-105 transition-transform duration-300 flex-shrink-0">
                                                             <LazyAvatar
                                                                 employeeId={emp.id}
                                                                 name={emp.first_name || emp.name}
@@ -1163,23 +1163,23 @@ export const Payroll: React.FC = () => {
                                                             />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <div className="font-bold text-slate-900 text-sm truncate">{emp.name}</div>
-                                                            <div className="text-xs font-bold text-slate-500 mt-0.5 truncate">{emp.role}</div>
+                                                            <div className="font-bold text-slate-900 dark:text-dark-text text-sm truncate">{emp.name}</div>
+                                                            <div className="text-xs font-bold text-slate-500 dark:text-dark-muted mt-0.5 truncate">{emp.role}</div>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-black text-slate-900 text-sm">₹{totals.grossPay.toLocaleString()}</div>
-                                                    <div className="text-[10px] font-bold text-slate-500">{totals.presentDays} Days</div>
+                                                    <div className="font-black text-slate-900 dark:text-dark-text text-sm">₹{totals.grossPay.toLocaleString()}</div>
+                                                    <div className="text-[10px] font-bold text-slate-500 dark:text-dark-muted">{totals.presentDays} Days</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     <div className="font-black text-amber-600 text-sm">
                                                         {totals.totalOTPay > 0 ? `+₹${totals.totalOTPay.toLocaleString()}` : '-'}
                                                     </div>
-                                                    <div className="text-[10px] font-bold text-slate-500">{totals.totalOTHours > 0 ? `${formatDecimalAsTime(totals.totalOTHours)} Hrs` : ''}</div>
+                                                    <div className="text-[10px] font-bold text-slate-500 dark:text-dark-muted">{totals.totalOTHours > 0 ? `${formatDecimalAsTime(totals.totalOTHours)} Hrs` : ''}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
-                                                    <div className="font-black text-slate-700 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                                    <div className="font-black text-slate-700 dark:text-slate-300 text-sm">₹{totals.advanceDeduction.toLocaleString()}</div>
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     <div className="font-black text-red-600 text-sm">
@@ -1192,7 +1192,7 @@ export const Payroll: React.FC = () => {
                                                             <span className={`text-sm font-black ${totals.manualAdditions > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                                                                 {totals.manualAdditions > 0 ? '+' : '-'}₹{(totals.manualAdditions || totals.manualDeductions).toLocaleString()}
                                                             </span>
-                                                            <span className="text-[10px] font-bold text-slate-500 max-w-[80px] truncate" title={payrollData[emp.id]?.manualReason}>
+                                                            <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted max-w-[80px] truncate" title={payrollData[emp.id]?.manualReason}>
                                                                 {payrollData[emp.id]?.manualReason || 'Misc'}
                                                             </span>
                                                         </div>
@@ -1202,7 +1202,7 @@ export const Payroll: React.FC = () => {
                                                     <div className="font-black text-emerald-600 text-sm">
                                                         {payrollData[emp.id]?.bonus_amount_till_date ? `₹${payrollData[emp.id]?.bonus_amount_till_date?.toLocaleString()}` : '-'}
                                                     </div>
-                                                    <div className="text-[10px] font-bold text-slate-500">
+                                                    <div className="text-[10px] font-bold text-slate-500 dark:text-dark-muted">
                                                         {payrollData[emp.id]?.total_present_days_till_date || 0} days
                                                     </div>
                                                 </td>
@@ -1211,11 +1211,11 @@ export const Payroll: React.FC = () => {
                                                 </td>
                                                 <td className="px-2 py-4 text-center">
                                                     {isPaid ? (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 shadow-sm">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/30 shadow-sm">
                                                             Paid
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200 shadow-sm">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/30 shadow-sm">
                                                             Unpaid
                                                         </span>
                                                     )}
@@ -1224,7 +1224,7 @@ export const Payroll: React.FC = () => {
                                                     <div className="grid grid-cols-2 gap-1.5 w-[120px] mx-auto">
                                                         <button
                                                             onClick={() => setViewingPayslip(emp)}
-                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors bg-white border border-slate-200 shadow-sm"
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 rounded-lg transition-colors bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm"
                                                             title="View Payslip"
                                                         >
                                                             <Icons.Eye className="w-4 h-4" />
@@ -1232,7 +1232,7 @@ export const Payroll: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => setEditingEmployeeId(emp.id)}
-                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded-lg transition-colors bg-white border border-blue-200 shadow-sm"
+                                                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-300 rounded-lg transition-colors bg-white dark:bg-dark-card border border-blue-200 dark:border-blue-800/30 shadow-sm"
                                                             title="Edit Timesheet"
                                                         >
                                                             <Icons.Calendar className="w-4 h-4 -mt-0.5" />
@@ -1242,7 +1242,7 @@ export const Payroll: React.FC = () => {
                                                         {!isPaid ? (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 rounded-lg transition-all active:scale-95 bg-white border border-emerald-200 shadow-sm"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-300 dark:hover:border-emerald-800/30 rounded-lg transition-all active:scale-95 bg-white dark:bg-dark-card border border-emerald-200 dark:border-emerald-800/30 shadow-sm"
                                                                 title="Mark as Paid"
                                                             >
                                                                 <Icons.Rupee className="w-4 h-4" />
@@ -1251,7 +1251,7 @@ export const Payroll: React.FC = () => {
                                                         ) : (
                                                             <button
                                                                 onClick={() => togglePaidStatus(emp.id)}
-                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-slate-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 rounded-lg transition-colors bg-slate-50 border border-slate-200 shadow-sm group"
+                                                                className="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 text-slate-500 dark:text-dark-muted hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-200 dark:hover:border-red-800/30 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border shadow-sm group"
                                                                 title="Revert to Unpaid"
                                                             >
                                                                 <Icons.Check className="w-4 h-4 text-emerald-500 group-hover:hidden" />
@@ -1282,25 +1282,25 @@ export const Payroll: React.FC = () => {
             {
                 confirmingAction && (
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
-                        <div className="bg-white border border-slate-200 rounded-3xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+                        <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-3xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
                             <div className="flex flex-col items-center text-center gap-4">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400'}`}>
                                     {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
                                 </div>
 
                                 <div>
-                                    <h3 className="text-lg font-bold text-slate-900 mb-1">
+                                    <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-1">
                                         {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
                                     </h3>
-                                    <p className="text-slate-500 font-medium text-sm leading-relaxed">
-                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-slate-900 font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
+                                    <p className="text-slate-500 dark:text-dark-muted font-medium text-sm leading-relaxed">
+                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-slate-900 dark:text-dark-text font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
                                     </p>
                                 </div>
 
                                 <div className="flex gap-3 w-full mt-2">
                                     <button
                                         onClick={() => setConfirmingAction(null)}
-                                        className="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold transition-colors text-sm shadow-sm"
+                                        className="flex-1 py-2.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 rounded-xl font-bold transition-colors text-sm shadow-sm"
                                     >
                                         Cancel
                                     </button>

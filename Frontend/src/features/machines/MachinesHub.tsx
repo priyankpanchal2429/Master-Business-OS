@@ -63,14 +63,14 @@ export const MachinesHub: React.FC = () => {
             {/* Header Area */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Machine Fleet</h1>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Machine Fleet</h1>
                     {selectedMachine && (
-                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-in fade-in zoom-in-95 duration-200">
-                            <span className="text-sm font-bold text-slate-800 mr-2 border-r border-slate-200 pr-3">{selectedMachine.name}</span>
-                            <button onClick={() => setIsRenameFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors px-2 py-1 rounded-full hover:bg-blue-50" title="Rename Fleet">
+                        <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-in fade-in zoom-in-95 duration-200">
+                            <span className="text-sm font-bold text-slate-800 dark:text-white mr-2 border-r border-slate-200 dark:border-dark-border pr-3">{selectedMachine.name}</span>
+                            <button onClick={() => setIsRenameFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-blue-600 transition-colors px-2 py-1 rounded-full hover:bg-blue-50" title="Rename Fleet">
                                 <Icons.Edit className="w-3.5 h-3.5" /> Rename
                             </button>
-                            <button onClick={handleDeleteMachine} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
+                            <button onClick={handleDeleteMachine} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
                                 <Icons.Trash className="w-3.5 h-3.5" /> Delete
                             </button>
                         </div>

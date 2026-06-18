@@ -207,12 +207,12 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
 
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-3xl w-full max-w-6xl h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-6xl h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
 
                 {/* Header Actions */}
                 <div className="bg-gray-900 text-white p-4 flex items-center justify-between shadow-md z-10">
                     <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-bold text-lg border border-white/20">
+                        <div className="w-10 h-10 rounded-full bg-white dark:bg-dark-card/10 flex items-center justify-center font-bold text-lg border border-white/20">
                             {employee.profile_picture ? <img src={employee.profile_picture} className="w-full h-full rounded-full object-cover" /> : employee.first_name[0]}
                         </div>
                         <div>
@@ -266,7 +266,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                 </div>
                             </div>
 
-                            <div className="bg-white border focus-within:ring-2 ring-blue-100 border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                            <div className="bg-white dark:bg-dark-card border focus-within:ring-2 ring-blue-100 border-gray-200 rounded-xl overflow-hidden shadow-sm">
                                 <table className="w-full text-sm text-left">
                                     <thead className="bg-gray-50 text-xs font-bold text-gray-500 uppercase border-b border-gray-100">
                                         <tr>
@@ -347,7 +347,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                     </div>
 
                     {/* Right Panel: Summary & Adjustments */}
-                    <div className="w-[400px] bg-white flex flex-col shadow-xl z-20">
+                    <div className="w-[400px] bg-white dark:bg-dark-card flex flex-col shadow-xl z-20">
                         <div className="p-6 flex-1 overflow-y-auto space-y-8">
 
                             {/* Adjustment Inputs */}
@@ -411,12 +411,12 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                                                 type="number"
                                                 value={loanWeeklyDeduction}
                                                 onChange={e => setLoanWeeklyDeduction(Number(e.target.value))}
-                                                className="bg-white border border-gray-200 rounded px-2 py-1 text-sm w-full font-bold"
+                                                className="bg-white dark:bg-dark-card border border-gray-200 rounded px-2 py-1 text-sm w-full font-bold"
                                             />
                                         </div>
                                     </div>
 
-                                    <div className="bg-white p-2 rounded border border-gray-200 flex justify-between items-center">
+                                    <div className="bg-white dark:bg-dark-card p-2 rounded border border-gray-200 flex justify-between items-center">
                                         <span className="text-xs text-gray-500">This Deduction</span>
                                         <span className="text-sm font-bold text-red-600">-₹{totals.loanDeduction.toLocaleString()}</span>
                                     </div>

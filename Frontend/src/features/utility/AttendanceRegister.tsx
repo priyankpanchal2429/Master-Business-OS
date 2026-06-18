@@ -51,7 +51,7 @@ export const AttendanceRegister: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-white relative">
+        <div className="flex flex-col h-full bg-white dark:bg-dark-card relative">
             {/* NO PRINT CONTROLS */}
             <div className="no-print p-4 border-b border-gray-100 flex flex-wrap items-center gap-4 bg-gray-50/50">
                 <div className="flex flex-col gap-1">
@@ -67,7 +67,7 @@ export const AttendanceRegister: React.FC = () => {
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setIsHolidayMode(!isHolidayMode)}
-                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 transition-colors ${isHolidayMode ? 'bg-red-100 text-red-600 border border-red-200' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
+                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 transition-colors ${isHolidayMode ? 'bg-red-100 text-red-600 border border-red-200' : 'bg-white dark:bg-dark-card border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
                     >
                         {isHolidayMode ? <Icons.Alert width={16} /> : <Icons.Edit width={16} />}
                         {isHolidayMode ? 'Done Marking' : 'Mark Holidays'}
@@ -86,7 +86,7 @@ export const AttendanceRegister: React.FC = () => {
             </div>
 
             {/* PRINT AREA (A4) */}
-            <div className="print-area flex-1 p-8 mx-auto bg-white w-full max-w-[210mm] min-h-[297mm]">
+            <div className="print-area flex-1 p-8 mx-auto bg-white dark:bg-dark-card w-full max-w-[210mm] min-h-[297mm]">
 
                 {/* Header */}
                 <div className="text-center mb-6 border-b-2 border-black pb-4">
@@ -140,7 +140,7 @@ export const AttendanceRegister: React.FC = () => {
                                         return (
                                             <tr
                                                 key={dateStr}
-                                                className={`${isRed ? 'bg-red-50' : 'bg-white'} ${isHolidayMode ? 'cursor-pointer hover:opacity-80' : ''}`}
+                                                className={`${isRed ? 'bg-red-50' : 'bg-white dark:bg-dark-card'} ${isHolidayMode ? 'cursor-pointer hover:opacity-80' : ''}`}
                                                 onClick={() => toggleHoliday(dateStr)}
                                                 style={{ height: '34px' }} // Large row height for writing
                                             >
@@ -166,7 +166,7 @@ export const AttendanceRegister: React.FC = () => {
 
                 {/* Footer Notes */}
                 <div className="mt-8 border border-black p-2 h-24 relative">
-                    <span className="absolute top-0 left-0 bg-white px-2 text-[10px] font-bold uppercase -mt-2 ml-2">Remarks / Notes</span>
+                    <span className="absolute top-0 left-0 bg-white dark:bg-dark-card px-2 text-[10px] font-bold uppercase -mt-2 ml-2">Remarks / Notes</span>
                 </div>
 
                 <div className="mt-6 flex justify-between items-end">

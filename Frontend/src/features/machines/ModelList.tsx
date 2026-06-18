@@ -33,7 +33,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                 relative h-12 shrink-0 rounded-full border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
                 ${isActive
                     ? 'bg-emerald-500 border-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
+                    : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-slate-300 hover:text-slate-900'
                 }
             `}
         >
@@ -42,7 +42,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                     {...attributes}
                     {...listeners}
                     onClick={(e) => e.stopPropagation()}
-                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/80 hover:bg-white/20' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/80 hover:bg-white/20' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
                 >
                     <Icons.GripVertical className="w-4 h-4" />
                 </div>
@@ -175,7 +175,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     return (
         <div className="flex w-full relative px-2 items-center py-2">
             {/* Visual Label & Actions */}
-            <div className="flex flex-col justify-center shrink-0 pr-4 border-r border-slate-200 mr-4 min-h-[48px]">
+            <div className="flex flex-col justify-center shrink-0 pr-4 border-r border-slate-200 dark:border-dark-border mr-4 min-h-[48px]">
                 <div className="flex items-center gap-2 mb-1">
                     <div className="w-6 h-6 rounded bg-emerald-100 flex items-center justify-center">
                         <Icons.Grid className="w-3.5 h-3.5 text-emerald-600" />
@@ -195,14 +195,14 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-y-3 gap-x-4">
                     {loading ? (
-                        <div className="flex items-center gap-2 px-4 text-slate-500 h-12">
+                        <div className="flex items-center gap-2 px-4 text-slate-500 dark:text-dark-muted h-12">
                             <Icons.Refresh className="w-4 h-4 animate-spin" />
                             <span className="text-sm font-semibold">Loading Models...</span>
                         </div>
                     ) : (
                         <>
                             {models.length === 0 && !isAdding && (
-                                <span className="text-xs text-slate-500 italic px-2 h-12 flex items-center">No models linked to this machine.</span>
+                                <span className="text-xs text-slate-500 dark:text-dark-muted italic px-2 h-12 flex items-center">No models linked to this machine.</span>
                             )}
 
                             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -228,7 +228,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         value={newModelNumber}
                                         onChange={(e) => setNewModelNumber(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                        className="w-32 bg-transparent border-b border-emerald-300 px-1 py-0.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
+                                        className="w-32 bg-transparent border-b border-emerald-300 px-1 py-0.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:border-emerald-500"
                                     />
                                     <div className="flex items-center gap-1">
                                         <button
@@ -240,7 +240,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         </button>
                                         <button
                                             onClick={() => setIsAdding(false)}
-                                            className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
+                                            className="p-1.5 text-slate-500 dark:text-dark-muted hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
                                         >
                                             <Icons.X className="w-3.5 h-3.5" />
                                         </button>
@@ -249,7 +249,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                             ) : (
                                 <button
                                     onClick={() => setIsAdding(true)}
-                                    className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 hover:text-slate-700 shadow-sm"
+                                    className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 dark:text-dark-muted hover:text-slate-700 shadow-sm"
                                 >
                                     <Icons.Plus className="w-4 h-4" />
                                     <span className="text-sm font-medium">Add Model</span>

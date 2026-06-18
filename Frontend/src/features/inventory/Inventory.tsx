@@ -250,12 +250,12 @@ export const Inventory: React.FC = () => {
             />
 
             {/* Main Content Area */}
-            <div className="bg-white rounded-3xl border border-slate-100 flex-1 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col min-h-0 font-['DM_Sans',sans-serif]">
-                <div className="p-6 border-b border-slate-100 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+            <div className="bg-white dark:bg-dark-card rounded-3xl border border-slate-100 dark:border-dark-card flex-1 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col min-h-0 font-['DM_Sans',sans-serif]">
+                <div className="p-6 border-b border-slate-100 dark:border-dark-card flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
 
                     {/* Left: Title, Search, Filters */}
                     <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
-                        <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
+                        <h3 className="font-bold text-slate-900 dark:text-dark-text text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
                             <Icons.Inventory className="text-blue-600" />
                             Product List
                         </h3>
@@ -270,7 +270,7 @@ export const Inventory: React.FC = () => {
                                 placeholder="Search by name, vendor, category, SKU..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                             />
                         </div>
 
@@ -281,12 +281,12 @@ export const Inventory: React.FC = () => {
                                 <select
                                     value={sortBy}
                                     onChange={(e) => setSortBy(e.target.value as 'name_asc' | 'name_desc')}
-                                    className="appearance-none bg-white border border-slate-200 rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 cursor-pointer hover:bg-slate-50 transition-colors shadow-sm"
+                                    className="appearance-none bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 cursor-pointer hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
                                 >
                                     <option value="name_asc">Name (A-Z)</option>
                                     <option value="name_desc">Name (Z-A)</option>
                                 </select>
-                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-dark-muted pointer-events-none" />
                             </div>
 
                             {/* Status Filter */}
@@ -294,13 +294,13 @@ export const Inventory: React.FC = () => {
                                 <select
                                     value={filterStatus}
                                     onChange={(e) => setFilterStatus(e.target.value as 'all' | 'in_use' | 'unused')}
-                                    className="appearance-none bg-white border border-slate-200 rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 cursor-pointer hover:bg-slate-50 transition-colors shadow-sm"
+                                    className="appearance-none bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 cursor-pointer hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
                                 >
                                     <option value="all">All Status</option>
                                     <option value="in_use">In Use</option>
                                     <option value="unused">Not In Use</option>
                                 </select>
-                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                                <Icons.ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-dark-muted pointer-events-none" />
                             </div>
 
                             {/* Category Filter */}
@@ -332,21 +332,21 @@ export const Inventory: React.FC = () => {
                     </div>
 
                     {/* Right: Controls */}
-                    <div className="flex items-center gap-4 shrink-0 border-l border-slate-200 pl-4">
-                        <span className="text-sm font-bold text-slate-500 uppercase flex items-center gap-2">
-                            Total: <span className="text-slate-900 text-xl font-black">{String(totalProducts).padStart(2, '0')}</span>
+                    <div className="flex items-center gap-4 shrink-0 border-l border-slate-200 dark:border-dark-border pl-4">
+                        <span className="text-sm font-bold text-slate-500 dark:text-dark-muted uppercase flex items-center gap-2">
+                            Total: <span className="text-slate-900 dark:text-dark-text text-xl font-black">{String(totalProducts).padStart(2, '0')}</span>
                         </span>
 
-                        <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <div className="flex bg-slate-100 dark:bg-dark-hover p-1 rounded-xl border border-slate-200 dark:border-dark-border">
                             <button
                                 onClick={() => setViewMode('list')}
-                                className={`p-2 rounded-lg transition-all font-bold ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-900'}`}
+                                className={`p-2 rounded-lg transition-all font-bold ${viewMode === 'list' ? 'bg-white dark:bg-dark-card shadow-sm text-blue-600' : 'text-slate-500 dark:text-dark-muted hover:text-slate-900'}`}
                             >
                                 <Icons.List />
                             </button>
                             <button
                                 onClick={() => setViewMode('grid')}
-                                className={`p-2 rounded-lg transition-all font-bold ${viewMode === 'grid' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-900'}`}
+                                className={`p-2 rounded-lg transition-all font-bold ${viewMode === 'grid' ? 'bg-white dark:bg-dark-card shadow-sm text-blue-600' : 'text-slate-500 dark:text-dark-muted hover:text-slate-900'}`}
                             >
                                 <Icons.Grid />
                             </button>
@@ -357,14 +357,14 @@ export const Inventory: React.FC = () => {
 
 
 
-                <div className="flex-1 overflow-y-auto p-4 bg-white rounded-b-3xl">
+                <div className="flex-1 overflow-y-auto p-4 bg-white dark:bg-dark-card rounded-b-3xl">
                     {inventoryError && !items ? (
                         <div className="flex flex-col items-center justify-center h-64 text-center">
                             <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100 shadow-sm">
                                 <Icons.Alert className="w-8 h-8" />
                             </div>
-                            <h3 className="text-lg font-bold text-slate-900 mb-2">Failed to Load Inventory</h3>
-                            <p className="text-sm text-slate-500 font-medium mb-6 max-w-md">
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-2">Failed to Load Inventory</h3>
+                            <p className="text-sm text-slate-500 dark:text-dark-muted font-medium mb-6 max-w-md">
                                 {inventoryError.message || 'Unable to fetch inventory data. Please check your connection and try again.'}
                             </p>
                             <button
@@ -378,7 +378,7 @@ export const Inventory: React.FC = () => {
                     ) : filteredItems.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-64 text-center">
                             <div className="text-slate-300 mb-4 scale-150"><Icons.Inventory /></div>
-                            <h3 className="text-lg font-bold text-slate-900">
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text">
                                 {searchQuery ? 'No matching products found' : 'No products added yet'}
                             </h3>
                             {!searchQuery && (
@@ -388,7 +388,7 @@ export const Inventory: React.FC = () => {
                     ) : viewMode === 'list' ? (
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-100">
+                                <tr className="bg-slate-50 dark:bg-dark-bg text-slate-500 dark:text-dark-muted text-[11px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-dark-card">
                                     <th className="py-3 pl-4 w-auto rounded-tl-xl">Product</th>
                                     <th className="py-3 text-left min-w-[240px] pr-[40px]">Description</th>
                                     <th className="py-3 text-left min-w-[180px] pr-[40px]">Vendor</th>
@@ -399,10 +399,10 @@ export const Inventory: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {filteredItems.map((item) => (
-                                    <tr key={item._id} className="group hover:bg-slate-50 transition-colors">
+                                    <tr key={item._id} className="group hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors">
                                         <td className="py-4 pl-4 align-middle">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden shrink-0 p-1">
+                                                <div className="w-10 h-10 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                     {item.image_url ? (
                                                         <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
                                                     ) : (
@@ -410,11 +410,11 @@ export const Inventory: React.FC = () => {
                                                     )}
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-[15px] text-slate-900 group-hover:text-blue-600 transition-colors">{item.name}</div>
+                                                    <div className="font-bold text-[15px] text-slate-900 dark:text-dark-text group-hover:text-blue-600 transition-colors">{item.name}</div>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-[13px] font-medium text-slate-500 min-w-[240px] pr-[40px] align-middle">
+                                        <td className="py-4 text-[13px] font-medium text-slate-500 dark:text-dark-muted min-w-[240px] pr-[40px] align-middle">
                                             <p className="line-clamp-2 leading-relaxed" title={item.description || ''}>
                                                 {item.description || <span className="text-slate-400 italic">No description</span>}
                                             </p>
@@ -422,8 +422,8 @@ export const Inventory: React.FC = () => {
                                         <td className="py-4 text-[14px] font-bold text-slate-700 min-w-[180px] pr-[40px] align-middle">
                                             {item.vendor_name || <span className="text-slate-400 italic font-medium">No Vendor</span>}
                                         </td>
-                                        <td className="py-4 text-[13px] text-slate-600 min-w-[140px] pr-[40px] align-middle font-bold">
-                                            <span className="bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                                        <td className="py-4 text-[13px] text-slate-600 dark:text-slate-300 min-w-[140px] pr-[40px] align-middle font-bold">
+                                            <span className="bg-slate-100 dark:bg-dark-hover px-2.5 py-1 rounded-md border border-slate-200 dark:border-dark-border">
                                                 {item.category}
                                             </span>
                                         </td>
@@ -438,13 +438,13 @@ export const Inventory: React.FC = () => {
                                             <div className="flex justify-end gap-2">
                                                 <button
                                                     onClick={() => openEdit(item)}
-                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-200 rounded-lg text-xs font-bold transition-all shadow-sm"
+                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted hover:text-blue-600 hover:bg-blue-50 hover:border-blue-200 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                 >
                                                     <Icons.Edit className="w-3.5 h-3.5" /> Edit
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(item)}
-                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-500 hover:text-red-600 hover:bg-red-50 hover:border-red-200 rounded-lg text-xs font-bold transition-all shadow-sm"
+                                                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted hover:text-red-600 hover:bg-red-50 hover:border-red-200 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                 >
                                                     <Icons.Trash className="w-3.5 h-3.5" /> Delete
                                                 </button>
@@ -457,11 +457,11 @@ export const Inventory: React.FC = () => {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 p-2">
                             {filteredItems.map(item => (
-                                <div key={item._id} className="group bg-white rounded-3xl border border-slate-200 hover:border-blue-400 hover:shadow-lg transition-all duration-300 flex flex-row h-40 relative overflow-visible shadow-sm">
+                                <div key={item._id} className="group bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border hover:border-blue-400 hover:shadow-lg transition-all duration-300 flex flex-row h-40 relative overflow-visible shadow-sm">
 
                                     {/* Left: Image Area (Click to Zoom) */}
                                     <div
-                                        className="w-36 h-full bg-slate-50 flex flex-col items-center justify-center p-1 relative flex-shrink-0 border-r border-slate-100 cursor-zoom-in group/image rounded-l-3xl"
+                                        className="w-36 h-full bg-slate-50 dark:bg-dark-bg flex flex-col items-center justify-center p-1 relative flex-shrink-0 border-r border-slate-100 dark:border-dark-card cursor-zoom-in group/image rounded-l-3xl"
                                         onClick={() => item.image_url && setZoomedImage(item.image_url)}
                                     >
                                         {item.image_url ? (
@@ -473,7 +473,7 @@ export const Inventory: React.FC = () => {
                                         {/* Badge */}
                                         {item.in_use && (
                                             <div className="absolute top-2 left-2 pointer-events-none">
-                                                <span className="text-[10px] font-black text-blue-700 bg-white border border-blue-200 px-2.5 py-0.5 rounded-full shadow-sm">{item.in_use}</span>
+                                                <span className="text-[10px] font-black text-blue-700 bg-white dark:bg-dark-card border border-blue-200 px-2.5 py-0.5 rounded-full shadow-sm">{item.in_use}</span>
                                             </div>
                                         )}
 
@@ -485,23 +485,23 @@ export const Inventory: React.FC = () => {
 
                                         {/* 1. Name & Menu Row */}
                                         <div className="flex justify-between items-start mb-1 gap-2">
-                                            <h4 className="font-bold text-slate-900 text-[15px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors" title={item.name}>{item.name}</h4>
+                                            <h4 className="font-bold text-slate-900 dark:text-dark-text text-[15px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors" title={item.name}>{item.name}</h4>
 
                                             {/* 3-Dot Menu Button */}
                                             <button
                                                 onClick={(e) => toggleMenu(e, item._id)}
-                                                className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors flex-shrink-0"
+                                                className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-full transition-colors flex-shrink-0"
                                             >
                                                 <Icons.MoreVertical className="w-5 h-5" />
                                             </button>
 
                                             {/* Dropdown Menu */}
                                             {activeMenuId === item._id && (
-                                                <div className="absolute right-4 top-8 w-32 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-slate-100 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2">
+                                                <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2">
                                                         <Icons.Edit className="w-3.5 h-3.5" /> Edit
                                                     </button>
-                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 flex items-center gap-2">
+                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-red-50 hover:text-red-600 flex items-center gap-2">
                                                         <Icons.Trash className="w-3.5 h-3.5" /> Delete
                                                     </button>
                                                 </div>
@@ -509,21 +509,21 @@ export const Inventory: React.FC = () => {
                                         </div>
 
                                         {/* 2. Description */}
-                                        <p className="text-[12px] font-medium text-slate-500 line-clamp-2 leading-relaxed mb-2" title={item.description}>
+                                        <p className="text-[12px] font-medium text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed mb-2" title={item.description}>
                                             {item.description || 'No description available.'}
                                         </p>
 
                                         {/* 3. Category */}
                                         <div className="mb-1.5">
-                                            <span className="text-[10px] uppercase font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                                            <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-md">
                                                 {item.category}
                                             </span>
                                         </div>
 
                                         {/* 5. Vendor */}
-                                        <div className="mt-auto pt-3 border-t border-slate-100 flex items-center gap-2">
+                                        <div className="mt-auto pt-3 border-t border-slate-100 dark:border-dark-card flex items-center gap-2">
                                             <Icons.Users className="w-3.5 h-3.5 text-slate-400" />
-                                            <p className="text-[12px] text-slate-600 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
+                                            <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -537,10 +537,10 @@ export const Inventory: React.FC = () => {
             {
                 showModal && (
                     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-                        <div className="bg-white rounded-3xl w-full max-w-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200">
-                            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                                <h3 className="text-xl font-black text-slate-900 tracking-tight">{editingItem ? 'Edit Product' : 'New Product'}</h3>
-                                <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors shadow-sm">&times;</button>
+                        <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200">
+                            <div className="p-6 border-b border-slate-100 dark:border-dark-card flex justify-between items-center bg-slate-50 dark:bg-dark-bg">
+                                <h3 className="text-xl font-black text-slate-900 dark:text-dark-text tracking-tight">{editingItem ? 'Edit Product' : 'New Product'}</h3>
+                                <button onClick={() => setShowModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-500 dark:text-dark-muted hover:text-slate-900 transition-colors shadow-sm">&times;</button>
                             </div>
                             <InventoryForm
                                 initialData={editingItem || undefined}
@@ -558,20 +558,20 @@ export const Inventory: React.FC = () => {
             {
                 itemToDelete && (
                     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-                        <div className="bg-white rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card overflow-hidden animate-in zoom-in-95 duration-200">
                             <div className="p-8 text-center">
                                 <div className="w-16 h-16 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm">
                                     <Icons.Alert className="w-8 h-8" />
                                 </div>
-                                <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Delete Product?</h3>
-                                <p className="text-sm font-medium text-slate-500 mb-8 leading-relaxed">
-                                    Are you sure you want to delete <strong className="text-slate-900">"{itemToDelete.name}"</strong>?
+                                <h3 className="text-2xl font-black text-slate-900 dark:text-dark-text tracking-tight mb-2">Delete Product?</h3>
+                                <p className="text-sm font-medium text-slate-500 dark:text-dark-muted mb-8 leading-relaxed">
+                                    Are you sure you want to delete <strong className="text-slate-900 dark:text-dark-text">"{itemToDelete.name}"</strong>?
                                     <br />This action cannot be undone.
                                 </p>
                                 <div className="flex gap-3">
                                     <button
                                         onClick={() => setItemToDelete(null)}
-                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm"
+                                        className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
                                     >
                                         Cancel
                                     </button>

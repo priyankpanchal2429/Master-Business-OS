@@ -15,11 +15,11 @@ interface TableProps<T> {
 
 export function Table<T extends { id: string | number }>({ data, columns, onRowClick, isLoading }: TableProps<T>) {
     if (isLoading) {
-        return <div className="p-8 text-center text-slate-500 animate-pulse">Loading data...</div>;
+        return <div className="p-8 text-center text-slate-500 dark:text-dark-muted animate-pulse">Loading data...</div>;
     }
 
     if (!data || data.length === 0) {
-        return <div className="p-8 text-center text-slate-500">No records found.</div>;
+        return <div className="p-8 text-center text-slate-500 dark:text-dark-muted">No records found.</div>;
     }
 
     return (

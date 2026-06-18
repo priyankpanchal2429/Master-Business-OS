@@ -144,10 +144,10 @@ export const Dashboard: React.FC = () => {
         <div className="font-['DM_Sans',sans-serif]">
             
             {/* Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2 mt-4">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
 
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Dashboard Overview</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 lg:gap-6">
                 </div>
@@ -160,26 +160,26 @@ export const Dashboard: React.FC = () => {
                 const whatsappUrl = emp.mobile_number ? `https://wa.me/${emp.mobile_number.replace(/\D/g, '')}?text=${encodeURIComponent(message)}` : '#';
 
                 return (
-                <div key={`bday-${i}`} className="mb-6 bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col sm:flex-row justify-between relative overflow-hidden group">
+                <div key={`bday-${i}`} className="mb-6 bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col sm:flex-row justify-between relative overflow-hidden group">
                     <div className="flex items-stretch gap-6 relative z-10 w-full">
                         {/* Huge Image filling left side */}
                         {emp.profile_picture ? (
-                            <div className="relative w-[160px] shrink-0 bg-slate-100">
+                            <div className="relative w-[160px] shrink-0 bg-slate-100 dark:bg-dark-hover">
                                 <img src={emp.profile_picture} alt={emp.name} className="absolute inset-0 w-full h-full object-cover" />
                                 {/* Gradient overlay to blend perfectly into the white card */}
                                 <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white to-transparent"></div>
                             </div>
                         ) : (
-                            <div className="relative w-[160px] shrink-0 bg-slate-50 flex items-center justify-center border-r border-slate-100">
+                            <div className="relative w-[160px] shrink-0 bg-slate-50 dark:bg-dark-bg flex items-center justify-center border-r border-slate-100 dark:border-dark-card">
                                 <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse"></div>
                             </div>
                         )}
                         
                         <div className="py-6 flex-1 flex flex-col justify-center">
-                            <h3 className="font-bold text-slate-900 text-[22px] tracking-tight leading-tight">
+                            <h3 className="font-bold text-slate-900 dark:text-dark-text text-[22px] tracking-tight leading-tight">
                                 Happy Birthday, {firstName}!
                             </h3>
-                            <p className="text-slate-500 text-[14px] mt-1">
+                            <p className="text-slate-500 dark:text-dark-muted text-[14px] mt-1">
                                 Wishing them a fantastic day filled with joy.
                             </p>
                         </div>
@@ -204,16 +204,16 @@ export const Dashboard: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
                 
                 {/* Need to pay */}
-                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 shrink-0">
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 shrink-0">
                     <div className="flex justify-between items-start mb-4">
-                        <h3 className="text-slate-500 font-bold text-[14px]">Need to pay</h3>
+                        <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Need to pay</h3>
                     </div>
                     <div className="flex justify-between items-end relative">
                         <div className="z-10 pb-1">
                             {totalSalary === null ? (
                                 <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
                             ) : (
-                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                     ₹{totalSalary.toLocaleString()}
                                 </p>
                             )}
@@ -240,14 +240,14 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Next Payday / Bar Chart (Matches 'Open Rate') */}
-                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 relative">
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative">
                     <div className="flex justify-between items-start mb-4">
-                        <h3 className="text-slate-500 font-bold text-[14px]">Next Payday</h3>
+                        <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Next Payday</h3>
 
                     </div>
                     <div className="flex justify-between items-end">
                         <div className="z-10 pb-1">
-                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">{daysUntilPayday}<span className="text-xl">d</span></p>
+                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">{daysUntilPayday}<span className="text-xl">d</span></p>
                         </div>
                         {/* Yellow Bar Chart */}
                         <div className="flex items-end gap-[3px] h-14 pb-1 opacity-80">
@@ -267,9 +267,9 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Total Bonus / Dot Waffle (Matches 'Click Rate') */}
-                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40">
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40">
                     <div className="flex justify-between items-start mb-4">
-                        <h3 className="text-slate-500 font-bold text-[14px]">Total Bonus</h3>
+                        <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Total Bonus</h3>
 
                     </div>
                     <div className="flex justify-between items-end">
@@ -277,14 +277,14 @@ export const Dashboard: React.FC = () => {
                             {totalBonus === null ? (
                                 <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
                             ) : (
-                                <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">₹{totalBonus.toLocaleString()}</p>
+                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">₹{totalBonus.toLocaleString()}</p>
                             )}
                         </div>
                         {/* Dot Chart */}
                         <div className="relative pt-6 opacity-80">
                              <div className="grid grid-cols-10 gap-1 mt-1">
                                 {Array.from({length: 40}).map((_, i) => (
-                                    <div key={i} className={`w-1.5 h-1.5 rounded-[2px] ${i < 13 ? 'bg-emerald-400' : 'bg-slate-100'}`}></div>
+                                    <div key={i} className={`w-1.5 h-1.5 rounded-[2px] ${i < 13 ? 'bg-emerald-400' : 'bg-slate-100 dark:bg-dark-hover'}`}></div>
                                 ))}
                              </div>
                         </div>
@@ -292,16 +292,16 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Next Holiday / Text (Matches 'Revenue') */}
-                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40">
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40">
                     <div className="flex justify-between items-start mb-4">
-                        <h3 className="text-slate-500 font-bold text-[14px]">Next Holiday</h3>
+                        <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Next Holiday</h3>
                     </div>
                     <div className="flex justify-between items-end h-full pb-1">
                         <div>
                             <div className="flex items-center gap-1 mb-1">
                                 <span className="text-blue-500 text-[11px] font-bold">▲ {nextHoliday.name}</span>
                             </div>
-                            <p className="text-[32px] leading-none font-bold text-slate-900 tracking-tight">
+                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                 {nextHolidayDate.getDate()} {nextHolidayDate.toLocaleDateString('en-GB', { month: 'short' })}
                             </p>
                         </div>
@@ -320,11 +320,11 @@ export const Dashboard: React.FC = () => {
                 {/* Column 5: Bank Status & Calendar */}
                 <div className="flex flex-col gap-6 lg:row-span-2">
                     {/* Bank Status Card */}
-                    <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col justify-between h-40 relative overflow-hidden shrink-0">
+                    <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative overflow-hidden shrink-0">
                         <div className="flex justify-between items-start mb-4">
                             <div className="flex items-center gap-2">
                                 <img src="/bob-logo.png" alt="Bank of Baroda" className="h-6 object-contain" />
-                                <h3 className="text-slate-500 font-bold text-[14px]">Bank Status</h3>
+                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Bank Status</h3>
                             </div>
                             <div className="relative">
                                  {isBankOpen ? (
@@ -332,7 +332,7 @@ export const Dashboard: React.FC = () => {
                                         <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
                                     </div>
                                  ) : (
-                                    <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center -mr-1 -mt-1">
+                                    <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center -mr-1 -mt-1">
                                         <div className="w-3 h-3 rounded-full bg-slate-300"></div>
                                     </div>
                                  )}
@@ -340,14 +340,14 @@ export const Dashboard: React.FC = () => {
                         </div>
                         <div className="flex flex-col justify-end h-full">
                             <div className="z-10 pb-1 w-full">
-                                <div className="flex items-baseline justify-between w-full mb-2 pb-2 border-b border-slate-200">
+                                <div className="flex items-baseline justify-between w-full mb-2 pb-2 border-b border-slate-200 dark:border-dark-border">
                                     <p className={`text-[28px] leading-none font-bold tracking-tight ${isBankOpen ? 'text-emerald-500' : 'text-slate-400'}`}>
                                         {isBankOpen ? 'Open' : 'Closed'}
                                     </p>
-                                    <p className="text-[13px] font-bold text-slate-500 tracking-tight">10:00 AM - 4:00 PM</p>
+                                    <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted tracking-tight">10:00 AM - 4:00 PM</p>
                                 </div>
                                 <div className="flex items-center justify-between w-full">
-                                    <p className="text-[13px] font-bold text-slate-500">Tomorrow</p>
+                                    <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted">Tomorrow</p>
                                     <p className={`text-[13px] font-bold ${isBankOpenTomorrow ? 'text-emerald-500' : 'text-red-400'}`}>
                                         {isBankOpenTomorrow ? 'Open' : 'Closed'}
                                     </p>
@@ -357,20 +357,20 @@ export const Dashboard: React.FC = () => {
                     </div>
 
                     {/* Calendar Card */}
-                    <div className="bg-white rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col relative overflow-hidden shrink-0">
+                    <div className="bg-white dark:bg-dark-card rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col relative overflow-hidden shrink-0">
                         <div className="flex justify-between items-center mb-3">
                             <div className="flex items-center gap-1 -ml-2">
-                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 transition-colors">
+                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors">
                                     <Icons.ChevronLeft className="w-4 h-4" />
                                 </button>
-                                <h3 className="text-slate-900 font-bold text-[14px] tracking-tight text-center">
+                                <h3 className="text-slate-900 dark:text-dark-text font-bold text-[14px] tracking-tight text-center">
                                     {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                 </h3>
-                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 transition-colors">
+                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors">
                                     <Icons.ChevronRight className="w-4 h-4" />
                                 </button>
                             </div>
-                            <button onClick={() => setCalendarDate(new Date())} className="w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center hover:bg-slate-100 text-blue-500 transition-colors" title="Go to Today">
+                            <button onClick={() => setCalendarDate(new Date())} className="w-7 h-7 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-dark-hover text-blue-500 transition-colors" title="Go to Today">
                                 <Icons.Calendar className="w-3.5 h-3.5" />
                             </button>
                         </div>
@@ -388,7 +388,7 @@ export const Dashboard: React.FC = () => {
                                 for(let i=1; i<=daysInMonth; i++) {
                                     const isToday = i === today.getDate() && calendarDate.getMonth() === today.getMonth() && calendarDate.getFullYear() === today.getFullYear();
                                     days.push(
-                                        <div key={i} className={`text-[11px] font-bold p-1 rounded-full flex items-center justify-center aspect-square transition-colors ${isToday ? 'bg-blue-500 text-white shadow-md' : 'text-slate-600 hover:bg-slate-50 cursor-pointer'}`}>
+                                        <div key={i} className={`text-[11px] font-bold p-1 rounded-full flex items-center justify-center aspect-square transition-colors ${isToday ? 'bg-blue-500 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover cursor-pointer'}`}>
                                             {i}
                                         </div>
                                     );
@@ -400,7 +400,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Daily Attendance Card (Spans across Col 1 to 4) */}
-                <div className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start" style={{ height: 'auto' }}>
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start" style={{ height: 'auto' }}>
                     <div className="flex justify-between items-end mb-6 shrink-0 px-2">
                         <div>
                             <h3 className="text-zinc-800 font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
@@ -435,16 +435,16 @@ export const Dashboard: React.FC = () => {
                             const isBirthday = emp.date_of_birth ? (new Date(emp.date_of_birth).getDate() === businessToday.getDate() && new Date(emp.date_of_birth).getMonth() === businessToday.getMonth()) : false;
 
                             return (
-                                <div key={i} className="relative w-[120px] h-[180px] bg-white border border-slate-200/60 shadow-sm shrink-0 flex flex-col overflow-hidden">
+                                <div key={i} className="relative w-[120px] h-[180px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden">
                                     
                                     {isBirthday && (
                                         <div className="absolute top-2 right-2 z-20 w-5 h-5 bg-fuchsia-500 text-white rounded-full shadow-md flex items-center justify-center animate-pulse">
-                                            <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                                            <div className="w-1.5 h-1.5 bg-white dark:bg-dark-card rounded-full"></div>
                                         </div>
                                     )}
 
                                     {/* Photo filling till top */}
-                                    <div className="absolute top-0 inset-x-0 bottom-[26px] z-0 overflow-hidden bg-slate-100">
+                                    <div className="absolute top-0 inset-x-0 bottom-[26px] z-0 overflow-hidden bg-slate-100 dark:bg-dark-hover">
                                         {/* Blurred Background to seamlessly fill any empty edges */}
                                         <LazyAvatar 
                                             employeeId={emp.id} 

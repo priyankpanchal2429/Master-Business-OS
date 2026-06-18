@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
         if (this.state.hasError) {
             return (
                 <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-                    <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 text-center">
+                    <div className="max-w-md w-full bg-white dark:bg-dark-card rounded-lg shadow-lg p-8 text-center">
                         <h1 className="text-2xl font-bold text-red-600 mb-4">Something went wrong</h1>
                         <p className="text-gray-600 mb-6">
                             We encountered an unexpected error. Please try refreshing the page.

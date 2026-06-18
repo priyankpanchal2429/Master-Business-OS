@@ -85,13 +85,13 @@ export const Settings: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Navigation / Sidebar */}
-                <div className="lg:col-span-1 h-fit bg-white rounded-3xl shadow-sm border border-slate-200 p-2">
+                <div className="lg:col-span-1 h-fit bg-white dark:bg-dark-card rounded-3xl shadow-sm border border-slate-200 dark:border-dark-border p-2">
                     <div className="space-y-1">
                         <button
                             onClick={() => setActiveTab('profile')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'profile'
                                 ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
                                 }`}
                         >
                             <Icons.Users className="w-5 h-5" />
@@ -101,7 +101,7 @@ export const Settings: React.FC = () => {
                             onClick={() => setActiveTab('billing')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'billing'
                                 ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
                                 }`}
                         >
                             <Icons.Rupee className="w-5 h-5" />
@@ -111,7 +111,7 @@ export const Settings: React.FC = () => {
                             onClick={() => setActiveTab('notifications')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'notifications'
                                 ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
                                 }`}
                         >
                             <Icons.Tasks className="w-5 h-5" />
@@ -121,7 +121,7 @@ export const Settings: React.FC = () => {
                             onClick={() => setActiveTab('security')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'security'
                                 ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
                                 }`}
                         >
                             <Icons.Alert className="w-5 h-5" />
@@ -131,15 +131,15 @@ export const Settings: React.FC = () => {
                 </div>
 
                 {/* Main Content */}
-                <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div className="p-8 border-b border-slate-200">
-                        <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                <div className="lg:col-span-2 bg-white dark:bg-dark-card rounded-3xl shadow-sm border border-slate-200 dark:border-dark-border overflow-hidden">
+                    <div className="p-8 border-b border-slate-200 dark:border-dark-border">
+                        <h3 className="text-xl font-black text-slate-900 dark:text-dark-text flex items-center gap-2">
                             {activeTab === 'profile' && 'Organization Profile'}
                             {activeTab === 'billing' && 'Billing & Plans'}
                             {activeTab === 'notifications' && 'Notification Preferences'}
                             {activeTab === 'security' && 'Security Settings'}
                         </h3>
-                        <p className="text-slate-500 mt-1">
+                        <p className="text-slate-500 dark:text-dark-muted mt-1">
                             {activeTab === 'profile' && 'Update your company details and primary contact info.'}
                             {activeTab === 'billing' && 'Manage your subscription and billing details.'}
                             {activeTab === 'notifications' && 'Choose what alerts you want to receive.'}
@@ -152,20 +152,20 @@ export const Settings: React.FC = () => {
                         <form className="p-8 space-y-8" onSubmit={handleSave}>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Company Name</label>
+                                    <label className="block text-xs font-bold text-slate-500 dark:text-dark-muted uppercase mb-2">Company Name</label>
                                     <input
                                         type="text"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
                                         value={companyName}
                                         onChange={(e) => setCompanyName(e.target.value)}
                                         placeholder="Enter company name"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Tax ID / GSTIN</label>
+                                    <label className="block text-xs font-bold text-slate-500 dark:text-dark-muted uppercase mb-2">Tax ID / GSTIN</label>
                                     <input
                                         type="text"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
                                         value={taxId}
                                         onChange={(e) => setTaxId(e.target.value)}
                                         placeholder="Enter GSTIN / Tax ID"
@@ -174,11 +174,11 @@ export const Settings: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Admin Email</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-dark-muted uppercase mb-2">Admin Email</label>
                                 <div className="relative">
                                     <input
                                         type="email"
-                                        className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-slate-500 font-medium cursor-not-allowed pl-10 shadow-sm"
+                                        className="w-full bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-500 dark:text-dark-muted font-medium cursor-not-allowed pl-10 shadow-sm"
                                         defaultValue="admin@master.com"
                                         disabled
                                     />
@@ -188,9 +188,9 @@ export const Settings: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Regional Settings</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-dark-muted uppercase mb-2">Regional Settings</label>
                                 <select
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
                                     value={region}
                                     onChange={(e) => setRegion(e.target.value)}
                                 >
@@ -200,8 +200,8 @@ export const Settings: React.FC = () => {
                                 </select>
                             </div>
 
-                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200">
-                                <button type="button" className="px-6 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-100 transition-colors active:scale-95">Discard</button>
+                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
+                                <button type="button" className="px-6 py-3 rounded-xl font-bold text-slate-500 dark:text-dark-muted hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors active:scale-95">Discard</button>
                                 <button type="submit" className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all transform hover:scale-105 active:scale-95">Update Profile</button>
                             </div>
                         </form>
@@ -211,14 +211,14 @@ export const Settings: React.FC = () => {
                         <div className="p-8 space-y-8">
                             {/* Current Plan Card */}
                             <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-8 relative overflow-hidden shadow-2xl shadow-blue-900/40">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-white dark:bg-dark-card/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
                                 <div className="relative z-10 flex justify-between items-start">
                                     <div>
                                         <div className="text-blue-100 font-bold uppercase tracking-wider text-xs mb-2">Current Plan</div>
                                         <h2 className="text-3xl font-black text-white mb-4">Professional Plan</h2>
                                         <p className="text-blue-100/80 max-w-sm text-sm">You have access to all advanced features including payroll automation, unlimited employees, and priority support.</p>
                                     </div>
-                                    <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-lg border border-white/10">
+                                    <div className="bg-white dark:bg-dark-card/20 backdrop-blur-md px-4 py-2 rounded-lg border border-white/10">
                                         <span className="font-bold text-white">Active</span>
                                     </div>
                                 </div>
@@ -239,22 +239,22 @@ export const Settings: React.FC = () => {
 
                             {/* Payment Method */}
                             <div>
-                                <h4 className="text-lg font-bold text-slate-900 mb-4">Payment Method</h4>
-                                <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-sm">
+                                <h4 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-4">Payment Method</h4>
+                                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-12 h-8 bg-white border border-slate-200 rounded flex items-center justify-center">
+                                        <div className="w-12 h-8 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded flex items-center justify-center">
                                             <div className="w-6 h-4 bg-blue-600/20 rounded-sm"></div> {/* Visa-ish */}
                                         </div>
                                         <div>
-                                            <div className="font-bold text-slate-900">Visa ending in 4242</div>
-                                            <div className="text-xs text-slate-500">Expires 12/28</div>
+                                            <div className="font-bold text-slate-900 dark:text-dark-text">Visa ending in 4242</div>
+                                            <div className="text-xs text-slate-500 dark:text-dark-muted">Expires 12/28</div>
                                         </div>
                                     </div>
                                     <button className="text-sm font-bold text-blue-600 hover:text-blue-500">Update</button>
                                 </div>
                             </div>
 
-                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200">
+                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
                                 <button className="px-6 py-3 rounded-xl font-bold text-red-600 hover:bg-red-50 transition-colors">Cancel Subscription</button>
                                 <button className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Upgrade Plan</button>
                             </div>
@@ -263,14 +263,14 @@ export const Settings: React.FC = () => {
 
                     {activeTab === 'notifications' && (
                         <div className="p-8 space-y-8">
-                            <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-sm">
+                            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
                                 <div className="flex items-center gap-4">
                                     <div className="p-3 rounded-full bg-blue-50 text-blue-600">
                                         <Icons.Users className="w-6 h-6" /> {/* Placeholder icon */}
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-slate-900">Email Notifications</h4>
-                                        <p className="text-sm text-slate-500">Receive weekly summaries and important updates via email.</p>
+                                        <h4 className="font-bold text-slate-900 dark:text-dark-text">Email Notifications</h4>
+                                        <p className="text-sm text-slate-500 dark:text-dark-muted">Receive weekly summaries and important updates via email.</p>
                                     </div>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
@@ -279,14 +279,14 @@ export const Settings: React.FC = () => {
                                 </label>
                             </div>
 
-                            <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-sm">
+                            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
                                 <div className="flex items-center gap-4">
                                     <div className="p-3 rounded-full bg-emerald-50 text-emerald-600">
                                         <Icons.Grid className="w-6 h-6" />
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-slate-900">Browser Notifications</h4>
-                                        <p className="text-sm text-slate-500">Get real-time alerts for task completions and warnings.</p>
+                                        <h4 className="font-bold text-slate-900 dark:text-dark-text">Browser Notifications</h4>
+                                        <p className="text-sm text-slate-500 dark:text-dark-muted">Get real-time alerts for task completions and warnings.</p>
                                     </div>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
@@ -295,7 +295,7 @@ export const Settings: React.FC = () => {
                                 </label>
                             </div>
 
-                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200">
+                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
                                 <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Save Preferences</button>
                             </div>
                         </div>
@@ -305,26 +305,26 @@ export const Settings: React.FC = () => {
                         <div className="p-8 space-y-8">
                             {/* Password Change */}
                             <form onSubmit={handlePasswordUpdate}>
-                                <h4 className="text-lg font-bold text-slate-900 mb-4">Change Password</h4>
+                                <h4 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-4">Change Password</h4>
                                 <div className="grid grid-cols-1 gap-4 max-w-md">
                                     <input
                                         type="password"
                                         placeholder="Current Password"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
                                         value={currentPass}
                                         onChange={e => setCurrentPass(e.target.value)}
                                     />
                                     <input
                                         type="password"
                                         placeholder="New Password"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
                                         value={newPass}
                                         onChange={e => setNewPass(e.target.value)}
                                     />
                                     <input
                                         type="password"
                                         placeholder="Confirm New Password"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
                                         value={confirmPass}
                                         onChange={e => setConfirmPass(e.target.value)}
                                     />
@@ -337,14 +337,14 @@ export const Settings: React.FC = () => {
                             <div className="h-px bg-slate-200"></div>
 
                             {/* 2FA */}
-                            <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-sm">
+                            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
                                 <div className="flex items-center gap-4">
                                     <div className="p-3 rounded-full bg-violet-50 text-violet-600">
                                         <Icons.Alert className="w-6 h-6" />
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-slate-900">Two-Factor Authentication (2FA)</h4>
-                                        <p className="text-sm text-slate-500">Add an extra layer of security to your account.</p>
+                                        <h4 className="font-bold text-slate-900 dark:text-dark-text">Two-Factor Authentication (2FA)</h4>
+                                        <p className="text-sm text-slate-500 dark:text-dark-muted">Add an extra layer of security to your account.</p>
                                     </div>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
@@ -353,7 +353,7 @@ export const Settings: React.FC = () => {
                                 </label>
                             </div>
 
-                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200">
+                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
                                 <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Save Security Settings</button>
                             </div>
                         </div>

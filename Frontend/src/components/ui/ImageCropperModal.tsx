@@ -84,7 +84,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({ imageSrc, 
                             <span>{Math.round(zoom * 100)}%</span>
                         </div>
                         <div className="flex items-center gap-3">
-                            <Icons.Minus className="w-4 h-4 text-slate-500" />
+                            <Icons.Minus className="w-4 h-4 text-slate-500 dark:text-dark-muted" />
                             <input
                                 type="range"
                                 value={zoom}
@@ -95,7 +95,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({ imageSrc, 
                                 onChange={(e) => setZoom(Number(e.target.value))}
                                 className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400"
                             />
-                            <Icons.Plus className="w-4 h-4 text-slate-500" />
+                            <Icons.Plus className="w-4 h-4 text-slate-500 dark:text-dark-muted" />
                         </div>
                     </div>
 

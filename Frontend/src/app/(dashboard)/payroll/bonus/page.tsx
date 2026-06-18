@@ -54,7 +54,7 @@ const BonusProgramPage = () => {
             <GlassCard className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-white/5 text-slate-400 font-bold uppercase tracking-wider text-xs border-b border-white/5">
+                        <thead className="bg-white dark:bg-dark-card/5 text-slate-400 font-bold uppercase tracking-wider text-xs border-b border-white/5">
                             <tr>
                                 <th className="p-4 pl-6">Employee</th>
                                 <th className="p-4">Department</th>
@@ -64,13 +64,13 @@ const BonusProgramPage = () => {
                         <tbody className="divide-y divide-white/5">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={3} className="p-8 text-center text-slate-500 animate-pulse">
+                                    <td colSpan={3} className="p-8 text-center text-slate-500 dark:text-dark-muted animate-pulse">
                                         Loading bonus records...
                                     </td>
                                 </tr>
                             ) : employees.length === 0 ? (
                                 <tr>
-                                    <td colSpan={3} className="p-8 text-center text-slate-500 italic">
+                                    <td colSpan={3} className="p-8 text-center text-slate-500 dark:text-dark-muted italic">
                                         No bonus records found.
                                     </td>
                                 </tr>

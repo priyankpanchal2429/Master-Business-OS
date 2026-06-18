@@ -49,7 +49,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Finance',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'motor-price',
@@ -59,7 +59,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Finance',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'shaft-speed',
@@ -69,7 +69,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Engineering',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'label-print',
@@ -79,7 +79,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Operations',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'timesheet',
@@ -89,7 +89,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'HR',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'biweekly-timesheet',
@@ -99,7 +99,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'HR',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'unit-converter',
@@ -109,7 +109,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Engineering',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
         id: 'gst',
@@ -119,7 +119,7 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Finance',
-        tagColor: 'bg-slate-50 border border-slate-200 text-slate-500',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
 ];
 
@@ -180,15 +180,15 @@ const SortableToolCard: React.FC<{
                 } : {})}
                 className={`group relative w-full text-left transition-all duration-300 flex flex-col justify-between h-40 overflow-hidden ${
                     isEditMode 
-                        ? 'bg-white rounded-3xl p-6 border-2 border-dashed border-slate-200 hover:border-slate-300' 
+                        ? 'bg-white dark:bg-dark-card rounded-3xl p-6 border-2 border-dashed border-slate-200 dark:border-dark-border hover:border-slate-300' 
                         : isEnabled
-                            ? `bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_24px_rgba(0,0,0,0.08)] border border-slate-100 hover:border-slate-200`
-                            : 'bg-slate-50 rounded-3xl p-6 border border-slate-100 cursor-not-allowed'
+                            ? `bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_24px_rgba(0,0,0,0.08)] border border-slate-100 dark:border-dark-card hover:border-slate-200`
+                            : 'bg-slate-50 dark:bg-dark-bg rounded-3xl p-6 border border-slate-100 dark:border-dark-card cursor-not-allowed'
                 }`}
             >
                 {/* Top Row: Category Tag on Left, Actions/Toggle on Right */}
                 <div className="flex justify-between items-center w-full">
-                    <span className={`text-[14px] font-bold uppercase tracking-wider text-slate-500 ${!isEnabled && 'opacity-50'}`}>
+                    <span className={`text-[14px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted ${!isEnabled && 'opacity-50'}`}>
                         {tool.tag}
                     </span>
 
@@ -204,12 +204,12 @@ const SortableToolCard: React.FC<{
                                      isEnabled ? 'bg-slate-900 shadow-md shadow-slate-900/10' : 'bg-slate-300'
                                  }`}
                              >
-                                 <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                                 <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white dark:bg-dark-card shadow ring-0 transition duration-200 ease-in-out ${isEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                              </button>
                              <div 
                                  {...attributes} 
                                  {...listeners} 
-                                 className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing hover:bg-slate-200 transition-all"
+                                 className="w-8 h-8 rounded-full bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing hover:bg-slate-200 transition-all"
                                  title="Drag to reorder"
                              >
                                  <DragGripIcon />
@@ -218,11 +218,11 @@ const SortableToolCard: React.FC<{
                     ) : (
                         <div>
                              {!isEnabled ? (
-                                <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded border border-slate-200 shrink-0">
+                                <span className="text-[9px] font-semibold text-slate-500 dark:text-dark-muted uppercase tracking-wider bg-slate-100 dark:bg-dark-hover px-2 py-0.5 rounded border border-slate-200 dark:border-dark-border shrink-0">
                                     Inactive
                                 </span>
                              ) : (
-                                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-[10px] font-bold text-slate-500 group-hover:bg-slate-900 group-hover:text-white group-hover:border-slate-800 transition-all duration-300">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-50 dark:bg-dark-bg border border-slate-100 dark:border-dark-card text-[10px] font-bold text-slate-500 dark:text-dark-muted group-hover:bg-slate-900 group-hover:text-white group-hover:border-slate-800 transition-all duration-300">
                                     <Icons.ArrowUpRight className="w-3 h-3" /> Open
                                 </div>
                              )}
@@ -233,7 +233,7 @@ const SortableToolCard: React.FC<{
                 {/* Bottom Row: Title & Subtitle on Left, App Icon Container on Right */}
                 <div className="flex justify-between items-end w-full mt-auto">
                     <div className="flex-1 pr-4">
-                        <h3 className={`text-[22px] font-bold text-slate-900 tracking-tight leading-none line-clamp-1 ${!isEnabled && 'opacity-60'}`}>
+                        <h3 className={`text-[22px] font-bold text-slate-900 dark:text-dark-text tracking-tight leading-none line-clamp-1 ${!isEnabled && 'opacity-60'}`}>
                             {tool.title}
                         </h3>
                         <p className={`text-[12px] font-medium text-slate-400 mt-1.5 line-clamp-1 ${!isEnabled && 'opacity-60'}`}>
@@ -272,13 +272,13 @@ const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; chi
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97, y: 16 }}
                     transition={{ duration: 0.2 }}
-                    className={`relative bg-white border border-slate-200 rounded-3xl shadow-2xl ${maxWidth} w-full max-h-[90vh] overflow-hidden flex flex-col`}
+                    className={`relative bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-3xl shadow-2xl ${maxWidth} w-full max-h-[90vh] overflow-hidden flex flex-col`}
                 >
-                    <div className="flex items-center justify-between px-7 py-5 border-b border-slate-200">
-                        <h2 className="text-base font-bold text-slate-900 tracking-wide">{title}</h2>
+                    <div className="flex items-center justify-between px-7 py-5 border-b border-slate-200 dark:border-dark-border">
+                        <h2 className="text-base font-bold text-slate-900 dark:text-dark-text tracking-wide">{title}</h2>
                         <button
                             onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-all"
+                            className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-500 dark:text-dark-muted hover:text-slate-900 transition-all"
                         >
                             <Icons.X className="w-4 h-4" />
                         </button>
@@ -409,14 +409,14 @@ export const UtilityHub: React.FC = () => {
                                 placeholder="Search tools…"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-white border border-slate-100 text-slate-900 pl-11 pr-4 py-3 rounded-2xl text-[14px] font-bold focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 transition-all w-72 placeholder:text-slate-400"
+                                className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card text-slate-900 dark:text-dark-text pl-11 pr-4 py-3 rounded-2xl text-[14px] font-bold focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 transition-all w-72 placeholder:text-slate-400"
                             />
                         </div>
                         {isEditMode ? (
                             <div className="flex items-center gap-3">
                                 <button
                                     onClick={cancelEditing}
-                                    className="px-5 py-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl text-[14px] font-bold transition-all flex items-center gap-2 shrink-0 shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+                                    className="px-5 py-3 border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 rounded-2xl text-[14px] font-bold transition-all flex items-center gap-2 shrink-0 shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
                                 >
                                     <Icons.X className="w-4 h-4 text-red-500" /> Cancel
                                 </button>
@@ -430,7 +430,7 @@ export const UtilityHub: React.FC = () => {
                         ) : (
                             <button
                                 onClick={startEditing}
-                                className="px-5 py-3 border border-slate-100 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-2xl text-[14px] font-bold transition-all flex items-center gap-2 shrink-0 shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+                                className="px-5 py-3 border border-slate-100 dark:border-dark-card bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 hover:text-slate-900 rounded-2xl text-[14px] font-bold transition-all flex items-center gap-2 shrink-0 shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
                             >
                                 <Icons.Edit className="w-4 h-4" /> Edit Layout
                             </button>
@@ -458,7 +458,7 @@ export const UtilityHub: React.FC = () => {
                     </SortableContext>
                 </DndContext>
             ) : (
-                <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-200 rounded-2xl text-slate-400">
+                <div className="flex flex-col items-center justify-center py-32 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl text-slate-400">
                     <Icons.Search className="w-10 h-10 mb-3 opacity-20" />
                     <p className="font-semibold text-sm">No tools found for "{searchQuery}"</p>
                 </div>

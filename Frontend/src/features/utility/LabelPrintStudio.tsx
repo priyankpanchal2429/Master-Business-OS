@@ -253,21 +253,21 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
             <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
 
             {/* Modal */}
-            <div className={`relative bg-white border border-slate-100 rounded-3xl shadow-xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
+            <div className={`relative bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-dark-card">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-550">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-550">
                             <PrinterIcon />
                         </div>
                         <div>
-                            <h2 className="text-lg font-bold text-slate-900 leading-tight">Label Print Studio</h2>
-                            <p className="text-xs text-slate-500">Industrial Batch Printing</p>
+                            <h2 className="text-lg font-bold text-slate-900 dark:text-dark-text leading-tight">Label Print Studio</h2>
+                            <p className="text-xs text-slate-500 dark:text-dark-muted">Industrial Batch Printing</p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-750 transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-750 transition-colors"
                     >
                         <CloseIcon />
                     </button>
@@ -276,26 +276,26 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                 {/* Body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left Panel - Data Entry */}
-                    <div className="w-[320px] bg-slate-50/50 border-r border-slate-150 flex flex-col flex-shrink-0">
+                    <div className="w-[320px] bg-slate-50 dark:bg-dark-bg/50 border-r border-slate-150 flex flex-col flex-shrink-0">
                         {/* Global Settings */}
                         <div className="p-4 border-b border-slate-150">
                             <h3 className="text-[10px] font-bold text-slate-550 uppercase tracking-wider mb-3">Global Settings</h3>
                             <div className="space-y-3">
                                 <div>
-                                    <label className="block text-[10px] font-medium text-slate-500 mb-1">Company Name</label>
+                                    <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Company Name</label>
                                     <input
                                         value={globalSettings.companyName}
                                         onChange={(e) => setGlobalSettings({ ...globalSettings, companyName: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-medium text-slate-500 mb-1">Date</label>
+                                    <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Date</label>
                                     <input
                                         type="date"
                                         value={globalSettings.mfgDate}
                                         onChange={(e) => setGlobalSettings({ ...globalSettings, mfgDate: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
                                     />
                                 </div>
                             </div>
@@ -303,10 +303,10 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
 
                         {/* Labels Queue */}
                         <div className="flex-1 overflow-y-auto p-4">
-                            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Labels Queue</h3>
+                            <h3 className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-3">Labels Queue</h3>
                             <div className="space-y-3">
                                 {batchRows.map((row, idx) => (
-                                    <div key={row.id} className="bg-white rounded-xl p-3.5 border border-slate-200/60 shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+                                    <div key={row.id} className="bg-white dark:bg-dark-card rounded-xl p-3.5 border border-slate-200 dark:border-dark-border/60 shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
                                         <div className="flex justify-between items-center mb-2">
                                             <span className="text-[10px] font-bold text-slate-400">#{idx + 1}</span>
                                             <div className="flex gap-1">
@@ -323,48 +323,48 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                             value={row.customerName}
                                             onChange={(e) => updateRow(row.id, 'customerName', e.target.value)}
                                             placeholder="Customer Name"
-                                            className="w-full bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 mb-2 focus:outline-none focus:border-slate-450"
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 mb-2 focus:outline-none focus:border-slate-450"
                                         />
                                         <div className="grid grid-cols-2 gap-2 mb-2">
                                             <input
                                                 value={row.plantName}
                                                 onChange={(e) => updateRow(row.id, 'plantName', e.target.value)}
                                                 placeholder="Plant / Project"
-                                                className="bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-450"
+                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-450"
                                             />
                                             <input
                                                 value={row.location}
                                                 onChange={(e) => updateRow(row.id, 'location', e.target.value)}
                                                 placeholder="Location"
-                                                className="bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
+                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
                                             />
                                         </div>
                                         <input
                                             value={row.partName}
                                             onChange={(e) => updateRow(row.id, 'partName', e.target.value)}
                                             placeholder="PART NAME"
-                                            className="w-full bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 font-bold mb-2 focus:outline-none focus:border-slate-455"
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold mb-2 focus:outline-none focus:border-slate-455"
                                         />
                                         <div className="grid grid-cols-3 gap-2 mb-2">
                                             <input
                                                 value={row.modelNumber}
                                                 onChange={(e) => updateRow(row.id, 'modelNumber', e.target.value)}
                                                 placeholder="Model"
-                                                className="col-span-2 bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
+                                                className="col-span-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
                                             />
                                             <input
                                                 type="number"
                                                 min="1"
                                                 value={row.qty}
                                                 onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
-                                                className="bg-white border border-slate-200 rounded px-2 py-1.5 text-xs text-slate-900 text-center focus:outline-none focus:border-slate-455"
+                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-slate-455"
                                                 placeholder="Qty"
                                             />
                                         </div>
 
                                         {/* Font Scale */}
-                                        <div className="flex items-center gap-2 bg-slate-50 rounded px-2 py-1.5 border border-slate-100">
-                                            <span className="text-[10px] text-slate-500 font-medium">Font:</span>
+                                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-dark-bg rounded px-2 py-1.5 border border-slate-100 dark:border-dark-card">
+                                            <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">Font:</span>
                                             <input
                                                 type="range"
                                                 min="0.5"
@@ -383,7 +383,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                             </div>
                             <button
                                 onClick={addRow}
-                                className="mt-3 w-full py-2.5 rounded-lg border border-dashed border-slate-300 text-slate-500 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                                className="mt-3 w-full py-2.5 rounded-lg border border-dashed border-slate-300 text-slate-500 dark:text-dark-muted font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover hover:text-slate-700 transition-colors"
                             >
                                 <PlusIcon /> Add Label
                             </button>
@@ -391,14 +391,14 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                     </div>
 
                     {/* Right Panel - Preview */}
-                    <div className="flex-1 flex flex-col bg-slate-50 min-w-0 overflow-hidden">
+                    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-dark-bg min-w-0 overflow-hidden">
                         {/* Toolbar */}
-                        <div className="min-h-12 bg-white border-b border-slate-150 flex flex-wrap items-center justify-between px-4 py-2 gap-3 flex-shrink-0">
+                        <div className="min-h-12 bg-white dark:bg-dark-card border-b border-slate-150 flex flex-wrap items-center justify-between px-4 py-2 gap-3 flex-shrink-0">
                             <div className="flex items-center gap-3 flex-wrap">
                                 <select
                                     value={orientation}
                                     onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')}
-                                    className="bg-white border border-slate-200 rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
+                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
                                 >
                                     <option value="portrait">Portrait</option>
                                     <option value="landscape">Landscape</option>
@@ -407,15 +407,15 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                 <select
                                     value={layoutPreset}
                                     onChange={(e) => setLayoutPreset(e.target.value as '1x1' | '1x2' | '2x2')}
-                                    className="bg-white border border-slate-200 rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
+                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
                                 >
                                     <option value="1x1">1 Label</option>
                                     <option value="1x2">2 Labels</option>
                                     <option value="2x2">4 Labels</option>
                                 </select>
 
-                                <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
-                                    <span className="text-[10px] text-slate-500 font-medium">All:</span>
+                                <div className="flex items-center gap-2 border-l border-slate-200 dark:border-dark-border pl-3">
+                                    <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">All:</span>
                                     <input
                                         type="range"
                                         min="0.5"
@@ -425,12 +425,12 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                         onChange={(e) => handleGlobalScaleChange(e.target.value)}
                                         className="w-16 h-1 accent-slate-500"
                                     />
-                                    <span className="text-[10px] text-slate-500 font-bold">{(globalFontScale * 100).toFixed(0)}%</span>
+                                    <span className="text-[10px] text-slate-500 dark:text-dark-muted font-bold">{(globalFontScale * 100).toFixed(0)}%</span>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-2 flex-shrink-0">
-                                <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5">
+                                <div className="flex items-center gap-1 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded px-1.5 py-0.5">
                                     <button onClick={() => setZoom(z => Math.max(20, z - 10))} className="p-1 text-slate-450 hover:text-slate-900 transition-colors">
                                         <ZoomOutIcon />
                                     </button>

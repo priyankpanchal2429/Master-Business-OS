@@ -66,7 +66,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     };
 
     return (
-        <div className={`grid grid-cols-1 xl:grid-cols-[minmax(250px,2fr)_minmax(150px,1fr)_minmax(150px,1fr)_auto] items-center gap-4 group p-3 hover:bg-slate-50 rounded-2xl transition-colors border-b border-transparent hover:border-slate-100 ${isResignedView ? 'opacity-60 grayscale' : ''}`}>
+        <div className={`grid grid-cols-1 xl:grid-cols-[minmax(250px,2fr)_minmax(150px,1fr)_minmax(150px,1fr)_auto] items-center gap-4 group p-3 hover:bg-slate-50 dark:hover:bg-dark-hover rounded-2xl transition-colors border-b border-transparent hover:border-slate-100 ${isResignedView ? 'opacity-60 grayscale' : ''}`}>
             
             {/* 1. Avatar & Name */}
             <div className="flex items-center gap-4 min-w-0">
@@ -76,14 +76,14 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         name={employee.name}
                         size={48}
                         shape="square"
-                        className="rounded-xl bg-slate-100 object-cover"
+                        className="rounded-xl bg-slate-100 dark:bg-dark-hover object-cover"
                     />
                     <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white flex items-center justify-center ${employee.status === 'Active' ? 'bg-emerald-500' : employee.status === 'Resigned' ? 'bg-red-500' : 'bg-amber-500'}`}>
-                        {employee.status === 'Active' && <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />}
+                        {employee.status === 'Active' && <div className="w-1.5 h-1.5 bg-white dark:bg-dark-card rounded-full animate-pulse" />}
                     </div>
                 </div>
                 <div className="min-w-0">
-                    <h4 className="font-bold text-slate-900 text-[15px] group-hover:text-blue-600 transition-colors cursor-pointer truncate">
+                    <h4 className="font-bold text-slate-900 dark:text-dark-text text-[15px] group-hover:text-blue-600 transition-colors cursor-pointer truncate">
                         {employee.name}
                     </h4>
                     <div className="flex items-center gap-2 mt-0.5">
@@ -104,7 +104,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             {/* 2. Shift Details */}
             <div className="hidden xl:block text-left">
                 <p className="text-[12px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider">Shift</p>
-                <p className="font-bold text-slate-900 text-[14px]">
+                <p className="font-bold text-slate-900 dark:text-dark-text text-[14px]">
                     {employee.shift_start_time ? `${formatTo12Hour(employee.shift_start_time)} - ${employee.shift_end_time ? formatTo12Hour(employee.shift_end_time) : '?'}` : '-'}
                 </p>
             </div>
@@ -112,7 +112,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             {/* 3. Daily Salary */}
             <div className="hidden xl:block text-left">
                 <p className="text-[12px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider">Pay / Day</p>
-                <p className="font-bold text-slate-900 text-[14px]">
+                <p className="font-bold text-slate-900 dark:text-dark-text text-[14px]">
                     {employee.per_day_salary ? `₹${Number(employee.per_day_salary).toLocaleString()}` : '-'}
                 </p>
             </div>
@@ -121,14 +121,14 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             <div className="flex items-center justify-end gap-2 flex-wrap sm:flex-nowrap">
                 <button
                     onClick={onEdit}
-                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                    className="px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-600 dark:text-slate-300 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
                     title="Edit"
                 >
                     <Icons.Edit className="w-3.5 h-3.5" /> Edit
                 </button>
                 <button
                     onClick={onManageLoans}
-                    className={`px-3 py-2 rounded-xl border flex items-center gap-2 transition-all shadow-sm font-bold text-[13px] ${employee.hasActiveLoan ? 'bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'}`}
+                    className={`px-3 py-2 rounded-xl border flex items-center gap-2 transition-all shadow-sm font-bold text-[13px] ${employee.hasActiveLoan ? 'bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100' : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300'}`}
                     title="Loans"
                 >
                     <Icons.Landmark className="w-3.5 h-3.5" /> Loans
@@ -136,7 +136,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 {!isResignedView && (
                     <button
                         onClick={onResign}
-                        className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                        className="px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-amber-50 hover:border-amber-200 hover:text-amber-600 text-slate-600 dark:text-slate-300 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
                         title="Resign"
                     >
                         <Icons.LogOut className="w-3.5 h-3.5" /> Resign
@@ -144,7 +144,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 )}
                 <button
                     onClick={onDelete}
-                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
+                    className="px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 dark:text-slate-300 font-bold text-[13px] flex items-center gap-2 transition-all shadow-sm"
                     title="Delete"
                 >
                     <Icons.Trash className="w-3.5 h-3.5" /> Delete

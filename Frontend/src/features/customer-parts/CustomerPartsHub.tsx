@@ -72,7 +72,7 @@ export const CustomerPartsHub: React.FC = () => {
 
     if (isFormOpen) {
         return (
-            <div className="h-full bg-white text-slate-900 overflow-y-auto pb-24">
+            <div className="h-full bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text overflow-y-auto pb-24">
                 <CustomerPartsForm 
                     sheet={activeSheet} 
                     onClose={() => setIsFormOpen(false)} 
@@ -90,7 +90,7 @@ export const CustomerPartsHub: React.FC = () => {
             {/* Header Area */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Customer Parts Sheets</h1>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Customer Parts Sheets</h1>
                 </div>
                 {/* Controls */}
                 <div className="flex items-center gap-4">
@@ -101,7 +101,7 @@ export const CustomerPartsHub: React.FC = () => {
                             placeholder="Search sheets..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-white border border-slate-200 text-slate-900 pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all w-64 placeholder:text-slate-400 shadow-sm"
+                            className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all w-64 placeholder:text-slate-400 shadow-sm"
                         />
                     </div>
                     <button 
@@ -114,29 +114,29 @@ export const CustomerPartsHub: React.FC = () => {
             </div>
 
             {/* Main Content Area */}
-            <div className="bg-white rounded-3xl border border-slate-100 flex-1 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col min-h-[500px]">
+            <div className="bg-white dark:bg-dark-card rounded-3xl border border-slate-100 dark:border-dark-card flex-1 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col min-h-[500px]">
                 {loading ? (
-                    <div className="p-8 text-center text-slate-500 font-bold flex items-center justify-center gap-2">
+                    <div className="p-8 text-center text-slate-500 dark:text-dark-muted font-bold flex items-center justify-center gap-2">
                         <Icons.Refresh className="w-5 h-5 animate-spin" /> Loading sheets...
                     </div>
                 ) : sheets.length === 0 ? (
                     <div className="p-16 text-center">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-200 shadow-sm">
+                        <div className="w-16 h-16 bg-slate-50 dark:bg-dark-bg rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-200 dark:border-dark-border shadow-sm">
                             <Icons.List className="w-8 h-8 text-slate-400" />
                         </div>
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">No Sheets Found</h3>
-                        <p className="text-slate-500 text-sm mb-6 max-w-sm mx-auto">You haven't created any customer parts sheets yet. Click the button above to create your first one.</p>
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-2">No Sheets Found</h3>
+                        <p className="text-slate-500 dark:text-dark-muted text-sm mb-6 max-w-sm mx-auto">You haven't created any customer parts sheets yet. Click the button above to create your first one.</p>
                         <button 
                             onClick={handleCreateNew}
-                            className="bg-white hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-lg font-bold text-sm transition-colors border border-slate-200 shadow-sm"
+                            className="bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm transition-colors border border-slate-200 dark:border-dark-border shadow-sm"
                         >
                             Create First Sheet
                         </button>
                     </div>
                 ) : (
                     <div className="w-full pb-6 overflow-x-auto">
-                        <table className="w-full text-left text-sm text-slate-600">
-                            <thead className="bg-slate-50/50 text-xs uppercase text-slate-400 tracking-wider border-b border-slate-100">
+                        <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+                            <thead className="bg-slate-50 dark:bg-dark-bg/50 text-xs uppercase text-slate-400 tracking-wider border-b border-slate-100 dark:border-dark-card">
                                 <tr>
                                     <th className="px-6 py-4 font-bold">Customer Name</th>
                                     <th className="px-6 py-4 font-bold">Location</th>
@@ -159,36 +159,36 @@ export const CustomerPartsHub: React.FC = () => {
                                         s.model_id?.model_number?.toLowerCase().includes(search)
                                     );
                                 }).map((s) => (
-                                    <tr key={s._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors group">
-                                        <td className="px-6 py-4 font-bold text-slate-900 text-[15px] group-hover:text-blue-600 transition-colors">{s.customer_name}</td>
+                                    <tr key={s._id} className="border-b border-slate-100 dark:border-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors group">
+                                        <td className="px-6 py-4 font-bold text-slate-900 dark:text-dark-text text-[15px] group-hover:text-blue-600 transition-colors">{s.customer_name}</td>
                                         <td className="px-6 py-4 font-medium">{s.location_name || '-'}</td>
                                         <td className="px-6 py-4 font-bold text-slate-700">{s.contact_person || '-'}</td>
                                         <td className="px-6 py-4 font-medium">
-                                            <span className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md text-[13px] font-bold border border-slate-200 mr-2">{s.machine_id?.name || 'Unknown'}</span>
-                                            {s.model_id?.model_number && <span className="text-slate-500 font-bold text-[13px]">{s.model_id.model_number}</span>}
+                                            <span className="bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-md text-[13px] font-bold border border-slate-200 dark:border-dark-border mr-2">{s.machine_id?.name || 'Unknown'}</span>
+                                            {s.model_id?.model_number && <span className="text-slate-500 dark:text-dark-muted font-bold text-[13px]">{s.model_id.model_number}</span>}
                                         </td>
-                                        <td className="px-6 py-4 text-[13px] font-bold text-slate-500">
+                                        <td className="px-6 py-4 text-[13px] font-bold text-slate-500 dark:text-dark-muted">
                                             {new Date(s.createdAt!).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button 
                                                     onClick={() => handlePrint(s)}
-                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
+                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
                                                     title="Print / View PDF"
                                                 >
                                                     <Icons.Printer className="w-3.5 h-3.5" /> View
                                                 </button>
                                                 <button 
                                                     onClick={() => handleEdit(s)}
-                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
+                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
                                                     title="Edit Sheet"
                                                 >
                                                     <Icons.Edit className="w-3.5 h-3.5" /> Edit
                                                 </button>
                                                 <button 
                                                     onClick={() => setSheetToDelete(s)}
-                                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
+                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
                                                     title="Delete Sheet"
                                                 >
                                                     <Icons.Trash className="w-3.5 h-3.5" /> Delete
@@ -206,20 +206,20 @@ export const CustomerPartsHub: React.FC = () => {
             {/* Delete Confirmation Modal */}
             {sheetToDelete && (
                 <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-                    <div className="bg-white rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 overflow-hidden animate-in zoom-in-95 duration-200">
+                    <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card overflow-hidden animate-in zoom-in-95 duration-200">
                         <div className="p-8 text-center">
                             <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm">
                                 <Icons.Alert className="w-8 h-8 text-red-500" />
                             </div>
-                            <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Delete Parts Sheet?</h3>
-                            <p className="text-slate-500 text-sm font-medium mb-8 leading-relaxed">
-                                Are you sure you want to delete the parts sheet for <strong className="text-slate-900">"{sheetToDelete.customer_name}"</strong>?
+                            <h3 className="text-2xl font-black text-slate-900 dark:text-dark-text tracking-tight mb-2">Delete Parts Sheet?</h3>
+                            <p className="text-slate-500 dark:text-dark-muted text-sm font-medium mb-8 leading-relaxed">
+                                Are you sure you want to delete the parts sheet for <strong className="text-slate-900 dark:text-dark-text">"{sheetToDelete.customer_name}"</strong>?
                                 <br />This action cannot be undone.
                             </p>
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setSheetToDelete(null)}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm"
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
                                 >
                                     Cancel
                                 </button>

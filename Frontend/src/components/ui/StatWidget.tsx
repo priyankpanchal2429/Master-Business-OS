@@ -102,7 +102,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
                     <h3 className={`font-black text-white tracking-tighter leading-none ${valueClassName || 'text-4xl'}`}>
                         {value}
                     </h3>
-                    {subtext && <p className="text-xs text-slate-500 font-medium mt-2">{subtext}</p>}
+                    {subtext && <p className="text-xs text-slate-500 dark:text-dark-muted font-medium mt-2">{subtext}</p>}
                 </div>
             </div>
 

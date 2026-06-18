@@ -187,15 +187,15 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50 p-6 overflow-hidden">
-            <div className="bg-white rounded-[24px] w-full max-w-[1350px] h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200 font-['DM_Sans',sans-serif]">
+            <div className="bg-white dark:bg-dark-card rounded-[24px] w-full max-w-[1350px] h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200 dark:border-dark-border font-['DM_Sans',sans-serif]">
 
                 {/* Header */}
-                <div className="bg-slate-50 px-8 py-5 border-b border-slate-200 flex items-center justify-between shrink-0 z-20 backdrop-blur-xl">
+                <div className="bg-slate-50 dark:bg-dark-bg px-8 py-5 border-b border-slate-200 dark:border-dark-border flex items-center justify-between shrink-0 z-20 backdrop-blur-xl">
                     <div className="flex items-center gap-6">
                         {/* Avatar */}
                         <div className="relative group">
-                            <div className="w-[72px] h-[72px] rounded-2xl bg-white border border-slate-200 p-0.5 shadow-sm transition-transform group-hover:scale-105 duration-300">
-                                <div className="w-full h-full bg-slate-50 rounded-[14px] overflow-hidden flex items-center justify-center text-blue-600">
+                            <div className="w-[72px] h-[72px] rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-0.5 shadow-sm transition-transform group-hover:scale-105 duration-300">
+                                <div className="w-full h-full bg-slate-50 dark:bg-dark-bg rounded-[14px] overflow-hidden flex items-center justify-center text-blue-600">
                                     <LazyAvatar
                                         employeeId={employee.id}
                                         name={employee.first_name}
@@ -211,15 +211,15 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                         <div>
                             <div className="flex items-center gap-6 mb-1.5">
                                 <div className="flex items-center gap-3">
-                                    <h2 className="text-3xl font-black text-slate-900 tracking-tight leading-none">{employee.name}</h2>
+                                    <h2 className="text-3xl font-black text-slate-900 dark:text-dark-text tracking-tight leading-none">{employee.name}</h2>
                                     {/* Carry forward badge REMOVED */}
                                 </div>
 
                                 {/* Period Badge */}
-                                <div className="flex flex-col border-l-2 border-slate-200 pl-6 py-0.5">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Current Period</span>
+                                <div className="flex flex-col border-l-2 border-slate-200 dark:border-dark-border pl-6 py-0.5">
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-widest leading-none mb-0.5">Current Period</span>
                                     <div className="flex flex-col">
-                                        <span className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                                        <span className="text-2xl font-black text-slate-900 dark:text-dark-text tracking-tight leading-tight">
                                             Week {getISOWeek(startDate)}{getISOWeek(endDate) !== getISOWeek(startDate) ? `-${getISOWeek(endDate)}` : ''}
                                         </span>
                                         <span className="text-xs font-bold text-slate-400 font-mono tracking-wide">{dateRangeString}</span>
@@ -239,8 +239,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     {/* Right Actions */}
                     <div className="flex items-center gap-8">
                         <div className="text-right">
-                            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Net Payable</div>
-                            <div className="text-4xl font-black text-slate-900 leading-none tracking-tight">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
+                            <div className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-widest mb-1">Net Payable</div>
+                            <div className="text-4xl font-black text-slate-900 dark:text-dark-text leading-none tracking-tight">₹{(Math.abs(totals.netPay) < 0.01 ? 0 : totals.netPay).toLocaleString()}</div>
                         </div>
 
                         <div className="h-10 w-px bg-slate-200"></div>
@@ -282,7 +282,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             )}
                             <button
                                 onClick={onClose}
-                                className="h-11 w-11 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-500 hover:text-slate-900 rounded-full flex items-center justify-center transition-all border border-slate-200 shadow-sm"
+                                className="h-11 w-11 bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover active:bg-slate-100 text-slate-500 dark:text-dark-muted hover:text-slate-900 rounded-full flex items-center justify-center transition-all border border-slate-200 dark:border-dark-border shadow-sm"
                             >
                                 <Icons.X className="w-5 h-5" />
                             </button>
@@ -291,7 +291,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                 </div>
 
                 {/* Main Content */}
-                <div className="flex-1 overflow-hidden flex bg-white">
+                <div className="flex-1 overflow-hidden flex bg-white dark:bg-dark-card">
 
                     {/* LEFT COLUMN: Attendance (Scrollable) */}
                     <div className="flex-1 overflow-y-auto p-0 custom-scrollbar">
@@ -299,24 +299,24 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-lg font-bold text-slate-900">Attendance Log</h3>
-                                    <p className="text-sm font-medium text-slate-500">Daily check-in and overtime records</p>
+                                    <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text">Attendance Log</h3>
+                                    <p className="text-sm font-medium text-slate-500 dark:text-dark-muted">Daily check-in and overtime records</p>
                                 </div>
                                 <div className="flex gap-4">
-                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200 shadow-sm">
+                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-dark-bg rounded-lg border border-slate-200 dark:border-dark-border shadow-sm">
                                         <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
-                                        <span className="text-xs font-bold text-slate-600">{totals.presentDays} Days Present</span>
+                                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{totals.presentDays} Days Present</span>
                                     </div>
-                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200 shadow-sm">
-                                        <Icons.Clock className="w-3 h-3 text-slate-500" />
-                                        <span className="text-xs font-bold text-slate-600">{formatDecimalAsTime(totals.totalOTHours)} Hrs OT</span>
+                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-dark-bg rounded-lg border border-slate-200 dark:border-dark-border shadow-sm">
+                                        <Icons.Clock className="w-3 h-3 text-slate-500 dark:text-dark-muted" />
+                                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{formatDecimalAsTime(totals.totalOTHours)} Hrs OT</span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Table Header */}
-                            <div className="overflow-hidden rounded-xl bg-white border border-slate-200 shadow-sm">
-                                <div className="grid grid-cols-[0.8fr_1.15fr_1.15fr_0.7fr_0.8fr_1.6fr_0.7fr_0.6fr_1fr] gap-2 px-4 py-3 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider items-center">
+                            <div className="overflow-hidden rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm">
+                                <div className="grid grid-cols-[0.8fr_1.15fr_1.15fr_0.7fr_0.8fr_1.6fr_0.7fr_0.6fr_1fr] gap-2 px-4 py-3 bg-slate-50 dark:bg-dark-bg border-b border-slate-100 dark:border-dark-card text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider items-center">
                                     <div className="pl-1">Date</div>
                                     <div className="text-center">In</div>
                                     <div className="text-center">Out</div>
@@ -349,13 +349,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     </div>
 
                     {/* RIGHT COLUMN: Financials (Fixed Width) */}
-                    <div className="w-[380px] bg-slate-50 border-l border-slate-200 flex flex-col h-full overflow-y-auto custom-scrollbar shadow-xl z-10">
+                    <div className="w-[380px] bg-slate-50 dark:bg-dark-bg border-l border-slate-200 dark:border-dark-border flex flex-col h-full overflow-y-auto custom-scrollbar shadow-xl z-10">
                         <div className="p-8 space-y-8">
 
                             {/* Deductions Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-slate-900">Advance Salary</h3>
+                                    <h3 className="font-bold text-slate-900 dark:text-dark-text">Advance Salary</h3>
                                     <div className="flex items-center gap-3">
                                         {totals.advanceDeduction > 0 && (
                                             <span className="px-1.5 py-0.5 bg-red-50 text-red-600 text-[10px] font-bold uppercase rounded-md tracking-wider border border-red-200">Active</span>
@@ -363,7 +363,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         {!isFinalized && (
                                             <button
                                                 onClick={() => setShowAdvanceForm(!showAdvanceForm)}
-                                                className="text-xs bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-bold transition-colors border border-slate-200 flex items-center gap-1.5 shadow-sm"
+                                                className="text-xs bg-white dark:bg-dark-card hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-700 px-3 py-1.5 rounded-lg font-bold transition-colors border border-slate-200 dark:border-dark-border flex items-center gap-1.5 shadow-sm"
                                             >
                                                 <Icons.Plus className="w-3.5 h-3.5" />
                                                 <span>Add</span>
@@ -373,39 +373,39 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 </div>
 
                                 {advanceEntries.length === 0 && (
-                                    <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-white mb-4">
-                                        <p className="text-xs text-slate-500 font-medium">No advances recorded</p>
+                                    <div className="text-center py-6 border-2 border-dashed border-slate-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-card mb-4">
+                                        <p className="text-xs text-slate-500 dark:text-dark-muted font-medium">No advances recorded</p>
                                     </div>
                                 )}
 
 
 
                                 {showAdvanceForm && !isFinalized && (
-                                    <div className="p-4 bg-white rounded-xl mb-4 animate-in slide-in-from-top-2 border border-slate-200 shadow-sm">
+                                    <div className="p-4 bg-white dark:bg-dark-card rounded-xl mb-4 animate-in slide-in-from-top-2 border border-slate-200 dark:border-dark-border shadow-sm">
                                         <input
                                             type="number"
                                             value={newAdvanceAmount || ''}
                                             onChange={e => setNewAdvanceAmount(Number(e.target.value))}
                                             placeholder="Amount (₹)"
-                                            className="w-full mb-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 placeholder:text-slate-400"
+                                            className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                                         />
                                         <input
                                             type="text"
                                             value={newAdvanceReason}
                                             onChange={e => setNewAdvanceReason(e.target.value)}
                                             placeholder="Reason"
-                                            className="w-full mb-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 placeholder:text-slate-400"
+                                            className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                                         />
                                         <input
                                             type="date"
                                             value={newAdvanceDate}
                                             onChange={e => setNewAdvanceDate(e.target.value)}
-                                            className="w-full mb-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 placeholder:text-slate-400"
+                                            className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                                         />
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => setShowAdvanceForm(false)}
-                                                className="flex-1 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg"
+                                                className="flex-1 py-2 text-xs font-bold text-slate-500 dark:text-dark-muted hover:bg-slate-100 dark:hover:bg-dark-hover rounded-lg"
                                             >
                                                 Cancel
                                             </button>
@@ -427,7 +427,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 {advanceEntries.length > 0 && (
                                     <div className="space-y-2">
                                         {advanceEntries.map(entry => (
-                                            <div key={entry.id} className="group p-3 bg-white border border-slate-200 shadow-sm rounded-xl">
+                                            <div key={entry.id} className="group p-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm rounded-xl">
                                                 {editingAdvanceId === entry.id ? (
                                                     // Edit Mode
                                                     <div className="space-y-3">
@@ -436,25 +436,25 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                             value={editAdvanceAmount || ''}
                                                             onChange={e => setEditAdvanceAmount(Number(e.target.value))}
                                                             placeholder="Amount (₹)"
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900"
+                                                            className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text"
                                                         />
                                                         <input
                                                             type="text"
                                                             value={editAdvanceReason}
                                                             onChange={e => setEditAdvanceReason(e.target.value)}
                                                             placeholder="Reason"
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900"
+                                                            className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text"
                                                         />
                                                         <input
                                                             type="date"
                                                             value={editAdvanceDate}
                                                             onChange={e => setEditAdvanceDate(e.target.value)}
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900"
+                                                            className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text"
                                                         />
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => setEditingAdvanceId(null)}
-                                                                className="flex-1 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg"
+                                                                className="flex-1 py-2 text-xs font-bold text-slate-500 dark:text-dark-muted hover:bg-slate-100 dark:hover:bg-dark-hover rounded-lg"
                                                             >
                                                                 Cancel
                                                             </button>
@@ -483,8 +483,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                                 <Icons.Wallet className="w-4 h-4 text-red-500" />
                                                             </div>
                                                             <div>
-                                                                <div className="text-sm font-bold text-slate-900">{entry.reason || 'Advance'}</div>
-                                                                <div className="text-[10px] font-medium text-slate-500">{format(new Date(entry.date), 'dd/MMM/yyyy')}</div>
+                                                                <div className="text-sm font-bold text-slate-900 dark:text-dark-text">{entry.reason || 'Advance'}</div>
+                                                                <div className="text-[10px] font-medium text-slate-500 dark:text-dark-muted">{format(new Date(entry.date), 'dd/MMM/yyyy')}</div>
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-3">
@@ -498,13 +498,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                                             setEditAdvanceReason(entry.reason);
                                                                             setEditAdvanceDate(entry.date);
                                                                         }}
-                                                                        className="p-1.5 hover:bg-slate-100 rounded-md text-slate-500 hover:text-blue-600 transition-colors"
+                                                                        className="p-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-md text-slate-500 dark:text-dark-muted hover:text-blue-600 transition-colors"
                                                                     >
                                                                         <Icons.Edit className="w-3.5 h-3.5" />
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setAdvanceEntries(prev => prev.filter(e => e.id !== entry.id))}
-                                                                        className="p-1.5 hover:bg-slate-100 rounded-md text-slate-500 hover:text-red-600 transition-colors"
+                                                                        className="p-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-md text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors"
                                                                     >
                                                                         <Icons.Trash className="w-3.5 h-3.5" />
                                                                     </button>
@@ -521,17 +521,17 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 {/* Summary Card */}
                                 <div className="p-3 bg-red-50 rounded-xl border border-red-200 flex justify-between items-center mb-4 mt-2 shadow-sm">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-red-100">
+                                        <div className="w-8 h-8 rounded-lg bg-white dark:bg-dark-card flex items-center justify-center border border-red-100">
                                             <Icons.Wallet className="w-4 h-4 text-red-500" />
                                         </div>
                                         <div>
                                             <div className="text-[10px] text-red-500 font-bold uppercase tracking-wider mb-0.5">Total Advance</div>
-                                            <div className="text-xs text-slate-600 font-medium">
+                                            <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                                                 {advanceEntries.length} Records <span className="text-slate-400">•</span> Deducted
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="text-xl font-black text-slate-900">₹{totals.advanceDeduction.toLocaleString()}</div>
+                                    <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{totals.advanceDeduction.toLocaleString()}</div>
                                 </div>
                             </div>
 
@@ -540,7 +540,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             {/* Employee Loan Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-slate-900">Employee Loan</h3>
+                                    <h3 className="font-bold text-slate-900 dark:text-dark-text">Employee Loan</h3>
                                     <div className="flex items-center gap-3">
                                         {loanLedger && loanLedger.openingBalance > 0 && (
                                             <span className="px-1.5 py-0.5 bg-violet-50 text-violet-600 text-[10px] font-bold uppercase rounded-md tracking-wider border border-violet-200">Active</span>
@@ -552,12 +552,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     <div className="p-3 bg-violet-50 rounded-xl border border-violet-200 mb-6 shadow-sm">
                                         <div className="flex justify-between items-center mb-3">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-violet-100">
+                                                <div className="w-8 h-8 rounded-lg bg-white dark:bg-dark-card flex items-center justify-center border border-violet-100">
                                                     <Icons.Landmark className="w-4 h-4 text-violet-500" />
                                                 </div>
                                                 <div>
                                                     <div className="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-0.5">Opening Balance</div>
-                                                    <div className="text-xl font-black text-slate-900">₹{loanLedger.openingBalance.toLocaleString()}</div>
+                                                    <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{loanLedger.openingBalance.toLocaleString()}</div>
                                                 </div>
                                             </div>
                                             {loanLedger.newLoansDetails && loanLedger.newLoansDetails.length > 0 ? (
@@ -584,15 +584,15 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                         {/* Original Loan Total */}
                                         {(employee.loan_total_amount || 0) > 0 && (
                                             <div className="flex items-center justify-between mt-2 pt-2 border-t border-violet-200 border-dashed">
-                                                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Original Loan Amount</span>
-                                                <span className="text-xs font-bold text-slate-600">₹{((employee.loan_total_amount || 0)).toLocaleString()}</span>
+                                                <span className="text-[10px] font-medium text-slate-500 dark:text-dark-muted uppercase tracking-wider">Original Loan Amount</span>
+                                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">₹{((employee.loan_total_amount || 0)).toLocaleString()}</span>
                                             </div>
                                         )}
 
                                         <div className="h-px bg-violet-200 my-3"></div>
 
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-medium text-slate-600">Deduction this Period:</span>
+                                            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Deduction this Period:</span>
                                             {isFinalized ? (
                                                 <span className="text-sm font-bold text-red-600">-₹{loanLedger.deductionAmount.toLocaleString()}</span>
                                             ) : (
@@ -607,7 +607,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                             const val = e.target.value.replace(/[^0-9]/g, '');
                                                             handleUpdateDeduction(val === '' ? 0 : parseInt(val));
                                                         }}
-                                                        className="w-24 px-2 py-1 bg-white border border-slate-200 rounded text-right text-sm font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-violet-500/50"
+                                                        className="w-24 px-2 py-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded text-right text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-1 focus:ring-violet-500/50"
                                                         placeholder="0"
                                                     />
                                                 </div>
@@ -616,12 +616,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                                         <div className="flex items-center justify-between mt-2 pt-2 border-t border-violet-200 border-dashed">
                                             <span className="text-xs font-bold text-slate-700">Closing Balance:</span>
-                                            <span className="text-sm font-bold text-slate-900">₹{loanLedger.closingBalance.toLocaleString()}</span>
+                                            <span className="text-sm font-bold text-slate-900 dark:text-dark-text">₹{loanLedger.closingBalance.toLocaleString()}</span>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-white mb-6">
-                                        <p className="text-xs text-slate-500 font-medium">No active loan ledger</p>
+                                    <div className="text-center py-6 border-2 border-dashed border-slate-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-card mb-6">
+                                        <p className="text-xs text-slate-500 dark:text-dark-muted font-medium">No active loan ledger</p>
                                     </div>
                                 )}
                             </div>
@@ -629,7 +629,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             {/* Overtime Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-slate-900">Overtime</h3>
+                                    <h3 className="font-bold text-slate-900 dark:text-dark-text">Overtime</h3>
                                     {totals.totalOTPay > 0 && (
                                         <span className="px-1.5 py-0.5 bg-amber-50 text-amber-600 text-[10px] font-bold uppercase rounded-md tracking-wider border border-amber-200">Active</span>
                                     )}
@@ -637,24 +637,24 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex justify-between items-center mb-6 shadow-sm">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-amber-100">
+                                        <div className="w-8 h-8 rounded-lg bg-white dark:bg-dark-card flex items-center justify-center border border-amber-100">
                                             <Icons.Clock className="w-4 h-4 text-amber-500" />
                                         </div>
                                         <div>
                                             <div className="text-[10px] text-amber-600 font-bold uppercase tracking-wider mb-0.5">Overtime Calculation</div>
-                                            <div className="text-xs text-slate-600 font-medium">
+                                            <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                                                 {formatDecimalAsTime(totals.totalOTHours)} Hrs <span className="text-slate-400">x</span> ₹{Math.round(hourlyRate * 1.5).toLocaleString()}/hr
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="text-xl font-black text-slate-900">₹{totals.totalOTPay.toLocaleString()}</div>
+                                    <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{totals.totalOTPay.toLocaleString()}</div>
                                 </div>
                             </div>
 
                             {/* Miscellaneous Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-bold text-slate-900">Miscellaneous</h3>
+                                    <h3 className="font-bold text-slate-900 dark:text-dark-text">Miscellaneous</h3>
                                     {(manualAdditions > 0 || manualDeductions > 0) && (
                                         <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase rounded-md tracking-wider border ${manualAdditions > 0 ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
                                             Active
@@ -663,7 +663,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     {!isFinalized && !showMiscForm && manualAdditions === 0 && manualDeductions === 0 && (
                                         <button
                                             onClick={() => setShowMiscForm(true)}
-                                            className="text-xs bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-bold transition-colors border border-slate-200 flex items-center gap-1.5 shadow-sm"
+                                            className="text-xs bg-white dark:bg-dark-card hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-700 px-3 py-1.5 rounded-lg font-bold transition-colors border border-slate-200 dark:border-dark-border flex items-center gap-1.5 shadow-sm"
                                         >
                                             <Icons.Plus className="w-3.5 h-3.5" />
                                             <span>Add</span>
@@ -672,17 +672,17 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                 </div>
 
                                 {showMiscForm ? (
-                                    <div className="p-4 bg-white rounded-xl mb-6 animate-in slide-in-from-top-2 border border-slate-200 shadow-sm">
+                                    <div className="p-4 bg-white dark:bg-dark-card rounded-xl mb-6 animate-in slide-in-from-top-2 border border-slate-200 dark:border-dark-border shadow-sm">
                                         <div className="flex gap-2 mb-3">
                                             <button
                                                 onClick={() => setMiscType('add')}
-                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'add' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'add' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-50 dark:bg-dark-bg text-slate-500 dark:text-dark-muted border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
                                             >
                                                 Add (Pay)
                                             </button>
                                             <button
                                                 onClick={() => setMiscType('subtract')}
-                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'subtract' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                                                className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${miscType === 'subtract' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 dark:bg-dark-bg text-slate-500 dark:text-dark-muted border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
                                             >
                                                 Subtract (Deduct)
                                             </button>
@@ -693,7 +693,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             value={miscReason}
                                             onChange={e => setMiscReason(e.target.value)}
                                             placeholder="Reason (e.g. Incentive, Fine)"
-                                            className="w-full mb-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 placeholder:text-slate-400"
+                                            className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                                         />
 
                                         <input
@@ -701,13 +701,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             value={miscAmount || ''}
                                             onChange={e => setMiscAmount(Number(e.target.value))}
                                             placeholder="Amount (₹)"
-                                            className="w-full mb-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 placeholder:text-slate-400"
+                                            className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                                         />
 
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => setShowMiscForm(false)}
-                                                className="flex-1 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg"
+                                                className="flex-1 py-2 text-xs font-bold text-slate-500 dark:text-dark-muted hover:bg-slate-100 dark:hover:bg-dark-hover rounded-lg"
                                             >
                                                 Cancel
                                             </button>
@@ -723,33 +723,33 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                     (manualAdditions > 0 || manualDeductions > 0) ? (
                                         <div className={`p-3 rounded-xl border flex justify-between items-center mb-6 shadow-sm ${manualAdditions > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center border bg-white ${manualAdditions > 0 ? 'border-emerald-100' : 'border-red-100'}`}>
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center border bg-white dark:bg-dark-card ${manualAdditions > 0 ? 'border-emerald-100' : 'border-red-100'}`}>
                                                     {manualAdditions > 0 ? <Icons.ArrowUpRight className="w-4 h-4 text-emerald-500" /> : <Icons.ArrowDownRight className="w-4 h-4 text-red-500" />}
                                                 </div>
                                                 <div>
                                                     <div className={`text-[10px] font-bold uppercase tracking-wider mb-0.5 ${manualAdditions > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                                                         {manualReason || 'Miscellaneous'}
                                                     </div>
-                                                    <div className="text-xs text-slate-600 font-medium">
+                                                    <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                                                         {manualAdditions > 0 ? 'Addition' : 'Deduction'}
                                                     </div>
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-3">
-                                                <div className="text-xl font-black text-slate-900">
+                                                <div className="text-xl font-black text-slate-900 dark:text-dark-text">
                                                     {manualAdditions > 0 ? '+' : '-'}₹{(manualAdditions || manualDeductions).toLocaleString()}
                                                 </div>
                                                 {!isFinalized && (
                                                     <div className="flex items-center gap-1">
                                                         <button
                                                             onClick={() => setShowMiscForm(true)}
-                                                            className="p-1.5 hover:bg-slate-100 rounded-md text-slate-500 hover:text-blue-600 transition-colors"
+                                                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-md text-slate-500 dark:text-dark-muted hover:text-blue-600 transition-colors"
                                                         >
                                                             <Icons.Edit className="w-3.5 h-3.5" />
                                                         </button>
                                                         <button
                                                             onClick={() => onUpdateManualAdjustment('add', 0, '')}
-                                                            className="p-1.5 hover:bg-slate-100 rounded-md text-slate-500 hover:text-red-600 transition-colors"
+                                                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-md text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors"
                                                         >
                                                             <Icons.Trash className="w-3.5 h-3.5" />
                                                         </button>
@@ -758,8 +758,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-white mb-6 cursor-pointer hover:border-slate-300 hover:bg-slate-50 transition-all" onClick={() => !isFinalized && setShowMiscForm(true)}>
-                                            <p className="text-xs text-slate-500 font-medium">No miscellaneous adjustments</p>
+                                        <div className="text-center py-6 border-2 border-dashed border-slate-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-card mb-6 cursor-pointer hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover transition-all" onClick={() => !isFinalized && setShowMiscForm(true)}>
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-medium">No miscellaneous adjustments</p>
                                         </div>
                                     )
                                 )}
@@ -767,13 +767,13 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
 
                             {/* Summary Widget */}
                             <div>
-                                <h3 className="font-bold text-slate-900 mb-4">Earnings Breakdown</h3>
+                                <h3 className="font-bold text-slate-900 dark:text-dark-text mb-4">Earnings Breakdown</h3>
                                 <div className="p-1 rounded-2xl bg-blue-50 border border-blue-200 shadow-sm">
-                                    <div className="bg-white p-5 rounded-xl">
+                                    <div className="bg-white dark:bg-dark-card p-5 rounded-xl">
                                         <div className="space-y-2">
                                             <div className="flex justify-between items-center text-sm">
                                                 <span className="font-bold text-slate-700">Basic Salary</span>
-                                                <span className="font-bold text-slate-900">₹{totals.totalBasicPay.toLocaleString()}</span>
+                                                <span className="font-bold text-slate-900 dark:text-dark-text">₹{totals.totalBasicPay.toLocaleString()}</span>
                                             </div>
 
                                             {totals.totalOTPay > 0 && (
@@ -826,21 +826,21 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             {/* Bonus Program Stats */}
                             {(bonusAmount > 0 || bonusDays > 0) && (
                                 <div className="mt-6">
-                                    <h3 className="font-bold text-slate-900 mb-4">Bonus Program</h3>
+                                    <h3 className="font-bold text-slate-900 dark:text-dark-text mb-4">Bonus Program</h3>
                                     <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 shadow-sm">
                                         <div className="flex items-center justify-between mb-1">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-purple-100">
+                                                <div className="w-8 h-8 rounded-lg bg-white dark:bg-dark-card flex items-center justify-center border border-purple-100">
                                                     <Icons.Zap className="w-4 h-4 text-purple-500" />
                                                 </div>
                                                 <div>
                                                     <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
-                                                    <div className="text-xs text-slate-600 font-medium">
+                                                    <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                                                         {bonusDays} Days <span className="text-slate-400">accumulated</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="text-xl font-black text-slate-900">₹{bonusAmount.toLocaleString()}</div>
+                                            <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{bonusAmount.toLocaleString()}</div>
                                         </div>
                                     </div>
                                 </div>

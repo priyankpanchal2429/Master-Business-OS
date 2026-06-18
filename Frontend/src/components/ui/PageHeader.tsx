@@ -19,13 +19,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, a
                 {backButton && (
                     <button
                         onClick={() => navigate(-1)}
-                        className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 shadow-sm shrink-0"
+                        className="w-10 h-10 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex items-center justify-center hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 shadow-sm shrink-0"
                     >
                         <Icons.ChevronLeft className="w-5 h-5 -ml-0.5" />
                     </button>
                 )}
                 <div className="flex flex-col">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">
                         {title}
                     </h1>
                     {subtitle && (
@@ -37,7 +37,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, a
             </div>
             <div className="flex items-center gap-4">
                 {date && (
-                    <div className="flex items-center gap-2 text-slate-500 text-sm font-medium">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-dark-muted text-sm font-medium">
                         <Icons.Clock className="w-4 h-4" />
                         <span>{date}</span>
                     </div>

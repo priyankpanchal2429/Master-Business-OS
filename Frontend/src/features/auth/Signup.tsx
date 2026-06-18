@@ -54,7 +54,7 @@ export const Signup: React.FC = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 w-full max-w-md p-8">
+            <div className="bg-white dark:bg-dark-card rounded-lg shadow-sm border border-gray-200 w-full max-w-md p-8">
                 <div className="text-center mb-8">
                     <div className="inline-flex p-3 bg-blue-50 rounded-full text-blue-600 mb-4">
                         <Icons.Logo />
@@ -72,15 +72,15 @@ export const Signup: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                        <input className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900" required value={name} onChange={e => setName(e.target.value)} placeholder="John Doe" />
+                        <input className="w-full px-4 py-3 bg-white dark:bg-dark-card border border-gray-200 rounded-xl text-gray-900" required value={name} onChange={e => setName(e.target.value)} placeholder="John Doe" />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                        <input type="email" className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
+                        <input type="email" className="w-full px-4 py-3 bg-white dark:bg-dark-card border border-gray-200 rounded-xl text-gray-900" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                        <input type="password" className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" minLength={6} />
+                        <input type="password" className="w-full px-4 py-3 bg-white dark:bg-dark-card border border-gray-200 rounded-xl text-gray-900" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" minLength={6} />
                     </div>
 
                     <button disabled={loading} className="w-full py-3 px-4 rounded-xl shadow-lg border border-transparent shadow-blue-200 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all">

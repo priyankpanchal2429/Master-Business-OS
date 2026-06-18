@@ -71,7 +71,7 @@ export const UnitConverter: React.FC = () => {
         setInputVal('');
     };
 
-    const selectClass = "w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:border-slate-300 transition-all";
+    const selectClass = "w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text text-sm focus:outline-none focus:border-slate-300 transition-all";
 
     return (
         <div className="space-y-6">
@@ -81,7 +81,7 @@ export const UnitConverter: React.FC = () => {
                     <button
                         key={g.label}
                         onClick={() => handleGroupChange(i)}
-                        className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${groupIdx === i ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700'}`}
+                        className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${groupIdx === i ? 'bg-slate-900 text-white' : 'bg-slate-100 dark:bg-dark-hover text-slate-500 dark:text-dark-muted hover:bg-slate-200 hover:text-slate-700'}`}
                     >
                         {g.label}
                     </button>
@@ -99,14 +99,14 @@ export const UnitConverter: React.FC = () => {
                         value={inputVal}
                         onChange={e => setInputVal(e.target.value)}
                         placeholder="Enter value"
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-2xl font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 transition-all placeholder:text-slate-300"
+                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text text-2xl font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 transition-all placeholder:text-slate-300"
                     />
                 </div>
 
                 {/* Swap arrow */}
                 <button
                     onClick={() => { setFromKey(toKey); setToKey(fromKey); }}
-                    className="w-10 h-10 mx-auto flex items-center justify-center rounded-xl bg-slate-100 border border-slate-200 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-all text-lg"
+                    className="w-10 h-10 mx-auto flex items-center justify-center rounded-xl bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted hover:bg-slate-200 hover:text-slate-900 transition-all text-lg"
                 >
                     ⇄
                 </button>
@@ -115,17 +115,17 @@ export const UnitConverter: React.FC = () => {
                     <select value={toKey} onChange={e => setToKey(e.target.value)} className={selectClass}>
                         {group.units.map(u => <option key={u.key} value={u.key}>{u.label}</option>)}
                     </select>
-                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-2xl font-mono font-bold text-slate-900">
+                    <div className="bg-slate-50 dark:bg-dark-bg border border-slate-100 dark:border-dark-card rounded-xl px-4 py-3 text-2xl font-mono font-bold text-slate-900 dark:text-dark-text">
                         {inputVal ? result.toFixed(6).replace(/\.?0+$/, '') : <span className="text-slate-300">Result</span>}
                     </div>
                 </div>
             </div>
 
             {inputVal && (
-                <p className="text-center text-sm text-slate-500">
-                    <span className="font-bold text-slate-900">{inputVal} {fromUnit.label.split('(')[0].trim()}</span>
+                <p className="text-center text-sm text-slate-500 dark:text-dark-muted">
+                    <span className="font-bold text-slate-900 dark:text-dark-text">{inputVal} {fromUnit.label.split('(')[0].trim()}</span>
                     {' = '}
-                    <span className="font-bold text-slate-900">{result.toFixed(6).replace(/\.?0+$/, '')} {toUnit.label.split('(')[0].trim()}</span>
+                    <span className="font-bold text-slate-900 dark:text-dark-text">{result.toFixed(6).replace(/\.?0+$/, '')} {toUnit.label.split('(')[0].trim()}</span>
                 </p>
             )}
         </div>

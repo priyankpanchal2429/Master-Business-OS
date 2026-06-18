@@ -20,7 +20,7 @@ export const BankStatusCard: React.FC = () => {
                     <h2 className="text-xl font-bold tracking-tight">BOB Madhi</h2>
                     <p className="text-xs opacity-60 font-mono mt-0.5">IFSC: BARB0MADHIX</p>
                 </div>
-                <div className="bg-white/20 p-3 rounded-full backdrop-blur-md">
+                <div className="bg-white dark:bg-dark-card/20 p-3 rounded-full backdrop-blur-md">
                     <Icons.Rupee className="w-5 h-5 text-white" />
                 </div>
             </div>
@@ -44,7 +44,7 @@ export const BankStatusCard: React.FC = () => {
             </div>
 
             {/* Divider */}
-            <div className="h-px bg-white/10 w-full mb-4"></div>
+            <div className="h-px bg-white dark:bg-dark-card/10 w-full mb-4"></div>
 
             {/* Tomorrow Status */}
             <div className="flex justify-between items-center mb-3">
@@ -63,7 +63,7 @@ export const BankStatusCard: React.FC = () => {
 
             {/* Payday Warning (If critical) */}
             {payday.isClose && (
-                <div className="mb-3 bg-white/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 flex items-center gap-2">
+                <div className="mb-3 bg-white dark:bg-dark-card/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 flex items-center gap-2">
                     <Icons.Payroll className="w-4 h-4 text-yellow-300" />
                     <span className="text-xs font-bold text-yellow-300 uppercase">Payday: {payday.daysLeft}</span>
                 </div>
@@ -75,7 +75,7 @@ export const BankStatusCard: React.FC = () => {
             </div>
 
             {/* Background Decor */}
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white dark:bg-dark-card/5 rounded-full blur-3xl pointer-events-none"></div>
         </div>
     );
 };

@@ -31,16 +31,16 @@ export const ReportsDashboard: React.FC = () => {
                     <div className="mt-3 text-3xl font-black text-white">
                         {invStats ? `$${invStats.totalValue.toLocaleString()}` : 'Loading...'}
                     </div>
-                    <p className="text-sm text-slate-500 mt-1 font-medium">
+                    <p className="text-sm text-slate-500 dark:text-dark-muted mt-1 font-medium">
                         {invStats ? `${invStats.totalItems} Items in stock` : '...'}
                     </p>
                 </div>
 
                 {/* Placeholder Cards */}
                 <div className="bg-[#1e293b]/30 backdrop-blur-sm p-6 rounded-2xl border border-white/5 shadow-none opacity-60">
-                    <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Payroll (YTD)</h3>
+                    <h3 className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Total Payroll (YTD)</h3>
                     <div className="mt-3 text-3xl font-black text-slate-700">$0.00</div>
-                    <p className="text-sm text-slate-600 mt-1 font-medium">Select period to view details</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 font-medium">Select period to view details</p>
                 </div>
 
             </div>

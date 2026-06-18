@@ -215,7 +215,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                     <div className="flex flex-col items-end gap-4">
                         <button
                             onClick={onClose}
-                            className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all hover:rotate-90 text-slate-400 hover:text-white"
+                            className="w-10 h-10 rounded-xl bg-white dark:bg-dark-card/5 hover:bg-white/10 flex items-center justify-center transition-all hover:rotate-90 text-slate-400 hover:text-white"
                         >
                             <Icons.X className="w-6 h-6" />
                         </button>
@@ -226,7 +226,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                             disabled={isGenerating}
                             className={`
                                 group relative overflow-hidden rounded-xl px-6 py-3 font-bold transition-all
-                                ${isGenerating ? 'bg-slate-700 cursor-wait' : 'bg-white text-slate-900 hover:bg-slate-200'}
+                                ${isGenerating ? 'bg-slate-700 cursor-wait' : 'bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text hover:bg-slate-200'}
                             `}
                         >
                             {isGenerating ? (
@@ -253,7 +253,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
 
                 {/* Stats Grid */}
                 <div className="px-8 mt-8 grid grid-cols-4 gap-4 relative z-10 shrink-0">
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/5">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
                         <div className="flex items-center gap-3 mb-2">
                             <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
                                 <Icons.FileText className="w-4 h-4" />
@@ -262,7 +262,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         </div>
                         <p className="text-2xl font-black text-white">{archiveStats?.totalPayslips || 0}</p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/5">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
                         <div className="flex items-center gap-3 mb-2">
                             <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
                                 <Icons.DollarSign className="w-4 h-4" />
@@ -271,7 +271,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         </div>
                         <p className="text-2xl font-black text-white">₹ {(archiveStats?.totalEarnings || 0).toLocaleString()}</p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/5">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
                         <div className="flex items-center gap-3 mb-2">
                             <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400">
                                 <Icons.Clock className="w-4 h-4" />
@@ -280,7 +280,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         </div>
                         <p className="text-2xl font-black text-white">{archiveStats?.totalOTHours || 0}</p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/5">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
                         <div className="flex items-center gap-3 mb-2">
                             <div className="p-2 rounded-lg bg-purple-500/20 text-purple-400">
                                 <Icons.MapPin className="w-4 h-4" />
@@ -303,7 +303,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as any)}
-                            className={`pb-4 text-sm font-bold flex items-center gap-2 transition-all relative ${activeTab === tab.id ? 'text-white' : 'text-slate-500 hover:text-slate-300'
+                            className={`pb-4 text-sm font-bold flex items-center gap-2 transition-all relative ${activeTab === tab.id ? 'text-white' : 'text-slate-500 dark:text-dark-muted hover:text-slate-300'
                                 }`}
                         >
                             <tab.icon className={`w-4 h-4 ${activeTab === tab.id ? 'text-red-400' : ''}`} />
@@ -327,17 +327,17 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                 </h3>
                                 <div className="grid grid-cols-2 gap-8 mb-6">
                                     <div>
-                                        <label className="text-xs font-bold text-slate-500 uppercase">Resignation Date</label>
+                                        <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Resignation Date</label>
                                         <p className="text-lg font-medium text-white mt-1">{resignDate}</p>
                                     </div>
                                     <div>
-                                        <label className="text-xs font-bold text-slate-500 uppercase">Joined</label>
+                                        <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Joined</label>
                                         <p className="text-lg font-medium text-white mt-1">{joinDate}</p>
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-bold text-slate-500 uppercase">Resignation Reason</label>
-                                    <div className="mt-2 p-4 rounded-xl bg-white/5 border border-white/5 text-slate-300 italic leading-relaxed">
+                                    <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Resignation Reason</label>
+                                    <div className="mt-2 p-4 rounded-xl bg-white dark:bg-dark-card/5 border border-white/5 text-slate-300 italic leading-relaxed">
                                         "{employee.resignation_reason || 'No reason provided.'}"
                                     </div>
                                 </div>
@@ -347,24 +347,24 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                             <GlassCard className="p-6 lg:col-span-1">
                                 <h3 className="text-lg font-bold text-white mb-6">Contact Information</h3>
                                 <div className="space-y-4">
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5">
+                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
                                         <Icons.Mail className="text-blue-400 w-5 h-5" />
                                         <div className="truncate">
-                                            <p className="text-xs text-slate-500 font-bold uppercase">Email</p>
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase">Email</p>
                                             <p className="text-sm text-white truncate" title={employee.email}>{employee.email}</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5">
+                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
                                         <Icons.Phone className="text-emerald-400 w-5 h-5" />
                                         <div>
-                                            <p className="text-xs text-slate-500 font-bold uppercase">Mobile</p>
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase">Mobile</p>
                                             <p className="text-sm text-white">{employee.mobile_number || '-'}</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5">
+                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
                                         <Icons.Landmark className="text-purple-400 w-5 h-5" />
                                         <div className="break-words w-full">
-                                            <p className="text-xs text-slate-500 font-bold uppercase mb-1">Address</p>
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase mb-1">Address</p>
                                             <p className="text-xs text-white leading-relaxed">{employee.address || '-'}</p>
                                         </div>
                                     </div>
@@ -376,7 +376,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                     {activeTab === 'attendance' && (
                         <div className="max-w-4xl mx-auto">
                             {loadingHistory ? (
-                                <div className="text-center py-20 text-slate-500">Loading attendance records...</div>
+                                <div className="text-center py-20 text-slate-500 dark:text-dark-muted">Loading attendance records...</div>
                             ) : attendanceHistory.length > 0 ? (
                                 <GlassCard className="overflow-hidden p-0 border-slate-700/50">
                                     <table className="w-full text-left text-sm text-slate-400">
@@ -410,9 +410,9 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                 </GlassCard>
                             ) : (
                                 <div className="text-center py-20">
-                                    <Icons.Clock className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                                    <Icons.Clock className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
                                     <h3 className="text-xl font-bold text-slate-400">No Attendance Records Found</h3>
-                                    <p className="text-slate-500 mt-2">No digital attendance logs were found for this employee.</p>
+                                    <p className="text-slate-500 dark:text-dark-muted mt-2">No digital attendance logs were found for this employee.</p>
                                 </div>
                             )}
                         </div>
@@ -421,7 +421,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                     {activeTab === 'payroll' && (
                         <div className="max-w-4xl mx-auto">
                             {loadingHistory ? (
-                                <div className="text-center py-20 text-slate-500">Loading payslips...</div>
+                                <div className="text-center py-20 text-slate-500 dark:text-dark-muted">Loading payslips...</div>
                             ) : payslipHistory.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {payslipHistory.map((slip) => (
@@ -435,14 +435,14 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                                 </span>
                                             </div>
                                             <h4 className="text-white font-bold text-lg mb-1">{slip.periodName}</h4>
-                                            <p className="text-slate-500 text-xs mb-4">Generated: {new Date(slip.generatedAt).toLocaleDateString()}</p>
+                                            <p className="text-slate-500 dark:text-dark-muted text-xs mb-4">Generated: {new Date(slip.generatedAt).toLocaleDateString()}</p>
                                             <div className="flex justify-between items-center pt-4 border-t border-white/5">
                                                 <span className="text-slate-400 font-medium text-sm">Net Pay</span>
                                                 <span className="text-white font-bold text-lg">₹ {slip.netPay.toLocaleString()}</span>
                                             </div>
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); handleViewPayslip(slip.id); }}
-                                                className="w-full mt-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm font-bold text-slate-300 hover:text-white transition-colors flex items-center justify-center gap-2 border border-white/5"
+                                                className="w-full mt-4 py-2 rounded-lg bg-white dark:bg-dark-card/5 hover:bg-white/10 text-sm font-bold text-slate-300 hover:text-white transition-colors flex items-center justify-center gap-2 border border-white/5"
                                             >
                                                 <Icons.Eye className="w-4 h-4" /> View Details
                                             </button>
@@ -451,9 +451,9 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                 </div>
                             ) : (
                                 <div className="text-center py-20">
-                                    <Icons.FileText className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                                    <Icons.FileText className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
                                     <h3 className="text-xl font-bold text-slate-400">No Payslips Found</h3>
-                                    <p className="text-slate-500 mt-2">No generated payslips were found in the digital records.</p>
+                                    <p className="text-slate-500 dark:text-dark-muted mt-2">No generated payslips were found in the digital records.</p>
                                 </div>
                             )}
                         </div>
@@ -461,9 +461,9 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
 
                     {activeTab === 'documents' && (
                         <div className="text-center py-20">
-                            <Icons.Folder className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                            <Icons.Folder className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
                             <h3 className="text-xl font-bold text-slate-400">No Documents Uploaded</h3>
-                            <p className="text-slate-500 mt-2">There are no digital documents stored for this employee.</p>
+                            <p className="text-slate-500 dark:text-dark-muted mt-2">There are no digital documents stored for this employee.</p>
                         </div>
                     )}
 
@@ -471,7 +471,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                         <div className="max-w-3xl mx-auto">
                             {loadingSettlement ? (
                                 <div className="text-center py-20">
-                                    <Icons.Loader className="w-10 h-10 text-slate-500 animate-spin mx-auto mb-4" />
+                                    <Icons.Loader className="w-10 h-10 text-slate-500 dark:text-dark-muted animate-spin mx-auto mb-4" />
                                     <p className="text-slate-400">Calculating final dues...</p>
                                 </div>
                             ) : settlementData ? (

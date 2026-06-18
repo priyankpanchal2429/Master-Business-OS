@@ -107,9 +107,9 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                 {/* Left Column: Image Section */}
                 <div className="md:col-span-4 flex flex-col gap-3">
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Product Image</label>
+                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Product Image</label>
                     <div
-                        className="relative aspect-square w-full border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center hover:bg-slate-50 hover:border-blue-400 transition-all duration-300 cursor-pointer overflow-hidden bg-slate-50 shadow-sm group"
+                        className="relative aspect-square w-full border border-slate-200 dark:border-dark-border rounded-2xl flex flex-col items-center justify-center text-center hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-blue-400 transition-all duration-300 cursor-pointer overflow-hidden bg-slate-50 dark:bg-dark-bg shadow-sm group"
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <input
@@ -134,10 +134,10 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             </>
                         ) : (
                             <div className="flex flex-col items-center p-4">
-                                <div className="w-10 h-10 bg-white border border-slate-200 text-slate-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 group-hover:text-blue-600 group-hover:border-blue-200 transition-all duration-300 shadow-sm">
+                                <div className="w-10 h-10 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 group-hover:text-blue-600 group-hover:border-blue-200 transition-all duration-300 shadow-sm">
                                     <Icons.Inventory className="w-5 h-5" />
                                 </div>
-                                <p className="text-xs font-bold text-slate-600">Upload Image</p>
+                                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Upload Image</p>
                                 <p className="text-[10px] font-medium text-slate-400 mt-1">Click to browse</p>
                             </div>
                         )}
@@ -146,7 +146,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     <input
                         type="url"
                         placeholder="Or paste Image URL..."
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all text-center shadow-sm"
+                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-medium text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all text-center shadow-sm"
                         value={formData.image_url || ''}
                         onClick={(e) => e.stopPropagation()}
                         onChange={e => setFormData({ ...formData, image_url: e.target.value })}
@@ -157,10 +157,10 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <div className="md:col-span-8 flex flex-col gap-4">
                     {/* Product Name */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Product Name</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Product Name</label>
                         <input
                             required
-                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                             value={formData.name || ''}
                             onChange={e => setFormData({ ...formData, name: e.target.value })}
                             placeholder="e.g. Industrial Cutter X200"
@@ -170,18 +170,18 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     {/* Category & Used In */}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Category</label>
                             <input
-                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                                 placeholder="e.g. Electronics"
                                 value={formData.category || ''}
                                 onChange={e => setFormData({ ...formData, category: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Used In</label>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Used In</label>
                             <input
-                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                                 placeholder="Machine/Location"
                                 value={formData.in_use || ''}
                                 onChange={e => setFormData({ ...formData, in_use: e.target.value })}
@@ -191,11 +191,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
                     {/* Vendor */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Vendor *</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Vendor *</label>
                         <div className="relative">
                             <select
                                 required
-                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm"
                                 value={formData.vendor_id || ''}
                                 onChange={e => {
                                     const selectedId = e.target.value;
@@ -207,12 +207,12 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     });
                                 }}
                             >
-                                <option value="" className="bg-white">Select Vendor</option>
+                                <option value="" className="bg-white dark:bg-dark-card">Select Vendor</option>
                                 {vendors.map((v: Vendor) => (
-                                    <option key={v._id} value={v._id} className="bg-white">{v.name}</option>
+                                    <option key={v._id} value={v._id} className="bg-white dark:bg-dark-card">{v.name}</option>
                                 ))}
                             </select>
-                            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-500">
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-500 dark:text-dark-muted">
                                 <Icons.ChevronDown className="w-4 h-4" />
                             </div>
                         </div>
@@ -220,10 +220,10 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
                     {/* Description */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Description</label>
                         <textarea
                             rows={2}
-                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm"
+                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm"
                             value={formData.description || ''}
                             onChange={e => setFormData({ ...formData, description: e.target.value })}
                             placeholder="Short description..."
@@ -232,8 +232,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100">
-                <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 transition-colors shadow-sm">Cancel</button>
+            <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-dark-card">
+                <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-500 dark:text-dark-muted border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm">Cancel</button>
                 <button
                     type="submit"
                     disabled={isSubmitting}

@@ -17,7 +17,7 @@ export const InventoryItems: React.FC = () => {
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Inventory</h1>
                 <div className="space-x-2">
-                    <button className="bg-white border text-black px-4 py-2 rounded text-sm hover:bg-gray-50">Adjust Stock</button>
+                    <button className="bg-white dark:bg-dark-card border text-black px-4 py-2 rounded text-sm hover:bg-gray-50">Adjust Stock</button>
                     <button className="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800">+ New Item</button>
                 </div>
             </div>

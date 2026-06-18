@@ -48,7 +48,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
                 relative h-12 shrink-0 rounded-full border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
                 ${isActive
                     ? 'bg-black border-black text-white'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
+                    : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-slate-300 hover:text-slate-900'
                 }
             `}
         >
@@ -57,7 +57,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
                     {...attributes}
                     {...listeners}
                     onClick={(e) => e.stopPropagation()}
-                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/60 hover:text-white hover:bg-white/20' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}`}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/60 hover:text-white hover:bg-white/20' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
                 >
                     <Icons.GripVertical className="w-4 h-4" />
                 </div>
@@ -135,7 +135,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
 
             <div className="flex items-center gap-4 overflow-x-auto pb-4 px-2 custom-scrollbar touch-pan-x">
                 {loading ? (
-                    <div className="flex items-center gap-3 px-6 py-8 text-slate-500">
+                    <div className="flex items-center gap-3 px-6 py-8 text-slate-500 dark:text-dark-muted">
                         <Icons.Refresh className="w-5 h-5 animate-spin" />
                         <span className="text-sm font-semibold">Loading Fleet...</span>
                     </div>
@@ -164,7 +164,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                                     value={newMachineName}
                                     onChange={(e) => setNewMachineName(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') setIsAdding(false); }}
-                                    className="w-32 bg-transparent border-b border-blue-300 px-1 py-0.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
+                                    className="w-32 bg-transparent border-b border-blue-300 px-1 py-0.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:border-blue-500"
                                 />
                                 <div className="flex items-center gap-1">
                                     <button
@@ -176,7 +176,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                                     </button>
                                     <button
                                         onClick={() => setIsAdding(false)}
-                                        className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
+                                        className="p-1.5 text-slate-500 dark:text-dark-muted hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
                                     >
                                         <Icons.X className="w-3.5 h-3.5" />
                                     </button>
@@ -185,7 +185,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                         ) : (
                             <button
                                 onClick={() => setIsAdding(true)}
-                                className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 hover:text-slate-700 shadow-sm"
+                                className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 dark:text-dark-muted hover:text-slate-700 shadow-sm"
                             >
                                 <Icons.Plus className="w-4 h-4" />
                                 <span className="text-sm font-medium">Add Fleet</span>

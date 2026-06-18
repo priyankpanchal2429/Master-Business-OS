@@ -224,14 +224,14 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 initial={{ scale: 0.95, opacity: 0, y: 20 }}
                                 animate={{ scale: 1, opacity: 1, y: 0 }}
                                 exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                                className="relative bg-white border border-slate-100 rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden"
+                                className="relative bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden"
                             >
                                 {/* Premium Header */}
-                                <div className="bg-slate-50 border-b border-slate-100 p-6 relative overflow-hidden">
+                                <div className="bg-slate-50 dark:bg-dark-bg border-b border-slate-100 dark:border-dark-card p-6 relative overflow-hidden">
                                     <div className="relative z-10 flex justify-between items-start">
                                         <div>
-                                            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">4-Week Timesheet</h2>
-                                            <p className="text-slate-500 text-sm mt-1">Generate print-ready 4-week timesheets on a single page.</p>
+                                            <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text tracking-tight">4-Week Timesheet</h2>
+                                            <p className="text-slate-500 dark:text-dark-muted text-sm mt-1">Generate print-ready 4-week timesheets on a single page.</p>
                                         </div>
                                         <button
                                             onClick={onClose}
@@ -254,7 +254,7 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                                 <select
                                                     value={startDate}
                                                     onChange={(e) => setStartDate(e.target.value)}
-                                                    className="w-full appearance-none bg-white border border-slate-200 rounded-xl px-4 py-4 text-slate-900 text-base focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 outline-none transition-all cursor-pointer"
+                                                    className="w-full appearance-none bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-4 text-slate-900 dark:text-dark-text text-base focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 outline-none transition-all cursor-pointer"
                                                 >
                                                     {weekOptions.map((opt) => (
                                                         <option key={opt.value} value={opt.value}>
@@ -271,21 +271,21 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                         </div>
 
                                         {/* Calculated Paydays Review Card */}
-                                        <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                                        <div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-dark-bg border border-slate-100 dark:border-dark-card rounded-2xl p-4">
                                             <div className="space-y-1">
                                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Calculated Payday</span>
-                                                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
+                                                <div className="flex items-center gap-2 text-slate-900 dark:text-dark-text font-bold text-sm">
+                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500 dark:text-dark-muted" />
                                                     {format(new Date(salaryDate), 'dd MMM yyyy')}
-                                                    <span className="text-[9px] bg-slate-200/50 px-1.5 py-0.5 rounded font-medium text-slate-600 uppercase tracking-wide">Week {getWeek(new Date(salaryDate))} Sat</span>
+                                                    <span className="text-[9px] bg-slate-200/50 px-1.5 py-0.5 rounded font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wide">Week {getWeek(new Date(salaryDate))} Sat</span>
                                                 </div>
                                             </div>
                                             <div className="space-y-1">
                                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Calculated Next Payday</span>
-                                                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500" />
+                                                <div className="flex items-center gap-2 text-slate-900 dark:text-dark-text font-bold text-sm">
+                                                    <Icons.Rupee className="w-3.5 h-3.5 text-slate-500 dark:text-dark-muted" />
                                                     {format(new Date(nextSalaryDate), 'dd MMM yyyy')}
-                                                    <span className="text-[9px] bg-slate-200/50 px-1.5 py-0.5 rounded font-medium text-slate-600 uppercase tracking-wide">Week {getWeek(new Date(nextSalaryDate))} Sat</span>
+                                                    <span className="text-[9px] bg-slate-200/50 px-1.5 py-0.5 rounded font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wide">Week {getWeek(new Date(nextSalaryDate))} Sat</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -299,12 +299,12 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                             </label>
                                             <button 
                                                 onClick={toggleAll}
-                                                className="text-xs font-bold text-slate-500 hover:text-slate-900 uppercase tracking-wider"
+                                                className="text-xs font-bold text-slate-500 dark:text-dark-muted hover:text-slate-900 uppercase tracking-wider"
                                             >
                                                 {isAllSelected ? 'Deselect All' : 'Select All'}
                                             </button>
                                         </div>
-                                        <div className="bg-slate-50 border border-slate-200/60 rounded-xl overflow-hidden flex flex-col">
+                                        <div className="bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border/60 rounded-xl overflow-hidden flex flex-col">
                                             <div className="max-h-56 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
                                                 {employees.length === 0 && <p className="text-slate-400 text-sm p-4 text-center">Loading employees...</p>}
                                                 {employees.map((emp) => {
@@ -314,7 +314,7 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                                         <div 
                                                             key={empId}
                                                             onClick={() => toggleEmployee(empId)}
-                                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${isSelected ? 'bg-slate-900/5 text-slate-900 font-bold' : 'hover:bg-slate-100 text-slate-600'}`}
+                                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${isSelected ? 'bg-slate-900/5 text-slate-900 dark:text-dark-text font-bold' : 'hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300'}`}
                                                         >
                                                             <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 bg-transparent'}`}>
                                                                 {isSelected && <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
@@ -330,17 +330,17 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                 </div>
 
                                 {/* Footer Actions */}
-                                <div className="p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+                                <div className="p-6 bg-slate-50 dark:bg-dark-bg border-t border-slate-100 dark:border-dark-card flex items-center justify-end gap-3">
                                     <button
                                         onClick={onClose}
-                                        className="px-6 py-3 rounded-xl font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100/50 transition-all"
+                                        className="px-6 py-3 rounded-xl font-semibold text-slate-500 dark:text-dark-muted hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover/50 transition-all"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={() => setShowPreview(true)}
                                         disabled={selectedEmployeeIds.length === 0}
-                                        className={`px-6 py-3 rounded-xl font-bold text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all ${selectedEmployeeIds.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
+                                        className={`px-6 py-3 rounded-xl font-bold text-slate-700 border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover transition-all ${selectedEmployeeIds.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
                                             }`}
                                     >
                                         Preview ({selectedEmployeeIds.length})
@@ -367,7 +367,7 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                             {/* Preview Controls */}
                             <div className="sticky top-4 z-50 flex items-center gap-4 bg-slate-900/90 backdrop-blur-xl p-2 pl-6 pr-2 rounded-full border border-white/10 shadow-2xl mb-8">
                                 <span className="text-white font-medium text-sm">Print Preview (A4)</span>
-                                <div className="h-6 w-px bg-white/10"></div>
+                                <div className="h-6 w-px bg-white dark:bg-dark-card/10"></div>
                                 <button
                                     onClick={() => setShowPreview(false)}
                                     className="px-4 py-2 rounded-full text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
@@ -391,7 +391,7 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                             {/* The 'Paper' Visuals */}
                             <div className="flex flex-col gap-8 pb-10">
                                 {employeesToPrint.map((emp) => (
-                                    <div key={emp.id || (emp as { _id?: string })._id} className="bg-white shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
+                                    <div key={emp.id || (emp as { _id?: string })._id} className="bg-white dark:bg-dark-card shadow-2xl overflow-hidden shrink-0" style={{ width: '210mm', height: '297mm' }}>
                                         <PrintableContent
                                             selectedEmployee={emp}
                                             startDate={new Date(startDate)}

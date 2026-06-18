@@ -110,13 +110,13 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
             {/* Modal */}
-            <div className="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-auto">
+            <div className="relative bg-white dark:bg-dark-card rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-auto">
                 {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-slate-200">
-                    <h2 className="text-xl font-bold text-slate-900">Estimate Comparison</h2>
+                <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-dark-border">
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-dark-text">Estimate Comparison</h2>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-700 transition-colors"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -125,11 +125,11 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                 </div>
 
                 {/* Content */}
-                <div ref={contentRef} className="p-6 space-y-6 bg-white">
+                <div ref={contentRef} className="p-6 space-y-6 bg-white dark:bg-dark-card">
                     {/* Title Row */}
                     <div className="flex items-center justify-between">
-                        <h3 className="text-2xl font-bold text-slate-900">Payment Estimate</h3>
-                        <span className="text-sm text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        <h3 className="text-2xl font-bold text-slate-900 dark:text-dark-text">Payment Estimate</h3>
+                        <span className="text-sm text-slate-500 dark:text-dark-muted bg-slate-100 dark:bg-dark-hover px-3 py-1 rounded-full">
                             {dateTimeStr}
                         </span>
                     </div>
@@ -137,30 +137,30 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                     {/* Comparison Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Standard Invoice */}
-                        <div className="bg-slate-50 rounded-xl p-5 border border-slate-200">
-                            <h4 className="text-sm font-semibold text-slate-500 mb-4">Standard Invoice (100% Tax)</h4>
+                        <div className="bg-slate-50 dark:bg-dark-bg rounded-xl p-5 border border-slate-200 dark:border-dark-border">
+                            <h4 className="text-sm font-semibold text-slate-500 dark:text-dark-muted mb-4">Standard Invoice (100% Tax)</h4>
 
                             <div className="space-y-3">
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Item Value</span>
-                                    <span className="font-semibold text-slate-900">{formatCurrency(originalPrice)}</span>
+                                    <span className="text-slate-500 dark:text-dark-muted">Item Value</span>
+                                    <span className="font-semibold text-slate-900 dark:text-dark-text">{formatCurrency(originalPrice)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">GST ({gstPercent}%)</span>
-                                    <span className="font-semibold text-slate-900">{formatCurrency(standardGst)}</span>
+                                    <span className="text-slate-500 dark:text-dark-muted">GST ({gstPercent}%)</span>
+                                    <span className="font-semibold text-slate-900 dark:text-dark-text">{formatCurrency(standardGst)}</span>
                                 </div>
                             </div>
 
-                            <div className="border-t border-slate-200 mt-4 pt-4">
+                            <div className="border-t border-slate-200 dark:border-dark-border mt-4 pt-4">
                                 <div className="flex justify-between">
-                                    <span className="font-bold text-slate-900">Total</span>
-                                    <span className="text-xl font-bold text-slate-900">{formatCurrency(standardTotal)}</span>
+                                    <span className="font-bold text-slate-900 dark:text-dark-text">Total</span>
+                                    <span className="text-xl font-bold text-slate-900 dark:text-dark-text">{formatCurrency(standardTotal)}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Smart Invoice (Split) */}
-                        <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 relative">
+                        <div className="bg-slate-50 dark:bg-dark-bg rounded-xl p-5 border border-slate-200 dark:border-dark-border relative">
                             {/* Recommended Badge */}
                             <div className="absolute -top-3 right-4">
                                 <span className="bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
@@ -168,27 +168,27 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                                 </span>
                             </div>
 
-                            <h4 className="text-sm font-semibold text-slate-500 mb-4">Smart Invoice (Split)</h4>
+                            <h4 className="text-sm font-semibold text-slate-500 dark:text-dark-muted mb-4">Smart Invoice (Split)</h4>
 
                             <div className="space-y-3">
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Bill Amount</span>
-                                    <span className="font-semibold text-slate-900">{formatCurrency(splitResult.billableAmount)}</span>
+                                    <span className="text-slate-500 dark:text-dark-muted">Bill Amount</span>
+                                    <span className="font-semibold text-slate-900 dark:text-dark-text">{formatCurrency(splitResult.billableAmount)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">GST ({gstPercent}%)</span>
-                                    <span className="font-semibold text-slate-900">{formatCurrency(splitResult.gstAmount)}</span>
+                                    <span className="text-slate-500 dark:text-dark-muted">GST ({gstPercent}%)</span>
+                                    <span className="font-semibold text-slate-900 dark:text-dark-text">{formatCurrency(splitResult.gstAmount)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Cash Part</span>
-                                    <span className="font-semibold text-slate-900">{formatCurrency(splitResult.cashComponent)}</span>
+                                    <span className="text-slate-500 dark:text-dark-muted">Cash Part</span>
+                                    <span className="font-semibold text-slate-900 dark:text-dark-text">{formatCurrency(splitResult.cashComponent)}</span>
                                 </div>
                             </div>
 
-                            <div className="border-t border-slate-200 mt-4 pt-4">
+                            <div className="border-t border-slate-200 dark:border-dark-border mt-4 pt-4">
                                 <div className="flex justify-between">
-                                    <span className="font-bold text-slate-900">You Pay</span>
-                                    <span className="text-xl font-bold text-slate-900">{formatCurrency(splitResult.totalPayable)}</span>
+                                    <span className="font-bold text-slate-900 dark:text-dark-text">You Pay</span>
+                                    <span className="text-xl font-bold text-slate-900 dark:text-dark-text">{formatCurrency(splitResult.totalPayable)}</span>
                                 </div>
                             </div>
                         </div>
@@ -204,10 +204,10 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end gap-3 p-5 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+                <div className="flex items-center justify-end gap-3 p-5 border-t border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg rounded-b-2xl">
                     <button
                         onClick={onClose}
-                        className="px-6 py-2.5 rounded-xl font-semibold text-slate-700 border border-slate-300 hover:bg-slate-100 transition-colors"
+                        className="px-6 py-2.5 rounded-xl font-semibold text-slate-700 border border-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
                     >
                         Close
                     </button>
@@ -262,7 +262,7 @@ export const SplitBillingCalculator: React.FC = () => {
                 <div className="space-y-6">
                     {/* Original Price */}
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
+                        <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
                             Original Price (No GST)
                         </label>
                         <div className="relative">
@@ -272,7 +272,7 @@ export const SplitBillingCalculator: React.FC = () => {
                                 inputMode="numeric"
                                 value={displayValue}
                                 onChange={handlePriceChange}
-                                className="w-full bg-white border border-slate-200 rounded-xl px-4 pl-10 py-3.5 text-slate-900 text-lg font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 pl-10 py-3.5 text-slate-900 dark:text-dark-text text-lg font-mono focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200"
                                 placeholder="1,00,000"
                             />
                         </div>
@@ -280,8 +280,8 @@ export const SplitBillingCalculator: React.FC = () => {
 
                     {/* Cash Percentage Slider */}
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
-                            Cash Percentage: <span className="text-slate-900">{cashPercent}%</span>
+                        <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
+                            Cash Percentage: <span className="text-slate-900 dark:text-dark-text">{cashPercent}%</span>
                         </label>
                         <input
                             type="range"
@@ -301,7 +301,7 @@ export const SplitBillingCalculator: React.FC = () => {
 
                     {/* GST Rate Toggle */}
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">
+                        <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
                             GST Rate
                         </label>
                         <div className="flex gap-2">
@@ -311,7 +311,7 @@ export const SplitBillingCalculator: React.FC = () => {
                                     onClick={() => setGstPercent(rate)}
                                     className={`px-5 py-2.5 rounded-xl font-semibold text-sm transition-all ${gstPercent === rate
                                         ? 'bg-slate-900 text-white shadow-sm'
-                                        : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 hover:text-slate-700'
+                                        : 'bg-slate-100 dark:bg-dark-hover text-slate-500 dark:text-dark-muted border border-slate-200 dark:border-dark-border hover:bg-slate-200 hover:text-slate-700'
                                         }`}
                                 >
                                     {rate}%
@@ -333,10 +333,10 @@ export const SplitBillingCalculator: React.FC = () => {
                 </div>
 
                 {/* Right Column - Results */}
-                <div className="bg-slate-50 rounded-2xl border border-slate-100 p-5 space-y-4">
+                <div className="bg-slate-50 dark:bg-dark-bg rounded-2xl border border-slate-100 dark:border-dark-card p-5 space-y-4">
                     {/* Cash Component */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Cash Component</span>
+                        <span className="text-slate-500 dark:text-dark-muted">Cash Component</span>
                         <span className="text-lg font-bold text-slate-700 font-mono">
                             {formatCurrency(result.cashComponent)}
                         </span>
@@ -344,25 +344,25 @@ export const SplitBillingCalculator: React.FC = () => {
 
                     {/* Billable Amount */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Billable Amount</span>
-                        <span className="text-lg font-bold text-slate-900 font-mono">
+                        <span className="text-slate-500 dark:text-dark-muted">Billable Amount</span>
+                        <span className="text-lg font-bold text-slate-900 dark:text-dark-text font-mono">
                             {formatCurrency(result.billableAmount)}
                         </span>
                     </div>
 
                     {/* GST */}
                     <div className="flex justify-between items-center">
-                        <span className="text-slate-500">GST ({gstPercent}%)</span>
+                        <span className="text-slate-500 dark:text-dark-muted">GST ({gstPercent}%)</span>
                         <span className="text-lg font-bold text-slate-700 font-mono">
                             + {formatCurrency(result.gstAmount)}
                         </span>
                     </div>
 
                     {/* Divider */}
-                    <div className="border-t border-slate-200 pt-4">
+                    <div className="border-t border-slate-200 dark:border-dark-border pt-4">
                         <div className="flex justify-between items-center">
-                            <span className="text-slate-900 font-semibold">Total Payable</span>
-                            <span className="text-2xl font-black text-slate-900 font-mono">
+                            <span className="text-slate-900 dark:text-dark-text font-semibold">Total Payable</span>
+                            <span className="text-2xl font-black text-slate-900 dark:text-dark-text font-mono">
                                 {formatCurrency(result.totalPayable)}
                             </span>
                         </div>
@@ -371,8 +371,8 @@ export const SplitBillingCalculator: React.FC = () => {
             </div>
 
             {/* Note */}
-            <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
-                <p className="text-sm text-slate-500">
+            <div className="bg-slate-50 dark:bg-dark-bg border border-slate-100 dark:border-dark-card rounded-xl px-4 py-3">
+                <p className="text-sm text-slate-500 dark:text-dark-muted">
                     <span className="font-bold">Note:</span> This is an internal calculation tool, not a valid tax invoice.
                 </p>
             </div>
