@@ -822,11 +822,32 @@ export class PayrollService {
             }).lean();
 
             if (!currentPeriod) {
+                const activeEmployees = await Employee.find({ deleted_at: null, status: { $nin: ['RESIGNED', 'TERMINATED'] } })
+                    .select('_id first_name last_name job_title profile_picture date_of_birth mobile_number')
+                    .lean();
+
+                const attendanceDetails = activeEmployees.map((emp: any) => ({
+                    id: emp._id,
+                    name: `${emp.first_name} ${emp.last_name}`,
+                    role: emp.job_title,
+                    status: 'Absent',
+                    punchIn: '-',
+                    punchOut: '-',
+                    profile_picture: emp.profile_picture || '',
+                    date_of_birth: emp.date_of_birth,
+                    mobile_number: emp.mobile_number
+                }));
+
                 return {
                     totalSalary: 0,
                     needToPay: 0,
                     totalBonus: 0,
-                    attendance: { present: 0, absent: 0, total: 0, details: [] }
+                    attendance: {
+                        present: 0,
+                        absent: activeEmployees.length,
+                        total: activeEmployees.length,
+                        details: attendanceDetails
+                    }
                 };
             }
 
