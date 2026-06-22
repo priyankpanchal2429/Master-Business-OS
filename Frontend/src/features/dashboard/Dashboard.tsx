@@ -453,7 +453,7 @@ export const Dashboard: React.FC = () => {
                                             size={50} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`absolute inset-0 w-full h-full object-cover opacity-50 blur-lg scale-110 ${isPresent ? '' : 'grayscale'}`} 
+                                            className={`absolute inset-0 w-full h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
                                         />
                                         
                                         {/* Main Photo */}
@@ -464,7 +464,7 @@ export const Dashboard: React.FC = () => {
                                             size={200} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`relative w-full h-full object-cover contrast-125 mix-blend-multiply opacity-90 ${isPresent ? '' : 'grayscale'} ${customImageStyle}`} 
+                                            className={`relative w-full h-full object-cover contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'} ${customImageStyle}`} 
                                         />
                                         
                                         {/* Gradient to ensure text readability */}
