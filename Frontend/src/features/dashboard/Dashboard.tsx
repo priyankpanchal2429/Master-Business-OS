@@ -403,14 +403,14 @@ export const Dashboard: React.FC = () => {
                 <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start" style={{ height: 'auto' }}>
                     <div className="flex justify-between items-end mb-6 shrink-0 px-2">
                         <div>
-                            <h3 className="text-zinc-800 font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
+                            <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
                         </div>
                         <div className="flex gap-4">
                             <div className="flex items-center gap-2">
-                                <span className="text-[12px] font-bold text-zinc-600">{attendanceStats.present} PRESENT</span>
+                                <span className="text-[12px] font-bold text-zinc-600 dark:text-zinc-300">{attendanceStats.present} PRESENT</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-[12px] font-bold text-zinc-400">{attendanceStats.absent} ABSENT</span>
+                                <span className="text-[12px] font-bold text-zinc-400 dark:text-zinc-400">{attendanceStats.absent} ABSENT</span>
                             </div>
                         </div>
                     </div>
@@ -466,23 +466,23 @@ export const Dashboard: React.FC = () => {
                                         />
                                         
                                         {/* Gradient to ensure text readability */}
-                                        <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/20 to-transparent"></div>
+                                        <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/20 to-transparent dark:from-black/80 dark:via-black/25 dark:to-transparent"></div>
                                     </div>
 
                                     {/* Text Section */}
                                     <div className="pt-2.5 px-2.5 relative z-10 pointer-events-none">
-                                        <div className="flex flex-col text-zinc-900 leading-[1.1] tracking-tighter mb-1 drop-shadow-sm">
+                                        <div className="flex flex-col text-zinc-900 dark:text-white leading-[1.1] tracking-tighter mb-1 drop-shadow-sm">
                                             <span className="text-[13px] font-bold truncate">{firstName}</span>
                                             <span className="text-[13px] font-bold truncate">{lastName}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <div className="w-2.5 h-[1.5px] bg-zinc-500 shrink-0"></div>
-                                            <span className="text-zinc-600 font-bold text-[7px] italic truncate">{emp.role}</span>
+                                            <span className="text-zinc-600 dark:text-zinc-300 font-bold text-[7px] italic truncate">{emp.role}</span>
                                         </div>
                                     </div>
 
                                     {/* Vertical Text */}
-                                    <div className="absolute left-2.5 bottom-[35px] -rotate-90 origin-left text-zinc-500 font-bold text-[7px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
+                                    <div className="absolute left-2.5 bottom-[35px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[7px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
                                         {isPresent && emp.punchIn !== '-' ? `IN: ${emp.punchIn}` : 'STATUS'}
                                     </div>
 
