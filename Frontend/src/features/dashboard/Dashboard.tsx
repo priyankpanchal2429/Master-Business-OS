@@ -449,6 +449,7 @@ export const Dashboard: React.FC = () => {
                                         <LazyAvatar 
                                             employeeId={emp.id} 
                                             name={emp.name} 
+                                            src={emp.profile_picture}
                                             size={50} 
                                             variant="simple"
                                             shape="square" 
@@ -459,6 +460,7 @@ export const Dashboard: React.FC = () => {
                                         <LazyAvatar 
                                             employeeId={emp.id} 
                                             name={emp.name} 
+                                            src={emp.profile_picture}
                                             size={200} 
                                             variant="simple"
                                             shape="square" 

@@ -9,43 +9,84 @@ interface LazyAvatarProps {
     className?: string;
     variant?: 'magnifying' | 'simple';
     shape?: 'circle' | 'square';
+    src?: string;
 }
 
-export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size = 48, className, variant = 'magnifying', ...props }) => {
-    const [src, setSrc] = useState<string | null>(null);
+// In-memory cache to store avatar source data/URLs globally across components
+const avatarCache = new Map<string, string>();
+const avatarPromises = new Map<string, Promise<string | null>>();
+
+export const LazyAvatar: React.FC<LazyAvatarProps> = ({ 
+    employeeId, 
+    name, 
+    size = 48, 
+    className, 
+    variant = 'magnifying', 
+    src: propSrc,
+    ...props 
+}) => {
+    const [src, setSrc] = useState<string | null>(propSrc || avatarCache.get(employeeId) || null);
 
     useEffect(() => {
+        if (propSrc) {
+            setSrc(propSrc);
+            avatarCache.set(employeeId, propSrc);
+            return;
+        }
+
+        const cached = avatarCache.get(employeeId);
+        if (cached) {
+            setSrc(cached);
+            return;
+        }
+
         let isMounted = true;
 
         const fetchAvatar = async () => {
             try {
-                // Removed sessionStorage cache to ensure latest profile pic is always shown
-                // Add timestamp to API call to prevent browser caching of the JSON response itself
-                const response = await api.get(`/employees/${employeeId}/avatar?t=${Date.now()}`);
-                if (isMounted && response.data?.data?.profile_picture) {
-                    const pic = response.data.data.profile_picture;
+                // Check cache again just in case it was updated by another component fetch
+                const currentCache = avatarCache.get(employeeId);
+                if (currentCache) {
+                    if (isMounted) setSrc(currentCache);
+                    return;
+                }
 
-                    // Only append timestamp for HTTP URLs (not data URIs or relative paths that might be problematic)
-                    if (pic.startsWith('http')) {
-                        const timestamp = new Date().getTime();
-                        const urlWithCacheBust = pic.includes('?') ? `${pic}&t=${timestamp}` : `${pic}?t=${timestamp}`;
-                        setSrc(urlWithCacheBust);
-                    } else {
-                        // Data URIs or other formats - use as is
-                        setSrc(pic);
-                    }
+                // Check or create the shared promise to avoid duplicate API requests
+                let promise = avatarPromises.get(employeeId);
+                if (!promise) {
+                    promise = (async () => {
+                        try {
+                            const response = await api.get(`/employees/${employeeId}/avatar?t=${Date.now()}`);
+                            if (response.data?.data?.profile_picture) {
+                                const pic = response.data.data.profile_picture;
+                                avatarCache.set(employeeId, pic);
+                                return pic;
+                            }
+                        } catch {
+                            // Fail silently
+                        }
+                        return null;
+                    })();
+                    avatarPromises.set(employeeId, promise);
+                }
+
+                const pic = await promise;
+                if (isMounted && pic) {
+                    setSrc(pic);
                 }
             } catch {
                 // Fail silently, show placeholder
             }
         };
 
-        // Initial fetch
-        const timer = setTimeout(fetchAvatar, 100);
+        // Fetch immediately
+        fetchAvatar();
 
         // Listen for global update events
         const handleUpdate = (e: CustomEvent) => {
             if (e.detail?.employeeId === employeeId) {
+                avatarCache.delete(employeeId);
+                avatarPromises.delete(employeeId);
                 fetchAvatar();
             }
         };
@@ -54,10 +95,9 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({ employeeId, name, size =
 
         return () => {
             isMounted = false;
-            clearTimeout(timer);
             window.removeEventListener('EMP_AVATAR_UPDATE', handleUpdate as EventListener);
         };
-    }, [employeeId]);
+    }, [employeeId, propSrc]);
 
     if (variant === 'simple') {
         if (src) {
