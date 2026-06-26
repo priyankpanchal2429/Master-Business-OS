@@ -130,14 +130,35 @@ export const Dashboard: React.FC = () => {
     const diffTime = nextPayDate.getTime() - todayReset.getTime();
     const daysUntilPayday = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    const nowHour = today.getHours();
-    const nowDay = today.getDay();
+    // Get current time in India (IST)
+    const now = new Date();
+    
+    // Get current hour in IST (0-23)
+    const nowHourStr = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour: 'numeric',
+        hourCycle: 'h23'
+    }).format(now);
+    const nowHour = parseInt(nowHourStr, 10);
+    
+    // Get current day in IST
+    const nowDayStr = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        weekday: 'long'
+    }).format(now);
+    const daysMap: Record<string, number> = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+    const nowDay = daysMap[nowDayStr];
+
     // Simplified bank hours: Mon-Fri 10:00 - 16:00
     const isBankOpen = (nowDay >= 1 && nowDay <= 5) && (nowHour >= 10 && nowHour < 16);
     
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowDay = tomorrow.getDay();
+    // Get tomorrow day in IST
+    const tmrw = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const tomorrowDayStr = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        weekday: 'long'
+    }).format(tmrw);
+    const tomorrowDay = daysMap[tomorrowDayStr];
     const isBankOpenTomorrow = (tomorrowDay >= 1 && tomorrowDay <= 5);
 
     return (
