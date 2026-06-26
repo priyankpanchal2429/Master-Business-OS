@@ -13,7 +13,6 @@ import reportRoutes from './modules/reports/reports.routes';
 import vendorRoutes from './modules/vendor/vendor.routes';
 import machineRoutes from './modules/machines/machine.routes';
 import customerPartsRoutes from './modules/customerParts/customerParts.routes';
-import i9Routes from './modules/i9/i9.routes';
 
 const app: Application = express();
 
@@ -94,7 +93,6 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/machines', machineRoutes);
 app.use('/api/customer-parts', customerPartsRoutes);
-app.use('/api/i9', i9Routes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
     res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });

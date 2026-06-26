@@ -86,7 +86,6 @@ export const MainLayout: React.FC = () => {
                         <div className="flex items-center gap-1 shrink-0">
                             <NavPill to="/dashboard" label="Dashboard" icon={Icons.Dashboard} />
                             <NavPill to="/employees" label="Employees" icon={Icons.Users} />
-                            <NavPill to="/i9" label="I-9 Forms" icon={Icons.FileText} />
                             <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
                             <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
                             <NavPill to="/machines" label="Machines" icon={Icons.Zap} />
