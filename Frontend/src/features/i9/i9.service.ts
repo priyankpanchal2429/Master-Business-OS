@@ -1,6 +1,4 @@
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+import api from '../../services/api';
 
 export interface II9Form {
   _id?: string;
@@ -62,27 +60,27 @@ export interface II9Form {
 
 export const i9Service = {
   getAllForms: async () => {
-    const response = await axios.get(`${API_URL}/i9`, { withCredentials: true });
+    const response = await api.get('/i9');
     return response.data as II9Form[];
   },
   
   getFormById: async (id: string) => {
-    const response = await axios.get(`${API_URL}/i9/${id}`, { withCredentials: true });
+    const response = await api.get(`/i9/${id}`);
     return response.data as II9Form;
   },
   
   createForm: async (data: Partial<II9Form>) => {
-    const response = await axios.post(`${API_URL}/i9`, data, { withCredentials: true });
+    const response = await api.post('/i9', data);
     return response.data as II9Form;
   },
   
   updateForm: async (id: string, data: Partial<II9Form>) => {
-    const response = await axios.put(`${API_URL}/i9/${id}`, data, { withCredentials: true });
+    const response = await api.put(`/i9/${id}`, data);
     return response.data as II9Form;
   },
   
   deleteForm: async (id: string) => {
-    const response = await axios.delete(`${API_URL}/i9/${id}`, { withCredentials: true });
+    const response = await api.delete(`/i9/${id}`);
     return response.data;
   }
 };
