@@ -41,45 +41,6 @@ export const I9FormModal: React.FC<I9FormModalProps> = ({ isOpen, onClose, onSuc
         }
     };
 
-    const fillSampleData = () => {
-        setFormData({
-            status: 'Completed',
-            lastName: 'Williams',
-            firstName: 'Sarah',
-            middleInitial: 'J',
-            otherLastNames: 'Smith',
-            address: '100 Innovation Way',
-            aptNumber: 'Apt 4B',
-            city: 'Seattle',
-            state: 'WA',
-            zipCode: '98109',
-            dateOfBirth: '1993-08-25T00:00:00.000Z',
-            ssn: '000-11-2222',
-            email: 'sarah.williams@example.com',
-            phone: '206-555-0199',
-            citizenshipStatus: 'Citizen',
-            usedPreparer: true,
-            preparerLastName: 'Doe',
-            preparerFirstName: 'John',
-            preparerAddress: '123 Legal Ave',
-            preparerCity: 'Seattle',
-            preparerState: 'WA',
-            preparerZipCode: '98101',
-            preparerSignature: true,
-            preparerSignatureDate: new Date().toISOString(),
-            employeeSignature: true,
-            employeeSignatureDate: new Date().toISOString(),
-            listADocumentTitle: 'U.S. Passport',
-            listAIssuingAuthority: 'Dept of State',
-            listADocumentNumber: 'P09876543',
-            listAExpirationDate: '2031-10-15T00:00:00.000Z',
-            firstDayOfEmployment: new Date().toISOString(),
-            employerSignature: true,
-            employerSignatureDate: new Date().toISOString(),
-            businessName: 'Tech Innovators LLC'
-        });
-    };
-
     if (!isOpen) return null;
 
     return (
@@ -89,18 +50,11 @@ export const I9FormModal: React.FC<I9FormModalProps> = ({ isOpen, onClose, onSuc
                     <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         Employment Eligibility Verification (Form I-9)
                     </h2>
-                    <div className="flex items-center gap-4">
-                        {!formData._id && (
-                            <button type="button" onClick={fillSampleData} className="px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 rounded-lg transition-colors border border-blue-200 dark:border-blue-500/30">
-                                Fill Sample Data
-                            </button>
-                        )}
-                        <button onClick={onClose} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
+                    <button onClick={onClose} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 overflow-y-auto max-h-[70vh]">
