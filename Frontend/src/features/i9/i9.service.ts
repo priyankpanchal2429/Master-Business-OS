@@ -27,6 +27,15 @@ export interface II9Form {
   workAuthExpirationDate?: string;
   employeeSignature: boolean;
   employeeSignatureDate: string;
+  usedPreparer?: boolean;
+  preparerLastName?: string;
+  preparerFirstName?: string;
+  preparerAddress?: string;
+  preparerCity?: string;
+  preparerState?: string;
+  preparerZipCode?: string;
+  preparerSignature?: boolean;
+  preparerSignatureDate?: string;
   listADocumentTitle?: string;
   listAIssuingAuthority?: string;
   listADocumentNumber?: string;

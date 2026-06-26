@@ -142,6 +142,56 @@ export const I9FormModal: React.FC<I9FormModalProps> = ({ isOpen, onClose, onSuc
                                     <input type="date" name="employeeSignatureDate" value={formData.employeeSignatureDate ? formData.employeeSignatureDate.split('T')[0] : ''} onChange={handleChange} required className="w-full bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" />
                                 </div>
                             </div>
+                            <div className="mb-4 pt-4 border-t border-slate-200 dark:border-slate-700/50">
+                                <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-3">Supplement A. Preparer and/or Translator Certification</h4>
+                                <div className="flex flex-col md:flex-row gap-4 mb-4">
+                                    <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                        <input type="radio" name="usedPreparer" value="false" checked={formData.usedPreparer === false || formData.usedPreparer === undefined} onChange={() => setFormData(prev => ({ ...prev, usedPreparer: false }))} className="text-blue-600" />
+                                        I did not use a preparer or translator.
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                        <input type="radio" name="usedPreparer" value="true" checked={formData.usedPreparer === true} onChange={() => setFormData(prev => ({ ...prev, usedPreparer: true }))} className="text-blue-600" />
+                                        A preparer(s) and/or translator(s) assisted the employee.
+                                    </label>
+                                </div>
+                                {formData.usedPreparer && (
+                                    <div className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-200 dark:border-slate-700/50 space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Preparer Last Name</label>
+                                                <input type="text" name="preparerLastName" value={formData.preparerLastName || ''} onChange={handleChange} required className="w-full bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white outline-none" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Preparer First Name</label>
+                                                <input type="text" name="preparerFirstName" value={formData.preparerFirstName || ''} onChange={handleChange} required className="w-full bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white outline-none" />
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                            <div className="md:col-span-2">
+                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                                                <input type="text" name="preparerAddress" value={formData.preparerAddress || ''} onChange={handleChange} required className="w-full bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white outline-none" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">City</label>
+                                                <input type="text" name="preparerCity" value={formData.preparerCity || ''} onChange={handleChange} required className="w-full bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white outline-none" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">State</label>
+                                                <input type="text" name="preparerState" value={formData.preparerState || ''} onChange={handleChange} required className="w-full bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-900 dark:text-white outline-none" />
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4 mt-2">
+                                            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                                <input type="checkbox" name="preparerSignature" checked={!!formData.preparerSignature} onChange={handleChange} required className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-blue-600 dark:text-blue-500 bg-white dark:bg-slate-700" />
+                                                Preparer Signature
+                                            </label>
+                                            <div>
+                                                <input type="date" name="preparerSignatureDate" value={formData.preparerSignatureDate ? formData.preparerSignatureDate.split('T')[0] : ''} onChange={handleChange} required className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-slate-900 dark:text-white text-sm outline-none" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </section>
 
                         {/* Section 2 */}

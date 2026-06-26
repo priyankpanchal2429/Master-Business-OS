@@ -30,6 +30,17 @@ export interface II9Form extends Document {
   employeeSignature: boolean; // True implies signed
   employeeSignatureDate: Date;
 
+  // Supplement A: Preparer/Translator Certification
+  usedPreparer?: boolean;
+  preparerLastName?: string;
+  preparerFirstName?: string;
+  preparerAddress?: string;
+  preparerCity?: string;
+  preparerState?: string;
+  preparerZipCode?: string;
+  preparerSignature?: boolean;
+  preparerSignatureDate?: Date;
+
   // Section 2: Employer Review
   // List A OR (List B AND List C)
   listADocumentTitle?: string;
@@ -98,6 +109,17 @@ const I9FormSchema: Schema = new Schema(
 
     employeeSignature: { type: Boolean, required: true, default: false },
     employeeSignatureDate: { type: Date, required: true },
+
+    // Supplement A
+    usedPreparer: { type: Boolean },
+    preparerLastName: { type: String },
+    preparerFirstName: { type: String },
+    preparerAddress: { type: String },
+    preparerCity: { type: String },
+    preparerState: { type: String },
+    preparerZipCode: { type: String },
+    preparerSignature: { type: Boolean, default: false },
+    preparerSignatureDate: { type: Date },
 
     // Section 2
     listADocumentTitle: { type: String },
