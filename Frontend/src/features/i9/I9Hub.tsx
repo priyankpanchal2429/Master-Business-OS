@@ -133,7 +133,9 @@ export const I9Hub: React.FC = () => {
             alert('Successfully seeded 3 demo forms!');
         } catch (error: any) {
             console.error('Failed to seed forms:', error);
-            alert('Failed to seed forms: ' + (error?.response?.data?.message || error.message));
+            const url = error?.config?.url || 'Unknown URL';
+            const method = error?.config?.method || 'Unknown Method';
+            alert(`Failed to seed forms! Error: ${error.message}\nURL: ${method.toUpperCase()} ${url}\nDetails: ${error?.response?.data?.message || 'No response data'}`);
         } finally {
             setLoading(false);
         }
