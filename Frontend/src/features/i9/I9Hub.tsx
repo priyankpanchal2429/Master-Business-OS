@@ -53,6 +53,89 @@ export const I9Hub: React.FC = () => {
         }
     };
 
+    const handleSeedData = async () => {
+        if (!window.confirm('This will insert 3 realistic I-9 forms into your database so you can view them. Proceed?')) return;
+        setLoading(true);
+        const mockForms: Partial<II9Form>[] = [
+            {
+                status: 'Completed',
+                lastName: 'Chen',
+                firstName: 'Emily',
+                middleInitial: 'S',
+                address: '742 Evergreen Terrace',
+                city: 'Springfield',
+                state: 'IL',
+                zipCode: '62704',
+                dateOfBirth: '1992-04-12T00:00:00.000Z',
+                ssn: '888-55-1234',
+                email: 'emily.chen@example.com',
+                phone: '217-555-0198',
+                citizenshipStatus: 'Citizen',
+                usedPreparer: false,
+                employeeSignature: true,
+                employeeSignatureDate: new Date('2023-01-10T10:00:00.000Z').toISOString(),
+                firstDayOfEmployment: new Date('2023-01-15T09:00:00.000Z').toISOString(),
+                businessName: 'Master Business OS Inc.',
+                employerSignature: true,
+                employerSignatureDate: new Date('2023-01-11T14:30:00.000Z').toISOString(),
+                listADocumentTitle: 'U.S. Passport',
+                listAIssuingAuthority: 'Department of State',
+                listADocumentNumber: 'P12345678',
+                listAExpirationDate: new Date('2032-04-11T00:00:00.000Z').toISOString()
+            },
+            {
+                status: 'Pending Review',
+                lastName: 'Johnson',
+                firstName: 'Michael',
+                middleInitial: 'T',
+                address: '1010 Binary Blvd',
+                aptNumber: 'Suite 404',
+                city: 'San Jose',
+                state: 'CA',
+                zipCode: '95110',
+                dateOfBirth: '1988-11-23T00:00:00.000Z',
+                email: 'mjohnson.dev@example.com',
+                citizenshipStatus: 'LawfulPermanentResident',
+                alienRegNumber: 'A098765432',
+                employeeSignature: true,
+                employeeSignatureDate: new Date('2023-11-01T08:15:00.000Z').toISOString(),
+                usedPreparer: true,
+                preparerLastName: 'Doe',
+                preparerFirstName: 'John',
+                preparerAddress: '123 Legal Ave',
+                preparerCity: 'San Jose',
+                preparerState: 'CA',
+                preparerZipCode: '95110',
+                preparerSignature: true,
+                preparerSignatureDate: new Date('2023-11-01T08:00:00.000Z').toISOString()
+            },
+            {
+                status: 'Draft',
+                lastName: 'Patel',
+                firstName: 'Aarav',
+                address: '456 Innovation Drive',
+                city: 'Austin',
+                state: 'TX',
+                zipCode: '73301',
+                dateOfBirth: '1995-07-30T00:00:00.000Z',
+                citizenshipStatus: 'AlienAuthorizedToWork',
+                workAuthExpirationDate: new Date('2026-12-31T00:00:00.000Z').toISOString(),
+                employeeSignature: false,
+                employeeSignatureDate: new Date().toISOString()
+            }
+        ];
+        
+        try {
+            for (const form of mockForms) {
+                await i9Service.createForm(form);
+            }
+            await fetchForms();
+        } catch (error) {
+            console.error('Failed to seed forms:', error);
+            setLoading(false);
+        }
+    };
+
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'Completed':
@@ -72,18 +155,26 @@ export const I9Hub: React.FC = () => {
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 tracking-tight">I-9 Forms Directory</h1>
                     <p className="text-slate-500 dark:text-slate-400 font-medium">Manage Employment Eligibility Verifications</p>
                 </div>
-                <button
-                    onClick={handleCreateNew}
-                    className="group relative inline-flex items-center justify-center px-6 py-3 font-semibold text-white transition-all duration-200 bg-blue-600 border border-transparent rounded-xl hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-lg shadow-blue-500/30 overflow-hidden"
-                >
-                    <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-100%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(100%)]">
-                        <div className="relative h-full w-8 bg-white/20" />
-                    </div>
-                    <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
-                    Initiate I-9
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={handleSeedData}
+                        className="px-5 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-200 dark:bg-slate-700/50 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                    >
+                        Seed Demo Data
+                    </button>
+                    <button
+                        onClick={handleCreateNew}
+                        className="group relative inline-flex items-center justify-center px-6 py-3 font-semibold text-white transition-all duration-200 bg-blue-600 border border-transparent rounded-xl hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 shadow-lg shadow-blue-500/30 overflow-hidden"
+                    >
+                        <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-100%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(100%)]">
+                            <div className="relative h-full w-8 bg-white/20" />
+                        </div>
+                        <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        Initiate I-9
+                    </button>
+                </div>
             </div>
 
             {/* Content List */}
