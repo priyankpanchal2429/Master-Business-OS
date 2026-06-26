@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { II9Form, i9Service } from './i9.service';
 import { I9FormModal } from './I9FormModal';
 import { I9FormViewer } from './I9FormViewer';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 export const I9Hub: React.FC = () => {
     const [forms, setForms] = useState<II9Form[]>([]);
@@ -132,7 +132,7 @@ export const I9Hub: React.FC = () => {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-300">
-                                            {form.firstDayOfEmployment ? format(new Date(form.firstDayOfEmployment), 'MMM dd, yyyy') : '-'}
+                                            {form.firstDayOfEmployment ? format(parseISO(form.firstDayOfEmployment), 'MMM dd, yyyy') : '-'}
                                         </td>
                                         <td className="px-6 py-4">
                                             {getStatusBadge(form.status)}

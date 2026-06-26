@@ -18,8 +18,14 @@ export const I9FormViewer: React.FC<Props> = ({ isOpen, onClose, formData }) => 
 
     const formatDate = (isoString?: string) => {
         if (!isoString) return '';
-        const d = new Date(isoString);
-        return `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}/${d.getUTCFullYear()}`;
+        try {
+            const datePart = isoString.split('T')[0];
+            const [y, m, d] = datePart.split('-');
+            if (y && m && d) return `${m}/${d}/${y}`;
+            return isoString;
+        } catch (e) {
+            return '';
+        }
     };
 
     return (
