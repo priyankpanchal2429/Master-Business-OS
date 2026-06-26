@@ -43,6 +43,9 @@ export const I9Hub: React.FC = () => {
             } catch (error) {
                 console.error('Failed to delete form:', error);
             }
+        }
+    };
+
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'Completed':
