@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { II9Form, i9Service } from './i9.service';
 import { I9FormModal } from './I9FormModal';
+import { I9FormViewer } from './I9FormViewer';
 import { format } from 'date-fns';
 
 export const I9Hub: React.FC = () => {
     const [forms, setForms] = useState<II9Form[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isViewerOpen, setIsViewerOpen] = useState(false);
     const [selectedForm, setSelectedForm] = useState<Partial<II9Form> | undefined>();
 
     const fetchForms = async () => {
@@ -33,6 +35,11 @@ export const I9Hub: React.FC = () => {
     const handleEdit = (form: II9Form) => {
         setSelectedForm(form);
         setIsModalOpen(true);
+    };
+
+    const handleView = (form: II9Form) => {
+        setSelectedForm(form);
+        setIsViewerOpen(true);
     };
 
     const handleDelete = async (id: string) => {
@@ -132,7 +139,7 @@ export const I9Hub: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button onClick={() => handleEdit(form)} className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors" title="View Form">
+                                                <button onClick={() => handleView(form)} className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors" title="View Form">
                                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -167,6 +174,14 @@ export const I9Hub: React.FC = () => {
                 }}
                 initialData={selectedForm}
             />
+
+            {selectedForm && (
+                <I9FormViewer
+                    isOpen={isViewerOpen}
+                    onClose={() => setIsViewerOpen(false)}
+                    formData={selectedForm as II9Form}
+                />
+            )}
         </div>
     );
 };
