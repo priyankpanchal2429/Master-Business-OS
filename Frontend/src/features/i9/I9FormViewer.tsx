@@ -8,9 +8,9 @@ interface Props {
 }
 
 export const I9FormViewer: React.FC<Props> = ({ isOpen, onClose, formData }) => {
-    if (!isOpen) return null;
-
     const printRef = useRef<HTMLDivElement>(null);
+
+    if (!isOpen) return null;
 
     const handlePrint = () => {
         window.print();
@@ -23,7 +23,7 @@ export const I9FormViewer: React.FC<Props> = ({ isOpen, onClose, formData }) => 
             const [y, m, d] = datePart.split('-');
             if (y && m && d) return `${m}/${d}/${y}`;
             return isoString;
-        } catch (e) {
+        } catch (_) {
             return '';
         }
     };
