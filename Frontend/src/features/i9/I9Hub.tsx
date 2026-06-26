@@ -73,15 +73,15 @@ export const I9Hub: React.FC = () => {
                 citizenshipStatus: 'Citizen',
                 usedPreparer: false,
                 employeeSignature: true,
-                employeeSignatureDate: new Date('2023-01-10T10:00:00.000Z').toISOString(),
-                firstDayOfEmployment: new Date('2023-01-15T09:00:00.000Z').toISOString(),
+                employeeSignatureDate: '2023-01-10T10:00:00.000Z',
+                firstDayOfEmployment: '2023-01-15T09:00:00.000Z',
                 businessName: 'Master Business OS Inc.',
                 employerSignature: true,
-                employerSignatureDate: new Date('2023-01-11T14:30:00.000Z').toISOString(),
+                employerSignatureDate: '2023-01-11T14:30:00.000Z',
                 listADocumentTitle: 'U.S. Passport',
                 listAIssuingAuthority: 'Department of State',
                 listADocumentNumber: 'P12345678',
-                listAExpirationDate: new Date('2032-04-11T00:00:00.000Z').toISOString()
+                listAExpirationDate: '2032-04-11T00:00:00.000Z'
             },
             {
                 status: 'Pending Review',
@@ -98,7 +98,7 @@ export const I9Hub: React.FC = () => {
                 citizenshipStatus: 'LawfulPermanentResident',
                 alienRegNumber: 'A098765432',
                 employeeSignature: true,
-                employeeSignatureDate: new Date('2023-11-01T08:15:00.000Z').toISOString(),
+                employeeSignatureDate: '2023-11-01T08:15:00.000Z',
                 usedPreparer: true,
                 preparerLastName: 'Doe',
                 preparerFirstName: 'John',
@@ -107,7 +107,7 @@ export const I9Hub: React.FC = () => {
                 preparerState: 'CA',
                 preparerZipCode: '95110',
                 preparerSignature: true,
-                preparerSignatureDate: new Date('2023-11-01T08:00:00.000Z').toISOString()
+                preparerSignatureDate: '2023-11-01T08:00:00.000Z'
             },
             {
                 status: 'Draft',
@@ -119,7 +119,7 @@ export const I9Hub: React.FC = () => {
                 zipCode: '73301',
                 dateOfBirth: '1995-07-30T00:00:00.000Z',
                 citizenshipStatus: 'AlienAuthorizedToWork',
-                workAuthExpirationDate: new Date('2026-12-31T00:00:00.000Z').toISOString(),
+                workAuthExpirationDate: '2026-12-31T00:00:00.000Z',
                 employeeSignature: false,
                 employeeSignatureDate: new Date().toISOString()
             }
@@ -130,8 +130,11 @@ export const I9Hub: React.FC = () => {
                 await i9Service.createForm(form);
             }
             await fetchForms();
-        } catch (error) {
+            alert('Successfully seeded 3 demo forms!');
+        } catch (error: any) {
             console.error('Failed to seed forms:', error);
+            alert('Failed to seed forms: ' + (error?.response?.data?.message || error.message));
+        } finally {
             setLoading(false);
         }
     };
