@@ -40,7 +40,7 @@ const PrintableContent: React.FC<{
                     <div className="meta-divider"></div>
                     <div className="meta-block">
                         <span className="meta-label">EMPLOYEE</span>
-                        <span className="meta-value text-red-bold">{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
+                        <span className="meta-value-emp">{selectedEmployee.first_name} {selectedEmployee.last_name}</span>
                     </div>
                 </div>
             </div>
@@ -102,7 +102,7 @@ const PrintableContent: React.FC<{
                                     <td className="td-adv"></td>
                                     <td className="td-sign">
                                         {isSalaryDay && <span className="salary-watermark">SALARY DAY</span>}
-                                        {isNextSalaryDay && <span className="next-salary-watermark">NEXT PAY DAY</span>}
+                                        {isNextSalaryDay && <span className="next-salary-watermark">SALARY DAY</span>}
                                     </td>
                                 </tr>
                             </React.Fragment>
@@ -319,7 +319,7 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                                                             <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 bg-transparent'}`}>
                                                                 {isSelected && <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
                                                             </div>
-                                                            <span className="font-medium text-sm">{emp.first_name} {emp.last_name}</span>
+                                                            <span className="font-bold text-base">{emp.first_name} {emp.last_name}</span>
                                                             <span className="text-xs text-slate-450 ml-auto uppercase font-bold tracking-widest">{emp.job_title || 'Staff'}</span>
                                                         </div>
                                                     );
@@ -551,6 +551,14 @@ export const FourWeekTimesheet: React.FC<FourWeekTimesheetProps> = ({ isOpen, on
                             .meta-value {
                                 font-size: 8pt;
                                 font-weight: 800;
+                            }
+                            .meta-value-emp {
+                                font-size: 13pt;
+                                font-weight: 900;
+                                color: #dc2626;
+                                line-height: 1.15;
+                                max-width: 85mm;
+                                word-wrap: break-word;
                             }
                             .text-blue { color: #2563eb; }
                             .text-slate { color: #0f172a; }

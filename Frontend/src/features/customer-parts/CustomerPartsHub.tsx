@@ -90,7 +90,7 @@ export const CustomerPartsHub: React.FC = () => {
             {/* Header Area */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Customer Parts Sheets</h1>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Job Cards</h1>
                 </div>
                 {/* Controls */}
                 <div className="flex items-center gap-4">

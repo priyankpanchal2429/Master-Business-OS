@@ -8,7 +8,6 @@ import { SplitBillingCalculator } from './SplitBillingCalculator';
 import { LabelPrintStudio } from './LabelPrintStudio';
 import { MotorPriceCalculator } from './MotorPriceCalculator';
 import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
-import { TimesheetRegister } from './TimesheetRegister';
 import { UnitConverter } from './UnitConverter';
 import { GstCalculator } from './GstCalculator';
 import { FourWeekTimesheet } from './FourWeekTimesheet';
@@ -79,16 +78,6 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Operations',
-        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
-    },
-    {
-        id: 'timesheet',
-        title: 'Attendance Register',
-        subtitle: 'Monthly Timesheet Printer',
-        icon: 'Calendar',
-        gradient: 'from-slate-800 to-slate-900',
-        glow: 'hover:shadow-slate-900/5',
-        tag: 'HR',
         tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
@@ -480,11 +469,6 @@ export const UtilityHub: React.FC = () => {
             {activeModal === 'label-print' && (
                 <LabelPrintStudio onClose={() => setActiveModal(null)} />
             )}
-
-            <TimesheetRegister
-                isOpen={activeModal === 'timesheet'}
-                onClose={() => setActiveModal(null)}
-            />
 
             <FourWeekTimesheet
                 isOpen={activeModal === 'biweekly-timesheet'}
