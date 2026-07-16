@@ -14,6 +14,7 @@ export interface ISelectedPart {
 
 export interface ICustomerPartsSheet {
     _id?: string;
+    job_card_no?: string;
     customer_name: string;
     contact_person: string;
     phone_number: string;
