@@ -2,13 +2,21 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { getInventoryItems, updateItem, InventoryItem } from '../inventory/inventory.service';
+import {
+    getPriceLists,
+    createPriceList,
+    updatePriceList,
+    deletePriceList,
+    ISavedPriceList
+} from '../../services/priceList.service';
 
 export interface QuotationRowItem {
     rowId: string;
-    inventoryItemId?: string; // Present if loaded from inventory DB
+    inventoryItemId?: string;
     name: string;
     size: string;
     model_number: string;
@@ -22,8 +30,8 @@ export interface QuotationRowItem {
 
 export interface MachineSection {
     id: string;
-    machineType: string;   // e.g. "Grinder", "Ribbon Mixer"
-    modelNumber: string;   // e.g. "REG-1816", "RM-500"
+    machineType: string;
+    modelNumber: string;
     items: QuotationRowItem[];
 }
 
@@ -31,82 +39,277 @@ export const PriceListStudio: React.FC = () => {
     const navigate = useNavigate();
     const { showToast } = useToast();
 
-    // Inventory Database Cache (for search & auto-filling)
+    // ── Saved Price Lists Management State ──
+    const [savedLists, setSavedLists] = useState<ISavedPriceList[]>([]);
+    const [isLoadingLists, setIsLoadingLists] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [listToDelete, setListToDelete] = useState<ISavedPriceList | null>(null);
+
+    // ── View State (Job Card style) ──
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [activeListId, setActiveListId] = useState<string | null>(null);
+    const [printList, setPrintList] = useState<ISavedPriceList | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // ── Inventory Database Cache (for builder autocomplete) ──
     const [dbItems, setDbItems] = useState<InventoryItem[]>([]);
-    const [isLoadingDb, setIsLoadingDb] = useState(true);
+    const [isLoadingDb, setIsLoadingDb] = useState(false);
 
-    // Quotation Header State
+    // ── Fleet Machines & Models from Machines Page ──
+    const [fleetMachines, setFleetMachines] = useState<any[]>([]);
+    const [fleetModelsMap, setFleetModelsMap] = useState<Record<string, any[]>>({});
+
+    // ── Builder Form State ──
     const [customerName, setCustomerName] = useState<string>('');
-    const [quotationNumber, setQuotationNumber] = useState<string>(`QT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
-    const [quotationDate, setQuotationDate] = useState<string>(new Date().toISOString().split('T')[0]);
-    const [calcFormula, setCalcFormula] = useState<'base' | 'compound'>('base');
-
-    // Multi-Machine Sections State
-    const [sections, setSections] = useState<MachineSection[]>([
-        {
-            id: 'section-1',
-            machineType: 'Grinder',
-            modelNumber: 'REG-1816',
-            items: []
-        }
-    ]);
-
-    // Active Search dropdown state per section
+    const [locationName, setLocationName] = useState<string>('');
+    const [priceListNo, setPriceListNo] = useState<string>('');
+    const [priceListDate, setPriceListDate] = useState<string>('');
+    const [sections, setSections] = useState<MachineSection[]>([]);
     const [activeSearchSectionId, setActiveSearchSectionId] = useState<string | null>(null);
     const [itemSearchQuery, setItemSearchQuery] = useState<string>('');
 
-    // Load inventory DB
+    // ── Load Saved Price Lists & Fleet Machines ──
+    const fetchLists = async () => {
+        setIsLoadingLists(true);
+        try {
+            const data = await getPriceLists();
+            setSavedLists(data);
+        } catch (error: any) {
+            console.error('Error fetching price lists:', error);
+            showToast('Failed to load saved price lists', 'error');
+        } finally {
+            setIsLoadingLists(false);
+        }
+    };
+
+    const fetchFleetData = async () => {
+        try {
+            const res = await api.get('/machines');
+            const machinesData = res.data.data || [];
+            setFleetMachines(machinesData);
+
+            const modelsMap: Record<string, any[]> = {};
+            for (const m of machinesData) {
+                try {
+                    const modRes = await api.get(`/machines/${m._id}/models`);
+                    modelsMap[m.name] = modRes.data.data || [];
+                    modelsMap[m._id] = modRes.data.data || [];
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+            setFleetModelsMap(modelsMap);
+        } catch (err) {
+            console.error('Error loading machines from Machines page:', err);
+        }
+    };
+
+    useEffect(() => {
+        fetchLists();
+        fetchFleetData();
+    }, []);
+
+    // ── Load Inventory Database when builder opens ──
     const fetchInventory = async () => {
+        if (dbItems.length > 0) return;
         setIsLoadingDb(true);
         try {
             const data = await getInventoryItems();
             setDbItems(data);
         } catch (error: any) {
             console.error('Error loading inventory database:', error);
-            showToast('Failed to load inventory for search autocomplete', 'error');
+            showToast('Failed to load inventory for autocomplete', 'error');
         } finally {
             setIsLoadingDb(false);
         }
     };
 
-    useEffect(() => {
-        fetchInventory();
-    }, []);
-
-    // Unique Categories across all inventory items
+    // ── Unique Categories (Only show machines added on Machines Page) ──
     const availableCategories = useMemo(() => {
         const set = new Set<string>();
-        dbItems.forEach(item => {
-            if (item.category && item.category.trim()) {
-                set.add(item.category.trim());
+        fleetMachines.forEach(m => {
+            if (m.name && m.name.trim()) {
+                set.add(m.name.trim());
             }
         });
-        return Array.from(set).sort();
-    }, [dbItems]);
+        return Array.from(set);
+    }, [fleetMachines]);
 
-    // Unique Headings (in_use) across inventory items
+    // ── Models across Machines Page + Inventory Items ──
     const getAvailableModelsForCategory = (category: string) => {
         const set = new Set<string>();
+        const catTrimmed = category?.trim() || '';
+
+        // 1. Models defined under this machine on the Machines Page
+        const fleetModels = fleetModelsMap[catTrimmed] || [];
+        fleetModels.forEach(m => {
+            if (m.model_number && m.model_number.trim()) {
+                set.add(m.model_number.trim());
+            }
+        });
+
+        // 2. Also check inventory items matching this category
         dbItems.forEach(item => {
-            if (!category || category === 'ALL' || item.category?.trim().toLowerCase() === category.trim().toLowerCase()) {
+            if (!catTrimmed || catTrimmed === 'ALL' || item.category?.trim().toLowerCase() === catTrimmed.toLowerCase()) {
                 if (item.in_use && item.in_use.trim()) {
                     item.in_use.split(',').forEach(tag => {
                         const trimmed = tag.trim();
                         if (trimmed) set.add(trimmed);
                     });
                 }
+                if (item.model_number && item.model_number.trim()) {
+                    set.add(item.model_number.trim());
+                }
+                if (item.sku && item.sku.trim()) {
+                    set.add(item.sku.trim());
+                }
             }
         });
         return Array.from(set).sort();
     };
 
-    // Add New Machine Section
+    // ── Handle Open Builder for New List ──
+    const handleCreateNew = () => {
+        setActiveListId(null);
+        setCustomerName('');
+        setLocationName('');
+        setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
+        setPriceListDate(new Date().toISOString().split('T')[0]);
+        setSections([
+            {
+                id: `section-${Date.now()}`,
+                machineType: 'Grinder',
+                modelNumber: 'REG-1816',
+                items: []
+            }
+        ]);
+        setIsFormOpen(true);
+        fetchInventory();
+    };
+
+    // ── Handle Open Builder for Edit ──
+    const handleEdit = (list: ISavedPriceList) => {
+        setActiveListId(list._id || null);
+        setCustomerName(list.customer_name || '');
+        setLocationName(list.location || '');
+        setPriceListNo(list.price_list_no || `REPL-${Math.floor(100 + Math.random() * 900)}`);
+        setPriceListDate(list.date || new Date().toISOString().split('T')[0]);
+        setSections(list.sections && list.sections.length > 0 ? list.sections : [
+            {
+                id: `section-${Date.now()}`,
+                machineType: 'Grinder',
+                modelNumber: '',
+                items: []
+            }
+        ]);
+        setIsFormOpen(true);
+        fetchInventory();
+    };
+
+    // ── Handle Duplicate List ──
+    const handleDuplicate = (list: ISavedPriceList) => {
+        setActiveListId(null);
+        setCustomerName(list.customer_name ? `${list.customer_name} (Copy)` : 'Copy');
+        setLocationName(list.location || '');
+        setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
+        setPriceListDate(new Date().toISOString().split('T')[0]);
+        setSections((list.sections || []).map(sec => ({
+            ...sec,
+            id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            items: (sec.items || []).map(i => ({
+                ...i,
+                rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+                isDirty: false
+            }))
+        })));
+        setIsFormOpen(true);
+        fetchInventory();
+        showToast('Duplicated list into builder. Review and save.', 'info');
+    };
+
+    // ── Handle Delete List ──
+    const handleDeleteConfirm = async () => {
+        if (!listToDelete || !listToDelete._id) return;
+        try {
+            await deletePriceList(listToDelete._id);
+            showToast('Price list deleted successfully', 'success');
+            setListToDelete(null);
+            fetchLists();
+        } catch (error: any) {
+            console.error('Error deleting price list:', error);
+            showToast('Failed to delete price list', 'error');
+        }
+    };
+
+    // ── Builder Actions (Save & Save+Print) ──
+    const buildPayload = (): Partial<ISavedPriceList> => {
+        return {
+            price_list_no: priceListNo.trim() || `REPL-${Date.now()}`,
+            customer_name: customerName.trim(),
+            location: locationName.trim(),
+            date: priceListDate || new Date().toISOString().split('T')[0],
+            sections: sections
+        };
+    };
+
+    const handleSaveOnly = async () => {
+        if (!customerName.trim()) {
+            showToast('Please enter Customer Name', 'warning');
+            return;
+        }
+        setIsSaving(true);
+        try {
+            const payload = buildPayload();
+            if (activeListId) {
+                await updatePriceList(activeListId, payload);
+                showToast('Price list updated successfully', 'success');
+            } else {
+                await createPriceList(payload);
+                showToast('New price list created successfully', 'success');
+            }
+            setIsFormOpen(false);
+            fetchLists();
+        } catch (error: any) {
+            console.error('Error saving price list:', error);
+            showToast('Failed to save price list: ' + (error.message || 'Unknown error'), 'error');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleSaveAndPrint = async () => {
+        if (!customerName.trim()) {
+            showToast('Please enter Customer Name', 'warning');
+            return;
+        }
+        setIsSaving(true);
+        try {
+            const payload = buildPayload();
+            let saved: ISavedPriceList;
+            if (activeListId) {
+                saved = await updatePriceList(activeListId, payload);
+                showToast('Price list updated and ready for print', 'success');
+            } else {
+                saved = await createPriceList(payload);
+                showToast('Price list created and ready for print', 'success');
+            }
+            setIsFormOpen(false);
+            fetchLists();
+            setPrintList(saved);
+        } catch (error: any) {
+            console.error('Error saving price list:', error);
+            showToast('Failed to save price list', 'error');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    // ── Builder Section & Item Row Management ──
     const handleAddSection = () => {
-        const newId = `section-${Date.now()}`;
         setSections(prev => [
             ...prev,
             {
-                id: newId,
+                id: `section-${Date.now()}`,
                 machineType: '',
                 modelNumber: '',
                 items: []
@@ -115,7 +318,6 @@ export const PriceListStudio: React.FC = () => {
         showToast('Added new machine section', 'success');
     };
 
-    // Remove Machine Section
     const handleRemoveSection = (sectionId: string) => {
         if (sections.length === 1) {
             showToast('You must keep at least one machine section', 'error');
@@ -126,14 +328,12 @@ export const PriceListStudio: React.FC = () => {
         showToast('Removed machine section', 'success');
     };
 
-    // Update Section Header (Machine Type or Model Number)
     const handleSectionChange = (sectionId: string, field: 'machineType' | 'modelNumber', value: string) => {
         setSections(prev =>
             prev.map(sec => sec.id === sectionId ? { ...sec, [field]: value } : sec)
         );
     };
 
-    // Add Manual Blank Item Row to Section
     const handleAddManualItem = (sectionId: string) => {
         const section = sections.find(s => s.id === sectionId);
         const newRow: QuotationRowItem = {
@@ -153,7 +353,6 @@ export const PriceListStudio: React.FC = () => {
         );
     };
 
-    // Add Item from Inventory DB to Section
     const handleAddItemFromDb = (sectionId: string, dbItem: InventoryItem) => {
         const section = sections.find(s => s.id === sectionId);
         const newRow: QuotationRowItem = {
@@ -177,7 +376,6 @@ export const PriceListStudio: React.FC = () => {
         showToast(`Added "${dbItem.name}"`, 'success');
     };
 
-    // Remove Item Row
     const handleRemoveItem = (sectionId: string, rowId: string) => {
         setSections(prev =>
             prev.map(sec => sec.id === sectionId ? {
@@ -187,7 +385,6 @@ export const PriceListStudio: React.FC = () => {
         );
     };
 
-    // Handle Item Field Change
     const handleItemChange = (sectionId: string, rowId: string, field: keyof QuotationRowItem, value: any) => {
         setSections(prev =>
             prev.map(sec => sec.id === sectionId ? {
@@ -201,10 +398,8 @@ export const PriceListStudio: React.FC = () => {
         );
     };
 
-    // Save Row Changes Back to Inventory DB (if item originated from DB)
     const handleSaveRowToDb = async (sectionId: string, item: QuotationRowItem) => {
         if (!item.inventoryItemId) return;
-
         setSections(prev =>
             prev.map(sec => sec.id === sectionId ? {
                 ...sec,
@@ -240,7 +435,7 @@ export const PriceListStudio: React.FC = () => {
         }
     };
 
-    // Calculate row financial metrics
+    // ── Row Financial Metrics (Standard / Base formula without compound option) ──
     const calculateRowMetrics = (item: QuotationRowItem) => {
         const qty = Number(item.qty) || 1;
         const purchasePrice = Number(item.unit_price) || 0;
@@ -249,14 +444,7 @@ export const PriceListStudio: React.FC = () => {
 
         const totalPrice = qty * purchasePrice;
         const marginAmount = totalPrice * (marginRate / 100);
-
-        let gstAmount = 0;
-        if (calcFormula === 'base') {
-            gstAmount = totalPrice * (gstRate / 100);
-        } else {
-            gstAmount = (totalPrice + marginAmount) * (gstRate / 100);
-        }
-
+        const gstAmount = totalPrice * (gstRate / 100);
         const finalPrice = totalPrice + marginAmount + gstAmount;
 
         return {
@@ -269,7 +457,6 @@ export const PriceListStudio: React.FC = () => {
         };
     };
 
-    // Calculate Section Subtotals
     const calculateSectionSubtotal = (items: QuotationRowItem[]) => {
         let totalQty = 0;
         let totalPurchase = 0;
@@ -289,7 +476,6 @@ export const PriceListStudio: React.FC = () => {
         return { totalQty, totalPurchase, totalGst, totalMargin, totalFinal };
     };
 
-    // Grand Totals across all sections
     const grandTotals = useMemo(() => {
         let totalQty = 0;
         let totalPurchase = 0;
@@ -298,7 +484,7 @@ export const PriceListStudio: React.FC = () => {
         let totalFinal = 0;
 
         sections.forEach(sec => {
-            const sub = calculateSectionSubtotal(sec.items);
+            const sub = calculateSectionSubtotal(sec.items || []);
             totalQty += sub.totalQty;
             totalPurchase += sub.totalPurchase;
             totalGst += sub.totalGst;
@@ -307,455 +493,555 @@ export const PriceListStudio: React.FC = () => {
         });
 
         return { totalQty, totalPurchase, totalGst, totalMargin, totalFinal };
-    }, [sections, calcFormula]);
+    }, [sections]);
 
-    // Print Quotation Sheet
-    const handlePrintQuotation = () => {
-        if (!customerName.trim()) {
-            showToast('Please enter Customer Name before printing quotation', 'warning');
-        }
-        window.print();
-    };
+    const inputCls = 'w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all';
 
-    // Export Quotation to CSV
-    const handleExportCSV = () => {
-        const headers = ['Machine Section', 'Model Number', 'No.', 'Item Name', 'Size', 'Item Model No', 'QTY', 'Purchase Price (INR)', 'Total Price (INR)', 'GST (%)', 'GST Amount (INR)', 'Margin (%)', 'Margin Amount (INR)', 'Final Selling Price (INR)'];
-        const rows: any[] = [];
+    // ── PRINT VIEW RENDERER ──
+    if (printList) {
+        let printTotalQty = 0;
+        let printTotalPurchase = 0;
+        let printTotalGst = 0;
+        let printTotalMargin = 0;
+        let printTotalFinal = 0;
 
-        sections.forEach(sec => {
-            sec.items.forEach((item, idx) => {
-                const m = calculateRowMetrics(item);
-                rows.push([
-                    `"${(sec.machineType || 'General').replace(/"/g, '""')}"`,
-                    `"${(sec.modelNumber || '').replace(/"/g, '""')}"`,
-                    idx + 1,
-                    `"${(item.name || '').replace(/"/g, '""')}"`,
-                    `"${(item.size || '').replace(/"/g, '""')}"`,
-                    `"${(item.model_number || '').replace(/"/g, '""')}"`,
-                    m.qty,
-                    m.purchasePrice.toFixed(2),
-                    m.totalPrice.toFixed(2),
-                    item.gst_rate,
-                    m.gstAmount.toFixed(2),
-                    item.margin_rate,
-                    m.marginAmount.toFixed(2),
-                    m.finalPrice.toFixed(2)
-                ]);
-            });
+        (printList.sections || []).forEach(sec => {
+            const sub = calculateSectionSubtotal(sec.items || []);
+            printTotalQty += sub.totalQty;
+            printTotalPurchase += sub.totalPurchase;
+            printTotalGst += sub.totalGst;
+            printTotalMargin += sub.totalMargin;
+            printTotalFinal += sub.totalFinal;
         });
 
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `Quotation_${(customerName || 'Customer').replace(/[^a-zA-Z0-9]/g, '_')}_${quotationDate}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    };
+        return (
+            <div className="font-['DM_Sans',sans-serif] bg-white text-slate-900 min-h-screen p-8 print:p-0">
+                <div className="max-w-5xl mx-auto space-y-6">
+                    {/* Print Controls Top Strip */}
+                    <div className="flex items-center justify-between bg-slate-100 p-4 rounded-2xl border border-slate-200 print:hidden">
+                        <button
+                            onClick={() => setPrintList(null)}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-slate-700 hover:bg-slate-50 font-bold border border-slate-200 shadow-sm transition-all"
+                        >
+                            <Icons.ChevronLeft className="w-4 h-4" /> Back to Price Lists
+                        </button>
+                        <button
+                            onClick={() => window.print()}
+                            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-bold shadow-md transition-all"
+                        >
+                            <Icons.Printer className="w-4 h-4" /> Print Quotation / PDF
+                        </button>
+                    </div>
 
-    return (
-        <div className="min-h-screen bg-slate-50/50 dark:bg-dark-bg text-slate-800 dark:text-dark-text p-4 md:p-8 space-y-6">
-            {/* Top Navigation & Action Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-200/80 dark:border-dark-border shadow-sm print:hidden">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => navigate('/utility-hub')}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-all shadow-sm"
-                        title="Back to Utility Hub"
-                    >
-                        <Icons.ChevronLeft className="w-5 h-5" /> Back
-                    </button>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold uppercase tracking-wider">
-                                Quotation & Price List Builder
-                            </span>
+                    {/* Corporate Quotation Sheet */}
+                    <div className="border-2 border-slate-800 p-8 rounded-3xl space-y-8 bg-white print:border-none print:p-0 print:rounded-none">
+                        {/* Header Branding */}
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-b-2 border-slate-800 pb-6">
+                            <div>
+                                <h1 className="text-3xl font-black text-slate-900 tracking-tight">RAJESH ENGINEERING</h1>
+                                <p className="text-xs font-semibold text-slate-600 mt-1">Industrial Machinery, Precision Engineering & Spare Parts</p>
+                                <p className="text-xs text-slate-500 mt-0.5">Plot No. 42, GIDC Industrial Estate, Ahmedabad, Gujarat, India</p>
+                            </div>
+                            <div className="text-right sm:border-l-2 sm:border-slate-200 sm:pl-6">
+                                <span className="text-xs font-black uppercase text-blue-600 tracking-wider block">PRICE LIST / QUOTATION</span>
+                                <h2 className="text-xl font-black text-slate-900 mt-0.5 font-mono">{printList.price_list_no}</h2>
+                                <p className="text-xs font-semibold text-slate-600 mt-1">Date: {printList.date}</p>
+                            </div>
                         </div>
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                            Multi-Machine Quotation Studio
-                        </h1>
-                        <p className="text-sm font-medium text-slate-500 dark:text-dark-muted mt-0.5">
-                            Enter Customer Name, add multiple Machine Models, and manually customize or import items per machine
-                        </p>
-                    </div>
-                </div>
 
-                <div className="flex items-center gap-3 self-start md:self-auto flex-wrap">
-                    <button
-                        onClick={handleExportCSV}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition-all"
-                    >
-                        <Icons.Download className="w-4 h-4" /> Export CSV
-                    </button>
-                    <button
-                        onClick={handlePrintQuotation}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/20 transition-all"
-                    >
-                        <Icons.Printer className="w-4 h-4" /> Print Quotation Sheet
-                    </button>
+                        {/* Customer Information Box */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                            <div>
+                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Customer / Company Name</span>
+                                <span className="text-base font-bold text-slate-900 block mt-0.5">{printList.customer_name}</span>
+                            </div>
+                            <div>
+                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Location / Site</span>
+                                <span className="text-base font-semibold text-slate-700 block mt-0.5">{printList.location || 'N/A'}</span>
+                            </div>
+                        </div>
+
+                        {/* Sections & Items Table */}
+                        <div className="space-y-6">
+                            {(printList.sections || []).map((sec, idx) => {
+                                const sub = calculateSectionSubtotal(sec.items || []);
+                                return (
+                                    <div key={sec.id || idx} className="space-y-3">
+                                        <div className="bg-slate-800 text-white px-4 py-2 rounded-xl flex items-center justify-between text-sm font-bold">
+                                            <span>{idx + 1}. Machine Section: {sec.machineType || 'General Equipment'} {sec.modelNumber ? `(${sec.modelNumber})` : ''}</span>
+                                            <span className="text-xs font-normal text-slate-300">{sec.items?.length || 0} items</span>
+                                        </div>
+                                        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                                            <table className="w-full text-left text-xs">
+                                                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                                                    <tr>
+                                                        <th className="py-2.5 px-3">No.</th>
+                                                        <th className="py-2.5 px-3">Item Description</th>
+                                                        <th className="py-2.5 px-3">Size / Specs</th>
+                                                        <th className="py-2.5 px-3">Model No.</th>
+                                                        <th className="py-2.5 px-3 text-center">Qty</th>
+                                                        <th className="py-2.5 px-3 text-right">Unit Price</th>
+                                                        <th className="py-2.5 px-3 text-right">GST</th>
+                                                        <th className="py-2.5 px-3 text-right">Final Amount</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100">
+                                                    {(sec.items || []).map((item, iIdx) => {
+                                                        const m = calculateRowMetrics(item);
+                                                        return (
+                                                            <tr key={item.rowId || iIdx}>
+                                                                <td className="py-2.5 px-3 font-semibold">{iIdx + 1}</td>
+                                                                <td className="py-2.5 px-3 font-bold text-slate-900">{item.name}</td>
+                                                                <td className="py-2.5 px-3 text-slate-600">{item.size || '-'}</td>
+                                                                <td className="py-2.5 px-3 font-mono text-slate-600">{item.model_number || '-'}</td>
+                                                                <td className="py-2.5 px-3 text-center font-bold">{m.qty}</td>
+                                                                <td className="py-2.5 px-3 text-right">₹{m.purchasePrice.toFixed(2)}</td>
+                                                                <td className="py-2.5 px-3 text-right">{item.gst_rate}% (₹{m.gstAmount.toFixed(2)})</td>
+                                                                <td className="py-2.5 px-3 text-right font-black text-slate-900">₹{m.finalPrice.toFixed(2)}</td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                                <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
+                                                    <tr>
+                                                        <td colSpan={4} className="py-2 px-3 text-right text-slate-500">Section Subtotal:</td>
+                                                        <td className="py-2 px-3 text-center">{sub.totalQty}</td>
+                                                        <td colSpan={2} className="py-2 px-3 text-right text-slate-500">Total + Margin + GST:</td>
+                                                        <td className="py-2 px-3 text-right text-emerald-700 font-black">₹{sub.totalFinal.toFixed(2)}</td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Grand Total Summary */}
+                        <div className="bg-slate-900 text-white p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Grand Quotation Total</span>
+                                <span className="text-2xl font-black text-white block mt-0.5">₹{printTotalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="flex gap-6 text-sm text-right">
+                                <div>
+                                    <span className="text-[11px] text-slate-400 font-bold block">Total Items</span>
+                                    <span className="font-bold text-white">{printTotalQty} units</span>
+                                </div>
+                                <div>
+                                    <span className="text-[11px] text-slate-400 font-bold block">Base Cost</span>
+                                    <span className="font-bold text-slate-300">₹{printTotalPurchase.toFixed(2)}</span>
+                                </div>
+                                <div>
+                                    <span className="text-[11px] text-slate-400 font-bold block">Total GST</span>
+                                    <span className="font-bold text-slate-300">₹{printTotalGst.toFixed(2)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Signature & Signoff */}
+                        <div className="grid grid-cols-2 gap-8 pt-8 border-t border-slate-200 text-xs">
+                            <div>
+                                <h4 className="font-bold uppercase tracking-wider text-slate-700 mb-1">Commercial Terms & Conditions:</h4>
+                                <ul className="list-disc pl-4 text-slate-600 space-y-1">
+                                    <li>Quotation validity: 15 days from issue date.</li>
+                                    <li>GST taxes applicable at standard Government rates.</li>
+                                    <li>Delivery schedule: Within 3-4 weeks from formal purchase order.</li>
+                                    <li>Payment terms: 50% advance along with PO, balance against dispatch.</li>
+                                </ul>
+                            </div>
+                            <div className="text-right flex flex-col justify-end">
+                                <p className="font-bold uppercase tracking-wider text-slate-900">For RAJESH ENGINEERING</p>
+                                <div className="h-16"></div>
+                                <p className="font-bold border-t border-slate-400 pt-1 inline-block self-end text-slate-700">Authorized Signatory</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+        );
+    }
 
-            {/* Print Header ONLY visible when printing (`window.print()`) */}
-            <div className="hidden print:block mb-6 border-b-2 border-slate-900 pb-4">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <h1 className="text-3xl font-black text-black tracking-tight">RAJESH ENGINEERING</h1>
-                        <p className="text-sm font-semibold text-slate-700 mt-1">Authorized Industrial Manufacturer & Spares Supplier</p>
-                        <p className="text-xs font-medium text-slate-600">Email: contact@rajeshengineering.com | GSTIN: 24AAACR1234F1Z1</p>
-                    </div>
-                    <div className="text-right">
-                        <h2 className="text-xl font-bold uppercase tracking-wider text-slate-900">COMMERCIAL QUOTATION</h2>
-                        <p className="text-xs font-semibold text-slate-700 mt-0.5">Ref No: <span className="font-bold">{quotationNumber}</span></p>
-                        <p className="text-xs font-semibold text-slate-700">Date: <span className="font-bold">{quotationDate}</span></p>
-                    </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-300 flex justify-between items-center bg-slate-100 p-3 rounded">
-                    <div>
-                        <span className="text-xs font-bold uppercase text-slate-500 block">Customer / Consignee:</span>
-                        <span className="text-lg font-black text-slate-900">{customerName || 'General Quotation / Open Customer'}</span>
-                    </div>
-                    <div className="text-right">
-                        <span className="text-xs font-bold uppercase text-slate-500 block">Total Machines:</span>
-                        <span className="text-base font-bold text-slate-900">{sections.length} Section(s)</span>
-                    </div>
-                </div>
-            </div>
+    // ── BUILDER VIEW RENDERER ──
+    if (isFormOpen) {
+        const totalSelectedItems = sections.reduce((sum, s) => sum + (s.items?.length || 0), 0);
+        const totalSelectedQty = grandTotals.totalQty;
 
-            {/* Quotation Details Header Box (Interactive) */}
-            <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-200/80 dark:border-dark-border shadow-sm space-y-4 print:hidden">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    {/* Customer Name Input */}
-                    <div className="md:col-span-2">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-dark-muted mb-1.5">
-                            Customer Name / Company *
-                        </label>
-                        <div className="relative">
-                            <Icons.Users className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        return (
+            <div className="flex flex-col h-full w-full gap-5 font-['DM_Sans',sans-serif]">
+                {/* Header matching Job Card Form */}
+                <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 p-2">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => setIsFormOpen(false)}
+                            className="w-10 h-10 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
+                            title="Back to Price Lists"
+                        >
+                            <Icons.ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <div>
+                            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">
+                                {activeListId ? 'Edit' : 'New'} Price List
+                            </h1>
+                            <p className="text-slate-500 dark:text-dark-muted font-medium mt-1">
+                                {customerName || 'Untitled Price List'}
+                                {totalSelectedItems > 0 && (
+                                    <span className="ml-3 text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                                        {totalSelectedItems} items ({totalSelectedQty} qty)
+                                    </span>
+                                )}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setIsFormOpen(false)}
+                            className="px-5 py-2.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors font-bold rounded-xl shadow-sm"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            onClick={handleSaveOnly}
+                            disabled={isSaving || !customerName.trim()}
+                            className="bg-slate-800 hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2"
+                        >
+                            {isSaving ? <><Icons.Loader className="w-4 h-4 animate-spin" /> Saving...</> : <><Icons.Check className="w-4 h-4" /> Save</>}
+                        </button>
+                        <button
+                            onClick={handleSaveAndPrint}
+                            disabled={isSaving || !customerName.trim()}
+                            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-7 py-2.5 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2"
+                        >
+                            <Icons.Printer className="w-4 h-4" /> Save & Print
+                        </button>
+                    </div>
+                </header>
+
+                {/* Customer Details Strip matching Job Card */}
+                <div className="bg-white dark:bg-dark-card rounded-3xl border border-slate-100 dark:border-dark-card shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden shrink-0">
+                    <div className="px-5 py-4 border-b border-slate-100 dark:border-dark-card bg-slate-50 dark:bg-dark-bg flex items-center gap-2">
+                        <Icons.Users className="w-4 h-4 text-blue-600" />
+                        <span className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Customer & Quotation Details</span>
+                    </div>
+                    <div className="px-6 pb-6 pt-4 grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div>
+                            <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
+                                Customer Name <span className="text-red-500">*</span>
+                            </label>
                             <input
                                 type="text"
-                                placeholder="e.g. M/s ABC Industries Pvt Ltd"
                                 value={customerName}
                                 onChange={e => setCustomerName(e.target.value)}
-                                className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 shadow-inner"
+                                className={inputCls}
+                                placeholder="Company or client name"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
+                                Location / Site
+                            </label>
+                            <input
+                                type="text"
+                                value={locationName}
+                                onChange={e => setLocationName(e.target.value)}
+                                className={inputCls}
+                                placeholder="City or site location"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
+                                Price List No.
+                            </label>
+                            <input
+                                type="text"
+                                value={priceListNo}
+                                onChange={e => setPriceListNo(e.target.value)}
+                                className={inputCls}
+                                placeholder="e.g. REPL-101"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
+                                Date
+                            </label>
+                            <input
+                                type="date"
+                                value={priceListDate}
+                                onChange={e => setPriceListDate(e.target.value)}
+                                className={inputCls}
                             />
                         </div>
                     </div>
-
-                    {/* Quotation Number */}
-                    <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-dark-muted mb-1.5">
-                            Quotation Ref No.
-                        </label>
-                        <input
-                            type="text"
-                            value={quotationNumber}
-                            onChange={e => setQuotationNumber(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500"
-                        />
-                    </div>
-
-                    {/* Quotation Date */}
-                    <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-dark-muted mb-1.5">
-                            Date
-                        </label>
-                        <input
-                            type="date"
-                            value={quotationDate}
-                            onChange={e => setQuotationDate(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500"
-                        />
-                    </div>
                 </div>
 
-                {/* Margin Formula Setting */}
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-dark-border/60">
-                    <span className="text-xs font-bold text-slate-500 dark:text-dark-muted">
-                        ⚙️ Tax & Profit Margin Formula:
-                    </span>
-                    <div className="flex bg-slate-100 dark:bg-dark-bg p-1 rounded-xl border border-slate-200 dark:border-dark-border">
-                        <button
-                            type="button"
-                            onClick={() => setCalcFormula('base')}
-                            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                                calcFormula === 'base'
-                                    ? 'bg-white dark:bg-dark-card text-blue-600 dark:text-blue-400 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                            Base Margin
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setCalcFormula('compound')}
-                            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                                calcFormula === 'compound'
-                                    ? 'bg-white dark:bg-dark-card text-blue-600 dark:text-blue-400 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                            Compound (GST on Margin)
-                        </button>
-                    </div>
-                </div>
-            </div>
+                {/* Machine Sections & Product List */}
+                <div className="space-y-8">
+                    {sections.map((section, secIndex) => {
+                        const availableModels = getAvailableModelsForCategory(section.machineType);
+                        const subtotal = calculateSectionSubtotal(section.items || []);
 
-            {/* Machine Sections List */}
-            <div className="space-y-8">
-                {sections.map((section, secIndex) => {
-                    const availableModels = getAvailableModelsForCategory(section.machineType);
-                    const subtotal = calculateSectionSubtotal(section.items);
-
-                    return (
-                        <div
-                            key={section.id}
-                            className="bg-white dark:bg-dark-card rounded-3xl border-2 border-slate-200/90 dark:border-dark-border shadow-md overflow-hidden transition-all"
-                        >
-                            {/* Section Header: Select Machine & Model No */}
-                            <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div className="flex items-center gap-3 flex-wrap flex-1">
-                                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow">
-                                        #{secIndex + 1}
+                        return (
+                            <div
+                                key={section.id}
+                                className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-3xl p-6 shadow-sm space-y-4 transition-all"
+                            >
+                                {/* Section Header Strip */}
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-dark-border/60 pb-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400 font-black text-sm">
+                                            #{secIndex + 1}
+                                        </div>
+                                        <div>
+                                            <h3 className="text-base font-black text-slate-900 dark:text-dark-text tracking-tight">
+                                                Machine Specification Section
+                                            </h3>
+                                            <p className="text-xs font-semibold text-slate-400">
+                                                Group machinery model and dedicated spare parts/items
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-                                        {/* Select Machine Input/Dropdown */}
-                                        <div className="flex-1 max-w-xs">
-                                            <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1">
-                                                Select / Enter Machine Type *
-                                            </label>
-                                            <div className="relative">
+
+                                    {/* Machine & Model Selector Drop Boxes */}
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-dark-bg p-1.5 rounded-xl border border-slate-200 dark:border-dark-border">
+                                            <span className="text-xs font-bold text-slate-500 px-2">Machine:</span>
+                                            <select
+                                                value={availableCategories.includes(section.machineType) ? section.machineType : (section.machineType ? '__custom_machine__' : '')}
+                                                onChange={e => handleSectionChange(section.id, 'machineType', e.target.value)}
+                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 w-44 shadow-2xs cursor-pointer"
+                                            >
+                                                <option value="">Select Machine...</option>
+                                                {availableCategories.map((cat, idx) => (
+                                                    <option key={idx} value={cat}>{cat}</option>
+                                                ))}
+                                                { !availableCategories.includes(section.machineType) && section.machineType && section.machineType !== '__custom_machine__' && (
+                                                    <option value={section.machineType}>{section.machineType}</option>
+                                                )}
+                                                <option value="__custom_machine__">+ Other / Custom Machine...</option>
+                                            </select>
+                                            { (section.machineType === '__custom_machine__' || (!availableCategories.includes(section.machineType) && section.machineType !== '')) && (
                                                 <input
                                                     type="text"
-                                                    list={`machine-types-${section.id}`}
-                                                    value={section.machineType}
+                                                    placeholder="Type Custom Machine..."
+                                                    value={section.machineType === '__custom_machine__' ? '' : section.machineType}
                                                     onChange={e => handleSectionChange(section.id, 'machineType', e.target.value)}
-                                                    placeholder="e.g. Grinder, Ribbon Mixer..."
-                                                    className="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400"
+                                                    autoFocus
+                                                    className="bg-white dark:bg-dark-card border border-blue-400 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-100 w-36 animate-in fade-in"
                                                 />
-                                                <datalist id={`machine-types-${section.id}`}>
-                                                    {availableCategories.map(cat => (
-                                                        <option key={cat} value={cat} />
-                                                    ))}
-                                                    <option value="Grinder" />
-                                                    <option value="Ribbon Mixer" />
-                                                    <option value="Pulverizer" />
-                                                    <option value="Juicer Machine" />
-                                                </datalist>
-                                            </div>
+                                            )}
                                         </div>
 
-                                        {/* Select Machine Model No */}
-                                        <div className="flex-1 max-w-xs">
-                                            <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1">
-                                                Select / Enter Machine Model No *
-                                            </label>
-                                            <div className="relative">
+                                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-dark-bg p-1.5 rounded-xl border border-slate-200 dark:border-dark-border">
+                                            <span className="text-xs font-bold text-slate-500 px-2">Model No:</span>
+                                            <select
+                                                value={availableModels.includes(section.modelNumber) ? section.modelNumber : (section.modelNumber ? '__custom_model__' : '')}
+                                                onChange={e => handleSectionChange(section.id, 'modelNumber', e.target.value)}
+                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 w-44 shadow-2xs cursor-pointer font-mono"
+                                            >
+                                                <option value="">Select Model No...</option>
+                                                {availableModels.map((m, idx) => (
+                                                    <option key={idx} value={m}>{m}</option>
+                                                ))}
+                                                { !availableModels.includes(section.modelNumber) && section.modelNumber && section.modelNumber !== '__custom_model__' && (
+                                                    <option value={section.modelNumber}>{section.modelNumber}</option>
+                                                )}
+                                                <option value="__custom_model__">+ Other / Custom Model No...</option>
+                                            </select>
+                                            { (section.modelNumber === '__custom_model__' || (!availableModels.includes(section.modelNumber) && section.modelNumber !== '')) && (
                                                 <input
                                                     type="text"
-                                                    list={`machine-models-${section.id}`}
-                                                    value={section.modelNumber}
+                                                    placeholder="Type Custom Model..."
+                                                    value={section.modelNumber === '__custom_model__' ? '' : section.modelNumber}
                                                     onChange={e => handleSectionChange(section.id, 'modelNumber', e.target.value)}
-                                                    placeholder="e.g. REG-1816, RM-500..."
-                                                    className="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400"
+                                                    autoFocus
+                                                    className="bg-white dark:bg-dark-card border border-blue-400 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-100 w-36 font-mono animate-in fade-in"
                                                 />
-                                                <datalist id={`machine-models-${section.id}`}>
-                                                    {availableModels.map(mod => (
-                                                        <option key={mod} value={mod} />
-                                                    ))}
-                                                </datalist>
-                                            </div>
+                                            )}
                                         </div>
+
+                                        {sections.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveSection(section.id)}
+                                                className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors font-bold text-xs"
+                                                title="Remove this Machine Section"
+                                            >
+                                                <Icons.Trash2 className="w-4 h-4" />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
 
-                                {/* Remove Section Button */}
-                                <div className="flex items-center gap-2 self-end md:self-auto print:hidden">
-                                    <button
-                                        onClick={() => handleRemoveSection(section.id)}
-                                        className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-300 hover:text-white transition-colors text-xs font-bold flex items-center gap-1.5 px-3"
-                                        title="Remove this entire machine section"
-                                    >
-                                        <Icons.Trash className="w-4 h-4" /> Remove Section
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Section Items Table */}
-                            <div className="p-4 md:p-6 space-y-4">
-                                {section.items.length === 0 ? (
-                                    <div className="py-12 border-2 border-dashed border-slate-200 dark:border-dark-border rounded-2xl flex flex-col items-center justify-center text-center">
-                                        <Icons.Plus className="w-10 h-10 text-slate-300 dark:text-dark-muted mb-2 animate-bounce" />
-                                        <h4 className="text-base font-bold text-slate-800 dark:text-white">
-                                            No Items Added Under "{section.machineType || 'This Machine'}" Yet
-                                        </h4>
-                                        <p className="text-xs text-slate-500 dark:text-dark-muted mt-1 max-w-sm">
-                                            Click the buttons below to pick existing spare items from your inventory database or add manual custom rows!
-                                        </p>
+                                {/* Items Table */}
+                                {(!section.items || section.items.length === 0) ? (
+                                    <div className="py-8 text-center bg-slate-50/50 dark:bg-dark-bg/30 rounded-2xl border border-dashed border-slate-200 dark:border-dark-border/60">
+                                        <p className="text-xs font-bold text-slate-400">No items added to this machine section yet.</p>
+                                        <div className="flex items-center justify-center gap-3 mt-3">
+                                            <button
+                                                onClick={() => {
+                                                    setActiveSearchSectionId(section.id);
+                                                    setItemSearchQuery('');
+                                                }}
+                                                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                                            >
+                                                + Search & Add from Inventory DB
+                                            </button>
+                                            <span className="text-slate-300">•</span>
+                                            <button
+                                                onClick={() => handleAddManualItem(section.id)}
+                                                className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:underline flex items-center gap-1"
+                                            >
+                                                + Add Custom Item
+                                            </button>
+                                        </div>
                                     </div>
                                 ) : (
-                                    <div className="overflow-x-auto custom-scrollbar">
-                                        <table className="w-full text-left border-collapse">
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left border-collapse min-w-[1000px]">
                                             <thead>
-                                                <tr className="bg-slate-50 dark:bg-dark-bg border-b border-slate-200 dark:border-dark-border text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted">
-                                                    <th className="py-3 px-3 w-10 text-center">No.</th>
-                                                    <th className="py-3 px-4 min-w-[220px]">Item Name / Description</th>
-                                                    <th className="py-3 px-3 w-28">Size</th>
-                                                    <th className="py-3 px-3 w-32">Model No</th>
-                                                    <th className="py-3 px-2 w-20 text-center">QTY</th>
-                                                    <th className="py-3 px-3 w-32 text-right">Purchase Price</th>
-                                                    <th className="py-3 px-3 w-32 text-right">Total Price</th>
-                                                    <th className="py-3 px-2 w-20 text-center">GST (%)</th>
-                                                    <th className="py-3 px-2 w-20 text-center">Margin (%)</th>
-                                                    <th className="py-3 px-4 w-36 text-right font-black text-slate-800 dark:text-white">Final Price</th>
-                                                    <th className="py-3 px-3 w-24 text-center print:hidden">Actions</th>
+                                                <tr className="border-b border-slate-200 dark:border-dark-border/80 text-[11px] font-black uppercase tracking-wider text-slate-400">
+                                                    <th className="py-3 px-2 w-[50px] text-center">No.</th>
+                                                    <th className="py-3 px-3 min-w-[200px]">Item Name</th>
+                                                    <th className="py-3 px-2 w-[120px]">Size</th>
+                                                    <th className="py-3 px-2 w-[130px]">Model No</th>
+                                                    <th className="py-3 px-2 w-[80px] text-center">QTY</th>
+                                                    <th className="py-3 px-2 w-[130px] text-right">Purchase Price</th>
+                                                    <th className="py-3 px-2 w-[130px] text-right">Total Base</th>
+                                                    <th className="py-3 px-2 w-[100px] text-center">GST %</th>
+                                                    <th className="py-3 px-2 w-[110px] text-right">GST (₹)</th>
+                                                    <th className="py-3 px-2 w-[100px] text-center">Margin %</th>
+                                                    <th className="py-3 px-2 w-[110px] text-right">Margin (₹)</th>
+                                                    <th className="py-3 px-4 w-[140px] text-right font-bold text-slate-900 dark:text-white">Final Price (₹)</th>
+                                                    <th className="py-3 px-3 w-[70px] text-center">Action</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/60 text-sm font-medium">
+                                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40 text-xs font-semibold text-slate-700 dark:text-slate-200">
                                                 {section.items.map((item, idx) => {
                                                     const m = calculateRowMetrics(item);
+                                                    const isLinkedToDb = Boolean(item.inventoryItemId);
+
                                                     return (
-                                                        <tr
-                                                            key={item.rowId}
-                                                            className={`hover:bg-slate-50 dark:hover:bg-dark-hover/40 transition-colors ${
-                                                                item.isDirty ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''
-                                                            }`}
-                                                        >
-                                                            <td className="py-2.5 px-3 text-center font-bold text-slate-400">
+                                                        <tr key={item.rowId} className="hover:bg-slate-50/70 dark:hover:bg-dark-hover/50 transition-colors group">
+                                                            <td className="py-2.5 px-2 text-center text-slate-400 font-bold">
                                                                 {idx + 1}
                                                             </td>
 
-                                                            {/* Item Name (Editable) */}
-                                                            <td className="py-2.5 px-4">
-                                                                <input
-                                                                    type="text"
-                                                                    value={item.name}
-                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'name', e.target.value)}
-                                                                    placeholder="Enter item name..."
-                                                                    className="w-full bg-transparent hover:bg-slate-100 focus:bg-white dark:hover:bg-dark-hover dark:focus:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 dark:text-white transition-all placeholder-slate-300"
-                                                                />
-                                                                {item.inventoryItemId && (
-                                                                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold px-2 block">
-                                                                        Linked to Inventory DB
-                                                                    </span>
-                                                                )}
+                                                            <td className="py-2.5 px-3">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <input
+                                                                        type="text"
+                                                                        value={item.name}
+                                                                        onChange={e => handleItemChange(section.id, item.rowId, 'name', e.target.value)}
+                                                                        placeholder="Item Name"
+                                                                        className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:bg-white dark:focus:bg-dark-card transition-all"
+                                                                    />
+                                                                    {isLinkedToDb && (
+                                                                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" title="Linked to Inventory DB" />
+                                                                    )}
+                                                                </div>
                                                             </td>
 
-                                                            {/* Size (Editable) */}
-                                                            <td className="py-2.5 px-3">
+                                                            <td className="py-2.5 px-2">
                                                                 <input
                                                                     type="text"
                                                                     value={item.size}
                                                                     onChange={e => handleItemChange(section.id, item.rowId, 'size', e.target.value)}
-                                                                    placeholder="—"
-                                                                    className="w-full bg-transparent hover:bg-slate-100 focus:bg-white dark:hover:bg-dark-hover dark:focus:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all text-center placeholder-slate-300"
+                                                                    placeholder="Size"
+                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs focus:bg-white dark:focus:bg-dark-card transition-all"
                                                                 />
                                                             </td>
 
-                                                            {/* Model No (Editable) */}
-                                                            <td className="py-2.5 px-3">
+                                                            <td className="py-2.5 px-2">
                                                                 <input
                                                                     type="text"
                                                                     value={item.model_number}
                                                                     onChange={e => handleItemChange(section.id, item.rowId, 'model_number', e.target.value)}
-                                                                    placeholder="—"
-                                                                    className="w-full bg-transparent hover:bg-slate-100 focus:bg-white dark:hover:bg-dark-hover dark:focus:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 transition-all text-center placeholder-slate-300"
+                                                                    placeholder="Model No"
+                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-mono focus:bg-white dark:focus:bg-dark-card transition-all"
                                                                 />
                                                             </td>
 
-                                                            {/* QTY */}
                                                             <td className="py-2.5 px-2">
                                                                 <input
                                                                     type="number"
                                                                     min="1"
-                                                                    step="1"
                                                                     value={item.qty}
-                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'qty', Math.max(1, parseInt(e.target.value) || 1))}
-                                                                    className="w-14 bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-blue-500 rounded-lg px-1.5 py-1 text-xs font-bold text-center text-slate-900 dark:text-white mx-auto block"
+                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'qty', Number(e.target.value))}
+                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-bold text-center focus:bg-white dark:focus:bg-dark-card transition-all"
                                                                 />
                                                             </td>
 
-                                                            {/* Purchase Price */}
-                                                            <td className="py-2.5 px-3 text-right">
-                                                                <div className="flex items-center justify-end gap-1">
-                                                                    <span className="text-xs text-slate-400">₹</span>
-                                                                    <input
-                                                                        type="number"
-                                                                        step="any"
-                                                                        min="0"
-                                                                        value={item.unit_price}
-                                                                        onChange={e => handleItemChange(section.id, item.rowId, 'unit_price', parseFloat(e.target.value) || 0)}
-                                                                        className="w-20 bg-transparent hover:bg-slate-100 focus:bg-white dark:hover:bg-dark-hover dark:focus:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-1.5 py-1 text-xs font-bold text-right text-slate-800 dark:text-slate-200 transition-all"
-                                                                    />
-                                                                </div>
+                                                            <td className="py-2.5 px-2">
+                                                                <input
+                                                                    type="number"
+                                                                    step="0.01"
+                                                                    value={item.unit_price}
+                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'unit_price', Number(e.target.value))}
+                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-bold text-right focus:bg-white dark:focus:bg-dark-card transition-all"
+                                                                />
                                                             </td>
 
-                                                            {/* Total Price */}
-                                                            <td className="py-2.5 px-3 text-right font-bold text-slate-700 dark:text-slate-300">
+                                                            <td className="py-2.5 px-2 text-right font-bold text-slate-800 dark:text-slate-200">
                                                                 ₹{m.totalPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                             </td>
 
-                                                            {/* GST (%) */}
-                                                            <td className="py-2.5 px-2 text-center">
-                                                                <input
-                                                                    type="number"
-                                                                    step="any"
-                                                                    min="0"
+                                                            <td className="py-2.5 px-2">
+                                                                <select
                                                                     value={item.gst_rate}
-                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'gst_rate', parseFloat(e.target.value) || 0)}
-                                                                    className="w-12 bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-1 py-1 text-xs font-bold text-center mx-auto block"
-                                                                />
-                                                                <div className="text-[10px] text-slate-400 mt-0.5 font-semibold">
-                                                                    ₹{m.gstAmount.toFixed(1)}
-                                                                </div>
+                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'gst_rate', Number(e.target.value))}
+                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-1.5 py-1.5 text-xs font-bold text-center focus:bg-white dark:focus:bg-dark-card transition-all"
+                                                                >
+                                                                    <option value={0}>0%</option>
+                                                                    <option value={5}>5%</option>
+                                                                    <option value={12}>12%</option>
+                                                                    <option value={18}>18%</option>
+                                                                    <option value={28}>28%</option>
+                                                                </select>
                                                             </td>
 
-                                                            {/* Margin (%) */}
-                                                            <td className="py-2.5 px-2 text-center">
+                                                            <td className="py-2.5 px-2 text-right text-slate-600 dark:text-slate-400 text-xs font-medium">
+                                                                ₹{m.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            </td>
+
+                                                            <td className="py-2.5 px-2">
                                                                 <input
                                                                     type="number"
-                                                                    step="any"
-                                                                    min="0"
+                                                                    step="0.1"
                                                                     value={item.margin_rate}
-                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'margin_rate', parseFloat(e.target.value) || 0)}
-                                                                    className="w-12 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-lg px-1 py-1 text-xs font-bold text-center mx-auto block"
+                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'margin_rate', Number(e.target.value))}
+                                                                    className="w-full bg-emerald-50 dark:bg-emerald-950/40 border border-transparent focus:border-emerald-400 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 text-center transition-all"
                                                                 />
-                                                                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-semibold">
-                                                                    +₹{m.marginAmount.toFixed(1)}
-                                                                </div>
                                                             </td>
 
-                                                            {/* Final Price */}
-                                                            <td className="py-2.5 px-4 text-right">
-                                                                <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                                                                    ₹{m.finalPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                </span>
+                                                            <td className="py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                                                                +₹{m.marginAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                             </td>
 
-                                                            {/* Actions */}
-                                                            <td className="py-2.5 px-3 text-center print:hidden">
-                                                                <div className="flex items-center justify-center gap-1.5">
-                                                                    {item.inventoryItemId && (
+                                                            <td className="py-2.5 px-4 text-right font-black text-slate-900 dark:text-white text-sm">
+                                                                ₹{m.finalPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            </td>
+
+                                                            <td className="py-2.5 px-3 text-center">
+                                                                <div className="flex items-center justify-center gap-1">
+                                                                    {isLinkedToDb && item.isDirty && (
                                                                         <button
+                                                                            type="button"
                                                                             onClick={() => handleSaveRowToDb(section.id, item)}
-                                                                            disabled={!item.isDirty || item.isSaving}
-                                                                            title="Save updated specs/price to Inventory DB"
-                                                                            className={`p-1.5 rounded-lg transition-all ${
-                                                                                item.isDirty
-                                                                                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow'
-                                                                                    : 'bg-slate-100 dark:bg-dark-hover text-slate-300 cursor-not-allowed'
-                                                                            }`}
+                                                                            disabled={item.isSaving}
+                                                                            className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg font-bold text-[10px]"
+                                                                            title="Save updated specs & price back to Inventory DB"
                                                                         >
-                                                                            <Icons.Check className="w-3.5 h-3.5" />
+                                                                            {item.isSaving ? '...' : <Icons.Save className="w-3.5 h-3.5" />}
                                                                         </button>
                                                                     )}
                                                                     <button
+                                                                        type="button"
                                                                         onClick={() => handleRemoveItem(section.id, item.rowId)}
-                                                                        className="p-1.5 rounded-lg bg-red-100 hover:bg-red-500 text-red-600 hover:text-white transition-colors"
-                                                                        title="Remove this item row"
+                                                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+                                                                        title="Remove Item"
                                                                     >
-                                                                        <Icons.Trash className="w-3.5 h-3.5" />
+                                                                        <Icons.Trash2 className="w-4 h-4" />
                                                                     </button>
                                                                 </div>
                                                             </td>
@@ -763,39 +1049,38 @@ export const PriceListStudio: React.FC = () => {
                                                     );
                                                 })}
                                             </tbody>
-                                            {/* Section Subtotal Footer */}
-                                            <tfoot>
-                                                <tr className="bg-slate-100/80 dark:bg-dark-bg/60 border-t border-slate-300 dark:border-dark-border font-bold text-slate-800 dark:text-slate-200">
-                                                    <td colSpan={4} className="py-3 px-4 text-right uppercase tracking-wider text-xs text-slate-600 dark:text-slate-300">
-                                                        Subtotal ({section.machineType || 'Machine'} — {section.modelNumber || 'Model'}):
+                                            <tfoot className="bg-slate-50 dark:bg-dark-bg/60 border-t border-slate-200 dark:border-dark-border/80 text-xs font-bold">
+                                                <tr>
+                                                    <td colSpan={4} className="py-3 px-4 text-right text-slate-500 uppercase tracking-wider text-[11px]">
+                                                        Subtotal for {section.machineType || 'Section'}:
                                                     </td>
-                                                    <td className="py-3 px-2 text-center text-sm font-black text-blue-600 dark:text-blue-400">
+                                                    <td className="py-3 px-2 text-center text-slate-900 dark:text-white font-black">
                                                         {subtotal.totalQty}
                                                     </td>
-                                                    <td className="py-3 px-3 text-right text-xs text-slate-400">
-                                                        —
-                                                    </td>
-                                                    <td className="py-3 px-3 text-right text-sm">
+                                                    <td className="py-3 px-2 text-right text-slate-700 dark:text-slate-300">
                                                         ₹{subtotal.totalPurchase.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </td>
-                                                    <td className="py-3 px-2 text-center text-xs text-slate-500">
+                                                    <td className="py-3 px-2"></td>
+                                                    <td></td>
+                                                    <td className="py-3 px-2 text-right text-xs text-slate-500">
                                                         ₹{subtotal.totalGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </td>
-                                                    <td className="py-3 px-2 text-center text-xs text-emerald-600 dark:text-emerald-400">
+                                                    <td></td>
+                                                    <td className="py-3 px-2 text-right text-xs text-emerald-600 dark:text-emerald-400">
                                                         ₹{subtotal.totalMargin.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </td>
                                                     <td className="py-3 px-4 text-right text-base font-black text-emerald-600 dark:text-emerald-400">
                                                         ₹{subtotal.totalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </td>
-                                                    <td className="py-3 px-3 print:hidden"></td>
+                                                    <td></td>
                                                 </tr>
                                             </tfoot>
                                         </table>
                                     </div>
                                 )}
 
-                                {/* Add Items Controls under this Section */}
-                                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-dark-border/60 print:hidden">
+                                {/* Add Items Controls */}
+                                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-dark-border/60">
                                     <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
                                         <button
                                             onClick={() => {
@@ -818,13 +1103,13 @@ export const PriceListStudio: React.FC = () => {
                                     </div>
 
                                     <div className="text-xs font-semibold text-slate-400">
-                                        {section.items.length} item(s) in this machine block
+                                        {(section.items || []).length} item(s) in this machine block
                                     </div>
                                 </div>
 
-                                {/* Autocomplete Search Dropdown modal/box if open for this section */}
+                                {/* Autocomplete Search Dropdown modal/box */}
                                 {activeSearchSectionId === section.id && (
-                                    <div className="mt-3 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl border border-blue-300 dark:border-blue-800 shadow-xl space-y-3 print:hidden animate-in fade-in zoom-in-95">
+                                    <div className="mt-3 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl border border-blue-300 dark:border-blue-800 shadow-xl space-y-3 animate-in fade-in zoom-in-95">
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
                                                 <Icons.Search className="w-3.5 h-3.5" /> Search Inventory Database to Add:
@@ -881,87 +1166,265 @@ export const PriceListStudio: React.FC = () => {
                                     </div>
                                 )}
                             </div>
-                        </div>
-                    );
-                })}
+                        );
+                    })}
 
-                {/* Add Another Machine Section Button */}
-                <div className="flex justify-center pt-2 print:hidden">
-                    <button
-                        onClick={handleAddSection}
-                        className="flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-base shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                    >
-                        <Icons.Plus className="w-5 h-5 stroke-[3]" />
-                        + Add Another Machine Section (e.g. Ribbon Mixer / Spare Group)
-                    </button>
-                </div>
-
-                {/* Grand Quotation Summary Box */}
-                <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-700/80 space-y-4">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700 pb-4">
-                        <div>
-                            <h3 className="text-xl font-black uppercase tracking-wider text-white">
-                                Grand Quotation Summary
-                            </h3>
-                            <p className="text-xs font-medium text-slate-400 mt-0.5">
-                                Combined commercial values across all {sections.length} machine section(s) for Customer: <span className="text-white font-bold">{customerName || 'Open Quotation'}</span>
-                            </p>
-                        </div>
-                        <div className="text-right">
-                            <span className="text-xs uppercase font-bold text-slate-400 block">Total Items Quantity</span>
-                            <span className="text-2xl font-black text-blue-400">{grandTotals.totalQty} units</span>
-                        </div>
+                    {/* Add Another Machine Section Button */}
+                    <div className="flex justify-center pt-2">
+                        <button
+                            onClick={handleAddSection}
+                            className="flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-base shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        >
+                            <Icons.Plus className="w-5 h-5 stroke-[3]" />
+                            + Add Another Machine Section
+                        </button>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center sm:text-left pt-2">
-                        <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
-                            <span className="block text-[11px] uppercase font-bold text-slate-400">Total Purchase Cost</span>
-                            <span className="text-lg sm:text-xl font-black text-white mt-1 block">
-                                ₹{grandTotals.totalPurchase.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
+                    {/* Grand Summary Box */}
+                    <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-700/80 space-y-4">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700 pb-4">
+                            <div>
+                                <h3 className="text-xl font-black uppercase tracking-wider text-white">
+                                    Grand Price List Summary
+                                </h3>
+                                <p className="text-xs font-medium text-slate-400 mt-0.5">
+                                    Combined values across all {sections.length} machine section(s) for Customer: <span className="text-white font-bold">{customerName || 'Open Price List'}</span>
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-xs uppercase font-bold text-slate-400 block">Total Items Quantity</span>
+                                <span className="text-2xl font-black text-blue-400">{grandTotals.totalQty} units</span>
+                            </div>
                         </div>
 
-                        <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
-                            <span className="block text-[11px] uppercase font-bold text-slate-400">Total GST Tax</span>
-                            <span className="text-lg sm:text-xl font-black text-slate-300 mt-1 block">
-                                ₹{grandTotals.totalGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
-                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center sm:text-left pt-2">
+                            <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
+                                <span className="block text-[11px] uppercase font-bold text-slate-400">Total Purchase Cost</span>
+                                <span className="text-lg sm:text-xl font-black text-white mt-1 block">
+                                    ₹{grandTotals.totalPurchase.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                            </div>
 
-                        <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
-                            <span className="block text-[11px] uppercase font-bold text-emerald-400">Total Profit Margin</span>
-                            <span className="text-lg sm:text-xl font-black text-emerald-400 mt-1 block">
-                                +₹{grandTotals.totalMargin.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
-                        </div>
+                            <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
+                                <span className="block text-[11px] uppercase font-bold text-slate-400">Total GST Tax</span>
+                                <span className="text-lg sm:text-xl font-black text-slate-300 mt-1 block">
+                                    ₹{grandTotals.totalGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                            </div>
 
-                        <div className="bg-blue-600/30 p-4 rounded-2xl border-2 border-blue-500 flex flex-col justify-center">
-                            <span className="block text-xs uppercase font-black text-blue-300 tracking-wider">Final Selling Grand Total</span>
-                            <span className="text-xl sm:text-2xl font-black text-white mt-1 block">
-                                ₹{grandTotals.totalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
-                        </div>
-                    </div>
+                            <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700">
+                                <span className="block text-[11px] uppercase font-bold text-emerald-400">Total Profit Margin</span>
+                                <span className="text-lg sm:text-xl font-black text-emerald-400 mt-1 block">
+                                    +₹{grandTotals.totalMargin.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                            </div>
 
-                    {/* Terms & Signoff (Print Only) */}
-                    <div className="hidden print:grid grid-cols-2 gap-8 pt-8 mt-6 border-t border-slate-700 text-xs">
-                        <div>
-                            <h4 className="font-bold uppercase tracking-wider text-slate-300 mb-1">Commercial Terms & Conditions:</h4>
-                            <ul className="list-disc pl-4 text-slate-400 space-y-1">
-                                <li>Quotation validity: 15 days from issue date.</li>
-                                <li>GST taxes applicable as detailed above (`{calcFormula === 'base' ? 'Base formula' : 'Compound formula'}`).</li>
-                                <li>Delivery schedule: Within 3-4 weeks from formal purchase order.</li>
-                                <li>Payment terms: 50% advance along with PO, balance against dispatch.</li>
-                            </ul>
-                        </div>
-                        <div className="text-right flex flex-col justify-end">
-                            <p className="font-bold uppercase tracking-wider text-white">For RAJESH ENGINEERING</p>
-                            <div className="h-16"></div>
-                            <p className="font-bold border-t border-slate-600 pt-1 inline-block self-end text-slate-300">Authorized Signatory</p>
+                            <div className="bg-blue-600/30 p-4 rounded-2xl border-2 border-blue-500 flex flex-col justify-center">
+                                <span className="block text-xs uppercase font-black text-blue-300 tracking-wider">Final Selling Grand Total</span>
+                                <span className="text-xl sm:text-2xl font-black text-white mt-1 block">
+                                    ₹{grandTotals.totalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+        );
+    }
+
+    // ── LANDING PAGE (TABLE / LIST VIEW matching Job Card style) ──
+    return (
+        <div className="font-['DM_Sans',sans-serif] h-full flex flex-col">
+            {/* Header Area exactly matching Job Card */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => navigate('/utility-hub')}
+                        className="w-10 h-10 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
+                        title="Back to Utility Hub"
+                    >
+                        <Icons.ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">
+                        Price Lists
+                    </h1>
+                </div>
+                {/* Controls */}
+                <div className="flex items-center gap-4">
+                    <div className="relative">
+                        <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="Search price lists..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all w-64 placeholder:text-slate-400 shadow-sm"
+                        />
+                    </div>
+                    <button
+                        onClick={handleCreateNew}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap"
+                    >
+                        <Icons.Plus className="w-4 h-4" /> New Price List
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Content Area matching Job Card */}
+            <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-card shadow-2xs flex flex-col h-auto overflow-hidden">
+                {isLoadingLists ? (
+                    <div className="p-8 text-center text-slate-500 dark:text-dark-muted font-bold flex items-center justify-center gap-2">
+                        <Icons.Refresh className="w-5 h-5 animate-spin" /> Loading price lists...
+                    </div>
+                ) : savedLists.length === 0 ? (
+                    <div className="p-16 text-center">
+                        <div className="w-16 h-16 bg-slate-50 dark:bg-dark-bg rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-200 dark:border-dark-border shadow-sm">
+                            <Icons.List className="w-8 h-8 text-slate-400" />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-2">No Price Lists Found</h3>
+                        <p className="text-slate-500 dark:text-dark-muted text-sm mb-6 max-w-sm mx-auto">
+                            You haven't saved any price lists yet. Click the button above to create your first quotation or price list.
+                        </p>
+                        <button
+                            onClick={handleCreateNew}
+                            className="bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm transition-colors border border-slate-200 dark:border-dark-border shadow-sm"
+                        >
+                            Create First Price List
+                        </button>
+                    </div>
+                ) : (
+                    <div className="w-full overflow-x-auto">
+                        <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+                            <thead className="bg-white dark:bg-dark-card text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-dark-border">
+                                <tr>
+                                    <th className="px-6 py-3.5 font-semibold text-left w-[12%]">Price List No.</th>
+                                    <th className="px-6 py-3.5 font-semibold w-[24%]">Customer Name</th>
+                                    <th className="px-6 py-3.5 font-semibold w-[16%]">Location</th>
+                                    <th className="px-6 py-3.5 font-semibold text-center w-[12%]">Date</th>
+                                    <th className="px-6 py-3.5 font-semibold text-center w-[12%]">Total Items</th>
+                                    <th className="px-6 py-3.5 font-semibold text-center w-[14%]">Last Updated</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[200px]">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
+                                {savedLists.filter(s => {
+                                    if (!searchQuery.trim()) return true;
+                                    const search = searchQuery.toLowerCase().trim();
+                                    return (
+                                        s.price_list_no?.toLowerCase().includes(search) ||
+                                        s.customer_name?.toLowerCase().includes(search) ||
+                                        s.location?.toLowerCase().includes(search)
+                                    );
+                                }).map(list => {
+                                    const totalItemsCount = (list.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                                    const formattedUpdated = list.updatedAt ? new Date(list.updatedAt).toLocaleDateString('en-IN', {
+                                        day: '2-digit', month: 'short', year: 'numeric'
+                                    }) : (list.date || '-');
+
+                                    return (
+                                        <tr key={list._id} className="border-b border-slate-100 dark:border-dark-card hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors group">
+                                            <td className="px-6 py-3.5 font-bold text-slate-900 dark:text-dark-text text-[13px] font-mono">
+                                                {list.price_list_no}
+                                            </td>
+                                            <td className="px-6 py-3.5">
+                                                <div className="font-semibold text-slate-900 dark:text-dark-text text-[14px] group-hover:text-blue-600 transition-colors">
+                                                    {list.customer_name}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-3.5 font-medium text-slate-600 dark:text-slate-300 text-[13px]">
+                                                {list.location || '-'}
+                                            </td>
+                                            <td className="px-6 py-3.5 text-[13px] font-medium text-center text-slate-600 dark:text-dark-muted">
+                                                {list.date}
+                                            </td>
+                                            <td className="px-6 py-3.5 text-[13px] font-bold text-center text-blue-600 dark:text-blue-400">
+                                                {totalItemsCount} items
+                                            </td>
+                                            <td className="px-6 py-3.5 text-[12px] font-medium text-center text-slate-500 dark:text-dark-muted">
+                                                {formattedUpdated}
+                                            </td>
+                                            <td className="px-4 py-3.5 text-center">
+                                                <div className="flex flex-col gap-1 w-full max-w-[180px] mx-auto">
+                                                    <div className="flex items-center gap-1 w-full">
+                                                        <button
+                                                            onClick={() => setPrintList(list)}
+                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            title="View Price List"
+                                                        >
+                                                            <Icons.Eye className="w-3 h-3 text-slate-400" /> View
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleEdit(list)}
+                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            title="Edit Price List"
+                                                        >
+                                                            <Icons.Edit className="w-3 h-3 text-slate-400" /> Edit
+                                                        </button>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 w-full">
+                                                        <button
+                                                            onClick={() => handleDuplicate(list)}
+                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            title="Duplicate Price List"
+                                                        >
+                                                            <Icons.Copy className="w-3 h-3 text-slate-400" /> Duplicate
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setPrintList(list)}
+                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            title="Print Quotation / PDF"
+                                                        >
+                                                            <Icons.Printer className="w-3 h-3 text-slate-400" /> Print
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setListToDelete(list)}
+                                                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            title="Delete Price List"
+                                                        >
+                                                            <Icons.Trash2 className="w-3 h-3 text-rose-500" /> Delete
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* Delete Confirmation Modal */}
+            {listToDelete && (
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+                    <div className="bg-white dark:bg-dark-card rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200 dark:border-dark-border">
+                        <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
+                            <Icons.AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white text-center mb-1">
+                            Delete Price List?
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-dark-muted text-center mb-6">
+                            Are you sure you want to delete <span className="font-bold text-slate-700 dark:text-slate-300">"{listToDelete.price_list_no} ({listToDelete.customer_name})"</span>? This action cannot be undone.
+                        </p>
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={() => setListToDelete(null)}
+                                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleDeleteConfirm}
+                                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors shadow-sm"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

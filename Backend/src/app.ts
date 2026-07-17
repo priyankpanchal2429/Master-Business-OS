@@ -13,6 +13,8 @@ import reportRoutes from './modules/reports/reports.routes';
 import vendorRoutes from './modules/vendor/vendor.routes';
 import machineRoutes from './modules/machines/machine.routes';
 import customerPartsRoutes from './modules/customerParts/customerParts.routes';
+import stickerBatchRoutes from './modules/stickerBatches/stickerBatch.routes';
+import priceListRoutes from './modules/priceLists/priceList.routes';
 
 const app: Application = express();
 
@@ -93,6 +95,8 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/machines', machineRoutes);
 app.use('/api/customer-parts', customerPartsRoutes);
+app.use('/api/sticker-batches', stickerBatchRoutes);
+app.use('/api/price-lists', priceListRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
     res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });
