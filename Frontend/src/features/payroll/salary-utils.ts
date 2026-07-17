@@ -266,7 +266,7 @@ export const calculatePayrollTotals = (
         totalNormalHours += norm;
         totalOTHours += ot;
         totalBasicPay += norm * rate;
-        totalOTPay += ot * (rate * 1.5);
+        totalOTPay += ot * (rate * (Number(process.env.GLOBAL_MULTIPLIER) || 1.5));
         if (r.startTime || r.travelStartTime || r.otStartTime) {
             presentDays++;
             // Strict Bonus Window Check removed

@@ -177,7 +177,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             }
 
             totalBasicPay += r.normalHours * rate;
-            totalOTPay += r.otHours * (rate * 1.5);
+            totalOTPay += r.otHours * (rate * (Number(process.env.GLOBAL_MULTIPLIER) || 1.5));
             if (r.startTime && r.endTime) {
                 presentDays++;
             }

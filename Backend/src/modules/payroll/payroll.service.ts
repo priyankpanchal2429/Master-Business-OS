@@ -364,7 +364,7 @@ export class PayrollService {
             // Note: processedTimesheet contains total earnings (Base+OT). We need to derive them.
             // But we already summed `normalEarnings` and `otEarnings` during the loop above.
             // normalEarnings = sum of (normalHours * rate)
-            // otEarnings = sum of (otHours * rate * 1.5)
+            // otEarnings = sum of (otHours * rate * (Number(process.env.GLOBAL_MULTIPLIER) || 1.5))
             // Wait, logic was: normalEarnings += (stats.earnings - (stats.otHours * hourlyRate * 1.5));
             // Let's refine the loop variables first to be cleaner?
             // Actually, we can just re-sum here for clarity.
