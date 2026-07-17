@@ -41,12 +41,12 @@ export const Login: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#1e40af] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-['Inter']">
+        <div className="min-h-screen w-full bg-blue-800 flex items-center justify-center p-4 sm:p-6 lg:p-8 font-['Inter']">
             {/* Main Card Container */}
             <div className="w-full max-w-6xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col lg:flex-row min-h-[650px]">
 
                 {/* Left Side - Illustration (Blue Theme) - Keeping light bg for contrast with image */}
-                <div className="hidden lg:flex w-full lg:w-1/2 bg-[#eff6ff] items-center justify-center p-12 relative overflow-hidden">
+                <div className="hidden lg:flex w-full lg:w-1/2 bg-blue-50 items-center justify-center p-12 relative overflow-hidden">
                     {/* Abstract Background Shapes */}
                     <div className="absolute top-10 left-10 w-20 h-20 bg-blue-200 rounded-full blur-2xl opacity-50"></div>
                     <div className="absolute bottom-10 right-10 w-32 h-32 bg-blue-300 rounded-full blur-3xl opacity-50"></div>
@@ -59,7 +59,7 @@ export const Login: React.FC = () => {
                 </div>
 
                 {/* Right Side - Login Form - Dark/Transparent to show global blue */}
-                <div className="w-full lg:w-1/2 p-8 lg:p-16 flex flex-col justify-center bg-[#1e40af]">
+                <div className="w-full lg:w-1/2 p-8 lg:p-16 flex flex-col justify-center bg-blue-800">
 
                     <div className="w-full max-w-md mx-auto">
                         {/* Header */}
@@ -133,7 +133,7 @@ export const Login: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full py-4 px-6 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg text-base font-semibold shadow-xl shadow-blue-900/20 disabled:opacity-70 flex justify-center items-center gap-2 transition-colors"
+                                className="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-base font-semibold shadow-xl shadow-blue-900/20 disabled:opacity-70 flex justify-center items-center gap-2 transition-colors"
                             >
                                 {loading ? 'Signing in...' : 'Login'}
                             </button>

@@ -8,176 +8,6 @@
       "page": "AiAuditor",
       "component": "AiAuditor",
       "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 284,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] shadow-[0_4px_20px_rgba(0,0,0,0.02)]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-2",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 284,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] shadow-[0_4px_20px_rgba(0,0,0,0.02)]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-3",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 314,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] rounded-full text-slate-600 dark:text-slate-300 transition-colors\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-4",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 314,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] rounded-full text-slate-600 dark:text-slate-300 transition-colors\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-5",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 333,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col items-center justify-center text-center\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-6",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 333,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col items-center justify-center text-center\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-7",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 339,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<circle cx=\"80\" cy=\"80\" r=\"70\" className=\"stroke-slate-100 dark:stroke-[#383838]\" strokeWidth=\"12\" fill=\"none\" />",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-8",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 357,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"grid grid-cols-3 w-full mt-6 pt-4 border-t border-slate-100 dark:border-[#383838] text-center\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-9",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 374,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-10",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 374,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-11",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
       "lineNumber": 379,
       "rootCause": "Hardcoded hex color '#e2e8f0' detected. Breaks design token themes.",
       "recommendedFix": "Map color '#e2e8f0' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
@@ -188,7 +18,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-12",
+      "id": "AUD-2",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -205,7 +35,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-13",
+      "id": "AUD-3",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -222,7 +52,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-14",
+      "id": "AUD-4",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -239,7 +69,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-15",
+      "id": "AUD-5",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -256,41 +86,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-16",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 389,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-17",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 389,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-18",
+      "id": "AUD-6",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -307,7 +103,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-19",
+      "id": "AUD-7",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -324,7 +120,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-20",
+      "id": "AUD-8",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -341,7 +137,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-21",
+      "id": "AUD-9",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -358,7 +154,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-22",
+      "id": "AUD-10",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -375,1129 +171,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-23",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 415,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={idx} className=\"bg-white dark:bg-[#282828] p-4 rounded-2xl border border-slate-100 dark:border-[#383838] flex items-center justify-between\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-24",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 415,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={idx} className=\"bg-white dark:bg-[#282828] p-4 rounded-2xl border border-slate-100 dark:border-[#383838] flex items-center justify-between\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-25",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 428,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex border-b border-slate-200 dark:border-[#383838] gap-6\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-26",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 457,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"lg:col-span-2 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-27",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 457,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"lg:col-span-2 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-28",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 469,
-      "rootCause": "Hardcoded hex color '#1f1f1f' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1f1f1f' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={idx} className=\"p-3 bg-slate-50 dark:bg-[#1f1f1f] rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-[#2f2f2f]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-29",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 469,
-      "rootCause": "Hardcoded hex color '#2f2f2f' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#2f2f2f' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={idx} className=\"p-3 bg-slate-50 dark:bg-[#1f1f1f] rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-[#2f2f2f]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-30",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 485,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-31",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 485,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-32",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 488,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-33",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 492,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-34",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 498,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-35",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 504,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-36",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 518,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] overflow-hidden\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-37",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 518,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] overflow-hidden\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-38",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 519,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"p-6 border-b border-slate-100 dark:border-[#383838] flex items-center justify-between\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-39",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 524,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"px-6 py-3 bg-indigo-50/50 dark:bg-indigo-950/10 border-b border-slate-100 dark:border-[#383838] flex items-center justify-between animate-in fade-in duration-200\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-40",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 553,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-3 py-1.5 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-41",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 553,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-3 py-1.5 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-42",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 571,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<tr className=\"bg-slate-50 dark:bg-[#282828] text-slate-400 uppercase font-black tracking-widest text-[9px] border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-43",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 571,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<tr className=\"bg-slate-50 dark:bg-[#282828] text-slate-400 uppercase font-black tracking-widest text-[9px] border-b border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-44",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 577,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-45",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 577,
-      "rootCause": "Hardcoded hex color '#181818' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#181818' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-46",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 588,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<tbody className=\"divide-y divide-slate-100 dark:divide-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-47",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 590,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<tr key={issue.id} className=\"hover:bg-slate-50/50 dark:hover:bg-[#383838]/20 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-48",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 596,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-49",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 596,
-      "rootCause": "Hardcoded hex color '#181818' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#181818' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-50",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 604,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "'bg-slate-50 text-slate-600 dark:bg-[#383838]'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-51",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 635,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": ": 'border-slate-200 dark:border-[#484848] text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#383838] hover:text-slate-900 dark:hover:text-white'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-52",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 635,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": ": 'border-slate-200 dark:border-[#484848] text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#383838] hover:text-slate-900 dark:hover:text-white'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-53",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 643,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-3 py-1 border border-slate-200 dark:border-[#484848] rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-54",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 643,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-3 py-1 border border-slate-200 dark:border-[#484848] rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-55",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 661,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-56",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 661,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-57",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 672,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"py-16 text-center bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl text-slate-400\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-58",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 672,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"py-16 text-center bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl text-slate-400\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-59",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 678,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={issue.id} className=\"bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl p-5 space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-60",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 678,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div key={issue.id} className=\"bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl p-5 space-y-4\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-61",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 690,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"text-[10px] font-mono rounded-xl overflow-hidden border border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-62",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 691,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 px-3 py-2 border-b border-slate-100 dark:border-[#383838] flex items-center gap-1\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-63",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 713,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"flex-1 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-64",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 713,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"flex-1 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 transition-all\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-65",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 730,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] p-5 space-y-3\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-66",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 730,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] p-5 space-y-3\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-67",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 733,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#architecture\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-68",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 733,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#architecture\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-69",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 736,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#apis\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-70",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 736,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#apis\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-71",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 739,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#db\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-72",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 739,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#db\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-73",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 742,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#tokens\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-74",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 742,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<a href=\"#tokens\" className=\"px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-75",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 753,
-      "rootCause": "Hardcoded hex color '#1a1a1a' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1a1a1a' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-76",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 760,
-      "rootCause": "Hardcoded hex color '#1a1a1a' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1a1a1a' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-77",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 767,
-      "rootCause": "Hardcoded hex color '#1a1a1a' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1a1a1a' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-78",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 774,
-      "rootCause": "Hardcoded hex color '#1a1a1a' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1a1a1a' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-79",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 787,
-      "rootCause": "Hardcoded hex color '#282828' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#282828' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl max-w-xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-80",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 787,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<div className=\"bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl max-w-xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-81",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 794,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "'bg-slate-50 text-slate-600 dark:bg-[#383838]'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-82",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 802,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"p-1 rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] transition-colors\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-83",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 828,
-      "rootCause": "Hardcoded hex color '#1a1a1a' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#1a1a1a' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"p-3 bg-slate-50 dark:bg-[#1a1a1a] rounded-xl overflow-x-auto text-[10px] font-mono text-slate-700 dark:text-slate-300 border border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-84",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 828,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "<pre className=\"p-3 bg-slate-50 dark:bg-[#1a1a1a] rounded-xl overflow-x-auto text-[10px] font-mono text-slate-700 dark:text-slate-300 border border-slate-100 dark:border-[#383838]\">",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-85",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 841,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": ": 'border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#383838]'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-86",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 841,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": ": 'border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#383838]'",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-87",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 858,
-      "rootCause": "Hardcoded hex color '#484848' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#484848' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-4 py-2 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-colors\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-88",
-      "severity": "MEDIUM",
-      "category": "DESIGN_SYSTEM",
-      "module": "features",
-      "page": "AiAuditor",
-      "component": "AiAuditor",
-      "filePath": "Frontend/src/features/ai-auditor/AiAuditor.tsx",
-      "lineNumber": 858,
-      "rootCause": "Hardcoded hex color '#383838' detected. Breaks design token themes.",
-      "recommendedFix": "Map color '#383838' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).",
-      "impact": "Enables smooth dark/light mode switches across the platform.",
-      "devTime": "5 mins",
-      "codeSnippet": "className=\"px-4 py-2 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-colors\"",
-      "autoFixable": false,
-      "status": "ACTIVE"
-    },
-    {
-      "id": "AUD-89",
+      "id": "AUD-11",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1514,7 +188,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-90",
+      "id": "AUD-12",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1531,7 +205,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-91",
+      "id": "AUD-13",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1548,7 +222,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-92",
+      "id": "AUD-14",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1565,7 +239,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-93",
+      "id": "AUD-15",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1582,7 +256,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-94",
+      "id": "AUD-16",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1599,7 +273,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-95",
+      "id": "AUD-17",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1616,7 +290,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-96",
+      "id": "AUD-18",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1633,7 +307,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-97",
+      "id": "AUD-19",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1650,7 +324,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-98",
+      "id": "AUD-20",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1667,7 +341,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-99",
+      "id": "AUD-21",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1684,7 +358,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-100",
+      "id": "AUD-22",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1701,7 +375,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-101",
+      "id": "AUD-23",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1718,7 +392,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-102",
+      "id": "AUD-24",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1735,7 +409,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-103",
+      "id": "AUD-25",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1752,7 +426,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-104",
+      "id": "AUD-26",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1769,7 +443,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-105",
+      "id": "AUD-27",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1786,7 +460,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-106",
+      "id": "AUD-28",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1803,7 +477,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-107",
+      "id": "AUD-29",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1820,7 +494,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-108",
+      "id": "AUD-30",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1837,7 +511,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-109",
+      "id": "AUD-31",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1854,7 +528,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-110",
+      "id": "AUD-32",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1871,7 +545,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-111",
+      "id": "AUD-33",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1888,7 +562,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-112",
+      "id": "AUD-34",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1905,7 +579,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-113",
+      "id": "AUD-35",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1922,7 +596,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-114",
+      "id": "AUD-36",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1939,7 +613,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-115",
+      "id": "AUD-37",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1956,7 +630,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-116",
+      "id": "AUD-38",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1973,7 +647,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-117",
+      "id": "AUD-39",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -1990,7 +664,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-118",
+      "id": "AUD-40",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2007,7 +681,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-119",
+      "id": "AUD-41",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2024,7 +698,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-120",
+      "id": "AUD-42",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2041,7 +715,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-121",
+      "id": "AUD-43",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2058,7 +732,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-122",
+      "id": "AUD-44",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2075,7 +749,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-123",
+      "id": "AUD-45",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2092,7 +766,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-124",
+      "id": "AUD-46",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2109,7 +783,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-125",
+      "id": "AUD-47",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2126,7 +800,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-126",
+      "id": "AUD-48",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2143,7 +817,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-127",
+      "id": "AUD-49",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2160,7 +834,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-128",
+      "id": "AUD-50",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2177,7 +851,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-129",
+      "id": "AUD-51",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2194,7 +868,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-130",
+      "id": "AUD-52",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2211,7 +885,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-131",
+      "id": "AUD-53",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2228,7 +902,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-132",
+      "id": "AUD-54",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2245,7 +919,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-133",
+      "id": "AUD-55",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2262,7 +936,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-134",
+      "id": "AUD-56",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2279,7 +953,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-135",
+      "id": "AUD-57",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2296,7 +970,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-136",
+      "id": "AUD-58",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2313,7 +987,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-137",
+      "id": "AUD-59",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2330,7 +1004,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-138",
+      "id": "AUD-60",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2347,7 +1021,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-139",
+      "id": "AUD-61",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2364,7 +1038,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-140",
+      "id": "AUD-62",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2381,7 +1055,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-141",
+      "id": "AUD-63",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2398,7 +1072,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-142",
+      "id": "AUD-64",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2415,7 +1089,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-143",
+      "id": "AUD-65",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2432,7 +1106,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-144",
+      "id": "AUD-66",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2449,7 +1123,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-145",
+      "id": "AUD-67",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2466,7 +1140,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-146",
+      "id": "AUD-68",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2483,7 +1157,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-147",
+      "id": "AUD-69",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2500,7 +1174,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-148",
+      "id": "AUD-70",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2517,7 +1191,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-149",
+      "id": "AUD-71",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2534,7 +1208,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-150",
+      "id": "AUD-72",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2551,7 +1225,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-151",
+      "id": "AUD-73",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2568,7 +1242,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-152",
+      "id": "AUD-74",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2585,7 +1259,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-153",
+      "id": "AUD-75",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2602,7 +1276,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-154",
+      "id": "AUD-76",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2619,7 +1293,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-155",
+      "id": "AUD-77",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2636,7 +1310,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-156",
+      "id": "AUD-78",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2653,7 +1327,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-157",
+      "id": "AUD-79",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2670,7 +1344,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-158",
+      "id": "AUD-80",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2687,7 +1361,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-159",
+      "id": "AUD-81",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2704,7 +1378,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-160",
+      "id": "AUD-82",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2721,7 +1395,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-161",
+      "id": "AUD-83",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2738,7 +1412,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-162",
+      "id": "AUD-84",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2755,7 +1429,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-163",
+      "id": "AUD-85",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2772,7 +1446,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-164",
+      "id": "AUD-86",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2789,7 +1463,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-165",
+      "id": "AUD-87",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2806,7 +1480,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-166",
+      "id": "AUD-88",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -2828,7 +1502,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-167",
+      "id": "AUD-89",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2845,7 +1519,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-168",
+      "id": "AUD-90",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2862,7 +1536,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-169",
+      "id": "AUD-91",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2879,7 +1553,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-170",
+      "id": "AUD-92",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2896,7 +1570,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-171",
+      "id": "AUD-93",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2913,7 +1587,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-172",
+      "id": "AUD-94",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2930,7 +1604,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-173",
+      "id": "AUD-95",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2947,7 +1621,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-174",
+      "id": "AUD-96",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -2964,7 +1638,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-175",
+      "id": "AUD-97",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2981,7 +1655,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-176",
+      "id": "AUD-98",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -2998,7 +1672,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-177",
+      "id": "AUD-99",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3015,7 +1689,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-178",
+      "id": "AUD-100",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3032,7 +1706,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-179",
+      "id": "AUD-101",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3049,7 +1723,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-180",
+      "id": "AUD-102",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3066,7 +1740,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-181",
+      "id": "AUD-103",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3083,7 +1757,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-182",
+      "id": "AUD-104",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3100,7 +1774,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-183",
+      "id": "AUD-105",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -3117,7 +1791,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-184",
+      "id": "AUD-106",
       "severity": "MEDIUM",
       "category": "ACCESSIBILITY",
       "module": "features",
@@ -3139,7 +1813,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-185",
+      "id": "AUD-107",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3155,7 +1829,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-186",
+      "id": "AUD-108",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3171,7 +1845,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-187",
+      "id": "AUD-109",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3188,7 +1862,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-188",
+      "id": "AUD-110",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3205,7 +1879,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-189",
+      "id": "AUD-111",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3222,7 +1896,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-190",
+      "id": "AUD-112",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3239,7 +1913,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-191",
+      "id": "AUD-113",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3256,7 +1930,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-192",
+      "id": "AUD-114",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3278,7 +1952,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-193",
+      "id": "AUD-115",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3300,7 +1974,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-194",
+      "id": "AUD-116",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3322,7 +1996,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-195",
+      "id": "AUD-117",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3344,7 +2018,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-196",
+      "id": "AUD-118",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3366,7 +2040,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-197",
+      "id": "AUD-119",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3388,7 +2062,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-198",
+      "id": "AUD-120",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3410,7 +2084,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-199",
+      "id": "AUD-121",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3432,7 +2106,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-200",
+      "id": "AUD-122",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3454,7 +2128,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-201",
+      "id": "AUD-123",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3476,7 +2150,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-202",
+      "id": "AUD-124",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3498,7 +2172,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-203",
+      "id": "AUD-125",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3520,7 +2194,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-204",
+      "id": "AUD-126",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3537,7 +2211,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-205",
+      "id": "AUD-127",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3554,7 +2228,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-206",
+      "id": "AUD-128",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3571,7 +2245,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-207",
+      "id": "AUD-129",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3588,7 +2262,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-208",
+      "id": "AUD-130",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -3610,7 +2284,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-209",
+      "id": "AUD-131",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3627,7 +2301,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-210",
+      "id": "AUD-132",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3644,7 +2318,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-211",
+      "id": "AUD-133",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3661,7 +2335,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-212",
+      "id": "AUD-134",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3678,7 +2352,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-213",
+      "id": "AUD-135",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3695,7 +2369,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-214",
+      "id": "AUD-136",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3712,7 +2386,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-215",
+      "id": "AUD-137",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3729,7 +2403,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-216",
+      "id": "AUD-138",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3746,7 +2420,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-217",
+      "id": "AUD-139",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3763,7 +2437,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-218",
+      "id": "AUD-140",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3780,7 +2454,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-219",
+      "id": "AUD-141",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3797,7 +2471,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-220",
+      "id": "AUD-142",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3814,7 +2488,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-221",
+      "id": "AUD-143",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3831,7 +2505,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-222",
+      "id": "AUD-144",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3848,7 +2522,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-223",
+      "id": "AUD-145",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3865,7 +2539,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-224",
+      "id": "AUD-146",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3882,7 +2556,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-225",
+      "id": "AUD-147",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3899,7 +2573,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-226",
+      "id": "AUD-148",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3916,7 +2590,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-227",
+      "id": "AUD-149",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3933,7 +2607,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-228",
+      "id": "AUD-150",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3950,7 +2624,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-229",
+      "id": "AUD-151",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3967,7 +2641,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-230",
+      "id": "AUD-152",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -3984,7 +2658,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-231",
+      "id": "AUD-153",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4001,7 +2675,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-232",
+      "id": "AUD-154",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4018,7 +2692,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-233",
+      "id": "AUD-155",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4035,7 +2709,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-234",
+      "id": "AUD-156",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4052,7 +2726,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-235",
+      "id": "AUD-157",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4069,7 +2743,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-236",
+      "id": "AUD-158",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4086,7 +2760,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-237",
+      "id": "AUD-159",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4103,7 +2777,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-238",
+      "id": "AUD-160",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4120,7 +2794,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-239",
+      "id": "AUD-161",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4137,7 +2811,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-240",
+      "id": "AUD-162",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4154,7 +2828,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-241",
+      "id": "AUD-163",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4171,7 +2845,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-242",
+      "id": "AUD-164",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4188,7 +2862,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-243",
+      "id": "AUD-165",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4205,7 +2879,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-244",
+      "id": "AUD-166",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4222,7 +2896,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-245",
+      "id": "AUD-167",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4239,7 +2913,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-246",
+      "id": "AUD-168",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4256,7 +2930,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-247",
+      "id": "AUD-169",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4273,7 +2947,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-248",
+      "id": "AUD-170",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4290,7 +2964,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-249",
+      "id": "AUD-171",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4307,7 +2981,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-250",
+      "id": "AUD-172",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4324,7 +2998,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-251",
+      "id": "AUD-173",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4341,7 +3015,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-252",
+      "id": "AUD-174",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4358,7 +3032,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-253",
+      "id": "AUD-175",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4375,7 +3049,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-254",
+      "id": "AUD-176",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4392,7 +3066,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-255",
+      "id": "AUD-177",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4409,7 +3083,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-256",
+      "id": "AUD-178",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4426,7 +3100,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-257",
+      "id": "AUD-179",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4443,7 +3117,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-258",
+      "id": "AUD-180",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4460,7 +3134,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-259",
+      "id": "AUD-181",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4477,7 +3151,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-260",
+      "id": "AUD-182",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4494,7 +3168,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-261",
+      "id": "AUD-183",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4511,7 +3185,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-262",
+      "id": "AUD-184",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4528,7 +3202,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-263",
+      "id": "AUD-185",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4545,7 +3219,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-264",
+      "id": "AUD-186",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4562,7 +3236,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-265",
+      "id": "AUD-187",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4579,7 +3253,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-266",
+      "id": "AUD-188",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4596,7 +3270,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-267",
+      "id": "AUD-189",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4613,7 +3287,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-268",
+      "id": "AUD-190",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4630,7 +3304,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-269",
+      "id": "AUD-191",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4647,7 +3321,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-270",
+      "id": "AUD-192",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4664,7 +3338,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-271",
+      "id": "AUD-193",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4681,7 +3355,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-272",
+      "id": "AUD-194",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4698,7 +3372,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-273",
+      "id": "AUD-195",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4715,7 +3389,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-274",
+      "id": "AUD-196",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4732,7 +3406,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-275",
+      "id": "AUD-197",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4749,7 +3423,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-276",
+      "id": "AUD-198",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4766,7 +3440,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-277",
+      "id": "AUD-199",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4783,7 +3457,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-278",
+      "id": "AUD-200",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4800,7 +3474,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-279",
+      "id": "AUD-201",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4817,7 +3491,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-280",
+      "id": "AUD-202",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4834,7 +3508,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-281",
+      "id": "AUD-203",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4851,7 +3525,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-282",
+      "id": "AUD-204",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4868,7 +3542,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-283",
+      "id": "AUD-205",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4885,7 +3559,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-284",
+      "id": "AUD-206",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4902,7 +3576,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-285",
+      "id": "AUD-207",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4919,7 +3593,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-286",
+      "id": "AUD-208",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4936,7 +3610,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-287",
+      "id": "AUD-209",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4953,7 +3627,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-288",
+      "id": "AUD-210",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -4969,7 +3643,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-289",
+      "id": "AUD-211",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -4986,7 +3660,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-290",
+      "id": "AUD-212",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -5003,7 +3677,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-291",
+      "id": "AUD-213",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -5020,7 +3694,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-292",
+      "id": "AUD-214",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -5037,7 +3711,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-293",
+      "id": "AUD-215",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5054,7 +3728,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-294",
+      "id": "AUD-216",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5071,7 +3745,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-295",
+      "id": "AUD-217",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5088,7 +3762,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-296",
+      "id": "AUD-218",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5105,7 +3779,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-297",
+      "id": "AUD-219",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5122,7 +3796,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-298",
+      "id": "AUD-220",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5139,7 +3813,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-299",
+      "id": "AUD-221",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5155,7 +3829,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-300",
+      "id": "AUD-222",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5171,7 +3845,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-301",
+      "id": "AUD-223",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5187,7 +3861,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-302",
+      "id": "AUD-224",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5203,7 +3877,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-303",
+      "id": "AUD-225",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5219,7 +3893,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-304",
+      "id": "AUD-226",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5235,7 +3909,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-305",
+      "id": "AUD-227",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5251,7 +3925,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-306",
+      "id": "AUD-228",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5267,7 +3941,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-307",
+      "id": "AUD-229",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5283,7 +3957,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-308",
+      "id": "AUD-230",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5300,7 +3974,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-309",
+      "id": "AUD-231",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5317,7 +3991,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-310",
+      "id": "AUD-232",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5334,7 +4008,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-311",
+      "id": "AUD-233",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5351,7 +4025,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-312",
+      "id": "AUD-234",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5368,7 +4042,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-313",
+      "id": "AUD-235",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5385,7 +4059,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-314",
+      "id": "AUD-236",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5402,7 +4076,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-315",
+      "id": "AUD-237",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5419,7 +4093,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-316",
+      "id": "AUD-238",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -5436,7 +4110,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-317",
+      "id": "AUD-239",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -5453,7 +4127,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-318",
+      "id": "AUD-240",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5470,7 +4144,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-319",
+      "id": "AUD-241",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5487,7 +4161,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-320",
+      "id": "AUD-242",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5504,7 +4178,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-321",
+      "id": "AUD-243",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5520,7 +4194,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-322",
+      "id": "AUD-244",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5536,7 +4210,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-323",
+      "id": "AUD-245",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5552,7 +4226,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-324",
+      "id": "AUD-246",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5568,7 +4242,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-325",
+      "id": "AUD-247",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5584,7 +4258,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-326",
+      "id": "AUD-248",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5600,7 +4274,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-327",
+      "id": "AUD-249",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5617,7 +4291,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-328",
+      "id": "AUD-250",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5633,7 +4307,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-329",
+      "id": "AUD-251",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5649,7 +4323,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-330",
+      "id": "AUD-252",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5665,7 +4339,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-331",
+      "id": "AUD-253",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5682,7 +4356,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-332",
+      "id": "AUD-254",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5698,7 +4372,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-333",
+      "id": "AUD-255",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5715,7 +4389,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-334",
+      "id": "AUD-256",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5731,7 +4405,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-335",
+      "id": "AUD-257",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5748,7 +4422,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-336",
+      "id": "AUD-258",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5765,7 +4439,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-337",
+      "id": "AUD-259",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5782,7 +4456,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-338",
+      "id": "AUD-260",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5799,7 +4473,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-339",
+      "id": "AUD-261",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5816,7 +4490,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-340",
+      "id": "AUD-262",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5832,7 +4506,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-341",
+      "id": "AUD-263",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5849,7 +4523,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-342",
+      "id": "AUD-264",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5866,7 +4540,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-343",
+      "id": "AUD-265",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5883,7 +4557,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-344",
+      "id": "AUD-266",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5900,7 +4574,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-345",
+      "id": "AUD-267",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5917,7 +4591,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-346",
+      "id": "AUD-268",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5934,7 +4608,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-347",
+      "id": "AUD-269",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5951,7 +4625,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-348",
+      "id": "AUD-270",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5968,7 +4642,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-349",
+      "id": "AUD-271",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -5985,7 +4659,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-350",
+      "id": "AUD-272",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6002,7 +4676,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-351",
+      "id": "AUD-273",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6019,7 +4693,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-352",
+      "id": "AUD-274",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6035,7 +4709,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-353",
+      "id": "AUD-275",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6051,7 +4725,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-354",
+      "id": "AUD-276",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6067,7 +4741,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-355",
+      "id": "AUD-277",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6083,7 +4757,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-356",
+      "id": "AUD-278",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6099,7 +4773,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-357",
+      "id": "AUD-279",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6116,7 +4790,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-358",
+      "id": "AUD-280",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6132,7 +4806,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-359",
+      "id": "AUD-281",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6149,7 +4823,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-360",
+      "id": "AUD-282",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6166,7 +4840,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-361",
+      "id": "AUD-283",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6182,7 +4856,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-362",
+      "id": "AUD-284",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6198,7 +4872,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-363",
+      "id": "AUD-285",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6214,7 +4888,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-364",
+      "id": "AUD-286",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6231,7 +4905,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-365",
+      "id": "AUD-287",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6247,7 +4921,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-366",
+      "id": "AUD-288",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6264,7 +4938,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-367",
+      "id": "AUD-289",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6280,7 +4954,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-368",
+      "id": "AUD-290",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6297,7 +4971,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-369",
+      "id": "AUD-291",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6314,7 +4988,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-370",
+      "id": "AUD-292",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6331,7 +5005,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-371",
+      "id": "AUD-293",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6348,7 +5022,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-372",
+      "id": "AUD-294",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6365,7 +5039,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-373",
+      "id": "AUD-295",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6382,7 +5056,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-374",
+      "id": "AUD-296",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6399,7 +5073,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-375",
+      "id": "AUD-297",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6416,7 +5090,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-376",
+      "id": "AUD-298",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6433,7 +5107,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-377",
+      "id": "AUD-299",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6450,7 +5124,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-378",
+      "id": "AUD-300",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6467,7 +5141,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-379",
+      "id": "AUD-301",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6484,7 +5158,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-380",
+      "id": "AUD-302",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6500,7 +5174,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-381",
+      "id": "AUD-303",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6517,7 +5191,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-382",
+      "id": "AUD-304",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6534,7 +5208,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-383",
+      "id": "AUD-305",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6551,7 +5225,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-384",
+      "id": "AUD-306",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6568,7 +5242,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-385",
+      "id": "AUD-307",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6585,7 +5259,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-386",
+      "id": "AUD-308",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -6602,7 +5276,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-387",
+      "id": "AUD-309",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6619,7 +5293,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-388",
+      "id": "AUD-310",
       "severity": "LOW",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6636,7 +5310,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-389",
+      "id": "AUD-311",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6653,7 +5327,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-390",
+      "id": "AUD-312",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6670,7 +5344,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-391",
+      "id": "AUD-313",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6687,7 +5361,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-392",
+      "id": "AUD-314",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6704,7 +5378,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-393",
+      "id": "AUD-315",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6721,7 +5395,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-394",
+      "id": "AUD-316",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6738,7 +5412,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-395",
+      "id": "AUD-317",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6755,7 +5429,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-396",
+      "id": "AUD-318",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6772,7 +5446,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-397",
+      "id": "AUD-319",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6789,7 +5463,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-398",
+      "id": "AUD-320",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6806,7 +5480,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-399",
+      "id": "AUD-321",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6823,7 +5497,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-400",
+      "id": "AUD-322",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6840,7 +5514,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-401",
+      "id": "AUD-323",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6857,7 +5531,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-402",
+      "id": "AUD-324",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6874,7 +5548,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-403",
+      "id": "AUD-325",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6891,7 +5565,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-404",
+      "id": "AUD-326",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6908,7 +5582,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-405",
+      "id": "AUD-327",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6925,7 +5599,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-406",
+      "id": "AUD-328",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6942,7 +5616,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-407",
+      "id": "AUD-329",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6959,7 +5633,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-408",
+      "id": "AUD-330",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6976,7 +5650,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-409",
+      "id": "AUD-331",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -6993,7 +5667,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-410",
+      "id": "AUD-332",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7010,7 +5684,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-411",
+      "id": "AUD-333",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7027,7 +5701,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-412",
+      "id": "AUD-334",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7044,7 +5718,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-413",
+      "id": "AUD-335",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7061,7 +5735,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-414",
+      "id": "AUD-336",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7078,7 +5752,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-415",
+      "id": "AUD-337",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7095,7 +5769,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-416",
+      "id": "AUD-338",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7112,7 +5786,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-417",
+      "id": "AUD-339",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7129,7 +5803,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-418",
+      "id": "AUD-340",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "features",
@@ -7146,7 +5820,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-419",
+      "id": "AUD-341",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -7163,7 +5837,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-420",
+      "id": "AUD-342",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -7180,7 +5854,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-421",
+      "id": "AUD-343",
       "severity": "MEDIUM",
       "category": "UX",
       "module": "features",
@@ -7197,7 +5871,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-422",
+      "id": "AUD-344",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -7219,7 +5893,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-423",
+      "id": "AUD-345",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "features",
@@ -7241,7 +5915,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-424",
+      "id": "AUD-346",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7258,7 +5932,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-425",
+      "id": "AUD-347",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7275,7 +5949,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-426",
+      "id": "AUD-348",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7292,7 +5966,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-427",
+      "id": "AUD-349",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7309,7 +5983,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-428",
+      "id": "AUD-350",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7326,7 +6000,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-429",
+      "id": "AUD-351",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7343,7 +6017,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-430",
+      "id": "AUD-352",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7360,7 +6034,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-431",
+      "id": "AUD-353",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7377,7 +6051,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-432",
+      "id": "AUD-354",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7394,7 +6068,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-433",
+      "id": "AUD-355",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7411,7 +6085,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-434",
+      "id": "AUD-356",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7428,7 +6102,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-435",
+      "id": "AUD-357",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7445,7 +6119,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-436",
+      "id": "AUD-358",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7462,7 +6136,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-437",
+      "id": "AUD-359",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7479,7 +6153,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-438",
+      "id": "AUD-360",
       "severity": "MEDIUM",
       "category": "DESIGN_SYSTEM",
       "module": "index.css",
@@ -7496,7 +6170,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-439",
+      "id": "AUD-361",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "app.ts",
@@ -7518,7 +6192,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-440",
+      "id": "AUD-362",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7540,7 +6214,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-441",
+      "id": "AUD-363",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7562,7 +6236,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-442",
+      "id": "AUD-364",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7584,7 +6258,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-443",
+      "id": "AUD-365",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7606,7 +6280,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-444",
+      "id": "AUD-366",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7628,7 +6302,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-445",
+      "id": "AUD-367",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7650,7 +6324,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-446",
+      "id": "AUD-368",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7672,7 +6346,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-447",
+      "id": "AUD-369",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7694,7 +6368,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-448",
+      "id": "AUD-370",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7716,7 +6390,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-449",
+      "id": "AUD-371",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7738,7 +6412,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-450",
+      "id": "AUD-372",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7760,7 +6434,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-451",
+      "id": "AUD-373",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7782,7 +6456,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-452",
+      "id": "AUD-374",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7804,7 +6478,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-453",
+      "id": "AUD-375",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7826,7 +6500,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-454",
+      "id": "AUD-376",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7848,7 +6522,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-455",
+      "id": "AUD-377",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7870,7 +6544,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-456",
+      "id": "AUD-378",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7892,7 +6566,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-457",
+      "id": "AUD-379",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "check_rakesh.ts",
@@ -7914,7 +6588,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-458",
+      "id": "AUD-380",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "cron",
@@ -7936,7 +6610,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-459",
+      "id": "AUD-381",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "cron",
@@ -7958,7 +6632,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-460",
+      "id": "AUD-382",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "cron",
@@ -7980,7 +6654,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-461",
+      "id": "AUD-383",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "db",
@@ -8002,7 +6676,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-462",
+      "id": "AUD-384",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "db",
@@ -8024,7 +6698,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-463",
+      "id": "AUD-385",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "db",
@@ -8046,7 +6720,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-464",
+      "id": "AUD-386",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "db",
@@ -8068,7 +6742,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-465",
+      "id": "AUD-387",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8090,7 +6764,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-466",
+      "id": "AUD-388",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8112,7 +6786,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-467",
+      "id": "AUD-389",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8134,7 +6808,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-468",
+      "id": "AUD-390",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8156,7 +6830,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-469",
+      "id": "AUD-391",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8178,7 +6852,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-470",
+      "id": "AUD-392",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8200,7 +6874,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-471",
+      "id": "AUD-393",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8222,7 +6896,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-472",
+      "id": "AUD-394",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8244,7 +6918,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-473",
+      "id": "AUD-395",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8266,7 +6940,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-474",
+      "id": "AUD-396",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8288,7 +6962,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-475",
+      "id": "AUD-397",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8310,7 +6984,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-476",
+      "id": "AUD-398",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8332,7 +7006,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-477",
+      "id": "AUD-399",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "inspect_hitesh.ts",
@@ -8354,7 +7028,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-478",
+      "id": "AUD-400",
       "severity": "HIGH",
       "category": "SECURITY",
       "module": "modules",
@@ -8376,7 +7050,7 @@
       "status": "FIXED"
     },
     {
-      "id": "AUD-479",
+      "id": "AUD-401",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8398,7 +7072,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-480",
+      "id": "AUD-402",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8420,7 +7094,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-481",
+      "id": "AUD-403",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8442,7 +7116,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-482",
+      "id": "AUD-404",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8464,7 +7138,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-483",
+      "id": "AUD-405",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8486,7 +7160,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-484",
+      "id": "AUD-406",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8508,7 +7182,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-485",
+      "id": "AUD-407",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8530,7 +7204,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-486",
+      "id": "AUD-408",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8552,7 +7226,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-487",
+      "id": "AUD-409",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "modules",
@@ -8574,7 +7248,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-488",
+      "id": "AUD-410",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8596,7 +7270,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-489",
+      "id": "AUD-411",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8618,7 +7292,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-490",
+      "id": "AUD-412",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8640,7 +7314,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-491",
+      "id": "AUD-413",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8662,7 +7336,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-492",
+      "id": "AUD-414",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8684,7 +7358,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-493",
+      "id": "AUD-415",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8706,7 +7380,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-494",
+      "id": "AUD-416",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8728,7 +7402,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-495",
+      "id": "AUD-417",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8750,7 +7424,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-496",
+      "id": "AUD-418",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8772,7 +7446,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-497",
+      "id": "AUD-419",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8794,7 +7468,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-498",
+      "id": "AUD-420",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8816,7 +7490,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-499",
+      "id": "AUD-421",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8838,7 +7512,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-500",
+      "id": "AUD-422",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8860,7 +7534,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-501",
+      "id": "AUD-423",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8882,7 +7556,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-502",
+      "id": "AUD-424",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8904,7 +7578,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-503",
+      "id": "AUD-425",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8926,7 +7600,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-504",
+      "id": "AUD-426",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8948,7 +7622,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-505",
+      "id": "AUD-427",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8970,7 +7644,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-506",
+      "id": "AUD-428",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -8992,7 +7666,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-507",
+      "id": "AUD-429",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9014,7 +7688,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-508",
+      "id": "AUD-430",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9036,7 +7710,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-509",
+      "id": "AUD-431",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9058,7 +7732,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-510",
+      "id": "AUD-432",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9080,7 +7754,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-511",
+      "id": "AUD-433",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9102,7 +7776,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-512",
+      "id": "AUD-434",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9124,7 +7798,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-513",
+      "id": "AUD-435",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9146,7 +7820,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-514",
+      "id": "AUD-436",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9168,7 +7842,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-515",
+      "id": "AUD-437",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9190,7 +7864,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-516",
+      "id": "AUD-438",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9212,7 +7886,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-517",
+      "id": "AUD-439",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9234,7 +7908,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-518",
+      "id": "AUD-440",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9256,7 +7930,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-519",
+      "id": "AUD-441",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9278,7 +7952,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-520",
+      "id": "AUD-442",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9300,7 +7974,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-521",
+      "id": "AUD-443",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9322,7 +7996,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-522",
+      "id": "AUD-444",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9344,7 +8018,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-523",
+      "id": "AUD-445",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9366,7 +8040,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-524",
+      "id": "AUD-446",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9388,7 +8062,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-525",
+      "id": "AUD-447",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9410,7 +8084,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-526",
+      "id": "AUD-448",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9432,7 +8106,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-527",
+      "id": "AUD-449",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9454,7 +8128,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-528",
+      "id": "AUD-450",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9476,7 +8150,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-529",
+      "id": "AUD-451",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9498,7 +8172,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-530",
+      "id": "AUD-452",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9520,7 +8194,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-531",
+      "id": "AUD-453",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9542,7 +8216,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-532",
+      "id": "AUD-454",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9564,7 +8238,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-533",
+      "id": "AUD-455",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9586,7 +8260,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-534",
+      "id": "AUD-456",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9608,7 +8282,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-535",
+      "id": "AUD-457",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9630,7 +8304,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-536",
+      "id": "AUD-458",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9652,7 +8326,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-537",
+      "id": "AUD-459",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9674,7 +8348,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-538",
+      "id": "AUD-460",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9696,7 +8370,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-539",
+      "id": "AUD-461",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9718,7 +8392,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-540",
+      "id": "AUD-462",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9740,7 +8414,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-541",
+      "id": "AUD-463",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9762,7 +8436,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-542",
+      "id": "AUD-464",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9784,7 +8458,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-543",
+      "id": "AUD-465",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9806,7 +8480,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-544",
+      "id": "AUD-466",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9828,7 +8502,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-545",
+      "id": "AUD-467",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9850,7 +8524,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-546",
+      "id": "AUD-468",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9872,7 +8546,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-547",
+      "id": "AUD-469",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9894,7 +8568,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-548",
+      "id": "AUD-470",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9916,7 +8590,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-549",
+      "id": "AUD-471",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9938,7 +8612,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-550",
+      "id": "AUD-472",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9960,7 +8634,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-551",
+      "id": "AUD-473",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -9982,7 +8656,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-552",
+      "id": "AUD-474",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10004,7 +8678,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-553",
+      "id": "AUD-475",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10026,7 +8700,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-554",
+      "id": "AUD-476",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10048,7 +8722,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-555",
+      "id": "AUD-477",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10070,7 +8744,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-556",
+      "id": "AUD-478",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10092,7 +8766,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-557",
+      "id": "AUD-479",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10114,7 +8788,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-558",
+      "id": "AUD-480",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10136,7 +8810,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-559",
+      "id": "AUD-481",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10158,7 +8832,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-560",
+      "id": "AUD-482",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10180,7 +8854,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-561",
+      "id": "AUD-483",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10202,7 +8876,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-562",
+      "id": "AUD-484",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10224,7 +8898,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-563",
+      "id": "AUD-485",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10246,7 +8920,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-564",
+      "id": "AUD-486",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10268,7 +8942,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-565",
+      "id": "AUD-487",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10290,7 +8964,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-566",
+      "id": "AUD-488",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10312,7 +8986,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-567",
+      "id": "AUD-489",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10334,7 +9008,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-568",
+      "id": "AUD-490",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10356,7 +9030,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-569",
+      "id": "AUD-491",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10378,7 +9052,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-570",
+      "id": "AUD-492",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10400,7 +9074,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-571",
+      "id": "AUD-493",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10422,7 +9096,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-572",
+      "id": "AUD-494",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10444,7 +9118,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-573",
+      "id": "AUD-495",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10466,7 +9140,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-574",
+      "id": "AUD-496",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10488,7 +9162,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-575",
+      "id": "AUD-497",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10510,7 +9184,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-576",
+      "id": "AUD-498",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10532,7 +9206,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-577",
+      "id": "AUD-499",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10554,7 +9228,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-578",
+      "id": "AUD-500",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10576,7 +9250,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-579",
+      "id": "AUD-501",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10598,7 +9272,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-580",
+      "id": "AUD-502",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10620,7 +9294,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-581",
+      "id": "AUD-503",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10642,7 +9316,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-582",
+      "id": "AUD-504",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10664,7 +9338,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-583",
+      "id": "AUD-505",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10686,7 +9360,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-584",
+      "id": "AUD-506",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10708,7 +9382,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-585",
+      "id": "AUD-507",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10730,7 +9404,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-586",
+      "id": "AUD-508",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10752,7 +9426,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-587",
+      "id": "AUD-509",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10774,7 +9448,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-588",
+      "id": "AUD-510",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10796,7 +9470,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-589",
+      "id": "AUD-511",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10818,7 +9492,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-590",
+      "id": "AUD-512",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10840,7 +9514,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-591",
+      "id": "AUD-513",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10862,7 +9536,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-592",
+      "id": "AUD-514",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10884,7 +9558,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-593",
+      "id": "AUD-515",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10906,7 +9580,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-594",
+      "id": "AUD-516",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10928,7 +9602,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-595",
+      "id": "AUD-517",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10950,7 +9624,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-596",
+      "id": "AUD-518",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10972,7 +9646,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-597",
+      "id": "AUD-519",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -10994,7 +9668,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-598",
+      "id": "AUD-520",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11016,7 +9690,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-599",
+      "id": "AUD-521",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11038,7 +9712,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-600",
+      "id": "AUD-522",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11060,7 +9734,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-601",
+      "id": "AUD-523",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11082,7 +9756,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-602",
+      "id": "AUD-524",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11104,7 +9778,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-603",
+      "id": "AUD-525",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11126,7 +9800,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-604",
+      "id": "AUD-526",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11148,7 +9822,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-605",
+      "id": "AUD-527",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11170,7 +9844,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-606",
+      "id": "AUD-528",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11192,7 +9866,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-607",
+      "id": "AUD-529",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11214,7 +9888,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-608",
+      "id": "AUD-530",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11236,7 +9910,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-609",
+      "id": "AUD-531",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11258,7 +9932,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-610",
+      "id": "AUD-532",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11280,7 +9954,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-611",
+      "id": "AUD-533",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11302,7 +9976,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-612",
+      "id": "AUD-534",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11324,7 +9998,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-613",
+      "id": "AUD-535",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11346,7 +10020,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-614",
+      "id": "AUD-536",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11368,7 +10042,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-615",
+      "id": "AUD-537",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11390,7 +10064,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-616",
+      "id": "AUD-538",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11412,7 +10086,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-617",
+      "id": "AUD-539",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11434,7 +10108,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-618",
+      "id": "AUD-540",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11456,7 +10130,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-619",
+      "id": "AUD-541",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11478,7 +10152,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-620",
+      "id": "AUD-542",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11500,7 +10174,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-621",
+      "id": "AUD-543",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11522,7 +10196,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-622",
+      "id": "AUD-544",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11544,7 +10218,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-623",
+      "id": "AUD-545",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11566,7 +10240,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-624",
+      "id": "AUD-546",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11588,7 +10262,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-625",
+      "id": "AUD-547",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11610,7 +10284,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-626",
+      "id": "AUD-548",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11632,7 +10306,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-627",
+      "id": "AUD-549",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11654,7 +10328,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-628",
+      "id": "AUD-550",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11676,7 +10350,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-629",
+      "id": "AUD-551",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11698,7 +10372,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-630",
+      "id": "AUD-552",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11720,7 +10394,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-631",
+      "id": "AUD-553",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11742,7 +10416,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-632",
+      "id": "AUD-554",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11764,7 +10438,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-633",
+      "id": "AUD-555",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11786,7 +10460,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-634",
+      "id": "AUD-556",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11808,7 +10482,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-635",
+      "id": "AUD-557",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11830,7 +10504,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-636",
+      "id": "AUD-558",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11852,7 +10526,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-637",
+      "id": "AUD-559",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11874,7 +10548,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-638",
+      "id": "AUD-560",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11896,7 +10570,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-639",
+      "id": "AUD-561",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11918,7 +10592,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-640",
+      "id": "AUD-562",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11940,7 +10614,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-641",
+      "id": "AUD-563",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11962,7 +10636,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-642",
+      "id": "AUD-564",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -11984,7 +10658,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-643",
+      "id": "AUD-565",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12006,7 +10680,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-644",
+      "id": "AUD-566",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12028,7 +10702,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-645",
+      "id": "AUD-567",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12050,7 +10724,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-646",
+      "id": "AUD-568",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12072,7 +10746,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-647",
+      "id": "AUD-569",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12094,7 +10768,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-648",
+      "id": "AUD-570",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12116,7 +10790,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-649",
+      "id": "AUD-571",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12138,7 +10812,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-650",
+      "id": "AUD-572",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12160,7 +10834,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-651",
+      "id": "AUD-573",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12182,7 +10856,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-652",
+      "id": "AUD-574",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12204,7 +10878,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-653",
+      "id": "AUD-575",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12226,7 +10900,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-654",
+      "id": "AUD-576",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12248,7 +10922,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-655",
+      "id": "AUD-577",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12270,7 +10944,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-656",
+      "id": "AUD-578",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12292,7 +10966,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-657",
+      "id": "AUD-579",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12314,7 +10988,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-658",
+      "id": "AUD-580",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12336,7 +11010,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-659",
+      "id": "AUD-581",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12358,7 +11032,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-660",
+      "id": "AUD-582",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12380,7 +11054,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-661",
+      "id": "AUD-583",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12402,7 +11076,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-662",
+      "id": "AUD-584",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12424,7 +11098,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-663",
+      "id": "AUD-585",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12446,7 +11120,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-664",
+      "id": "AUD-586",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12468,7 +11142,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-665",
+      "id": "AUD-587",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12490,7 +11164,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-666",
+      "id": "AUD-588",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12512,7 +11186,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-667",
+      "id": "AUD-589",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12534,7 +11208,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-668",
+      "id": "AUD-590",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12556,7 +11230,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-669",
+      "id": "AUD-591",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12578,7 +11252,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-670",
+      "id": "AUD-592",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12600,7 +11274,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-671",
+      "id": "AUD-593",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12622,7 +11296,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-672",
+      "id": "AUD-594",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12644,7 +11318,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-673",
+      "id": "AUD-595",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12666,7 +11340,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-674",
+      "id": "AUD-596",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12688,7 +11362,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-675",
+      "id": "AUD-597",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12710,7 +11384,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-676",
+      "id": "AUD-598",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12732,7 +11406,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-677",
+      "id": "AUD-599",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12754,7 +11428,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-678",
+      "id": "AUD-600",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12776,7 +11450,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-679",
+      "id": "AUD-601",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12798,7 +11472,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-680",
+      "id": "AUD-602",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12820,7 +11494,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-681",
+      "id": "AUD-603",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12842,7 +11516,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-682",
+      "id": "AUD-604",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12864,7 +11538,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-683",
+      "id": "AUD-605",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12886,7 +11560,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-684",
+      "id": "AUD-606",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12908,7 +11582,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-685",
+      "id": "AUD-607",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12930,7 +11604,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-686",
+      "id": "AUD-608",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12952,7 +11626,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-687",
+      "id": "AUD-609",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12974,7 +11648,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-688",
+      "id": "AUD-610",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -12996,7 +11670,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-689",
+      "id": "AUD-611",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13018,7 +11692,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-690",
+      "id": "AUD-612",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13040,7 +11714,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-691",
+      "id": "AUD-613",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13062,7 +11736,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-692",
+      "id": "AUD-614",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13084,7 +11758,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-693",
+      "id": "AUD-615",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13106,7 +11780,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-694",
+      "id": "AUD-616",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13128,7 +11802,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-695",
+      "id": "AUD-617",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13150,7 +11824,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-696",
+      "id": "AUD-618",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13172,7 +11846,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-697",
+      "id": "AUD-619",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13194,7 +11868,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-698",
+      "id": "AUD-620",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13216,7 +11890,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-699",
+      "id": "AUD-621",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13238,7 +11912,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-700",
+      "id": "AUD-622",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13260,7 +11934,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-701",
+      "id": "AUD-623",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13282,7 +11956,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-702",
+      "id": "AUD-624",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13304,7 +11978,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-703",
+      "id": "AUD-625",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13326,7 +12000,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-704",
+      "id": "AUD-626",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13348,7 +12022,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-705",
+      "id": "AUD-627",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13370,7 +12044,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-706",
+      "id": "AUD-628",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13392,7 +12066,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-707",
+      "id": "AUD-629",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13414,7 +12088,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-708",
+      "id": "AUD-630",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13436,7 +12110,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-709",
+      "id": "AUD-631",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13458,7 +12132,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-710",
+      "id": "AUD-632",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13480,7 +12154,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-711",
+      "id": "AUD-633",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13502,7 +12176,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-712",
+      "id": "AUD-634",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13524,7 +12198,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-713",
+      "id": "AUD-635",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13546,7 +12220,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-714",
+      "id": "AUD-636",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13568,7 +12242,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-715",
+      "id": "AUD-637",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13590,7 +12264,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-716",
+      "id": "AUD-638",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13612,7 +12286,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-717",
+      "id": "AUD-639",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13634,7 +12308,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-718",
+      "id": "AUD-640",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13656,7 +12330,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-719",
+      "id": "AUD-641",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13678,7 +12352,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-720",
+      "id": "AUD-642",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13700,7 +12374,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-721",
+      "id": "AUD-643",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13722,7 +12396,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-722",
+      "id": "AUD-644",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13744,7 +12418,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-723",
+      "id": "AUD-645",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13766,7 +12440,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-724",
+      "id": "AUD-646",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13788,7 +12462,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-725",
+      "id": "AUD-647",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13810,7 +12484,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-726",
+      "id": "AUD-648",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13832,7 +12506,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-727",
+      "id": "AUD-649",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13854,7 +12528,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-728",
+      "id": "AUD-650",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13876,7 +12550,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-729",
+      "id": "AUD-651",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13898,7 +12572,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-730",
+      "id": "AUD-652",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "scripts",
@@ -13920,7 +12594,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-731",
+      "id": "AUD-653",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "services",
@@ -13942,7 +12616,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-732",
+      "id": "AUD-654",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "services",
@@ -13964,7 +12638,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-733",
+      "id": "AUD-655",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "services",
@@ -13986,7 +12660,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-734",
+      "id": "AUD-656",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "services",
@@ -14008,7 +12682,7 @@
       "status": "ACTIVE"
     },
     {
-      "id": "AUD-735",
+      "id": "AUD-657",
       "severity": "LOW",
       "category": "CODE_QUALITY",
       "module": "services",
