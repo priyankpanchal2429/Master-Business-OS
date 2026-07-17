@@ -119,7 +119,7 @@ export const MainLayout: React.FC = () => {
                                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-card rounded-2xl shadow-xl py-2 border border-slate-100 dark:border-dark-border z-50 animate-in fade-in slide-in-from-top-2">
                                     <div className="px-4 py-3 border-b border-slate-100 dark:border-dark-border mb-2">
                                         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user?.first_name}</p>
-                                        <p className="text-[11px] font-bold text-slate-400 dark:text-[#888] truncate mt-0.5">{user?.email}</p>
+                                        <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted truncate mt-0.5">{user?.email}</p>
                                     </div>
                                     <button onClick={() => navigate('/settings')} className="w-full text-left px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-bold transition-colors">Settings</button>
                                     <button onClick={logout} className="w-full text-left px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 font-bold mt-1 transition-colors">Logout</button>

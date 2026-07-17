@@ -7,7 +7,7 @@ export const ProtectedRoute: React.FC = () => {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-[#0f172a]">
+            <div className="flex items-center justify-center min-h-screen bg-slate-900">
                 <div className="flex flex-col items-center gap-4">
                     <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
                     <span className="text-slate-400 text-sm font-medium">Verifying Session...</span>
