@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
+import { Shield } from 'lucide-react';
 
 // Pill Navigation Item
 const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: React.ElementType }) => (
@@ -93,15 +94,12 @@ export const MainLayout: React.FC = () => {
                             <NavPill to="/vendors" label="Vendors" icon={Icons.Briefcase} />
                             <NavPill to="/reports" label="Reports" icon={Icons.Reports} />
                             <NavPill to="/utility-hub" label="Tools" icon={Icons.Tools} />
+                            <NavPill to="/ai-auditor" label="AI Auditor" icon={Shield} />
                         </div>
                     </div>
                     
-                    {/* Right side: Search, Bell, Theme, Profile */}
+                    {/* Right side: Bell, Theme, Profile */}
                     <div className="flex items-center gap-2 shrink-0 ml-4 hidden md:flex">
-                        <div className="relative hidden xl:block">
-                            <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#888]" />
-                            <input type="text" placeholder="Search..." className="pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#181818] border border-slate-100 dark:border-[#383838] rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-emerald-500 w-56 font-medium transition-all focus:w-64 dark:text-white" />
-                        </div>
                         
                         {/* Dark Mode Toggle */}
                         <button 

@@ -15,6 +15,7 @@ import machineRoutes from './modules/machines/machine.routes';
 import customerPartsRoutes from './modules/customerParts/customerParts.routes';
 import stickerBatchRoutes from './modules/stickerBatches/stickerBatch.routes';
 import priceListRoutes from './modules/priceLists/priceList.routes';
+import aiAuditorRoutes from './modules/aiAuditor/aiAuditor.routes';
 
 const app: Application = express();
 
@@ -97,6 +98,7 @@ app.use('/api/machines', machineRoutes);
 app.use('/api/customer-parts', customerPartsRoutes);
 app.use('/api/sticker-batches', stickerBatchRoutes);
 app.use('/api/price-lists', priceListRoutes);
+app.use('/api/ai-auditor', aiAuditorRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
     res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });

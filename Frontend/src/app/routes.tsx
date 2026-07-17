@@ -32,6 +32,7 @@ const PriceListStudio = React.lazy(() => import('../features/utility/PriceListSt
 const Settings = React.lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const MachinesHub = React.lazy(() => import('../features/machines/MachinesHub').then(m => ({ default: m.MachinesHub })));
 const CustomerPartsHub = React.lazy(() => import('../features/customer-parts/CustomerPartsHub').then(m => ({ default: m.CustomerPartsHub })));
+const AiAuditor = React.lazy(() => import('../features/ai-auditor/AiAuditor').then(m => ({ default: m.AiAuditor })));
 
 export const AppRoutes: React.FC = () => {
     return (
@@ -59,6 +60,7 @@ export const AppRoutes: React.FC = () => {
                         <Route path="/price-list" element={<PriceListStudio />} />
                         <Route path="/machines" element={<MachinesHub />} />
                         <Route path="/customer-parts" element={<CustomerPartsHub />} />
+                        <Route path="/ai-auditor" element={<AiAuditor />} />
                         <Route path="/settings" element={<Settings />} />
 
                         {/* Staff Routes */}

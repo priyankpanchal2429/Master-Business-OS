@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
+import { ChevronLeft, Printer, Minus, Plus, Maximize, Monitor, MessageCircle, Download } from 'lucide-react';
 import { useToast } from '../../components/ui/Toast';
 import { getInventoryItems, updateItem, InventoryItem } from '../inventory/inventory.service';
 import {
@@ -50,6 +51,7 @@ export const PriceListStudio: React.FC = () => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [activeListId, setActiveListId] = useState<string | null>(null);
     const [printList, setPrintList] = useState<ISavedPriceList | null>(null);
+    const [printZoom, setPrintZoom] = useState<number>(1);
     const [isSaving, setIsSaving] = useState(false);
 
     // ── Inventory Database Cache (for builder autocomplete) ──
@@ -522,8 +524,24 @@ export const PriceListStudio: React.FC = () => {
 
     const inputCls = 'w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all';
 
-    // ── PRINT VIEW RENDERER ──
+    // ── PRINT VIEW RENDERER (WYSIWYG A4 Paginated) ──
     if (printList) {
+        // ── A4 Page Layout Constants (at 96 DPI) ──
+        const A4 = {
+            WIDTH: '210mm',
+            HEIGHT: '297mm',
+            PADDING: '10mm', // 10mm = 1cm margins
+            PRINTABLE_HEIGHT_PX: 1045, // 297mm minus 1cm margins (277mm) mapped to px at ~96dpi
+            HEADER_H: 75,              // Company info + customer block
+            THEAD_H: 22,               // Table column header row
+            BANNER_H: 26,              // Machine section banner row
+            ITEM_H: 22,                // Product item data row
+            SUBTOTAL_H: 22,            // Section subtotal row
+            SUMMARY_H: 70,             // Grand total summary block
+            FOOTER_H: 24,              // Page footer (page number + timestamp)
+        };
+
+        // ── Compute Grand Totals ──
         let printTotalQty = 0;
         let printTotalPurchase = 0;
         let printTotalGst = 0;
@@ -539,147 +557,339 @@ export const PriceListStudio: React.FC = () => {
             printTotalFinal += sub.totalFinal;
         });
 
-        return (
-            <div className="font-['DM_Sans',sans-serif] bg-white text-slate-900 min-h-screen p-8 print:p-0">
-                <div className="max-w-5xl mx-auto space-y-6">
-                    {/* Print Controls Top Strip */}
-                    <div className="flex items-center justify-between bg-slate-100 p-4 rounded-2xl border border-slate-200 print:hidden">
-                        <button
-                            onClick={() => setPrintList(null)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-slate-700 hover:bg-slate-50 font-bold border border-slate-200 shadow-sm transition-all"
-                        >
-                            <Icons.ChevronLeft className="w-4 h-4" /> Back to Price Lists
-                        </button>
-                        <button
-                            onClick={() => window.print()}
-                            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-bold shadow-md transition-all"
-                        >
-                            <Icons.Printer className="w-4 h-4" /> Print Quotation / PDF
-                        </button>
+        const printTimestamp = new Date().toLocaleString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', hour12: true
+        });
+
+        // ── Build Flat Row List from all sections ──
+        type PageRow =
+            | { type: 'banner'; height: number; secIdx: number; machineType: string; modelNumber: string; itemCount: number }
+            | { type: 'item'; height: number; globalIndex: number; item: QuotationRowItem; metrics: { qty: number; purchasePrice: number; totalPrice: number; gstAmount: number; marginAmount: number; finalPrice: number } }
+            | { type: 'subtotal'; height: number; sub: { totalQty: number; totalFinal: number } };
+
+        const allRows: PageRow[] = [];
+        let globalItemIndex = 0;
+
+        (printList.sections || []).forEach((sec, secIdx) => {
+            const sub = calculateSectionSubtotal(sec.items || []);
+
+            allRows.push({
+                type: 'banner',
+                height: A4.BANNER_H,
+                secIdx,
+                machineType: sec.machineType || 'General Equipment',
+                modelNumber: sec.modelNumber || '',
+                itemCount: sec.items?.length || 0,
+            });
+
+            (sec.items || []).forEach((item) => {
+                globalItemIndex++;
+                allRows.push({
+                    type: 'item',
+                    height: A4.ITEM_H,
+                    globalIndex: globalItemIndex,
+                    item,
+                    metrics: calculateRowMetrics(item),
+                });
+            });
+
+            allRows.push({
+                type: 'subtotal',
+                height: A4.SUBTOTAL_H,
+                sub: { totalQty: sub.totalQty, totalFinal: sub.totalFinal },
+            });
+        });
+
+        // ── Paginate: assign rows to pages ──
+        interface PageDef {
+            rows: PageRow[];
+            hasSummary: boolean;
+        }
+
+        const pages: PageDef[] = [];
+        let currentPageRows: PageRow[] = [];
+        const baseBudget = A4.PRINTABLE_HEIGHT_PX - A4.HEADER_H - A4.FOOTER_H;
+        let remainingHeight = baseBudget;
+
+        for (const row of allRows) {
+            let rowCost = row.height;
+
+            if (currentPageRows.length === 0) {
+                rowCost += A4.THEAD_H;
+            } else {
+                if (row.type === 'banner') {
+                    rowCost += A4.THEAD_H;
+                }
+            }
+
+            if (rowCost > remainingHeight) {
+                pages.push({ rows: currentPageRows, hasSummary: false });
+                currentPageRows = [];
+                remainingHeight = baseBudget;
+                rowCost = row.height + A4.THEAD_H;
+            }
+
+            currentPageRows.push(row);
+            remainingHeight -= rowCost;
+        }
+
+        if (remainingHeight >= A4.SUMMARY_H) {
+            pages.push({ rows: currentPageRows, hasSummary: true });
+        } else {
+            pages.push({ rows: currentPageRows, hasSummary: false });
+            pages.push({ rows: [], hasSummary: true }); 
+        }
+
+        const totalPages = pages.length;
+
+        // ── Render Helpers ──
+
+        /** Company header + customer info — rendered on every page */
+        const renderPageHeader = () => (
+            <div className="mb-2 shrink-0">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-lg font-black text-slate-900 tracking-tight leading-tight">RAJESH ENGINEERING</h1>
+                        <p className="text-[9px] font-semibold text-slate-600">Specialized in Poultry and Cattle Feed Machinery</p>
+                        <p className="text-[9px] text-slate-500">Near M.K. Patel High School, Opp. Tulsi Fules, Madhi, Surali, Gujarat 394340</p>
                     </div>
+                    <div className="text-right">
+                        <span className="text-[8px] font-black uppercase text-blue-600 tracking-wider block">PRICE LIST / QUOTATION</span>
+                        <span className="text-sm font-black text-slate-900 font-mono block">{printList.price_list_no}</span>
+                        <span className="text-[9px] font-semibold text-slate-600 block">Date: {printList.date}</span>
+                    </div>
+                </div>
+                <div className="flex gap-4 mt-2 p-3 bg-slate-50/50 border border-slate-200 rounded-xl">
+                    <div className="flex-1">
+                        <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Customer Name</span>
+                        <span className="text-[11px] font-bold text-slate-900 block">{printList.customer_name}</span>
+                    </div>
+                    <div className="flex-1 text-right">
+                        <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Site Location</span>
+                        <span className="text-[11px] font-bold text-slate-900 block">{printList.location || 'N/A'}</span>
+                    </div>
+                </div>
+            </div>
+        );
 
-                    {/* Corporate Quotation Sheet */}
-                    <div className="border-2 border-slate-800 p-8 rounded-3xl space-y-8 bg-white print:border-none print:p-0 print:rounded-none">
-                        {/* Header Branding */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-b-2 border-slate-800 pb-6">
-                            <div>
-                                <h1 className="text-3xl font-black text-slate-900 tracking-tight">RAJESH ENGINEERING</h1>
-                                <p className="text-xs font-semibold text-slate-600 mt-1">Industrial Machinery, Precision Engineering & Spare Parts</p>
-                                <p className="text-xs text-slate-500 mt-0.5">Plot No. 42, GIDC Industrial Estate, Ahmedabad, Gujarat, India</p>
+        const renderTableHead = () => null;
+
+        /** Group row items by machine section and render them in separate cleanly-bordered tables */
+        const renderPageGroups = (pageRows: PageRow[]) => {
+            const groups: { banner: PageRow | null; rows: PageRow[] }[] = [];
+            let currentGroup: { banner: PageRow | null; rows: PageRow[] } | null = null;
+
+            pageRows.forEach((row) => {
+                if (row.type === 'banner') {
+                    if (currentGroup) groups.push(currentGroup);
+                    currentGroup = { banner: row, rows: [] };
+                } else {
+                    if (!currentGroup) {
+                        currentGroup = { banner: null, rows: [] };
+                    }
+                    currentGroup.rows.push(row);
+                }
+            });
+            if (currentGroup) groups.push(currentGroup);
+
+            return groups.map((group, gIdx) => {
+                return (
+                    <div key={gIdx} className="mb-4 last:mb-0">
+                        {group.banner && (
+                            <div className="py-1.5 px-3 bg-[#1E293B] text-white rounded-lg flex items-center justify-between mb-2">
+                                <span className="text-[10px] font-bold">
+                                    {group.banner.secIdx + 1}. Machine Section: {group.banner.machineType} {group.banner.modelNumber ? `(${group.banner.modelNumber})` : ''}
+                                </span>
+                                <span className="font-normal text-slate-300 text-[9px]">{group.banner.itemCount} items</span>
                             </div>
-                            <div className="text-right sm:border-l-2 sm:border-slate-200 sm:pl-6">
-                                <span className="text-xs font-black uppercase text-blue-600 tracking-wider block">PRICE LIST / QUOTATION</span>
-                                <h2 className="text-xl font-black text-slate-900 mt-0.5 font-mono">{printList.price_list_no}</h2>
-                                <p className="text-xs font-semibold text-slate-600 mt-1">Date: {printList.date}</p>
+                        )}
+                        
+                        <table className="w-full text-left border border-collapse border-slate-200 table-fixed">
+                            <thead>
+                                <tr className="bg-slate-50/50">
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[5%] text-center text-[8px] uppercase tracking-wider text-slate-500 font-bold">No.</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[40%] text-left text-[8px] uppercase tracking-wider text-slate-500 font-bold">Item Description</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[13%] text-left text-[8px] uppercase tracking-wider text-slate-500 font-bold">Size / Specs</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[6%] text-center text-[8px] uppercase tracking-wider text-slate-500 font-bold">Qty</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[12%] text-right text-[8px] uppercase tracking-wider text-slate-500 font-bold">Unit Price</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[12%] text-right text-[8px] uppercase tracking-wider text-slate-500 font-bold">GST</th>
+                                    <th className="py-1 px-2 border-b border-slate-200 w-[12%] text-right text-[8px] uppercase tracking-wider text-slate-500 font-bold">Final Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {group.rows.map((r, rIdx) => {
+                                    if (r.type === 'item') {
+                                        const m = r.metrics;
+                                        return (
+                                            <tr key={`i-${r.globalIndex}-${rIdx}`}>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-center font-bold text-slate-800 text-[9px]">{r.globalIndex}</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 font-bold text-slate-900 text-[9px]">{r.item.name}</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-slate-500 text-[9px]">{r.item.size || '-'}</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-center font-bold text-slate-800 text-[9px]">{m.qty}</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-right text-[9px] text-slate-600">₹{m.purchasePrice.toFixed(2)}</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-right text-[9px] text-slate-600">{r.item.gst_rate}% (₹{m.gstAmount.toFixed(2)})</td>
+                                                <td className="py-1 px-2 border-b border-slate-200 text-right font-black text-slate-900 text-[9px]">₹{m.finalPrice.toFixed(2)}</td>
+                                            </tr>
+                                        );
+                                    }
+                                    if (r.type === 'subtotal') {
+                                        return (
+                                            <tr key={`s-${rIdx}`} className="bg-slate-50/30">
+                                                <td colSpan={3} className="py-1.5 px-2 text-right text-slate-500 font-bold text-[8px] uppercase">Section Subtotal:</td>
+                                                <td className="py-1.5 px-2 text-center font-black text-slate-800 text-[9px]">{r.sub.totalQty}</td>
+                                                <td colSpan={2} className="py-1.5 px-2 text-right text-slate-500 font-bold text-[8px] uppercase">Total + Margin + GST:</td>
+                                                <td className="py-1.5 px-2 text-right text-emerald-700 font-black text-[9px]">₹{r.sub.totalFinal.toFixed(2)}</td>
+                                            </tr>
+                                        );
+                                    }
+                                    return null;
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                );
+            });
+        };
+
+        /** Grand total summary block — appears only on the last page */
+        const renderSummary = () => (
+            <div className="bg-[#1E293B] text-white p-4 rounded-xl flex items-center justify-between mt-4">
+                <div>
+                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Grand Quotation Total</span>
+                    <span className="text-2xl font-black text-white block">₹{printTotalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex gap-6 text-right pr-2">
+                    <div>
+                        <span className="text-[9px] text-slate-400 font-bold block mb-0.5">Total Items</span>
+                        <span className="font-bold text-white text-xs">{printTotalQty} units</span>
+                    </div>
+                    <div>
+                        <span className="text-[9px] text-slate-400 font-bold block mb-0.5">Base Cost</span>
+                        <span className="font-bold text-slate-300 text-xs">₹{printTotalPurchase.toFixed(2)}</span>
+                    </div>
+                    <div>
+                        <span className="text-[9px] text-slate-400 font-bold block mb-0.5">Total GST</span>
+                        <span className="font-bold text-slate-300 text-xs">₹{printTotalGst.toFixed(2)}</span>
+                    </div>
+                </div>
+            </div>
+        );
+
+        /** Page footer with page number and print timestamp */
+        const renderPageFooter = (pageNum: number) => (
+            <div className="flex items-center justify-between text-[8px] text-slate-400 pt-2 border-t border-slate-200 mt-auto shrink-0">
+                <span>Rajesh Engineering — Confidential Quotation</span>
+                <span className="font-bold text-slate-500">Page {pageNum} of {totalPages}</span>
+                <span>Printed: {printTimestamp}</span>
+            </div>
+        );
+
+        return (
+            <div className="font-['DM_Sans',sans-serif] bg-slate-200 dark:bg-slate-800 min-h-screen print:bg-white print:min-h-0">
+                {/* Override @page margin for WYSIWYG — page div padding IS the margin */}
+                <style>{`
+                    @media print {
+                        @page { size: A4 portrait; margin: 0 !important; }
+                        body { background: white !important; }
+                    }
+                `}</style>
+
+                {/* ── Screen-only Toolbar ── */}
+                <div className="max-w-5xl mx-auto py-6 px-4 print:hidden sticky top-0 z-50">
+                    <div className="flex flex-wrap items-center justify-between bg-white/90 backdrop-blur-md p-3 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.05)] gap-4">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
+                            <button onClick={() => { setPrintList(null); setPrintZoom(1); }} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition-all text-sm">
+                                <ChevronLeft className="w-4 h-4" /> <span className="hidden sm:inline">Back</span>
+                            </button>
+                            
+                            <div className="w-px h-6 bg-slate-200 mx-1 sm:mx-2"></div>
+                            
+                            {/* Zoom Controls */}
+                            <button onClick={() => setPrintZoom(z => Math.max(0.2, z - 0.1))} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors" title="Zoom Out">
+                                <Minus className="w-4 h-4" />
+                            </button>
+                            <span className="text-xs font-bold text-slate-600 w-12 text-center select-none">{Math.round(printZoom * 100)}%</span>
+                            <button onClick={() => setPrintZoom(z => Math.min(2, z + 0.1))} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors" title="Zoom In">
+                                <Plus className="w-4 h-4" />
+                            </button>
+                            
+                            <div className="w-px h-6 bg-slate-200 mx-1 sm:mx-2 hidden md:block"></div>
+                            
+                            <button onClick={() => setPrintZoom(1)} className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-slate-100 text-slate-600 text-xs font-bold transition-colors" title="Fit to Page (100%)">
+                                <Maximize className="w-3.5 h-3.5" /> Fit Page
+                            </button>
+                            <button onClick={() => {
+                                const a4Px = 794; 
+                                const padding = 64; 
+                                setPrintZoom(Math.min(2, (window.innerWidth - padding) / a4Px));
+                            }} className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-slate-100 text-slate-600 text-xs font-bold transition-colors" title="Fit to Width">
+                                <Monitor className="w-3.5 h-3.5" /> Fit Width
+                            </button>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <button onClick={() => {
+                                const text = `Quotation from RAJESH ENGINEERING\nPrice List No: ${printList.price_list_no}\nTotal Amount: ₹${printTotalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+                            }} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 font-bold transition-all text-sm" title="Share via WhatsApp">
+                                <MessageCircle className="w-4 h-4" /> <span className="hidden lg:inline">WhatsApp</span>
+                            </button>
+                            
+                            <button onClick={() => {
+                                setTimeout(() => window.print(), 100);
+                            }} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition-all text-sm" title="Download PDF">
+                                <Download className="w-4 h-4" /> <span className="hidden lg:inline">Save PDF</span>
+                            </button>
+                            
+                            <button onClick={() => {
+                                setTimeout(() => window.print(), 100);
+                            }} className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-bold shadow-sm transition-all text-sm" title="Print Document">
+                                <Printer className="w-4 h-4" /> <span className="hidden sm:inline">Print</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── A4 Pages (stacked vertically) ── */}
+                <div className="flex justify-center w-full print:block">
+                    <div 
+                        className="transition-all duration-200 ease-out print:!w-auto print:!mx-0"
+                        style={{ width: `calc(210mm * ${printZoom})` }}
+                    >
+                        <div 
+                            className="flex flex-col gap-8 pb-12 print:gap-0 print:pb-0 origin-top-left transition-transform duration-200 ease-out print:!transform-none"
+                            style={{ transform: `scale(${printZoom})`, width: A4.WIDTH }}
+                        >
+                    {pages.map((page, pageIdx) => (
+                        <div
+                            key={pageIdx}
+                            className="pl-a4-page bg-white shadow-[0_2px_20px_rgba(0,0,0,0.15)] print:shadow-none"
+                            style={{
+                                width: A4.WIDTH,
+                                height: A4.HEIGHT,
+                                padding: A4.PADDING,
+                                boxSizing: 'border-box' as const,
+                            }}
+                        >
+                            <div className="flex flex-col h-full">
+                                {/* Page Header (repeats on every page) */}
+                                {renderPageHeader()}
+
+                                {/* Section tables */}
+                                {page.rows.length > 0 && renderPageGroups(page.rows)}
+
+                                {/* Flex spacer — pushes summary + footer to page bottom */}
+                                <div className="flex-grow" />
+
+                                {/* Summary — only on the last page, anchored to bottom */}
+                                {page.hasSummary && renderSummary()}
+
+                                {/* Page Footer */}
+                                {renderPageFooter(pageIdx + 1)}
                             </div>
                         </div>
-
-                        {/* Customer Information Box */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                            <div>
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Customer / Company Name</span>
-                                <span className="text-base font-bold text-slate-900 block mt-0.5">{printList.customer_name}</span>
-                            </div>
-                            <div>
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Location / Site</span>
-                                <span className="text-base font-semibold text-slate-700 block mt-0.5">{printList.location || 'N/A'}</span>
-                            </div>
-                        </div>
-
-                        {/* Sections & Items Table */}
-                        <div className="space-y-6">
-                            {(printList.sections || []).map((sec, idx) => {
-                                const sub = calculateSectionSubtotal(sec.items || []);
-                                return (
-                                    <div key={sec.id || idx} className="space-y-3">
-                                        <div className="bg-slate-800 text-white px-4 py-2 rounded-xl flex items-center justify-between text-sm font-bold">
-                                            <span>{idx + 1}. Machine Section: {sec.machineType || 'General Equipment'} {sec.modelNumber ? `(${sec.modelNumber})` : ''}</span>
-                                            <span className="text-xs font-normal text-slate-300">{sec.items?.length || 0} items</span>
-                                        </div>
-                                        <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                                            <table className="w-full text-left text-xs">
-                                                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
-                                                    <tr>
-                                                        <th className="py-2.5 px-3">No.</th>
-                                                        <th className="py-2.5 px-3">Item Description</th>
-                                                        <th className="py-2.5 px-3">Size / Specs</th>
-                                                        <th className="py-2.5 px-3">Model No.</th>
-                                                        <th className="py-2.5 px-3 text-center">Qty</th>
-                                                        <th className="py-2.5 px-3 text-right">Unit Price</th>
-                                                        <th className="py-2.5 px-3 text-right">GST</th>
-                                                        <th className="py-2.5 px-3 text-right">Final Amount</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-slate-100">
-                                                    {(sec.items || []).map((item, iIdx) => {
-                                                        const m = calculateRowMetrics(item);
-                                                        return (
-                                                            <tr key={item.rowId || iIdx}>
-                                                                <td className="py-2.5 px-3 font-semibold">{iIdx + 1}</td>
-                                                                <td className="py-2.5 px-3 font-bold text-slate-900">{item.name}</td>
-                                                                <td className="py-2.5 px-3 text-slate-600">{item.size || '-'}</td>
-                                                                <td className="py-2.5 px-3 font-mono text-slate-600">{item.model_number || '-'}</td>
-                                                                <td className="py-2.5 px-3 text-center font-bold">{m.qty}</td>
-                                                                <td className="py-2.5 px-3 text-right">₹{m.purchasePrice.toFixed(2)}</td>
-                                                                <td className="py-2.5 px-3 text-right">{item.gst_rate}% (₹{m.gstAmount.toFixed(2)})</td>
-                                                                <td className="py-2.5 px-3 text-right font-black text-slate-900">₹{m.finalPrice.toFixed(2)}</td>
-                                                            </tr>
-                                                        );
-                                                    })}
-                                                </tbody>
-                                                <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
-                                                    <tr>
-                                                        <td colSpan={4} className="py-2 px-3 text-right text-slate-500">Section Subtotal:</td>
-                                                        <td className="py-2 px-3 text-center">{sub.totalQty}</td>
-                                                        <td colSpan={2} className="py-2 px-3 text-right text-slate-500">Total + Margin + GST:</td>
-                                                        <td className="py-2 px-3 text-right text-emerald-700 font-black">₹{sub.totalFinal.toFixed(2)}</td>
-                                                    </tr>
-                                                </tfoot>
-                                            </table>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        {/* Grand Total Summary */}
-                        <div className="bg-slate-900 text-white p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <div>
-                                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Grand Quotation Total</span>
-                                <span className="text-2xl font-black text-white block mt-0.5">₹{printTotalFinal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                            </div>
-                            <div className="flex gap-6 text-sm text-right">
-                                <div>
-                                    <span className="text-[11px] text-slate-400 font-bold block">Total Items</span>
-                                    <span className="font-bold text-white">{printTotalQty} units</span>
-                                </div>
-                                <div>
-                                    <span className="text-[11px] text-slate-400 font-bold block">Base Cost</span>
-                                    <span className="font-bold text-slate-300">₹{printTotalPurchase.toFixed(2)}</span>
-                                </div>
-                                <div>
-                                    <span className="text-[11px] text-slate-400 font-bold block">Total GST</span>
-                                    <span className="font-bold text-slate-300">₹{printTotalGst.toFixed(2)}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Signature & Signoff */}
-                        <div className="grid grid-cols-2 gap-8 pt-8 border-t border-slate-200 text-xs">
-                            <div>
-                                <h4 className="font-bold uppercase tracking-wider text-slate-700 mb-1">Commercial Terms & Conditions:</h4>
-                                <ul className="list-disc pl-4 text-slate-600 space-y-1">
-                                    <li>Quotation validity: 15 days from issue date.</li>
-                                    <li>GST taxes applicable at standard Government rates.</li>
-                                    <li>Delivery schedule: Within 3-4 weeks from formal purchase order.</li>
-                                    <li>Payment terms: 50% advance along with PO, balance against dispatch.</li>
-                                </ul>
-                            </div>
-                            <div className="text-right flex flex-col justify-end">
-                                <p className="font-bold uppercase tracking-wider text-slate-900">For RAJESH ENGINEERING</p>
-                                <div className="h-16"></div>
-                                <p className="font-bold border-t border-slate-400 pt-1 inline-block self-end text-slate-700">Authorized Signatory</p>
-                            </div>
+                    ))}
                         </div>
                     </div>
                 </div>
@@ -929,7 +1139,6 @@ export const PriceListStudio: React.FC = () => {
                                                     <th className="py-3 px-2 w-[50px] text-center">No.</th>
                                                     <th className="py-3 px-3 min-w-[200px]">Item Name</th>
                                                     <th className="py-3 px-2 w-[120px]">Size</th>
-                                                    <th className="py-3 px-2 w-[130px]">Model No</th>
                                                     <th className="py-3 px-2 w-[80px] text-center">QTY</th>
                                                     <th className="py-3 px-2 w-[130px] text-right">Purchase Price</th>
                                                     <th className="py-3 px-2 w-[130px] text-right">Total Base</th>
@@ -977,15 +1186,6 @@ export const PriceListStudio: React.FC = () => {
                                                                 />
                                                             </td>
 
-                                                            <td className="py-2.5 px-2">
-                                                                <input
-                                                                    type="text"
-                                                                    value={item.model_number}
-                                                                    onChange={e => handleItemChange(section.id, item.rowId, 'model_number', e.target.value)}
-                                                                    placeholder="Model No"
-                                                                    className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-mono focus:bg-white dark:focus:bg-dark-card transition-all"
-                                                                />
-                                                            </td>
 
                                                             <td className="py-2.5 px-2">
                                                                 <input
@@ -1076,7 +1276,7 @@ export const PriceListStudio: React.FC = () => {
                                             </tbody>
                                             <tfoot className="bg-slate-50 dark:bg-dark-bg/60 border-t border-slate-200 dark:border-dark-border/80 text-xs font-bold">
                                                 <tr>
-                                                    <td colSpan={4} className="py-3 px-4 text-right text-slate-500 uppercase tracking-wider text-[11px]">
+                                                    <td colSpan={3} className="py-3 px-4 text-right text-slate-500 uppercase tracking-wider text-[11px]">
                                                         Subtotal for {section.machineType || 'Section'}:
                                                     </td>
                                                     <td className="py-3 px-2 text-center text-slate-900 dark:text-white font-black">
