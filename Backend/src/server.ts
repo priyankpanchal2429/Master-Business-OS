@@ -22,5 +22,26 @@ const startServer = async () => {
         process.exit(1);
     }
 };
-
 startServer();
+
+// Clean shutdown handlers
+process.once('SIGUSR2', () => {
+    console.log('Nodemon restart signal received. Closing server...');
+    server.close(() => {
+        process.kill(process.pid, 'SIGUSR2');
+    });
+});
+
+process.on('SIGINT', () => {
+    console.log('SIGINT received. Closing server...');
+    server.close(() => {
+        process.exit(0);
+    });
+});
+
+process.on('SIGTERM', () => {
+    console.log('SIGTERM received. Closing server...');
+    server.close(() => {
+        process.exit(0);
+    });
+});
