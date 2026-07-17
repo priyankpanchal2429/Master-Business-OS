@@ -100,13 +100,14 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({
     }, [employeeId, propSrc]);
 
     if (variant === 'simple') {
+        const avatarStyle = { width: size, height: size };
         if (src) {
-            return <img src={src} alt={name} loading="lazy" className={`object-cover ${className}`} style={{ width: size, height: size }} />;
+            return <img src={src} alt={name} loading="lazy" className={`object-cover ${className}`} style={avatarStyle} />;
         }
         return (
             <div
                 className={`flex items-center justify-center font-bold text-white bg-gradient-to-br from-emerald-500 to-emerald-700 ${className}`}
-                style={{ width: size, height: size }}
+                style={avatarStyle}
             >
                 {name.charAt(0)}
             </div>

@@ -23,14 +23,12 @@ export const MagnifyingAvatar: React.FC<MagnifyingAvatarProps> = ({
     // a spring-y scale up is the requested "hover effect".
 
     const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
+    const avatarStyle = { width: size, height: size };
 
     return (
         <motion.div
             className={`relative flex-shrink-0 cursor-pointer z-0 hover:z-50 ${className}`}
-            style={{
-                width: size,
-                height: size
-            }}
+            style={avatarStyle}
             whileHover={{ scale: 1.5 }} // The "Magnification"
             transition={{ type: "spring", stiffness: 300, damping: 20, mass: 0.8 }}
         >
