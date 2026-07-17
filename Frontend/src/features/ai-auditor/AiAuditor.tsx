@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
     Activity, Shield, AlertTriangle, AlertCircle, FileText, CheckCircle, 
-    Play, Check, X, RefreshCw, Layers, Layout, BookOpen, HelpCircle, Code
+    Play, Check, X, RefreshCw, Layers, Layout, BookOpen, HelpCircle, Code, Copy
 } from 'lucide-react';
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 
@@ -52,6 +52,25 @@ export const AiAuditor: React.FC = () => {
     const [isScanning, setIsScanning] = useState(false);
     const [selectedIssue, setSelectedIssue] = useState<AuditedIssue | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [isCopied, setIsCopied] = useState(false);
+
+    const copyIssueDetails = (issue: AuditedIssue) => {
+        const text = `
+Issue ID: ${issue.id}
+Severity: ${issue.severity}
+Category: ${issue.category}
+Module: ${issue.module}
+Page: ${issue.page}
+File Path: ${issue.filePath}${issue.lineNumber ? ` : L${issue.lineNumber}` : ''}
+Root Cause: ${issue.rootCause}
+Recommended Fix: ${issue.recommendedFix}
+Impact: ${issue.impact}
+${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
+`.trim();
+        navigator.clipboard.writeText(text);
+        setIsCopied(true);
+        setTimeout(() => setIsCopied(false), 2000);
+    };
 
     // Fetch initial data
     const loadAuditData = async () => {
@@ -688,6 +707,26 @@ export const AiAuditor: React.FC = () => {
                         </div>
 
                         <div className="flex gap-2 justify-end pt-2">
+                            <button 
+                                onClick={() => copyIssueDetails(selectedIssue)}
+                                className={`px-4 py-2 border rounded-full font-bold text-xs flex items-center gap-1.5 transition-colors ${
+                                    isCopied 
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400' 
+                                        : 'border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#383838]'
+                                }`}
+                            >
+                                {isCopied ? (
+                                    <>
+                                        <Check className="w-3.5 h-3.5" />
+                                        Copied!
+                                    </>
+                                ) : (
+                                    <>
+                                        <Copy className="w-3.5 h-3.5" />
+                                        Copy Details
+                                    </>
+                                )}
+                            </button>
                             <button 
                                 onClick={() => setSelectedIssue(null)}
                                 className="px-4 py-2 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-colors"
