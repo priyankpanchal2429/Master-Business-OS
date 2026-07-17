@@ -44,10 +44,10 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({ imageSrc, 
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-200">
-            <div className="relative w-full max-w-lg bg-[#0f172a] rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="relative w-full max-w-lg bg-slate-900 rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
 
                 {/* Header */}
-                <div className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-[#1e293b]/50">
+                <div className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-slate-800/50">
                     <h3 className="text-lg font-bold text-white flex items-center gap-2">
                         <Icons.Maximize className="w-5 h-5 text-blue-400" />
                         Adjust Photo
@@ -61,7 +61,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({ imageSrc, 
                 </div>
 
                 {/* Cropper Container */}
-                <div className="relative w-full h-80 bg-[#000000]">
+                <div className="relative w-full h-80 bg-black">
                     <Cropper
                         image={imageSrc}
                         crop={crop}
@@ -76,7 +76,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({ imageSrc, 
                 </div>
 
                 {/* Controls */}
-                <div className="p-6 space-y-6 bg-[#1e293b]/30">
+                <div className="p-6 space-y-6 bg-slate-800/30">
                     {/* Zoom Slider */}
                     <div className="space-y-3">
                         <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
