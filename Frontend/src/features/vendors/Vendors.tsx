@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { GlassCard } from '../../components/ui/GlassCard';
+import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Icons } from '../../components/Icons';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { useToast } from '../../components/ui/Toast';
@@ -10,6 +13,7 @@ import { VendorForm } from './VendorForm';
 
 export const Vendors: React.FC = () => {
     const { showToast } = useToast();
+
     // Stale-while-revalidate: cached data shows instantly
     const fetchVendors = useCallback(async () => {
         const data = await getVendors();
@@ -25,15 +29,15 @@ export const Vendors: React.FC = () => {
 
     const [showModal, setShowModal] = useState(false);
     const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
-    // const [activeVendorId, setActiveVendorId] = useState<string | null>(null); // Removed unused
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Delete Modal State
+    // Delete Confirmation State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
 
+    // Close any open popovers on outside click
     useEffect(() => {
-        const handleClickOutside = () => { }; // setActiveVendorId(null);
+        const handleClickOutside = () => { };
         document.addEventListener('click', handleClickOutside);
         return () => document.removeEventListener('click', handleClickOutside);
     }, []);
@@ -51,37 +55,24 @@ export const Vendors: React.FC = () => {
         );
     });
 
-    // GST Logic Moved to VendorForm
-
     const handleSave = async (data: Partial<Vendor>) => {
-        // Optimistic update: Don't wait for refetch to close modal
         if (editingVendor && editingVendor._id) {
             await updateVendor(editingVendor._id, data);
         } else {
             await createVendor(data);
         }
-
-        // Close modal immediately for "instant" feel
         closeModal();
-
-        // Refresh data in background
         loadVendors();
     };
 
     const handleDeleteClick = (vendor: Vendor) => {
-        // Debugging: Confirm click
-                // console.log cleared
-
         if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
             showToast('Error: This vendor has no ID. Cannot delete.', 'error');
             return;
         }
-
         setDeletingVendor(vendor);
         setShowDeleteConfirm(true);
-        setShowDeleteConfirm(true);
-        // setActiveVendorId(null);
     };
 
     const handleDeleteConfirm = async () => {
@@ -93,37 +84,28 @@ export const Vendors: React.FC = () => {
         const updatedList = (vendors || []).filter(v => v._id !== vendorToDelete._id);
         setVendors(updatedList);
 
-        // 2. Close Modal Immediately
+        // 2. Close Dialog Immediately
         setShowDeleteConfirm(false);
         setDeletingVendor(null);
 
         // 3. API Call in Background
         try {
             await deleteVendor(vendorToDelete._id);
-            // No need to refetch if successful, as we already updated UI
         } catch (err) {
-            console.error("Failed to delete", err);
-            showToast('Failed to delete vendor. refreshing data...', 'error');
-            // Rollback on failure
+            console.error('Failed to delete', err);
+            showToast('Failed to delete vendor. Refreshing data...', 'error');
             await loadVendors();
         }
     };
 
     const handleEdit = (vendor: Vendor) => {
-        // Debugging: Confirm click
-                // console.log cleared
-
         if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
             showToast('Error: This vendor has no ID. Cannot edit.', 'error');
             return;
         }
-
         setEditingVendor(vendor);
         setShowModal(true);
-        setEditingVendor(vendor);
-        setShowModal(true);
-        // setActiveVendorId(null);
     };
 
     const closeModal = () => {
@@ -133,24 +115,23 @@ export const Vendors: React.FC = () => {
 
     return (
         <div className="font-['DM_Sans',sans-serif]">
-            {/* Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Vendor Management</h1>
-                </div>
-                {/* Controls */}
-                <button onClick={() => setShowModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-sm transition-all flex items-center justify-center gap-2">
-                    <Icons.Plus className="w-4 h-4" /> Add Vendor
-                </button>
-            </div>
+            {/* ── Page Header ── */}
+            <PageHeader
+                title="Vendor Management"
+                actions={
+                    <Button onClick={() => setShowModal(true)} icon={<Icons.Plus className="w-4 h-4" />}>
+                        Add Vendor
+                    </Button>
+                }
+            />
 
-            {/* Main Content Area */}
-            <div className="w-full bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col min-h-[500px]">
-                <div className="p-6 border-b border-slate-100 dark:border-dark-card flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-                    {/* Left: Title, Search */}
+            {/* ── Main Content Area ── */}
+            <div className="w-full bg-white dark:bg-dark-card rounded-2xl shadow-sm border border-slate-200 dark:border-dark-border flex flex-col min-h-[500px]">
+                {/* Toolbar: Search + Count */}
+                <div className="p-5 border-b border-slate-100 dark:border-dark-border flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
                     <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto flex-1">
-                        <h3 className="font-bold text-slate-800 dark:text-white text-lg flex items-center gap-2 whitespace-nowrap hidden lg:flex">
-                            <Icons.Reports className="text-blue-600" />
+                        <h3 className="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2 whitespace-nowrap hidden lg:flex">
+                            <Icons.Reports className="text-blue-600 w-5 h-5" />
                             Vendor List
                         </h3>
 
@@ -164,7 +145,7 @@ export const Vendors: React.FC = () => {
                                 placeholder="Search by name, contact, phone, email..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 font-medium"
+                                className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all duration-200 placeholder-slate-400 font-medium"
                             />
                         </div>
                     </div>
@@ -177,43 +158,32 @@ export const Vendors: React.FC = () => {
                     </div>
                 </div>
 
+                {/* Table Content */}
                 <div className="flex-1 overflow-x-auto p-0">
                     {loading ? (
                         <div className="flex items-center justify-center p-10 gap-3 text-slate-500 dark:text-dark-muted font-bold">
                             <Icons.Refresh className="w-5 h-5 animate-spin" /> Loading vendors...
                         </div>
                     ) : vendorsError && !vendors ? (
-                        <div className="flex flex-col items-center justify-center h-64 text-center">
-                            <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100 shadow-sm">
-                                <Icons.Alert className="w-8 h-8" />
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-2">Failed to Load Vendors</h3>
-                            <p className="text-sm font-medium text-slate-500 dark:text-dark-muted mb-6 max-w-md">
-                                {vendorsError.message || 'Unable to fetch vendor data. Please check your connection and try again.'}
-                            </p>
-                            <button
-                                onClick={() => loadVendors()}
-                                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-sm"
-                            >
-                                <Icons.Refresh className="w-4 h-4" />
-                                Retry
-                            </button>
-                        </div>
+                        <EmptyState
+                            icon={<Icons.Alert className="w-7 h-7 text-red-400" />}
+                            title="Failed to Load Vendors"
+                            message={vendorsError.message || 'Unable to fetch vendor data. Please check your connection.'}
+                            action={
+                                <Button onClick={() => loadVendors()} icon={<Icons.Refresh className="w-4 h-4" />}>
+                                    Retry
+                                </Button>
+                            }
+                        />
                     ) : filteredVendors.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-64 text-center">
-                            <div className="w-16 h-16 bg-slate-50 dark:bg-dark-bg text-slate-300 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100 dark:border-dark-card shadow-sm">
-                                <Icons.Reports width={32} height={32} />
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-                                {searchQuery ? 'No matching vendors found' : 'No vendors found'}
-                            </h3>
-                            {!searchQuery && (
-                                <p className="text-slate-500 dark:text-dark-muted font-medium mt-1">Add a new vendor to get started.</p>
-                            )}
-                        </div>
+                        <EmptyState
+                            icon={<Icons.Reports className="w-7 h-7 text-slate-300" />}
+                            title={searchQuery ? 'No matching vendors found' : 'No vendors found'}
+                            message={!searchQuery ? 'Add a new vendor to get started.' : undefined}
+                        />
                     ) : (
                         <table className="w-full text-left border-collapse min-w-[1000px]">
-                            <thead className="bg-white dark:bg-dark-card text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-dark-border sticky top-0 z-10">
+                            <thead className="bg-slate-50/50 dark:bg-dark-bg text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-dark-border sticky top-0 z-10">
                                 <tr>
                                     <th className="pl-6 pr-2 py-3.5 font-semibold text-left w-[50px]">No.</th>
                                     <th className="pl-6 pr-6 py-3.5 font-semibold w-[22%]">Company Name</th>
@@ -234,12 +204,12 @@ export const Vendors: React.FC = () => {
                                     const panVal = vendor.pan_number || (gstinVal && gstinVal.length >= 12 ? gstinVal.substring(2, 12) : null);
 
                                     return (
-                                        <tr key={vendor._id} className="border-b border-slate-100 dark:border-dark-card hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors group">
+                                        <tr key={vendor._id} className="hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors duration-200 group">
                                             <td className="pl-6 pr-2 py-3.5 font-semibold text-slate-700 dark:text-slate-300 text-[13px]">
                                                 {vendorNo}
                                             </td>
                                             <td className="pl-6 pr-6 py-3.5">
-                                                <div className="font-semibold text-slate-900 dark:text-dark-text text-[14px] group-hover:text-blue-600 transition-colors">
+                                                <div className="font-semibold text-slate-900 dark:text-dark-text text-[14px] group-hover:text-blue-600 transition-colors duration-200">
                                                     {vendor.name}
                                                 </div>
                                             </td>
@@ -277,27 +247,20 @@ export const Vendors: React.FC = () => {
                                             </td>
                                             <td className="px-4 py-3.5 text-center">
                                                 <div className="flex items-center justify-center gap-1.5 max-w-[140px] mx-auto">
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            e.preventDefault();
-                                                            handleEdit(vendor);
-                                                        }}
-                                                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 text-slate-700 dark:text-dark-text font-semibold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap transition-all shadow-2xs"
-                                                        title="Edit Vendor"
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={(e) => { e.stopPropagation(); handleEdit(vendor); }}
+                                                        icon={<Icons.Edit className="w-3.5 h-3.5 text-slate-400" />}
                                                     >
-                                                        <Icons.Edit className="w-3.5 h-3.5 shrink-0 text-slate-400" /> Edit
-                                                    </button>
+                                                        Edit
+                                                    </Button>
                                                     <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            e.preventDefault();
-                                                            handleDeleteClick(vendor);
-                                                        }}
-                                                        className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 dark:text-dark-text flex items-center justify-center transition-all shadow-2xs shrink-0"
+                                                        onClick={(e) => { e.stopPropagation(); handleDeleteClick(vendor); }}
+                                                        className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted transition-all duration-200"
                                                         title="Delete Vendor"
                                                     >
-                                                        <Icons.Trash className="w-3.5 h-3.5 shrink-0" />
+                                                        <Icons.Trash className="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
                                             </td>
@@ -310,49 +273,32 @@ export const Vendors: React.FC = () => {
                 </div>
             </div>
 
-            {showModal && (
-                <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-                    <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-lg shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card p-8 animate-in fade-in zoom-in-95 text-slate-900 dark:text-dark-text">
-                        <h3 className="text-2xl font-black text-slate-900 dark:text-dark-text tracking-tight mb-8">{editingVendor ? 'Edit Vendor' : 'Add New Vendor'}</h3>
-                        <VendorForm
-                            initialData={editingVendor || undefined}
-                            onSubmit={handleSave}
-                            onCancel={closeModal}
-                        />
-                    </div>
-                </div>
-            )}
+            {/* ── Add/Edit Vendor Modal ── */}
+            <Modal
+                isOpen={showModal}
+                onClose={closeModal}
+                title={editingVendor ? 'Edit Vendor' : 'Add New Vendor'}
+                size="md"
+            >
+                <Modal.Body>
+                    <VendorForm
+                        initialData={editingVendor || undefined}
+                        onSubmit={handleSave}
+                        onCancel={closeModal}
+                    />
+                </Modal.Body>
+            </Modal>
 
-            {/* Delete Confirmation Modal */}
-            {showDeleteConfirm && deletingVendor && (
-                <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-                    <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card p-8 animate-in fade-in zoom-in-95">
-                        <div className="text-center">
-                            <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm">
-                                <Icons.Trash className="w-8 h-8 text-red-500" />
-                            </div>
-                            <h3 className="text-2xl font-black text-slate-900 dark:text-dark-text tracking-tight mb-2">Delete Vendor?</h3>
-                            <p className="text-slate-500 dark:text-dark-muted text-sm font-medium mb-8 leading-relaxed">
-                                Are you sure you want to delete <strong className="text-slate-900 dark:text-dark-text">{deletingVendor.name}</strong>? This action cannot be undone.
-                            </p>
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => { setShowDeleteConfirm(false); setDeletingVendor(null); }}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleDeleteConfirm}
-                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm flex items-center justify-center gap-2"
-                                >
-                                    <Icons.Trash className="w-4 h-4" /> Delete
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* ── Delete Confirmation ── */}
+            <ConfirmDialog
+                isOpen={showDeleteConfirm && !!deletingVendor}
+                title="Delete Vendor?"
+                message={`Are you sure you want to delete "${deletingVendor?.name}"? This action cannot be undone.`}
+                confirmLabel="Delete"
+                variant="danger"
+                onConfirm={handleDeleteConfirm}
+                onCancel={() => { setShowDeleteConfirm(false); setDeletingVendor(null); }}
+            />
         </div>
     );
 };

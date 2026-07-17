@@ -5,6 +5,8 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { RenameModal } from '../../components/ui/RenameModal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 
 interface SortableModelItemProps {
@@ -31,7 +33,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
             style={style}
             onClick={() => onSelectModel(model)}
             className={`
-                relative h-12 shrink-0 rounded-full border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
+                relative h-12 shrink-0 rounded-xl border transition-all duration-200 flex items-center justify-between pl-2 pr-4 cursor-pointer group shadow-sm font-medium
                 ${isActive
                     ? 'bg-emerald-500 border-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                     : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-slate-300 hover:text-slate-900'
@@ -43,7 +45,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
                     {...attributes}
                     {...listeners}
                     onClick={(e) => e.stopPropagation()}
-                    className={`w-8 h-8 flex items-center justify-center rounded-full cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/80 hover:bg-white/20' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
+                    className={`w-8 h-8 flex items-center justify-center rounded-lg cursor-grab active:cursor-grabbing transition-colors opacity-0 group-hover:opacity-100 ${isActive ? 'text-white/80 hover:bg-white/20' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-dark-hover'}`}
                 >
                     <Icons.GripVertical className="w-4 h-4" />
                 </div>
@@ -75,6 +77,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
     
     // Modal State
     const [isRenameModelModalOpen, setIsRenameModelModalOpen] = useState(false);
+    const [isDeleteModelModalOpen, setIsDeleteModelModalOpen] = useState(false);
 
     const fetchModels = async () => {
         if (!machine) return;
@@ -162,11 +165,11 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
     const handleDeleteModel = async () => {
         if (!selectedModel) return;
-        if (!confirm(`Are you sure you want to delete the model "${selectedModel.model_number}"?`)) return;
         try {
             await api.delete(`/machines/models/${selectedModel._id}`);
             onSelectModel(null);
             fetchModels();
+            setIsDeleteModelModalOpen(false);
         } catch (error: any) {
             showToast(error.message, 'error');
         }
@@ -185,10 +188,10 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Models</span>
                 </div>
                 {selectedModel && (
-                    <div className="flex items-center gap-1 mt-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
+                    <div className="flex items-center gap-1 mt-0.5 animate-slide-up">
                         <button onClick={() => setIsRenameModelModalOpen(true)} className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline">Rename</button>
                         <span className="text-slate-300 text-[10px]">•</span>
-                        <button onClick={handleDeleteModel} className="text-[11px] font-bold text-red-500 hover:text-red-600 hover:underline">Delete</button>
+                        <button onClick={() => setIsDeleteModelModalOpen(true)} className="text-[11px] font-bold text-red-500 hover:text-red-600 hover:underline">Delete</button>
                     </div>
                 )}
             </div>
@@ -222,7 +225,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
 
                             {/* Add Model Element */}
                             {isAdding ? (
-                                <div className="h-12 shrink-0 rounded-full border border-emerald-200 bg-emerald-50 flex items-center px-4 gap-2 shadow-sm">
+                                <div className="h-12 shrink-0 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center px-4 gap-2 shadow-sm animate-scale-in">
                                     <input
                                         autoFocus
                                         type="text"
@@ -233,29 +236,34 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                                         className="w-32 bg-transparent border-b border-emerald-300 px-1 py-0.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:border-emerald-500"
                                     />
                                     <div className="flex items-center gap-1">
-                                        <button
+                                        <Button
+                                            size="sm"
                                             onClick={handleAdd}
                                             disabled={saving || !newModelNumber.trim()}
-                                            className="p-1.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                                            className="h-8 w-8 px-0 rounded-lg bg-emerald-600 hover:bg-emerald-700"
+                                            loading={saving}
                                         >
-                                            <Icons.Check className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
+                                            {!saving && <Icons.Check className="w-4 h-4" />}
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
                                             onClick={() => setIsAdding(false)}
-                                            className="p-1.5 text-slate-500 dark:text-dark-muted hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
+                                            className="h-8 w-8 px-0 rounded-lg text-slate-500 hover:bg-slate-200"
                                         >
-                                            <Icons.X className="w-3.5 h-3.5" />
-                                        </button>
+                                            <Icons.X className="w-4 h-4" />
+                                        </Button>
                                     </div>
                                 </div>
                             ) : (
-                                <button
+                                <Button
+                                    variant="outline"
                                     onClick={() => setIsAdding(true)}
-                                    className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 dark:text-dark-muted hover:text-slate-700 shadow-sm"
+                                    className="h-12 border-dashed text-slate-500 hover:text-slate-700"
+                                    icon={<Icons.Plus className="w-4 h-4" />}
                                 >
-                                    <Icons.Plus className="w-4 h-4" />
-                                    <span className="text-sm font-medium">Add Model</span>
-                                </button>
+                                    Add Model
+                                </Button>
                             )}
                         </>
                     )}
@@ -270,6 +278,17 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
                     initialValue={selectedModel.model_number}
                     onClose={() => setIsRenameModelModalOpen(false)}
                     onSave={handleRenameModel}
+                />
+            )}
+            {selectedModel && (
+                <ConfirmDialog
+                    isOpen={isDeleteModelModalOpen}
+                    title="Delete Model"
+                    message={`Are you sure you want to delete the model "${selectedModel.model_number}"? All parts linked to this BOM will be deleted.`}
+                    confirmLabel="Delete"
+                    variant="danger"
+                    onConfirm={handleDeleteModel}
+                    onCancel={() => setIsDeleteModelModalOpen(false)}
                 />
             )}
         </div>

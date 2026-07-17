@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { GlassCard } from '../../components/ui/GlassCard';
+
 
 import { useToast } from '../../components/ui/Toast';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 import {
     getPayrollPeriods,
@@ -1280,47 +1281,16 @@ export const Payroll: React.FC = () => {
                 </div>
             </div>
 
-            {/* Confirmation Modal */}
-            {
-                confirmingAction && (
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] px-4 animate-in fade-in duration-200">
-                        <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-3xl p-6 max-w-sm w-full shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
-                            <div className="flex flex-col items-center text-center gap-4">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmingAction.type === 'PAID' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400'}`}>
-                                    {confirmingAction.type === 'PAID' ? <Icons.Check className="w-6 h-6" /> : <Icons.RotateCcw className="w-6 h-6" />}
-                                </div>
-
-                                <div>
-                                    <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-1">
-                                        {confirmingAction.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
-                                    </h3>
-                                    <p className="text-slate-500 dark:text-dark-muted font-medium text-sm leading-relaxed">
-                                        Are you sure you want to {confirmingAction.type === 'PAID' ? 'mark' : 'revert'} <span className="text-slate-900 dark:text-dark-text font-bold">{confirmingAction.empName}</span> {confirmingAction.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?
-                                    </p>
-                                </div>
-
-                                <div className="flex gap-3 w-full mt-2">
-                                    <button
-                                        onClick={() => setConfirmingAction(null)}
-                                        className="flex-1 py-2.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 rounded-xl font-bold transition-colors text-sm shadow-sm"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        onClick={executeTogglePaidStatus}
-                                        className={`flex-1 py-2.5 rounded-xl font-bold transition-all text-sm text-white shadow-sm flex items-center justify-center gap-2 ${confirmingAction.type === 'PAID'
-                                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                                            : 'bg-amber-600 hover:bg-amber-700'
-                                            }`}
-                                    >
-                                        Confirm
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )
-            }
+            {/* Confirmation Dialog */}
+            <ConfirmDialog
+                isOpen={!!confirmingAction}
+                title={confirmingAction?.type === 'PAID' ? 'Mark as Paid?' : 'Revert to Unpaid?'}
+                message={`Are you sure you want to ${confirmingAction?.type === 'PAID' ? 'mark' : 'revert'} "${confirmingAction?.empName}" ${confirmingAction?.type === 'PAID' ? 'as Paid' : 'to Unpaid status'}?`}
+                confirmLabel="Confirm"
+                variant={confirmingAction?.type === 'PAID' ? 'default' : 'danger'}
+                onConfirm={executeTogglePaidStatus}
+                onCancel={() => setConfirmingAction(null)}
+            />
 
             {/* Timesheet Modal */}
             {

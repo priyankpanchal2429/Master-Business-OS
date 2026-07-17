@@ -8,6 +8,7 @@ import { getInventoryItems, InventoryItem } from '../inventory/inventory.service
 import { getVendors, Vendor } from '../vendors/vendor.service';
 import { IStickerBatch } from '../../services/stickerBatch.service';
 import { useToast } from '../../components/ui/Toast';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 // --- Types ---
 export type StudioTab = 'part-label' | 'packing-box' | 'packing-item';
@@ -350,8 +351,13 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     };
 
     // --- Feature 3: Clear / Reset Queue ---
+    const [isClearQueueConfirmOpen, setIsClearQueueConfirmOpen] = useState(false);
+    
     const clearCurrentQueue = () => {
-        if (!window.confirm('Are you sure you want to clear all rows in this tab and reset to default?')) return;
+        setIsClearQueueConfirmOpen(true);
+    };
+
+    const handleClearQueueConfirm = () => {
         if (activeTab === 'part-label') {
             setPartRows([{ id: Date.now(), customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }]);
         } else if (activeTab === 'packing-box') {
@@ -359,6 +365,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         } else {
             setItemRows([{ id: Date.now(), partNumber: '', description: '', quantity: '1 PCS', lotNumber: '', boxReference: 'BOX #1', qcStatus: 'PASSED', packedBy: 'QC-1', qty: 1, fontScale: 1.0 }]);
         }
+        setIsClearQueueConfirmOpen(false);
     };
 
     // --- Feature 4: Save / Load Presets ---
@@ -1134,6 +1141,16 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                     </div>
                 </div>
             </div>
+            {/* Modals */}
+            <ConfirmDialog
+                isOpen={isClearQueueConfirmOpen}
+                title="Clear Queue"
+                message="Are you sure you want to clear all rows in this tab and reset to default?"
+                confirmLabel="Clear"
+                variant="danger"
+                onConfirm={handleClearQueueConfirm}
+                onCancel={() => setIsClearQueueConfirmOpen(false)}
+            />
         </div>
     );
 };

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SplitBillingCalculator } from './SplitBillingCalculator';
-import { LabelPrintStudio } from './LabelPrintStudio';
+
 import { MotorPriceCalculator } from './MotorPriceCalculator';
 import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
 import { UnitConverter } from './UnitConverter';

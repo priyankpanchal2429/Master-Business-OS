@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 interface ModelBOMProps {
     model: any | null;
@@ -371,35 +373,15 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             </div>
 
             {/* Delete Confirmation Modal */}
-            {partToDelete !== null && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/20 backdrop-blur-sm">
-                    <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] p-8 max-w-sm w-full mx-4 animate-in fade-in zoom-in-95 duration-200">
-                        <div className="flex items-center gap-4 mb-4">
-                            <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
-                                <Icons.AlertTriangle className="w-6 h-6 text-red-600" />
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text tracking-tight">Remove Part</h3>
-                        </div>
-                        <p className="text-slate-600 dark:text-slate-300 text-sm font-medium mb-8 leading-relaxed">
-                            Are you sure you want to remove this part from the Bill of Materials?
-                        </p>
-                        <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={() => setPartToDelete(null)}
-                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover border border-slate-200 dark:border-dark-border transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={confirmRemovePart}
-                                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 shadow-sm transition-all flex items-center gap-2"
-                            >
-                                <Icons.Trash className="w-4 h-4" /> Remove
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDialog
+                isOpen={partToDelete !== null}
+                title="Remove Part"
+                message="Are you sure you want to remove this part from the Bill of Materials?"
+                confirmLabel="Remove"
+                variant="danger"
+                onConfirm={confirmRemovePart}
+                onCancel={() => setPartToDelete(null)}
+            />
 
             {/* Image Preview Modal */}
             {previewImage && createPortal(

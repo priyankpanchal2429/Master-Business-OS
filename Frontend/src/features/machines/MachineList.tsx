@@ -5,6 +5,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useToast } from '../../components/ui/Toast';
+import { Button } from '../../components/ui/Button';
 
 interface SortableMachineItemProps {
     machine: any;
@@ -158,7 +159,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
 
                         {/* Add Machine Card */}
                         {isAdding ? (
-                            <div className="h-12 shrink-0 rounded-full border border-blue-200 bg-blue-50 flex items-center px-4 gap-2 shadow-sm">
+                            <div className="h-12 shrink-0 rounded-xl border border-blue-200 bg-blue-50 flex items-center px-4 gap-2 shadow-sm animate-scale-in">
                                 <input
                                     autoFocus
                                     type="text"
@@ -169,29 +170,34 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
                                     className="w-32 bg-transparent border-b border-blue-300 px-1 py-0.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:border-blue-500"
                                 />
                                 <div className="flex items-center gap-1">
-                                    <button
+                                    <Button
+                                        size="sm"
                                         onClick={handleAdd}
                                         disabled={saving || !newMachineName.trim()}
-                                        className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                                        className="h-8 w-8 px-0 rounded-lg"
+                                        loading={saving}
                                     >
-                                        <Icons.Check className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
+                                        {!saving && <Icons.Check className="w-4 h-4" />}
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
                                         onClick={() => setIsAdding(false)}
-                                        className="p-1.5 text-slate-500 dark:text-dark-muted hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
+                                        className="h-8 w-8 px-0 rounded-lg text-slate-500"
                                     >
-                                        <Icons.X className="w-3.5 h-3.5" />
-                                    </button>
+                                        <Icons.X className="w-4 h-4" />
+                                    </Button>
                                 </div>
                             </div>
                         ) : (
-                            <button
+                            <Button
+                                variant="outline"
                                 onClick={() => setIsAdding(true)}
-                                className="h-12 px-5 shrink-0 rounded-full border border-dashed border-slate-300 hover:border-slate-400 hover:bg-white flex items-center gap-2 transition-all group text-slate-500 dark:text-dark-muted hover:text-slate-700 shadow-sm"
+                                className="h-12 border-dashed text-slate-500 hover:text-slate-700"
+                                icon={<Icons.Plus className="w-4 h-4" />}
                             >
-                                <Icons.Plus className="w-4 h-4" />
-                                <span className="text-sm font-medium">Add Fleet</span>
-                            </button>
+                                Add Fleet
+                            </Button>
                         )}
                     </>
                 )}

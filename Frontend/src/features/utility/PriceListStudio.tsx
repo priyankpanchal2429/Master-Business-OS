@@ -6,6 +6,8 @@ import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { ChevronLeft, Printer, Minus, Plus, Maximize, Monitor, MessageCircle, Download } from 'lucide-react';
 import { useToast } from '../../components/ui/Toast';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Button } from '../../components/ui/Button';
 import { getInventoryItems, updateItem, InventoryItem } from '../inventory/inventory.service';
 import {
     getPriceLists,
@@ -1486,12 +1488,12 @@ export const PriceListStudio: React.FC = () => {
                             className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all w-64 placeholder:text-slate-400 shadow-sm"
                         />
                     </div>
-                    <button
+                    <Button
                         onClick={handleCreateNew}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap"
+                        icon={<Icons.Plus className="w-4 h-4" />}
                     >
-                        <Icons.Plus className="w-4 h-4" /> New Price List
-                    </button>
+                        New Price List
+                    </Button>
                 </div>
             </div>
 
@@ -1636,36 +1638,16 @@ export const PriceListStudio: React.FC = () => {
                 )}
             </div>
 
-            {/* Delete Confirmation Modal */}
-            {listToDelete && (
-                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-                    <div className="bg-white dark:bg-dark-card rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200 dark:border-dark-border">
-                        <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
-                            <Icons.AlertTriangle className="w-6 h-6" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-white text-center mb-1">
-                            Delete Price List?
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-dark-muted text-center mb-6">
-                            Are you sure you want to delete <span className="font-bold text-slate-700 dark:text-slate-300">"{listToDelete.price_list_no} ({listToDelete.customer_name})"</span>? This action cannot be undone.
-                        </p>
-                        <div className="flex items-center gap-3">
-                            <button
-                                onClick={() => setListToDelete(null)}
-                                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleDeleteConfirm}
-                                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors shadow-sm"
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Delete Confirmation Dialog */}
+            <ConfirmDialog
+                isOpen={!!listToDelete}
+                title="Delete Price List?"
+                message={`Are you sure you want to delete "${listToDelete?.price_list_no} (${listToDelete?.customer_name})"? This action cannot be undone.`}
+                confirmLabel="Delete"
+                variant="danger"
+                onConfirm={handleDeleteConfirm}
+                onCancel={() => setListToDelete(null)}
+            />
         </div>
     );
 };

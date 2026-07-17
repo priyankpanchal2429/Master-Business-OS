@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
-import { GlassCard } from '../../components/ui/GlassCard';
+
 import { AttendanceRow } from './AttendanceRow';
 import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';

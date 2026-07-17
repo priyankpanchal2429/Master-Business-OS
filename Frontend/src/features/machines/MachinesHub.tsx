@@ -6,6 +6,8 @@ import { ModelList } from './ModelList';
 import { ModelBOM } from './ModelBOM';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { RenameModal } from '../../components/ui/RenameModal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 
 export const MachinesHub: React.FC = () => {
@@ -18,6 +20,7 @@ export const MachinesHub: React.FC = () => {
     
     // Modal State
     const [isRenameFleetModalOpen, setIsRenameFleetModalOpen] = useState(false);
+    const [isDeleteFleetModalOpen, setIsDeleteFleetModalOpen] = useState(false);
 
     const fetchMachines = async (silent = false) => {
         try {
@@ -49,12 +52,12 @@ export const MachinesHub: React.FC = () => {
 
     const handleDeleteMachine = async () => {
         if (!selectedMachine) return;
-        if (!confirm(`Are you sure you want to delete the fleet "${selectedMachine.name}"?`)) return;
         try {
             await api.delete(`/machines/${selectedMachine._id}`);
             setSelectedMachine(null);
             setSelectedModel(null);
             fetchMachines();
+            setIsDeleteFleetModalOpen(false);
         } catch (error: any) {
             showToast(error.message, 'error');
         }
@@ -63,22 +66,22 @@ export const MachinesHub: React.FC = () => {
     return (
         <div className="font-['DM_Sans',sans-serif]">
             {/* Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Machine Fleet</h1>
-                    {selectedMachine && (
-                        <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-in fade-in zoom-in-95 duration-200">
+            <PageHeader
+                title="Machine Fleet"
+                actions={
+                    selectedMachine ? (
+                        <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-scale-in">
                             <span className="text-sm font-bold text-slate-800 dark:text-white mr-2 border-r border-slate-200 dark:border-dark-border pr-3">{selectedMachine.name}</span>
                             <button onClick={() => setIsRenameFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-blue-600 transition-colors px-2 py-1 rounded-full hover:bg-blue-50" title="Rename Fleet">
                                 <Icons.Edit className="w-3.5 h-3.5" /> Rename
                             </button>
-                            <button onClick={handleDeleteMachine} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
+                            <button onClick={() => setIsDeleteFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
                                 <Icons.Trash className="w-3.5 h-3.5" /> Delete
                             </button>
                         </div>
-                    )}
-                </div>
-            </div>
+                    ) : null
+                }
+            />
 
             {/* Main Content Area */}
             <div className="w-full flex flex-col gap-8">
@@ -98,7 +101,7 @@ export const MachinesHub: React.FC = () => {
 
                 {/* Middle: Models Row */}
                 {selectedMachine && (
-                    <div className="w-full shrink-0 animate-in fade-in slide-in-from-top-4 duration-300">
+                    <div className="w-full shrink-0 animate-slide-up">
                         <ModelList 
                             machine={selectedMachine} 
                             selectedModel={selectedModel}
@@ -125,6 +128,17 @@ export const MachinesHub: React.FC = () => {
                     initialValue={selectedMachine.name}
                     onClose={() => setIsRenameFleetModalOpen(false)}
                     onSave={handleRenameMachine}
+                />
+            )}
+            {selectedMachine && (
+                <ConfirmDialog
+                    isOpen={isDeleteFleetModalOpen}
+                    title="Delete Machine Fleet"
+                    message={`Are you sure you want to delete the fleet "${selectedMachine.name}"? This will remove all associated models and BOMs.`}
+                    confirmLabel="Delete"
+                    variant="danger"
+                    onConfirm={handleDeleteMachine}
+                    onCancel={() => setIsDeleteFleetModalOpen(false)}
                 />
             )}
         </div>

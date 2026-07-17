@@ -11,6 +11,7 @@ import {
     deleteBatch, 
     IStickerBatch 
 } from '../../services/stickerBatch.service';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 export const StickerStudioPage: React.FC = () => {
     const navigate = useNavigate();
@@ -73,13 +74,24 @@ export const StickerStudioPage: React.FC = () => {
         setPageTab('designer');
     };
 
-    const handleDelete = async (id: string, name: string) => {
-        if (!window.confirm(`Are you sure you want to delete "${name}" from packing history?`)) return;
+    const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+    const [batchToDelete, setBatchToDelete] = useState<{id: string, name: string} | null>(null);
+
+    const handleDeleteClick = (id: string, name: string) => {
+        setBatchToDelete({ id, name });
+        setIsDeleteConfirmOpen(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!batchToDelete) return;
         try {
-            await deleteBatch(id);
+            await deleteBatch(batchToDelete.id);
             await loadBatches();
         } catch (err) {
             console.error('Failed to delete batch', err);
+        } finally {
+            setIsDeleteConfirmOpen(false);
+            setBatchToDelete(null);
         }
     };
 
@@ -293,9 +305,9 @@ export const StickerStudioPage: React.FC = () => {
                                                         Edit
                                                     </button>
                                                     <button
-                                                        onClick={() => batch._id && handleDelete(batch._id, batch.batchName)}
-                                                        className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30"
-                                                        title="Delete order history"
+                                                        onClick={() => handleDeleteClick(batch._id!, batch.batchName || 'Untitled')}
+                                                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                        title="Delete History"
                                                     >
                                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -322,6 +334,16 @@ export const StickerStudioPage: React.FC = () => {
                     />
                 </div>
             )}
+            
+            <ConfirmDialog
+                isOpen={isDeleteConfirmOpen}
+                title="Delete Batch History"
+                message={`Are you sure you want to delete "${batchToDelete?.name}" from packing history?`}
+                confirmLabel="Delete"
+                variant="danger"
+                onConfirm={confirmDelete}
+                onCancel={() => { setIsDeleteConfirmOpen(false); setBatchToDelete(null); }}
+            />
         </div>
     );
 };
