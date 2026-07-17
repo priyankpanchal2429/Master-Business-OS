@@ -92,8 +92,11 @@ export const PriceListStudio: React.FC = () => {
             for (const m of machinesData) {
                 try {
                     const modRes = await api.get(`/machines/${m._id}/models`);
-                    modelsMap[m.name] = modRes.data.data || [];
-                    modelsMap[m._id] = modRes.data.data || [];
+                    const mods = modRes.data.data || [];
+                    modelsMap[m.name] = mods;
+                    modelsMap[m.name.trim()] = mods;
+                    modelsMap[m.name.trim().toLowerCase()] = mods;
+                    modelsMap[m._id] = mods;
                 } catch (err) {
                     console.error(err);
                 }
@@ -135,37 +138,20 @@ export const PriceListStudio: React.FC = () => {
         return Array.from(set);
     }, [fleetMachines]);
 
-    // ── Models across Machines Page + Inventory Items ──
+    // ── Models across Machines Page (Only show models added under this specific machine) ──
     const getAvailableModelsForCategory = (category: string) => {
         const set = new Set<string>();
         const catTrimmed = category?.trim() || '';
+        const catLower = catTrimmed.toLowerCase();
 
-        // 1. Models defined under this machine on the Machines Page
-        const fleetModels = fleetModelsMap[catTrimmed] || [];
+        const fleetModels = fleetModelsMap[catTrimmed] || fleetModelsMap[catLower] || [];
         fleetModels.forEach(m => {
             if (m.model_number && m.model_number.trim()) {
                 set.add(m.model_number.trim());
             }
         });
 
-        // 2. Also check inventory items matching this category
-        dbItems.forEach(item => {
-            if (!catTrimmed || catTrimmed === 'ALL' || item.category?.trim().toLowerCase() === catTrimmed.toLowerCase()) {
-                if (item.in_use && item.in_use.trim()) {
-                    item.in_use.split(',').forEach(tag => {
-                        const trimmed = tag.trim();
-                        if (trimmed) set.add(trimmed);
-                    });
-                }
-                if (item.model_number && item.model_number.trim()) {
-                    set.add(item.model_number.trim());
-                }
-                if (item.sku && item.sku.trim()) {
-                    set.add(item.sku.trim());
-                }
-            }
-        });
-        return Array.from(set).sort();
+        return Array.from(set);
     };
 
     // ── Handle Open Builder for New List ──
@@ -1293,17 +1279,17 @@ export const PriceListStudio: React.FC = () => {
                         </button>
                     </div>
                 ) : (
-                    <div className="w-full overflow-x-auto">
+                    <div className="w-full">
                         <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                             <thead className="bg-white dark:bg-dark-card text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-dark-border">
                                 <tr>
-                                    <th className="px-6 py-3.5 font-semibold text-left w-[12%]">Price List No.</th>
-                                    <th className="px-6 py-3.5 font-semibold w-[24%]">Customer Name</th>
-                                    <th className="px-6 py-3.5 font-semibold w-[16%]">Location</th>
-                                    <th className="px-6 py-3.5 font-semibold text-center w-[12%]">Date</th>
-                                    <th className="px-6 py-3.5 font-semibold text-center w-[12%]">Total Items</th>
-                                    <th className="px-6 py-3.5 font-semibold text-center w-[14%]">Last Updated</th>
-                                    <th className="px-4 py-3.5 font-semibold text-center w-[200px]">Actions</th>
+                                    <th className="px-5 py-3.5 font-semibold text-left w-[13%]">Price List No.</th>
+                                    <th className="px-5 py-3.5 font-semibold w-[24%]">Customer Name</th>
+                                    <th className="px-5 py-3.5 font-semibold w-[16%]">Location</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[11%]">Date</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[11%]">Total Items</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[12%]">Last Updated</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[165px]">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
@@ -1323,65 +1309,56 @@ export const PriceListStudio: React.FC = () => {
 
                                     return (
                                         <tr key={list._id} className="border-b border-slate-100 dark:border-dark-card hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors group">
-                                            <td className="px-6 py-3.5 font-bold text-slate-900 dark:text-dark-text text-[13px] font-mono">
+                                            <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-dark-text text-[13px] font-mono">
                                                 {list.price_list_no}
                                             </td>
-                                            <td className="px-6 py-3.5">
+                                            <td className="px-5 py-3.5">
                                                 <div className="font-semibold text-slate-900 dark:text-dark-text text-[14px] group-hover:text-blue-600 transition-colors">
                                                     {list.customer_name}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-3.5 font-medium text-slate-600 dark:text-slate-300 text-[13px]">
+                                            <td className="px-5 py-3.5 font-medium text-slate-600 dark:text-slate-300 text-[13px]">
                                                 {list.location || '-'}
                                             </td>
-                                            <td className="px-6 py-3.5 text-[13px] font-medium text-center text-slate-600 dark:text-dark-muted">
+                                            <td className="px-4 py-3.5 text-[13px] font-medium text-center text-slate-600 dark:text-dark-muted">
                                                 {list.date}
                                             </td>
-                                            <td className="px-6 py-3.5 text-[13px] font-bold text-center text-blue-600 dark:text-blue-400">
+                                            <td className="px-4 py-3.5 text-[13px] font-bold text-center text-blue-600 dark:text-blue-400">
                                                 {totalItemsCount} items
                                             </td>
-                                            <td className="px-6 py-3.5 text-[12px] font-medium text-center text-slate-500 dark:text-dark-muted">
+                                            <td className="px-4 py-3.5 text-[12px] font-medium text-center text-slate-500 dark:text-dark-muted">
                                                 {formattedUpdated}
                                             </td>
                                             <td className="px-4 py-3.5 text-center">
-                                                <div className="flex flex-col gap-1 w-full max-w-[180px] mx-auto">
+                                                <div className="flex flex-col gap-1 w-full max-w-[155px] mx-auto">
+                                                    <button
+                                                        onClick={() => setPrintList(list)}
+                                                        className="w-full px-3 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11.5px] flex items-center justify-center gap-1.5 whitespace-nowrap transition-all shadow-2xs"
+                                                        title="View / Print Preview"
+                                                    >
+                                                        <Icons.Printer className="w-3 h-3 shrink-0 text-slate-400" /> View / Print
+                                                    </button>
                                                     <div className="flex items-center gap-1 w-full">
-                                                        <button
-                                                            onClick={() => setPrintList(list)}
-                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
-                                                            title="View Price List"
-                                                        >
-                                                            <Icons.Eye className="w-3 h-3 text-slate-400" /> View
-                                                        </button>
                                                         <button
                                                             onClick={() => handleEdit(list)}
-                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            className="flex-1 px-2 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 whitespace-nowrap transition-all shadow-2xs"
                                                             title="Edit Price List"
                                                         >
-                                                            <Icons.Edit className="w-3 h-3 text-slate-400" /> Edit
+                                                            <Icons.Edit className="w-3 h-3 shrink-0 text-slate-400" /> Edit
                                                         </button>
-                                                    </div>
-                                                    <div className="flex items-center gap-1 w-full">
                                                         <button
                                                             onClick={() => handleDuplicate(list)}
-                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            className="flex-1 px-2 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 whitespace-nowrap transition-all shadow-2xs"
                                                             title="Duplicate Price List"
                                                         >
-                                                            <Icons.Copy className="w-3 h-3 text-slate-400" /> Duplicate
-                                                        </button>
-                                                        <button
-                                                            onClick={() => setPrintList(list)}
-                                                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
-                                                            title="Print Quotation / PDF"
-                                                        >
-                                                            <Icons.Printer className="w-3 h-3 text-slate-400" /> Print
+                                                            <Icons.Copy className="w-3 h-3 shrink-0 text-slate-400" /> Copy
                                                         </button>
                                                         <button
                                                             onClick={() => setListToDelete(list)}
-                                                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-700 dark:text-dark-text font-semibold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                                                            className="px-2 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 dark:text-dark-text flex items-center justify-center transition-all shadow-2xs shrink-0"
                                                             title="Delete Price List"
                                                         >
-                                                            <Icons.Trash2 className="w-3 h-3 text-rose-500" /> Delete
+                                                            <Icons.Trash className="w-3 h-3 shrink-0" />
                                                         </button>
                                                     </div>
                                                 </div>
