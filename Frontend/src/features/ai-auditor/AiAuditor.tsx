@@ -6,6 +6,15 @@ import {
 } from 'lucide-react';
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 
+const CHART_COLORS = {
+    grid: '#e2e8f0',
+    label: '#94a3b8',
+    primary: '#4f46e5',
+    secondary: '#818cf8',
+    tooltipBg: '#1e293b',
+    white: '#ffffff'
+};
+
 interface AuditedIssue {
     id: string;
     severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
@@ -376,10 +385,10 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                     <div className="flex-1 min-h-[200px] flex items-center justify-center">
                         <ResponsiveContainer width="100%" height={200}>
                             <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
-                                <PolarGrid stroke="#e2e8f0" />
-                                <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 9, fontWeight: 700 }} />
-                                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 8 }} />
-                                <Radar name="Compliance" dataKey="A" stroke="#4f46e5" fill="#818cf8" fillOpacity={0.3} />
+                                <PolarGrid stroke={CHART_COLORS.grid} />
+                                <PolarAngleAxis dataKey="subject" tick={{ fill: CHART_COLORS.label, fontSize: 9, fontWeight: 700 }} />
+                                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: CHART_COLORS.label, fontSize: 8 }} />
+                                <Radar name="Compliance" dataKey="A" stroke={CHART_COLORS.primary} fill={CHART_COLORS.secondary} fillOpacity={0.3} />
                             </RadarChart>
                         </ResponsiveContainer>
                     </div>
@@ -391,10 +400,10 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                     <div className="flex-1 min-h-[200px]">
                         <ResponsiveContainer width="100%" height={200}>
                             <LineChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                                <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 9 }} />
-                                <YAxis domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 9 }} />
-                                <Tooltip contentStyle={{ background: '#1e293b', border: 'none', borderRadius: '12px', color: '#fff', fontSize: 11 }} />
-                                <Line type="monotone" dataKey="Score" stroke="#4f46e5" strokeWidth={3} activeDot={{ r: 6 }} dot={{ strokeWidth: 2, r: 4 }} />
+                                <XAxis dataKey="name" tick={{ fill: CHART_COLORS.label, fontSize: 9 }} />
+                                <YAxis domain={[0, 100]} tick={{ fill: CHART_COLORS.label, fontSize: 9 }} />
+                                <Tooltip contentStyle={{ background: CHART_COLORS.tooltipBg, border: 'none', borderRadius: '12px', color: CHART_COLORS.white, fontSize: 11 }} />
+                                <Line type="monotone" dataKey="Score" stroke={CHART_COLORS.primary} strokeWidth={3} activeDot={{ r: 6 }} dot={{ strokeWidth: 2, r: 4 }} />
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
