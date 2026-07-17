@@ -11,7 +11,7 @@ const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: 
         className={({ isActive }) =>
             `flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
                 isActive
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-[#181818] shadow-md'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
                     : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#383838] dark:hover:text-white hover:text-slate-900'
             }`
         }
@@ -77,7 +77,7 @@ export const MainLayout: React.FC = () => {
                     <div className="flex items-center gap-6 overflow-x-auto hide-scrollbar">
                         {/* Logo */}
                         <div className="flex items-center gap-3 text-slate-900 dark:text-white font-bold text-lg cursor-pointer shrink-0 mr-2" onClick={() => navigate('/dashboard')}>
-                            <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-[#181818] transition-colors">
+                            <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
                                 <Icons.Briefcase className="w-4 h-4" />
                             </div>
                             MasterOS
