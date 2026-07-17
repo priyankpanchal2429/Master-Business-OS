@@ -7,6 +7,8 @@ export interface IVendor extends Document {
     email?: string;
     address?: string;
     tax_id?: string;
+    gstin?: string;
+    pan_number?: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -17,7 +19,9 @@ const VendorSchema: Schema = new Schema({
     phone: { type: String },
     email: { type: String },
     address: { type: String },
-    tax_id: { type: String }
+    tax_id: { type: String },
+    gstin: { type: String },
+    pan_number: { type: String }
 }, {
     timestamps: true
 });

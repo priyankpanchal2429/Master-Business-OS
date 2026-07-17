@@ -42,8 +42,9 @@ export const Vendors: React.FC = () => {
             vendor.name?.toLowerCase().includes(query) ||
             vendor.contact_person?.toLowerCase().includes(query) ||
             vendor.phone?.toLowerCase().includes(query) ||
-            vendor.email?.toLowerCase().includes(query) ||
             vendor.tax_id?.toLowerCase().includes(query) ||
+            vendor.gstin?.toLowerCase().includes(query) ||
+            vendor.pan_number?.toLowerCase().includes(query) ||
             vendor.address?.toLowerCase().includes(query)
         );
     });
@@ -209,60 +210,98 @@ export const Vendors: React.FC = () => {
                             )}
                         </div>
                     ) : (
-                        <table className="w-full text-left border-collapse min-w-[800px]">
-                            <thead className="bg-slate-50 dark:bg-dark-bg/50 border-b border-slate-100 dark:border-dark-card sticky top-0 z-10">
-                                <tr className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                                    <th className="py-4 pl-6">Name & Address</th>
-                                    <th className="py-4 px-4">Contact</th>
-                                    <th className="py-4 px-4">Number</th>
-                                    <th className="py-4 px-4">GST No</th>
-                                    <th className="py-4 pr-6 text-right w-48">Action</th>
+                        <table className="w-full text-left border-collapse min-w-[1000px]">
+                            <thead className="bg-white dark:bg-dark-card text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-dark-border sticky top-0 z-10">
+                                <tr>
+                                    <th className="pl-6 pr-2 py-3.5 font-semibold text-left w-[50px]">No.</th>
+                                    <th className="pl-6 pr-6 py-3.5 font-semibold w-[22%]">Company Name</th>
+                                    <th className="px-6 py-3.5 font-semibold w-[15%]">Contact Person</th>
+                                    <th className="px-6 py-3.5 font-semibold w-[13%]">Contact No</th>
+                                    <th className="px-6 py-3.5 font-semibold w-[18%]">Address</th>
+                                    <th className="px-6 py-3.5 font-semibold text-center w-[11%]">GSTIN</th>
+                                    <th className="px-6 py-3.5 font-semibold text-center w-[11%]">PAN</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[140px]">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {filteredVendors.map((vendor) => (
-                                    <tr key={vendor._id} className="group hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors">
-                                        <td className="py-4 pl-6">
-                                            <div className="flex flex-col">
-                                                <span className="font-bold text-slate-900 dark:text-dark-text text-[15px] group-hover:text-blue-600 transition-colors">{vendor.name}</span>
-                                                {vendor.address && <span className="text-[13px] font-medium text-slate-500 dark:text-dark-muted line-clamp-1 max-w-xs" title={vendor.address}>{vendor.address}</span>}
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-4 text-[14px] font-bold text-slate-700">{vendor.contact_person || '-'}</td>
-                                        <td className="py-4 px-4 text-[13px] font-bold text-slate-500 dark:text-dark-muted flex items-center gap-1.5 mt-2">
-                                            {vendor.phone ? <><Icons.Phone className="w-3.5 h-3.5 text-slate-400" /> {vendor.phone}</> : '-'}
-                                        </td>
-                                        <td className="py-4 px-4">
-                                            {vendor.tax_id ? <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-xs font-bold border border-emerald-200 tracking-wide uppercase">{vendor.tax_id}</span> : <span className="text-slate-400 font-medium">-</span>}
-                                        </td>
-                                        <td className="py-4 pr-6 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        e.preventDefault();
-                                                        handleEdit(vendor);
-                                                    }}
-                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
-                                                    title="Edit Vendor"
-                                                >
-                                                    <Icons.Edit className="w-3.5 h-3.5" /> Edit
-                                                </button>
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        e.preventDefault();
-                                                        handleDeleteClick(vendor);
-                                                    }}
-                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
-                                                    title="Delete Vendor"
-                                                >
-                                                    <Icons.Trash className="w-3.5 h-3.5" /> Delete
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
+                                {filteredVendors.map((vendor, index) => {
+                                    const fullIndex = vendorList.findIndex(item => item._id === vendor._id);
+                                    const sequenceNo = (fullIndex !== -1 ? fullIndex : index) + 1;
+                                    const vendorNo = sequenceNo.toString().padStart(2, '0');
+                                    const gstinVal = vendor.gstin || vendor.tax_id;
+                                    const panVal = vendor.pan_number || (gstinVal && gstinVal.length >= 12 ? gstinVal.substring(2, 12) : null);
+
+                                    return (
+                                        <tr key={vendor._id} className="border-b border-slate-100 dark:border-dark-card hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors group">
+                                            <td className="pl-6 pr-2 py-3.5 font-semibold text-slate-700 dark:text-slate-300 text-[13px]">
+                                                {vendorNo}
+                                            </td>
+                                            <td className="pl-6 pr-6 py-3.5">
+                                                <div className="font-semibold text-slate-900 dark:text-dark-text text-[14px] group-hover:text-blue-600 transition-colors">
+                                                    {vendor.name}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-3.5 font-medium text-slate-700 dark:text-slate-300 text-[13px]">
+                                                {vendor.contact_person || '-'}
+                                            </td>
+                                            <td className="px-6 py-3.5 font-medium text-slate-600 dark:text-slate-300 text-[13px]">
+                                                {vendor.phone ? (
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <Icons.Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                                        <span>{vendor.phone}</span>
+                                                    </div>
+                                                ) : '-'}
+                                            </td>
+                                            <td className="px-6 py-3.5 font-medium text-slate-600 dark:text-slate-300 text-[13px]">
+                                                <span className="line-clamp-2 max-w-xs" title={vendor.address || ''}>{vendor.address || '-'}</span>
+                                            </td>
+                                            <td className="px-6 py-3.5 text-center">
+                                                {gstinVal ? (
+                                                    <span className="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 px-2.5 py-1 rounded-md text-xs font-bold border border-emerald-200 dark:border-emerald-500/20 uppercase tracking-wide">
+                                                        {gstinVal}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-400 font-medium">-</span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-3.5 text-center">
+                                                {panVal ? (
+                                                    <span className="bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 px-2.5 py-1 rounded-md text-xs font-bold border border-blue-200 dark:border-blue-500/20 uppercase tracking-wide">
+                                                        {panVal}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-400 font-medium">-</span>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3.5 text-center">
+                                                <div className="flex items-center justify-center gap-1.5 max-w-[140px] mx-auto">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            e.preventDefault();
+                                                            handleEdit(vendor);
+                                                        }}
+                                                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 text-slate-700 dark:text-dark-text font-semibold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap transition-all shadow-2xs"
+                                                        title="Edit Vendor"
+                                                    >
+                                                        <Icons.Edit className="w-3.5 h-3.5 shrink-0 text-slate-400" /> Edit
+                                                    </button>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            e.preventDefault();
+                                                            handleDeleteClick(vendor);
+                                                        }}
+                                                        className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-600 dark:text-dark-text flex items-center justify-center transition-all shadow-2xs shrink-0"
+                                                        title="Delete Vendor"
+                                                    >
+                                                        <Icons.Trash className="w-3.5 h-3.5 shrink-0" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     )}

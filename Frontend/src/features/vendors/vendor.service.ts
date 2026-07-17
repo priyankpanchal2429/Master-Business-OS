@@ -8,6 +8,8 @@ export interface Vendor {
     email?: string;
     address?: string;
     tax_id?: string;
+    gstin?: string;
+    pan_number?: string;
 }
 
 export const getVendors = async () => {

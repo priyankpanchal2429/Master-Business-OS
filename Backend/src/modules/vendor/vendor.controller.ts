@@ -11,10 +11,13 @@ export const lookupGST = async (req: Request, res: Response) => {
     // Simulate API delay
     await new Promise(resolve => setTimeout(resolve, 1000));
 
+    const extractedPan = gstIN && gstIN.length >= 12 ? gstIN.substring(2, 12).toUpperCase() : '';
     const mockData = {
         name: "Acme Corp India Pvt Ltd",
         address: "123, Tech Park, Electronic City, Bangalore, Karnataka - 560100",
         tax_id: gstIN,
+        gstin: gstIN,
+        pan_number: extractedPan,
         contact_person: "Rajesh Kumar",
         email: "accounts@acmecorp.in",
         phone: "9876543210"
