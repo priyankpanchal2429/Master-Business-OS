@@ -7,7 +7,8 @@ export interface ISavedPriceList {
     customer_name: string;
     location?: string;
     date: string;
-    sections: MachineSection[];
+    sections?: MachineSection[];
+    totalItemsCount?: number;
     createdAt?: string;
     updatedAt?: string;
 }

@@ -8,6 +8,7 @@ import { useToast } from '../../components/ui/Toast';
 import { getInventoryItems, updateItem, InventoryItem } from '../inventory/inventory.service';
 import {
     getPriceLists,
+    getPriceListById,
     createPriceList,
     updatePriceList,
     deletePriceList,
@@ -83,24 +84,27 @@ export const PriceListStudio: React.FC = () => {
     };
 
     const fetchFleetData = async () => {
+        if (fleetMachines.length > 0 && Object.keys(fleetModelsMap).length > 0) return;
         try {
             const res = await api.get('/machines');
             const machinesData = res.data.data || [];
             setFleetMachines(machinesData);
 
             const modelsMap: Record<string, any[]> = {};
-            for (const m of machinesData) {
-                try {
-                    const modRes = await api.get(`/machines/${m._id}/models`);
-                    const mods = modRes.data.data || [];
-                    modelsMap[m.name] = mods;
-                    modelsMap[m.name.trim()] = mods;
-                    modelsMap[m.name.trim().toLowerCase()] = mods;
-                    modelsMap[m._id] = mods;
-                } catch (err) {
-                    console.error(err);
-                }
-            }
+            await Promise.all(
+                machinesData.map(async (m: any) => {
+                    try {
+                        const modRes = await api.get(`/machines/${m._id}/models`);
+                        const mods = modRes.data.data || [];
+                        modelsMap[m.name] = mods;
+                        modelsMap[m.name.trim()] = mods;
+                        modelsMap[m.name.trim().toLowerCase()] = mods;
+                        modelsMap[m._id] = mods;
+                    } catch (err) {
+                        console.error(err);
+                    }
+                })
+            );
             setFleetModelsMap(modelsMap);
         } catch (err) {
             console.error('Error loading machines from Machines page:', err);
@@ -109,7 +113,6 @@ export const PriceListStudio: React.FC = () => {
 
     useEffect(() => {
         fetchLists();
-        fetchFleetData();
     }, []);
 
     // ── Load Inventory Database when builder opens ──
@@ -124,6 +127,23 @@ export const PriceListStudio: React.FC = () => {
             showToast('Failed to load inventory for autocomplete', 'error');
         } finally {
             setIsLoadingDb(false);
+        }
+    };
+
+    // ── On-Demand Full Details Loader ──
+    const getOrFetchFullList = async (list: ISavedPriceList): Promise<ISavedPriceList> => {
+        if (list.sections && Array.isArray(list.sections)) {
+            return list;
+        }
+        if (!list._id) return list;
+        try {
+            const full = await getPriceListById(list._id);
+            setSavedLists(prev => prev.map(item => item._id === list._id ? full : item));
+            return full;
+        } catch (err) {
+            console.error('Error fetching full price list details:', err);
+            showToast('Failed to load full price list details', 'error');
+            return list;
         }
     };
 
@@ -156,6 +176,8 @@ export const PriceListStudio: React.FC = () => {
 
     // ── Handle Open Builder for New List ──
     const handleCreateNew = () => {
+        fetchFleetData();
+        fetchInventory();
         setActiveListId(null);
         setCustomerName('');
         setLocationName('');
@@ -170,17 +192,19 @@ export const PriceListStudio: React.FC = () => {
             }
         ]);
         setIsFormOpen(true);
-        fetchInventory();
     };
 
     // ── Handle Open Builder for Edit ──
-    const handleEdit = (list: ISavedPriceList) => {
-        setActiveListId(list._id || null);
-        setCustomerName(list.customer_name || '');
-        setLocationName(list.location || '');
-        setPriceListNo(list.price_list_no || `REPL-${Math.floor(100 + Math.random() * 900)}`);
-        setPriceListDate(list.date || new Date().toISOString().split('T')[0]);
-        setSections(list.sections && list.sections.length > 0 ? list.sections : [
+    const handleEdit = async (list: ISavedPriceList) => {
+        fetchFleetData();
+        fetchInventory();
+        const fullList = await getOrFetchFullList(list);
+        setActiveListId(fullList._id || null);
+        setCustomerName(fullList.customer_name || '');
+        setLocationName(fullList.location || '');
+        setPriceListNo(fullList.price_list_no || `REPL-${Math.floor(100 + Math.random() * 900)}`);
+        setPriceListDate(fullList.date || new Date().toISOString().split('T')[0]);
+        setSections(fullList.sections && fullList.sections.length > 0 ? fullList.sections : [
             {
                 id: `section-${Date.now()}`,
                 machineType: 'Grinder',
@@ -189,17 +213,19 @@ export const PriceListStudio: React.FC = () => {
             }
         ]);
         setIsFormOpen(true);
-        fetchInventory();
     };
 
     // ── Handle Duplicate List ──
-    const handleDuplicate = (list: ISavedPriceList) => {
+    const handleDuplicate = async (list: ISavedPriceList) => {
+        fetchFleetData();
+        fetchInventory();
+        const fullList = await getOrFetchFullList(list);
         setActiveListId(null);
-        setCustomerName(list.customer_name ? `${list.customer_name} (Copy)` : 'Copy');
-        setLocationName(list.location || '');
+        setCustomerName(fullList.customer_name ? `${fullList.customer_name} (Copy)` : 'Copy');
+        setLocationName(fullList.location || '');
         setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
         setPriceListDate(new Date().toISOString().split('T')[0]);
-        setSections((list.sections || []).map(sec => ({
+        setSections((fullList.sections || []).map(sec => ({
             ...sec,
             id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
             items: (sec.items || []).map(i => ({
@@ -209,18 +235,24 @@ export const PriceListStudio: React.FC = () => {
             }))
         })));
         setIsFormOpen(true);
-        fetchInventory();
         showToast('Duplicated list into builder. Review and save.', 'info');
+    };
+
+    // ── Handle View / Print Preview ──
+    const handleViewPrint = async (list: ISavedPriceList) => {
+        const fullList = await getOrFetchFullList(list);
+        setPrintList(fullList);
     };
 
     // ── Handle Delete List ──
     const handleDeleteConfirm = async () => {
         if (!listToDelete || !listToDelete._id) return;
         try {
-            await deletePriceList(listToDelete._id);
+            const deletedId = listToDelete._id;
+            await deletePriceList(deletedId);
             showToast('Price list deleted successfully', 'success');
             setListToDelete(null);
-            fetchLists();
+            setSavedLists(prev => prev.filter(item => item._id !== deletedId));
         } catch (error: any) {
             console.error('Error deleting price list:', error);
             showToast('Failed to delete price list', 'error');
@@ -246,15 +278,19 @@ export const PriceListStudio: React.FC = () => {
         setIsSaving(true);
         try {
             const payload = buildPayload();
+            let saved: ISavedPriceList;
             if (activeListId) {
-                await updatePriceList(activeListId, payload);
+                saved = await updatePriceList(activeListId, payload);
+                const totalCount = (saved.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                setSavedLists(prev => prev.map(item => item._id === activeListId ? { ...saved, totalItemsCount: totalCount } : item));
                 showToast('Price list updated successfully', 'success');
             } else {
-                await createPriceList(payload);
+                saved = await createPriceList(payload);
+                const totalCount = (saved.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                setSavedLists(prev => [{ ...saved, totalItemsCount: totalCount }, ...prev]);
                 showToast('New price list created successfully', 'success');
             }
             setIsFormOpen(false);
-            fetchLists();
         } catch (error: any) {
             console.error('Error saving price list:', error);
             showToast('Failed to save price list: ' + (error.message || 'Unknown error'), 'error');
@@ -274,13 +310,16 @@ export const PriceListStudio: React.FC = () => {
             let saved: ISavedPriceList;
             if (activeListId) {
                 saved = await updatePriceList(activeListId, payload);
+                const totalCount = (saved.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                setSavedLists(prev => prev.map(item => item._id === activeListId ? { ...saved, totalItemsCount: totalCount } : item));
                 showToast('Price list updated and ready for print', 'success');
             } else {
                 saved = await createPriceList(payload);
+                const totalCount = (saved.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                setSavedLists(prev => [{ ...saved, totalItemsCount: totalCount }, ...prev]);
                 showToast('Price list created and ready for print', 'success');
             }
             setIsFormOpen(false);
-            fetchLists();
             setPrintList(saved);
         } catch (error: any) {
             console.error('Error saving price list:', error);
@@ -1259,8 +1298,33 @@ export const PriceListStudio: React.FC = () => {
             {/* Main Content Area matching Job Card */}
             <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-card shadow-2xs flex flex-col h-auto overflow-hidden">
                 {isLoadingLists ? (
-                    <div className="p-8 text-center text-slate-500 dark:text-dark-muted font-bold flex items-center justify-center gap-2">
-                        <Icons.Refresh className="w-5 h-5 animate-spin" /> Loading price lists...
+                    <div className="w-full">
+                        <table className="w-full text-left text-sm">
+                            <thead className="bg-white dark:bg-dark-card text-[12.5px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-dark-border">
+                                <tr>
+                                    <th className="px-5 py-3.5 font-semibold text-left w-[13%]">Price List No.</th>
+                                    <th className="px-5 py-3.5 font-semibold w-[24%]">Customer Name</th>
+                                    <th className="px-5 py-3.5 font-semibold w-[16%]">Location</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[11%]">Date</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[11%]">Total Items</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[12%]">Last Updated</th>
+                                    <th className="px-4 py-3.5 font-semibold text-center w-[165px]">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
+                                {[1, 2, 3, 4, 5].map((idx) => (
+                                    <tr key={idx} className="animate-pulse">
+                                        <td className="px-5 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-20"></div></td>
+                                        <td className="px-5 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-40"></div></td>
+                                        <td className="px-5 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-24"></div></td>
+                                        <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-20 mx-auto"></div></td>
+                                        <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-16 mx-auto"></div></td>
+                                        <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-20 mx-auto"></div></td>
+                                        <td className="px-4 py-4"><div className="h-6 bg-slate-100 dark:bg-dark-hover rounded w-28 mx-auto"></div></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 ) : savedLists.length === 0 ? (
                     <div className="p-16 text-center">
@@ -1302,7 +1366,7 @@ export const PriceListStudio: React.FC = () => {
                                         s.location?.toLowerCase().includes(search)
                                     );
                                 }).map(list => {
-                                    const totalItemsCount = (list.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
+                                    const totalItemsCount = list.totalItemsCount !== undefined ? list.totalItemsCount : (list.sections || []).reduce((acc, sec) => acc + (sec.items?.length || 0), 0);
                                     const formattedUpdated = list.updatedAt ? new Date(list.updatedAt).toLocaleDateString('en-IN', {
                                         day: '2-digit', month: 'short', year: 'numeric'
                                     }) : (list.date || '-');
@@ -1332,7 +1396,7 @@ export const PriceListStudio: React.FC = () => {
                                             <td className="px-4 py-3.5 text-center">
                                                 <div className="flex flex-col gap-1 w-full max-w-[155px] mx-auto">
                                                     <button
-                                                        onClick={() => setPrintList(list)}
+                                                        onClick={() => handleViewPrint(list)}
                                                         className="w-full px-3 py-1 rounded-lg bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 text-slate-700 dark:text-dark-text font-semibold text-[11.5px] flex items-center justify-center gap-1.5 whitespace-nowrap transition-all shadow-2xs"
                                                         title="View / Print Preview"
                                                     >

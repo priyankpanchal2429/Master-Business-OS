@@ -58,4 +58,7 @@ const PriceListSchema: Schema = new Schema({
     timestamps: true
 });
 
+PriceListSchema.index({ createdAt: -1 });
+PriceListSchema.index({ price_list_no: 1 });
+
 export const PriceList = mongoose.model<IPriceList>('PriceList', PriceListSchema);

@@ -1,10 +1,34 @@
 import { Request, Response } from 'express';
 import { PriceList } from '../../models/PriceList';
 
-// Get all price lists
+// Get all price lists (Lightweight Summary for List View)
 export const getPriceLists = async (req: Request, res: Response) => {
     try {
-        const lists = await PriceList.find().sort({ createdAt: -1 });
+        const lists = await PriceList.aggregate([
+            { $sort: { createdAt: -1 } },
+            {
+                $project: {
+                    price_list_no: 1,
+                    customer_name: 1,
+                    location: 1,
+                    date: 1,
+                    updatedAt: 1,
+                    createdAt: 1,
+                    totalItemsCount: {
+                        $reduce: {
+                            input: { $ifNull: ["$sections", []] },
+                            initialValue: 0,
+                            in: {
+                                $add: [
+                                    "$$value",
+                                    { $size: { $ifNull: ["$$this.items", []] } }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]);
         res.json(lists);
     } catch (error: any) {
         res.status(500).json({ message: error.message });

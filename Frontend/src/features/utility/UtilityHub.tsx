@@ -178,7 +178,7 @@ const SortableToolCard: React.FC<{
                     whileTap: { scale: 0.97 },
                     onClick: onClick
                 } : {})}
-                className={`group relative w-full text-left transition-all duration-300 flex flex-col justify-between h-40 overflow-hidden ${
+                className={`group relative w-full text-left transition-all duration-300 flex flex-col justify-between min-h-[10rem] h-auto overflow-hidden ${
                     isEditMode 
                         ? 'bg-white dark:bg-dark-card rounded-3xl p-6 border-2 border-dashed border-slate-200 dark:border-dark-border hover:border-slate-300' 
                         : isEnabled
@@ -233,7 +233,7 @@ const SortableToolCard: React.FC<{
                 {/* Bottom Row: Title & Subtitle on Left, App Icon Container on Right */}
                 <div className="flex justify-between items-end w-full mt-auto">
                     <div className="flex-1 pr-4">
-                        <h3 className={`text-[22px] font-bold text-slate-900 dark:text-dark-text tracking-tight leading-none line-clamp-1 ${!isEnabled && 'opacity-60'}`}>
+                        <h3 className={`text-[22px] font-bold text-slate-900 dark:text-dark-text tracking-tight leading-[1.2] line-clamp-2 ${!isEnabled && 'opacity-60'}`}>
                             {tool.title}
                         </h3>
                         <p className={`text-[12px] font-medium text-slate-400 mt-1.5 line-clamp-1 ${!isEnabled && 'opacity-60'}`}>
