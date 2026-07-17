@@ -111,7 +111,7 @@ export const MainLayout: React.FC = () => {
                         </button>
 
                         <div className="relative" ref={dropdownRef}>
-                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-11 h-11 ml-1 rounded-full bg-slate-100 dark:bg-dark-bg border-2 border-white dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-[#484848] transition-all">
+                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-11 h-11 ml-1 rounded-full bg-slate-100 dark:bg-dark-bg border-2 border-white dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-dark-border transition-all">
                                  <span className="text-slate-600 dark:text-slate-300 font-bold text-lg">{user?.first_name?.[0] || 'U'}</span>
                             </button>
                             
