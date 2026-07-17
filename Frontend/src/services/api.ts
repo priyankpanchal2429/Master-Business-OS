@@ -121,13 +121,17 @@ api.interceptors.response.use(
 
                 // Refresh failed or no refresh token - force logout
                 console.warn('Session expired. Logging out...');
-                localStorage.clear();
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
                 window.location.href = '/login?session=expired';
                 return Promise.reject(new Error('Session expired. Please log in again.'));
             } catch (refreshError) {
                 console.error('Token refresh failed:', refreshError);
                 // Force logout on refresh failure
-                localStorage.clear();
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
                 window.location.href = '/login?session=expired';
                 return Promise.reject(new Error('Session expired. Please log in again.'));
             }

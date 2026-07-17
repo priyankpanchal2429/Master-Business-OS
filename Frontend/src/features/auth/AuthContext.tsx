@@ -33,7 +33,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(null);
         setRefreshToken(null);
         setUser(null);
-        localStorage.clear(); // Clear EVERYTHING to be safe
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
         sessionStorage.clear();
 
         delete api.defaults.headers.common['Authorization'];

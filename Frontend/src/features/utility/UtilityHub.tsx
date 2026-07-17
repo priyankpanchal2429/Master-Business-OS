@@ -304,14 +304,19 @@ export const UtilityHub: React.FC = () => {
             if (saved) {
                 try {
                     const orderedIds = JSON.parse(saved) as string[];
-                    return [...TOOLS].sort((a, b) => {
-                        const indexA = orderedIds.indexOf(a.id);
-                        const indexB = orderedIds.indexOf(b.id);
-                        if (indexA === -1 && indexB === -1) return 0;
-                        if (indexA === -1) return -1; // New tools appear at the top!
-                        if (indexB === -1) return 1;
-                        return indexA - indexB;
-                    });
+                    const toolsMap = new Map(TOOLS.map(t => [t.id, t]));
+                    const result: ToolDef[] = [];
+                    for (const id of orderedIds) {
+                        const tool = toolsMap.get(id);
+                        if (tool) {
+                            result.push(tool);
+                            toolsMap.delete(id);
+                        }
+                    }
+                    for (const remainingTool of toolsMap.values()) {
+                        result.push(remainingTool);
+                    }
+                    return result;
                 } catch {
                     return TOOLS;
                 }
@@ -355,6 +360,9 @@ export const UtilityHub: React.FC = () => {
         setIsEditMode(false);
         setTools(originalTools);
         setTempDisabledIds([]);
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('utility-hub-tools-order', JSON.stringify(originalTools.map(t => t.id)));
+        }
     };
 
     const handleToggleEnable = (id: string) => {
@@ -391,7 +399,11 @@ export const UtilityHub: React.FC = () => {
             setTools((prevTools) => {
                 const oldIndex = prevTools.findIndex((t) => t.id === active.id);
                 const newIndex = prevTools.findIndex((t) => t.id === over.id);
-                return arrayMove(prevTools, oldIndex, newIndex);
+                const newTools = arrayMove(prevTools, oldIndex, newIndex);
+                if (typeof window !== 'undefined') {
+                    localStorage.setItem('utility-hub-tools-order', JSON.stringify(newTools.map(t => t.id)));
+                }
+                return newTools;
             });
         }
     };
