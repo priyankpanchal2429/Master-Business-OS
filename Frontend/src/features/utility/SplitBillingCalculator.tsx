@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
+import { useToast } from '../../components/ui/Toast';
 
 // --- Calculation Logic ---
 interface SplitBillingResult {
@@ -52,6 +53,7 @@ interface EstimateModalProps {
     originalPrice: number;
     gstPercent: number;
     splitResult: SplitBillingResult;
+    showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
 }
 
 const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
@@ -59,7 +61,8 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
     onClose,
     originalPrice,
     gstPercent,
-    splitResult
+    splitResult,
+    showToast
 }) => {
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -100,7 +103,7 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
             link.click();
         } catch (error) {
             console.error('Failed to download image:', error);
-            alert('Failed to generate image. Please try again.');
+            showToast('Failed to generate image. Please try again.', 'error');
         }
     };
 
@@ -228,6 +231,7 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
 
 // --- Main Component ---
 export const SplitBillingCalculator: React.FC = () => {
+    const { showToast } = useToast();
     const [originalPrice, setOriginalPrice] = useState<number>(0);
     const [displayValue, setDisplayValue] = useState<string>('0');
     const [cashPercent, setCashPercent] = useState<number>(50);
@@ -377,13 +381,14 @@ export const SplitBillingCalculator: React.FC = () => {
                 </p>
             </div>
 
-            {/* Estimate Comparison Modal */}
+            {/* Estimate Modal */}
             <EstimateComparisonModal
                 isOpen={showEstimate}
                 onClose={() => setShowEstimate(false)}
                 originalPrice={originalPrice}
                 gstPercent={gstPercent}
                 splitResult={result}
+                showToast={showToast}
             />
         </div>
     );

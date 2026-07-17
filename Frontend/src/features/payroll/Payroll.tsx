@@ -552,7 +552,7 @@ export const Payroll: React.FC = () => {
 
     // Save Timesheet Handler
     const handleSaveTimesheet = async (empId: string) => {
-        console.log("Saving timesheet for:", empId);
+                // console.log cleared
 
         const data = payrollData[empId];
         const emp = employees.find(e => e.id === empId);
@@ -563,16 +563,16 @@ export const Payroll: React.FC = () => {
         }
 
         let currentPeriodId = backendPeriodId;
-        console.log("Current Backend Period ID:", currentPeriodId);
+                // console.log cleared
 
         try {
             // 1. Ensure Period Exists
             if (!currentPeriodId) {
-                console.log("Period ID missing, attempting creation...");
+                                // console.log cleared
                 try {
                     // Try create
                     const newPeriod = await createPayrollPeriod(period.startStr, period.endStr);
-                    console.log("Create Period Response:", newPeriod);
+                                        // console.log cleared
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     currentPeriodId = (newPeriod as any).data?._id || (newPeriod as any)._id;
                     setBackendPeriodId(currentPeriodId);
@@ -581,13 +581,13 @@ export const Payroll: React.FC = () => {
                     // If conflict (409), try fetching periods again to find the match
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     if ((e as any).response?.status === 409 || (e as any).message?.includes('duplicate')) {
-                        console.log("Duplicate period, fetching existing...");
+                                                // console.log cleared
                         const periodsRes = await getPayrollPeriods();
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const match = (periodsRes.data || []).find((p: any) => p.start_date.split('T')[0] === period.startStr);
                         if (match) {
                             currentPeriodId = match._id;
-                            console.log("Found matching period:", currentPeriodId);
+                                                        // console.log cleared
                         }
                     } else {
                         console.error("Failed to create/find period", e);
@@ -600,10 +600,10 @@ export const Payroll: React.FC = () => {
 
             // 2. Ensure Record Exists (Fast Method)
             let currentRecordId = empRecordMap[empId];
-            console.log("Current Record ID:", currentRecordId);
+                        // console.log cleared
 
             if (!currentRecordId) {
-                console.log("Record missing, calling ensurePayrollRecord...");
+                                // console.log cleared
                 // Call optimized backend endpoint
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const recordRes: any = await ensurePayrollRecord(currentPeriodId, empId);
@@ -612,7 +612,7 @@ export const Payroll: React.FC = () => {
                 if (record && record._id) {
                     currentRecordId = record._id;
                     setEmpRecordMap(prev => ({ ...prev, [empId]: record._id }));
-                    console.log("Ensured Record ID:", currentRecordId);
+                                        // console.log cleared
                 } else {
                     throw new Error("Could not generate payroll record");
                 }
@@ -629,7 +629,7 @@ export const Payroll: React.FC = () => {
             );
 
             // 4. Save
-            console.log("Sending save request...", { currentRecordId, totals, records: data.records, loanEmi });
+                        // console.log cleared
             const response = await saveTimesheet(currentRecordId, data.records, {
                 base: totals.totalBasicPay,
                 additions: totals.totalOTPay,
@@ -656,7 +656,7 @@ export const Payroll: React.FC = () => {
                 }
             }));
 
-            console.log("Save successful!");
+                        // console.log cleared
             showToast("Timesheet saved successfully", "success");
             setEditingEmployeeId(null);
 
@@ -839,15 +839,16 @@ export const Payroll: React.FC = () => {
                                                 <>
                                                     {unpaidEmps.map((emp, idx, arr) => {
                                                         const isLast = idx === arr.length - 1;
+                                                        const itemStyle = {
+                                                            flex: isLast ? '0 0 32px' : '0 1 24px',
+                                                            minWidth: 0,
+                                                            zIndex: 10 + idx
+                                                        };
                                                         return (
                                                             <div
                                                                 key={emp.id}
                                                                 className="relative group cursor-pointer hover:!z-50 h-full"
-                                                                style={{ 
-                                                                    flex: isLast ? '0 0 32px' : '0 1 24px', 
-                                                                    minWidth: 0, 
-                                                                    zIndex: 10 + idx 
-                                                                }}
+                                                                style={itemStyle}
                                                             >
                                                                 <div className="w-8 h-8 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
                                                                     <LazyAvatar
@@ -969,15 +970,16 @@ export const Payroll: React.FC = () => {
                                                 <>
                                                     {paidEmps.map((emp, idx, arr) => {
                                                         const isLast = idx === arr.length - 1;
+                                                        const itemStyle = {
+                                                            flex: isLast ? '0 0 32px' : '0 1 24px',
+                                                            minWidth: 0,
+                                                            zIndex: 10 + idx
+                                                        };
                                                         return (
                                                             <div
                                                                 key={emp.id}
                                                                 className="relative group cursor-pointer hover:!z-50 h-full"
-                                                                style={{ 
-                                                                    flex: isLast ? '0 0 32px' : '0 1 24px', 
-                                                                    minWidth: 0, 
-                                                                    zIndex: 10 + idx 
-                                                                }}
+                                                                style={itemStyle}
                                                             >
                                                                 <div className="w-8 h-8 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm group-hover:shadow-[0_4px_20px_rgba(15,23,42,0.15)] group-hover:border-slate-400 group-hover:scale-[1.8] group-hover:-translate-y-2 origin-bottom-left transition-all duration-200 absolute top-0 left-0">
                                                                     <LazyAvatar
@@ -1340,7 +1342,7 @@ export const Payroll: React.FC = () => {
                         onClose={() => setEditingEmployeeId(null)}
                         onSave={() => handleSaveTimesheet(editingEmployee.id)}
                         onLoanDeductionChange={(amount, openingBalance) => {
-                            console.log("Payroll.tsx: onLoanDeductionChange called with:", amount, openingBalance);
+                                                        // console.log cleared
                             setPayrollData(prev => {
                                 return {
                                     ...prev,

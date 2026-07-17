@@ -4,32 +4,32 @@ import Employee from '../models/Employee';
 
 const checkEmployees = async () => {
     try {
-        console.log('Checking database state...');
+                // console.log cleared
         console.log(`Connecting to: ${config.db.url.replace(/:.*@/, ':****@')}`); // Hide credentials
 
         await mongoose.connect(config.db.url);
-        console.log('Connected to MongoDB.');
+                // console.log cleared
 
         // 1. Count Total Documents
         const totalCount = await Employee.countDocuments({});
-        console.log(`\nTotal Documents in 'employees' collection: ${totalCount}`);
+                // console.log cleared
 
         // 2. Count Active Documents
         const activeCount = await Employee.countDocuments({ deleted_at: null });
-        console.log(`Active Employees (deleted_at: null): ${activeCount}`);
+                // console.log cleared: ${activeCount}`);
 
         // 3. Count Soft Deleted Documents
         const deletedCount = await Employee.countDocuments({ deleted_at: { $ne: null } });
-        console.log(`Soft Deleted Employees: ${deletedCount}`);
+                // console.log cleared
 
         // 4. List All with Status
         const allEmployees = await Employee.find({});
-        console.log('\n--- Employee Details ---');
+                // console.log cleared
         allEmployees.forEach(emp => {
             const status = emp.deleted_at ? `[DELETED at ${emp.deleted_at.toISOString()}]` : '[ACTIVE]';
-            console.log(`${status} ID: ${emp._id} | Name: ${emp.first_name} ${emp.last_name}`);
+                        // console.log cleared
         });
-        console.log('------------------------\n');
+                // console.log cleared
 
         process.exit(0);
     } catch (error) {

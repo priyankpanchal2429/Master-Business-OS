@@ -8,7 +8,7 @@ import { config } from '../config/env';
 export const initKeepAliveCron = () => {
     // Only run in production
     if (config.env !== 'production') {
-        console.log('Keep-alive cron disabled in development');
+                // console.log cleared
         return;
     }
 
@@ -19,11 +19,11 @@ export const initKeepAliveCron = () => {
         try {
             const response = await fetch(`${BACKEND_URL}/health`);
             const data = await response.json();
-            console.log(`[Keep-Alive] ${new Date().toISOString()} - Status: ${data.status}`);
+                        // console.log cleared.toISOString()} - Status: ${data.status}`);
         } catch (error) {
             console.error(`[Keep-Alive] Ping failed:`, error);
         }
     });
 
-    console.log(`[Keep-Alive] Cron job started - pinging ${BACKEND_URL} every 5 minutes`);
+        // console.log cleared
 };

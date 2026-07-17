@@ -11,9 +11,9 @@ dotenv.config({ path: path.join(__dirname, '../../../.env') });
 const calculateTotalBonus = async () => {
     try {
         const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/master-business-os';
-        console.log('Connecting to:', uri);
+                // console.log cleared
         await mongoose.connect(uri);
-        console.log('Connected to DB');
+                // console.log cleared
 
         // 1. Find Current Period (Jan 19 - Feb 1)
         // or just find the period with the latest endDate?
@@ -23,22 +23,22 @@ const calculateTotalBonus = async () => {
         }).sort({ start_date: -1 });
 
         if (!currentPeriod) {
-            console.log("No active period found for today. Checking most recent period...");
+                        // console.log cleared
             // Fallback to latest period
         }
 
         const period = currentPeriod || await PayrollPeriod.findOne().sort({ start_date: -1 });
 
         if (!period) {
-            console.log("No periods found at all.");
+                        // console.log cleared
             return;
         }
 
-        console.log(`Analyzing Period: ${new Date(period.start_date).toDateString()} - ${new Date(period.end_date).toDateString()}`);
+                // console.log cleared.toDateString()} - ${new Date(period.end_date).toDateString()}`);
 
         // 2. Get Records
         const records = await PayrollRecord.find({ payroll_period_id: period._id });
-        console.log(`Found ${records.length} records.`);
+                // console.log cleared
 
         // 3. Sum Bonus
         let totalBonus = 0;
@@ -51,7 +51,7 @@ const calculateTotalBonus = async () => {
                 const emp = await Employee.findById(record.employee_id).select('first_name last_name');
                 const name = emp ? `${emp.first_name} ${emp.last_name}` : record.employee_id;
 
-                console.log(`${name}: ₹${record.bonus_amount_till_date} (${record.total_present_days_till_date} days)`);
+                                // console.log cleared`);
 
                 totalBonus += (record.bonus_amount_till_date || 0);
                 totalDays += (record.total_present_days_till_date || 0);
@@ -59,11 +59,11 @@ const calculateTotalBonus = async () => {
             }
         }
 
-        console.log("------------------------------------------------");
-        console.log(`Total Employees with Bonus: ${employeeCount}`);
-        console.log(`Total Cumulative Days: ${totalDays}`);
-        console.log(`TOTAL BONUS AMOUNT TILL DATE: ₹${totalBonus.toLocaleString()}`);
-        console.log("------------------------------------------------");
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared}`);
+                // console.log cleared
 
     } catch (error) {
         console.error("Error:", error);

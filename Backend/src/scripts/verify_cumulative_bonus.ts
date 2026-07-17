@@ -11,23 +11,23 @@ const BONUS_END = new Date('2026-11-08');
 async function main() {
     await mongoose.connect(MONGODB_URI);
     const db = mongoose.connection.db!;
-    console.log('Connected to MongoDB');
+        // console.log cleared
 
     // Find Atul Gamit
     const emp = await db.collection('employees').findOne({ first_name: 'Atul', last_name: 'Gamit' });
     if (!emp) {
-        console.log('Atul Gamit not found');
+                // console.log cleared
         process.exit(1);
     }
-    console.log('Found Atul:', emp._id);
+        // console.log cleared
 
     // Get all payroll periods in order
     const periods = await db.collection('payrollperiods').find({}).sort({ start_date: 1 }).toArray();
-    console.log(`\nTotal Periods: ${periods.length}\n`);
+        // console.log cleared
 
-    console.log('=== VERIFYING CUMULATIVE BONUS CALCULATION ===\n');
-    console.log('Period Range                | Current Days | Expected Cumulative | Expected Bonus | Stored Bonus | Status');
-    console.log('-'.repeat(120));
+        // console.log cleared
+        // console.log cleared
+        // console.log cleared);
 
     let cumulativeDays = 0;
     let allCorrect = true;
@@ -66,18 +66,18 @@ async function main() {
 
         const periodStr = `${periodStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} — ${periodEnd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}`;
 
-        console.log(
+                console.log(
             `${periodStr.padEnd(28)}| ${String(currentPeriodDays).padEnd(13)}| ${String(cumulativeDays).padEnd(20)}| ₹${String(expectedBonus).padEnd(13)}| ₹${String(storedBonus).padEnd(12)}| ${isCorrect ? '✓ OK' : '✗ MISMATCH'}`
         );
     }
 
-    console.log('-'.repeat(120));
-    console.log(`\nFINAL STATUS: ${allCorrect ? '✓ ALL CORRECT' : '✗ HAS MISMATCHES - Need to re-save timesheets to apply fix'}`);
+        // console.log cleared);
+        // console.log cleared
 
     if (!allCorrect) {
-        console.log('\n[NOTE] The stored bonus values are from before the fix was applied.');
-        console.log('To update the stored values, you need to re-save each timesheet.');
-        console.log('The fix ensures NEW saves will calculate the correct cumulative bonus.');
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
     }
 
     await mongoose.disconnect();

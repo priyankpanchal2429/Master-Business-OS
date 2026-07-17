@@ -10,7 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const checkMilanStatus = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const milan = await Employee.findOne({
             first_name: { $regex: /milan/i },
@@ -18,25 +18,25 @@ const checkMilanStatus = async () => {
         });
 
         if (!milan) {
-            console.log('Milan Patel not found');
+                        // console.log cleared
             return;
         }
 
-        console.log('--- Milan Patel Loan Status ---');
-        console.log(`ID: ${milan._id}`);
-        console.log(`Loan Active Flag: ${milan.loan_active}`);
-        console.log(`Loan Total Amount: ${milan.loan_total_amount}`);
-        console.log(`Loan Balance Amount: ${milan.loan_balance_amount}`);
-        console.log(`Loan Weekly Deduction: ${milan.loan_weekly_deduction}`);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
         const calculatedActive = (milan.loan_balance_amount || 0) > 0;
-        console.log(`Calculated "Has Active Loan": ${calculatedActive}`);
+                // console.log cleared
 
     } catch (error) {
         console.error('Error:', error);
     } finally {
         await mongoose.disconnect();
-        console.log('Disconnected');
+                // console.log cleared
     }
 };
 

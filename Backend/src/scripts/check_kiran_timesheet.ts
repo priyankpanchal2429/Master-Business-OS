@@ -17,7 +17,7 @@ async function main() {
     if (period) {
         const record = await db.collection('payrollrecords').findOne({ employee_id: kiran?._id, payroll_period_id: period._id });
         if (record) {
-            console.log(JSON.stringify(record.timesheet, null, 2));
+                        // console.log cleared);
         }
     }
     

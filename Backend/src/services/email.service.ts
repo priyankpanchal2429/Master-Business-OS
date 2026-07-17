@@ -9,11 +9,11 @@ export class EmailService {
         // Assume frontend runs on same host or configured URL
         const resetLink = `http://localhost:5173/reset-password?token=${token}`;
 
-        console.log('==================================================');
-        console.log(`📧 [EMAIL MOCK] To: ${email}`);
-        console.log(`Subject: Password Reset Request`);
-        console.log(`Body: Click here to reset your password: ${resetLink}`);
-        console.log('==================================================');
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
         return true;
     }

@@ -3,6 +3,8 @@ import { Icons } from '../../components/Icons';
 import api from '../../services/api';
 import { createSheet, updateSheet, ICustomerPartsSheet, ISelectedPart } from '../../services/customerParts.service';
 
+import { useToast } from '../../components/ui/Toast';
+
 interface Props {
     sheet: ICustomerPartsSheet | null;
     onClose: () => void;
@@ -19,6 +21,7 @@ interface MachineBlock {
 }
 
 export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) => {
+    const { showToast } = useToast();
     // ── State ──
     const [customerName, setCustomerName] = useState(sheet?.customer_name || '');
     const [contactPerson, setContactPerson] = useState(sheet?.contact_person || '');
@@ -124,7 +127,7 @@ export const CustomerPartsForm: React.FC<Props> = ({ sheet, onClose, onSaved }) 
         } catch (error) {
             console.error('Error saving sheet', error);
             const msg = (error as any).response?.data?.message || (error as any).message || 'Unknown error';
-            alert(`Failed to save the sheet: ${msg}`);
+            showToast(`Failed to save the sheet: ${msg}`, 'error');
         } finally {
             setSaving(false);
         }
@@ -442,13 +445,13 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({ block, index, machines, is
                 <div className="flex-1 overflow-x-auto">
                     <table className="w-full table-fixed">
                         <colgroup>
-                            <col style={{width: '60px'}} />
-                            <col style={{width: '60px'}} />
+                            <col className="w-[60px]" />
+                            <col className="w-[60px]" />
                             <col />
-                            <col style={{width: '110px'}} />
-                            <col style={{width: '130px'}} />
-                            <col style={{width: '160px'}} />
-                            <col style={{width: '160px'}} />
+                            <col className="w-[110px]" />
+                            <col className="w-[130px]" />
+                            <col className="w-[160px]" />
+                            <col className="w-[160px]" />
                         </colgroup>
                         <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-dark-bg/90 backdrop-blur-sm shadow-sm border-b border-slate-100 dark:border-dark-card">
                             <tr className="text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">

@@ -34,8 +34,7 @@ export const ResetPassword: React.FC = () => {
         setLoading(true);
         try {
             await resetPassword(token, pass);
-            alert('Password reset successful! Please login.');
-            navigate('/login');
+            navigate('/login?reset=true');
         } catch (err: unknown) {
             const errorMsg = (err as ApiError).response?.data?.error || 'Failed to reset password';
             setError(errorMsg);

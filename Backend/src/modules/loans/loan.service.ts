@@ -196,7 +196,7 @@ export class LoanService {
                 }
 
                 await ledger.save();
-                console.log(`[LoanService] Auto-applied deduction for Emp ${employeeId}: ${defaultDeduction}`);
+                                // console.log cleared
             }
         }
 

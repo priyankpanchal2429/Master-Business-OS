@@ -28,23 +28,23 @@ async function migrate() {
             throw new Error('MONGODB_URI not found in environment');
         }
 
-        console.log('Connecting to MongoDB...');
+                // console.log cleared
         await mongoose.connect(mongoUri);
-        console.log('Connected!');
+                // console.log cleared
 
         // 1. Get all periods within bonus year, sorted chronologically
         const periods = await PayrollPeriod.find({
             end_date: { $gte: BONUS_YEAR_START, $lte: BONUS_YEAR_END }
         }).sort({ start_date: 1 }).lean();
 
-        console.log(`Found ${periods.length} periods within bonus year`);
+                // console.log cleared
 
         // 2. Process each period in order (for cumulative calculation)
         // Track cumulative days per employee
         const employeeCumulativeDays: Map<string, number> = new Map();
 
         for (const period of periods) {
-            console.log(`\nProcessing period: ${period.start_date} - ${period.end_date}`);
+                        // console.log cleared
 
             // Get all records for this period
             const records = await PayrollRecord.find({ payroll_period_id: period._id });
@@ -80,20 +80,20 @@ async function migrate() {
                     }
                 );
 
-                console.log(`  Employee ${empId}: ${presentDaysThisPeriod} days this period, ${newTotal} cumulative, ₹${bonusAmount} bonus`);
+                                // console.log cleared
 
                 // Update tracking map for next period
                 employeeCumulativeDays.set(empId, newTotal);
             }
         }
 
-        console.log('\n✅ Migration complete!');
+                // console.log cleared
 
     } catch (error) {
         console.error('Migration failed:', error);
     } finally {
         await mongoose.disconnect();
-        console.log('Disconnected from MongoDB');
+                // console.log cleared
     }
 }
 

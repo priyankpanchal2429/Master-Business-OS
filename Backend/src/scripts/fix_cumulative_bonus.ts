@@ -12,19 +12,19 @@ const BONUS_RATE = 35;
 async function main() {
     await mongoose.connect(MONGODB_URI);
     const db = mongoose.connection.db!;
-    console.log('Connected to MongoDB');
-    console.log('\n=== RECALCULATING CUMULATIVE BONUS FOR ALL EMPLOYEES ===\n');
+        // console.log cleared
+        // console.log cleared
 
     // Get all payroll periods in chronological order
     const periods = await db.collection('payrollperiods').find({}).sort({ start_date: 1 }).toArray();
-    console.log(`Total Periods: ${periods.length}`);
+        // console.log cleared
 
     // Get all employees
     const employees = await db.collection('employees').find({ deleted_at: null }).toArray();
-    console.log(`Total Employees: ${employees.length}\n`);
+        // console.log cleared
 
     for (const emp of employees) {
-        console.log(`\n--- Processing: ${emp.first_name} ${emp.last_name} ---`);
+                // console.log cleared
 
         let cumulativeDays = 0;
 
@@ -65,15 +65,15 @@ async function main() {
                     { _id: record._id },
                     { $set: { accumulated_bonus: correctBonus } }
                 );
-                console.log(`  Period ${periodStart.toLocaleDateString('en-IN')} — ${periodEnd.toLocaleDateString('en-IN')}: ₹${currentBonus} → ₹${correctBonus} (${cumulativeDays} days)`);
+                                // console.log cleared} — ${periodEnd.toLocaleDateString('en-IN')}: ₹${currentBonus} → ₹${correctBonus} (${cumulativeDays} days)`);
             }
         }
     }
 
-    console.log('\n=== RECALCULATION COMPLETE ===');
+        // console.log cleared
 
     // Verify for Atul
-    console.log('\n--- Verification for Atul Gamit ---');
+        // console.log cleared
     const atul = await db.collection('employees').findOne({ first_name: 'Atul', last_name: 'Gamit' });
     if (atul) {
         for (const period of periods) {
@@ -87,7 +87,7 @@ async function main() {
 
             if (record) {
                 const periodStr = `${new Date(period.start_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} — ${periodEnd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}`;
-                console.log(`${periodStr}: Bonus = ₹${record.accumulated_bonus}`);
+                                // console.log cleared
             }
         }
     }

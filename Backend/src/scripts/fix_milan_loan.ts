@@ -9,7 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const fixMilanLoan = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const milan = await Employee.findOne({
             first_name: { $regex: /milan/i },
@@ -17,13 +17,13 @@ const fixMilanLoan = async () => {
         });
 
         if (!milan) {
-            console.log('Milan Patel not found');
+                        // console.log cleared
             return;
         }
 
-        console.log('--- Before Update ---');
-        console.log(`Loan Active: ${milan.loan_active}`);
-        console.log(`Loan Balance: ${milan.loan_balance_amount}`);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
         milan.loan_active = false;
         milan.loan_total_amount = 0;
@@ -32,16 +32,16 @@ const fixMilanLoan = async () => {
 
         await milan.save();
 
-        console.log('--- After Update ---');
-        console.log(`Loan Active: ${milan.loan_active}`);
-        console.log(`Loan Balance: ${milan.loan_balance_amount}`);
-        console.log('Successfully cleared loan data for Milan Patel');
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
     } catch (error) {
         console.error('Error:', error);
     } finally {
         await mongoose.disconnect();
-        console.log('Disconnected');
+                // console.log cleared
     }
 };
 

@@ -178,7 +178,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
 
     return (
         <div className="fixed inset-0 bg-black/95 backdrop-blur-xl flex items-center justify-center z-[100] p-4 lg:p-10 animate-in fade-in duration-300">
-            <div className="w-full max-w-7xl h-[95vh] flex flex-col bg-[#0f172a] rounded-3xl border border-white/10 shadow-2xl overflow-hidden relative">
+            <div className="w-full max-w-7xl h-[95vh] flex flex-col bg-slate-900 rounded-3xl border border-white/10 shadow-2xl overflow-hidden relative">
 
                 {/* Visual Archive Tape */}
                 <div className="absolute top-0 left-0 right-0 h-2 bg-stripes-red z-50 opacity-50"></div>
@@ -191,7 +191,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                             <LazyAvatar
                                 employeeId={employee.id}
                                 name={employee.first_name}
-                                className="w-28 h-28 rounded-2xl border-4 border-[#0f172a] shadow-2xl relative z-10 grayscale hover:grayscale-0 transition-all duration-500"
+                                className="w-28 h-28 rounded-2xl border-4 border-slate-900 shadow-2xl relative z-10 grayscale hover:grayscale-0 transition-all duration-500"
                             />
                             {isLocked && (
                                 <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] font-black tracking-widest px-3 py-1 rounded-full border border-red-400 shadow-lg z-20 flex items-center gap-1 whitespace-nowrap">
@@ -475,7 +475,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                     <p className="text-slate-400">Calculating final dues...</p>
                                 </div>
                             ) : settlementData ? (
-                                <GlassCard className="p-8 border-amber-500/20 bg-gradient-to-br from-[#0f172a] to-amber-900/10">
+                                <GlassCard className="p-8 border-amber-500/20 bg-gradient-to-br from-slate-900 to-amber-900/10">
                                     <div className="flex items-center gap-4 mb-8">
                                         <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500">
                                             <Icons.Wallet className="w-6 h-6" />

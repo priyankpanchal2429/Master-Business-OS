@@ -5,6 +5,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { RenameModal } from '../../components/ui/RenameModal';
+import { useToast } from '../../components/ui/Toast';
 
 interface SortableModelItemProps {
     model: any;
@@ -65,6 +66,7 @@ interface ModelListProps {
 }
 
 export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, onSelectModel, updatedModelInfo }) => {
+    const { showToast } = useToast();
     const [models, setModels] = useState<any[]>([]);
     const [isAdding, setIsAdding] = useState(false);
     const [newModelNumber, setNewModelNumber] = useState('');
@@ -139,7 +141,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             setIsAdding(false);
             fetchModels();
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
         } finally {
             setSaving(false);
         }
@@ -153,7 +155,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             onSelectModel({ ...selectedModel, model_number: newNumber });
             setIsRenameModelModalOpen(false);
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
             fetchModels();
         }
     };
@@ -166,7 +168,7 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             onSelectModel(null);
             fetchModels();
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
         }
     };
 

@@ -16,32 +16,32 @@ const PayrollPeriod = mongoose.model('PayrollPeriod');
 
 async function main() {
     await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/business-os');
-    console.log('Connected to MongoDB');
+        // console.log cleared
 
     // Get the latest period
     const latestPeriod = await PayrollPeriod.findOne().sort({ end_date: -1 });
     if (!latestPeriod) {
-        console.log('No periods found');
+                // console.log cleared
         process.exit(0);
     }
 
-    console.log(`\nLatest Period: ${latestPeriod.start_date} to ${latestPeriod.end_date}`);
-    console.log(`Period ID: ${latestPeriod._id}`);
-    console.log(`Period Status: ${latestPeriod.status}\n`);
+        // console.log cleared
+        // console.log cleared
+        // console.log cleared
 
     // Get records for this period
     const records = await PayrollRecord.find({ payroll_period_id: latestPeriod._id })
         .populate('employee_id', 'first_name last_name')
         .select('employee_id total_present_days_till_date bonus_amount_till_date timesheet');
 
-    console.log('Records for this period:');
-    console.log('='.repeat(80));
+        // console.log cleared
+        // console.log cleared);
 
     for (const rec of records as any[]) {
         const empName = rec.employee_id ? `${rec.employee_id.first_name} ${rec.employee_id.last_name}` : 'Unknown';
         const presentDaysInTimesheet = (rec.timesheet || []).filter((d: any) => d.startTime && d.startTime.trim() !== '').length;
 
-        console.log(`Employee: ${empName.padEnd(20)} | Timesheet Days: ${presentDaysInTimesheet} | Till Date: ${rec.total_present_days_till_date || 0} days | Bonus: ₹${rec.bonus_amount_till_date || 0}`);
+                // console.log cleared} | Timesheet Days: ${presentDaysInTimesheet} | Till Date: ${rec.total_present_days_till_date || 0} days | Bonus: ₹${rec.bonus_amount_till_date || 0}`);
     }
 
     process.exit(0);

@@ -7,6 +7,7 @@ import { PackingItemRenderer } from './PackingItemRenderer';
 import { getInventoryItems, InventoryItem } from '../inventory/inventory.service';
 import { getVendors, Vendor } from '../vendors/vendor.service';
 import { IStickerBatch } from '../../services/stickerBatch.service';
+import { useToast } from '../../components/ui/Toast';
 
 // --- Types ---
 export type StudioTab = 'part-label' | 'packing-box' | 'packing-item';
@@ -134,6 +135,7 @@ interface LabelPrintStudioProps {
 }
 
 export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isEmbedded = false, initialBatch = null, onSaveBatch }) => {
+    const { showToast } = useToast();
     const [activeTab, setActiveTab] = useState<StudioTab>('part-label');
 
     // Master Database Lookups
@@ -360,32 +362,36 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     };
 
     // --- Feature 4: Save / Load Presets ---
-    const savePreset = () => {
-        const key = `sticker_studio_preset_${activeTab}`;
-        const data = {
-            globalSettings,
-            rows: currentRows
-        };
-        localStorage.setItem(key, JSON.stringify(data));
-        alert(`Preset saved for ${activeTab.toUpperCase()}!`);
+    const getStorageKey = () => `sticker_studio_preset_${activeTab}`;
+
+    const handleSavePreset = () => {
+        try {
+            const presetStr = JSON.stringify(currentRows);
+            localStorage.setItem(getStorageKey(), presetStr);
+            showToast(`Preset saved for ${activeTab.toUpperCase()}`, 'success');
+        } catch (error) {
+            console.error('Failed to save preset', error);
+            showToast('Failed to save preset.', 'error');
+        }
     };
 
-    const loadPreset = () => {
-        const key = `sticker_studio_preset_${activeTab}`;
-        const raw = localStorage.getItem(key);
-        if (!raw) {
-            alert(`No saved preset found for ${activeTab.toUpperCase()}`);
-            return;
-        }
+    const handleLoadPreset = () => {
         try {
-            const parsed = JSON.parse(raw);
-            if (parsed.globalSettings) setGlobalSettings(parsed.globalSettings);
-            if (Array.isArray(parsed.rows) && parsed.rows.length > 0) {
-                setCurrentRows(() => parsed.rows);
+            const presetStr = localStorage.getItem(getStorageKey());
+            if (!presetStr) {
+                showToast(`No saved preset found for ${activeTab.toUpperCase()}`, 'error');
+                return;
             }
-            alert(`Preset loaded!`);
-        } catch (e) {
-            alert('Failed to load preset data.');
+            const parsed = JSON.parse(presetStr);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                setCurrentRows(() => parsed);
+                showToast(`Preset loaded!`, 'success');
+            } else {
+                showToast('Failed to load preset data.', 'error');
+            }
+        } catch (error) {
+            console.error('Failed to load preset', error);
+            showToast('Failed to load preset.', 'error');
         }
     };
 
@@ -634,10 +640,10 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
 
                     {/* Presets & Actions Header Bar */}
                     <div className="flex items-center gap-2">
-                        <button onClick={savePreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
+                        <button onClick={handleSavePreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
                             <SaveIcon /> Save Preset
                         </button>
-                        <button onClick={loadPreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
+                        <button onClick={handleLoadPreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
                             <FolderIcon /> Load Preset
                         </button>
                         {!isEmbedded && onClose && (

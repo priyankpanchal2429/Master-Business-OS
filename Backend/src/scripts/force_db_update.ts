@@ -11,11 +11,11 @@ const MONGODB_URI = process.env.MONGODB_URI!;
 async function forceUpdate() {
     try {
         await mongoose.connect(MONGODB_URI);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const recordId = '696f43131215c76e5d038a59'; // Atul's Record
 
-        console.log(`Forcing update for record: ${recordId}`);
+                // console.log cleared
 
         // Direct MongoDB Update (Bypassing Mongoose Hooks/Service Logic)
         const result = await PayrollRecord.collection.updateOne(
@@ -31,8 +31,8 @@ async function forceUpdate() {
             }
         );
 
-        console.log('Update Result:', result);
-        console.log('Done.');
+                // console.log cleared
+                // console.log cleared
 
         await mongoose.disconnect();
     } catch (error) {

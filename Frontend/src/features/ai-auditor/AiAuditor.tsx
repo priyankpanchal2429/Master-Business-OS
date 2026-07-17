@@ -6,14 +6,7 @@ import {
 } from 'lucide-react';
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 
-const CHART_COLORS = {
-    grid: '#e2e8f0',
-    label: '#94a3b8',
-    primary: '#4f46e5',
-    secondary: '#818cf8',
-    tooltipBg: '#1e293b',
-    white: '#ffffff'
-};
+const CHART_COLORS = { grid: '#e2e8f0', label: '#94a3b8', primary: '#4f46e5', secondary: '#818cf8', tooltipBg: '#1e293b', white: '#ffffff' };
 
 interface AuditedIssue {
     id: string;

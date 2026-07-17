@@ -12,7 +12,7 @@ const MONGODB_URI = process.env.MONGODB_URI!;
 async function batchRecalc() {
     try {
         await mongoose.connect(MONGODB_URI);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         // Find dynamic period containing "Today" (2026-01-30)
         const todayStr = '2026-01-30'; // Hardcoded to match verified date for safety in this context
@@ -30,10 +30,10 @@ async function batchRecalc() {
         }
 
         const PERIOD_ID = period._id;
-        console.log(`Target Period: ${period.start_date} - ${period.end_date} (ID: ${PERIOD_ID})`);
+                // console.log cleared`);
 
         const records = await PayrollRecord.find({ payroll_period_id: PERIOD_ID });
-        console.log(`Found ${records.length} records to recalculate.`);
+                // console.log cleared
 
         const systemActorId = '000000000000000000000000';
 
@@ -42,7 +42,7 @@ async function batchRecalc() {
                 continue;
             }
 
-            console.log(`Recalculating ${record.employee_id} (Current Net: ${record.net_pay})...`);
+                        // console.log cleared...`);
 
             // Trigger Save (Forces Re-run of Logic)
             await PayrollService.saveTimesheet(systemActorId, record._id.toString(), {
@@ -50,10 +50,10 @@ async function batchRecalc() {
                 advance_entries: record.advance_entries
             });
 
-            console.log(`Done.`);
+                        // console.log cleared
         }
 
-        console.log('Batch Recalculation Complete.');
+                // console.log cleared
 
         await mongoose.disconnect();
     } catch (error) {

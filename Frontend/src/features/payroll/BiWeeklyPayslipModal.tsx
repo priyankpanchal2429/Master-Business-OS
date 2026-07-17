@@ -213,7 +213,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
                 <div className="bg-gray-900 text-white p-4 flex items-center justify-between shadow-md z-10">
                     <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-full bg-white dark:bg-dark-card/10 flex items-center justify-center font-bold text-lg border border-white/20">
-                            {employee.profile_picture ? <img src={employee.profile_picture} className="w-full h-full rounded-full object-cover" /> : employee.first_name[0]}
+                            {employee.profile_picture ? <img alt="Image" src={employee.profile_picture} className="w-full h-full rounded-full object-cover" /> : employee.first_name[0]}
                         </div>
                         <div>
                             <h2 className="font-bold text-lg flex items-center gap-2">

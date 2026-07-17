@@ -21,7 +21,7 @@ async function identifyNonZero() {
             net_pay: { $gt: 0 }
         });
 
-        console.log(`Found ${records.length} records with non-zero Net Pay.`);
+                // console.log cleared
 
         // Fetch employee names using native collection to avoid schema issues if any
         const employeesCollection = db!.collection('employees');
@@ -29,7 +29,7 @@ async function identifyNonZero() {
         for (const r of records) {
             const emp = await employeesCollection.findOne({ _id: r.employee_id });
             const name = emp ? `${emp.first_name} ${emp.last_name}` : 'Unknown';
-            console.log(`- ${name} (ID: ${r.employee_id}): ₹${r.net_pay}`);
+                        // console.log cleared: ₹${r.net_pay}`);
         }
 
         await mongoose.disconnect();

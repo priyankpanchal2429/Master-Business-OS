@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import api from '../../services/api';
+import { useToast } from '../../components/ui/Toast';
 
 interface Loan {
     _id: string;
@@ -18,6 +19,7 @@ interface LoanModalProps {
 }
 
 export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, onClose }) => {
+    const { showToast } = useToast();
     const [loans, setLoans] = useState<Loan[]>([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -65,7 +67,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             setAmount(0);
             setShowAddForm(false);
         } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-            alert(`Failed to add loan: ${error.response?.data?.message || error.message}`);
+            showToast(`Failed to add loan: ${error.response?.data?.message || error.message}`, 'error');
         } finally {
             setSubmitting(false);
         }
@@ -79,7 +81,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             await fetchLoans();
             setDeleteConfirm({ isOpen: false, loanId: null });
         } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-            alert(`Failed to delete loan: ${error.response?.data?.message || error.message}`);
+            showToast(`Failed to delete loan: ${error.response?.data?.message || error.message}`, 'error');
         }
     };
 
@@ -97,7 +99,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             await fetchLoans();
             setEditingLoan(null);
         } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-            alert(`Failed to update loan: ${error.response?.data?.message || error.message}`);
+            showToast(`Failed to update loan: ${error.response?.data?.message || error.message}`, 'error');
         } finally {
             setSubmitting(false);
         }

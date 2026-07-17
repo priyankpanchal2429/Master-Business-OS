@@ -21,24 +21,24 @@ async function inspectRecord() {
         });
 
         if (!record) {
-            console.log('Record not found');
+                        // console.log cleared
             return;
         }
 
-        console.log('--- Record Details ---');
-        console.log(`Net Pay: ${record.net_pay}`);
-        console.log(`Gross Pay (Calc): ${record.net_pay} (Assuming 0 ded/add)`);
-        console.log(`Total Additions: ${record.total_additions}`);
-        console.log(`Total Deductions: ${record.total_deductions}`);
-        console.log(`Loan EMI: ${record.loan_emi_amount}`);
-        console.log(`Base Salary: ${record.base_salary}`);
-        console.log(`Adjusted Base: ${record.adjusted_base_salary}`);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared: ${record.net_pay} (Assuming 0 ded/add)`);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
-        console.log('\n--- Timesheet ---');
+                // console.log cleared
         if (record.timesheet) {
             record.timesheet.forEach((d: any) => {
                 if (d.startTime && d.endTime) {
-                    console.log(`Date: ${d.date}, Hours: ${d.normalHours}, OT: ${d.otHours}`);
+                                        // console.log cleared
                 }
             });
         }

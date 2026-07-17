@@ -6,8 +6,10 @@ import { ModelList } from './ModelList';
 import { ModelBOM } from './ModelBOM';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { RenameModal } from '../../components/ui/RenameModal';
+import { useToast } from '../../components/ui/Toast';
 
 export const MachinesHub: React.FC = () => {
+    const { showToast } = useToast();
     const [machines, setMachines] = useState<any[]>([]);
     const [selectedMachine, setSelectedMachine] = useState<any | null>(null);
     const [selectedModel, setSelectedModel] = useState<any | null>(null);
@@ -41,7 +43,7 @@ export const MachinesHub: React.FC = () => {
             fetchMachines(true);
             setIsRenameFleetModalOpen(false);
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
         }
     };
 
@@ -54,7 +56,7 @@ export const MachinesHub: React.FC = () => {
             setSelectedModel(null);
             fetchMachines();
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
         }
     };
 

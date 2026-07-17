@@ -13,11 +13,11 @@ async function syncLoanEmi() {
     try {
         // Connect to MongoDB using app config
         await mongoose.connect(config.db.url);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         // Get all PayrollRecords with their periods
         const records = await PayrollRecord.find({}).populate('payroll_period_id');
-        console.log(`Found ${records.length} PayrollRecords to process`);
+                // console.log cleared
 
         let updated = 0;
         let skipped = 0;
@@ -41,19 +41,19 @@ async function syncLoanEmi() {
                 await PayrollRecord.findByIdAndUpdate(record._id, {
                     loan_emi_amount: ledger.deductionAmount
                 });
-                console.log(`Updated record ${record._id}: loan_emi_amount = ${ledger.deductionAmount}`);
+                                // console.log cleared
                 updated++;
             } else {
                 skipped++;
             }
         }
 
-        console.log(`\n=== Migration Complete ===`);
-        console.log(`Updated: ${updated}`);
-        console.log(`Skipped: ${skipped} (no matching loan ledger or 0 deduction)`);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared`);
 
         await mongoose.disconnect();
-        console.log('Disconnected from MongoDB');
+                // console.log cleared
         process.exit(0);
 
     } catch (error) {

@@ -12,17 +12,17 @@ const BONUS_END = new Date('2026-11-08');
 async function main() {
     await mongoose.connect(MONGODB_URI);
     const db = mongoose.connection.db!;
-    console.log('Connected to MongoDB\n');
+        // console.log cleared
 
     // Find Atul
     const emp = await db.collection('employees').findOne({ first_name: 'Atul', last_name: 'Gamit' });
-    console.log('Atul ID:', emp?._id);
+        // console.log cleared
 
     // Get all periods sorted by start_date
     const periods = await db.collection('payrollperiods').find({}).sort({ start_date: 1 }).toArray();
 
-    console.log('\n=== SIMULATING NEW LOGIC FOR EACH PERIOD ===\n');
-    console.log('For each period, we only count days from periods that END BEFORE this period STARTS.\n');
+        // console.log cleared
+        // console.log cleared
 
     for (const period of periods) {
         const periodStart = new Date(period.start_date);
@@ -78,7 +78,7 @@ async function main() {
         const cumulativeDays = pastDays + currentDays;
         const periodStr = `${periodStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} — ${periodEnd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}`;
 
-        console.log(`${periodStr}: Current=${currentDays}, Past=${pastDays}, Cumulative=${cumulativeDays}, Bonus=₹${cumulativeDays * 35}`);
+                // console.log cleared
     }
 
     await mongoose.disconnect();

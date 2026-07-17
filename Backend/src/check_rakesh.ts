@@ -6,7 +6,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 async function checkRakeshTimesheet() {
     try {
         await mongoose.connect(process.env.MONGODB_URI!);
-        console.log('Connected to MongoDB\n');
+                // console.log cleared
 
         const PayrollPeriod = mongoose.connection.collection('payrollperiods');
         const PayrollRecord = mongoose.connection.collection('payrollrecords');
@@ -18,28 +18,28 @@ async function checkRakeshTimesheet() {
         });
 
         if (!period) {
-            console.log('Period not found. Listing recent periods:');
+                        // console.log cleared
             const periods = await PayrollPeriod.find({}).sort({ start_date: -1 }).limit(5).toArray();
             periods.forEach(p => {
-                console.log(`  ${new Date(p.start_date).toLocaleDateString()} - ${new Date(p.end_date).toLocaleDateString()}`);
+                                // console.log cleared.toLocaleDateString()} - ${new Date(p.end_date).toLocaleDateString()}`);
             });
             process.exit(1);
         }
 
-        console.log('Period:', new Date(period.start_date).toLocaleDateString(), '-', new Date(period.end_date).toLocaleDateString());
-        console.log('Period ID:', period._id);
+                // console.log cleared.toLocaleDateString(), '-', new Date(period.end_date).toLocaleDateString());
+                // console.log cleared
 
         // Find Rakesh Halpati
         const rakesh = await Employee.findOne({ first_name: 'Rakesh', last_name: 'Halpati' });
         if (!rakesh) {
-            console.log('Rakesh Halpati not found');
+                        // console.log cleared
             process.exit(1);
         }
 
-        console.log('\nEmployee: Rakesh Halpati');
-        console.log('Shift:', rakesh.shift_start_time, '-', rakesh.shift_end_time);
-        console.log('Per Day Salary:', rakesh.per_day_salary);
-        console.log('Break Time:', rakesh.break_time, 'min');
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
         // Get timesheet
         const record = await PayrollRecord.findOne({
@@ -48,27 +48,27 @@ async function checkRakeshTimesheet() {
         });
 
         if (!record) {
-            console.log('\nNo payroll record found for this period');
+                        // console.log cleared
             process.exit(1);
         }
 
         if (!record.timesheet || record.timesheet.length === 0) {
-            console.log('\nNo timesheet entries found');
+                        // console.log cleared
             process.exit(1);
         }
 
-        console.log('\n=== TIMESHEET ===');
+                // console.log cleared
         record.timesheet.forEach((day: any) => {
             if (day.startTime && day.endTime) {
                 const marker = day.isTravel ? ' 🚗 TRAVEL' : '';
-                console.log(`${day.date} | ${day.startTime} - ${day.endTime} | Normal: ${day.normalHours}h, OT: ${day.otHours}h${marker}`);
+                                // console.log cleared
             }
         });
 
-        console.log('\n=== STORED TOTALS ===');
-        console.log('Net Pay:', record.net_pay);
-        console.log('Total Additions:', record.total_additions);
-        console.log('Total Deductions:', record.total_deductions);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
 
         process.exit(0);
     } catch (err) {

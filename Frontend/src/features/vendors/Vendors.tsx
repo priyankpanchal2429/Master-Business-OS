@@ -3,11 +3,13 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
+import { useToast } from '../../components/ui/Toast';
 
 import { getVendors, createVendor, updateVendor, deleteVendor, Vendor } from './vendor.service';
 import { VendorForm } from './VendorForm';
 
 export const Vendors: React.FC = () => {
+    const { showToast } = useToast();
     // Stale-while-revalidate: cached data shows instantly
     const fetchVendors = useCallback(async () => {
         const data = await getVendors();
@@ -68,11 +70,11 @@ export const Vendors: React.FC = () => {
 
     const handleDeleteClick = (vendor: Vendor) => {
         // Debugging: Confirm click
-        console.log('Delete clicked:', vendor);
+                // console.log cleared
 
         if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
-            alert('Error: This vendor has no ID. Cannot delete.');
+            showToast('Error: This vendor has no ID. Cannot delete.', 'error');
             return;
         }
 
@@ -101,7 +103,7 @@ export const Vendors: React.FC = () => {
             // No need to refetch if successful, as we already updated UI
         } catch (err) {
             console.error("Failed to delete", err);
-            alert('Failed to delete vendor. refreshing data...');
+            showToast('Failed to delete vendor. refreshing data...', 'error');
             // Rollback on failure
             await loadVendors();
         }
@@ -109,11 +111,11 @@ export const Vendors: React.FC = () => {
 
     const handleEdit = (vendor: Vendor) => {
         // Debugging: Confirm click
-        console.log('Edit clicked:', vendor);
+                // console.log cleared
 
         if (!vendor._id) {
             console.error('CRITICAL: Vendor ID is missing', vendor);
-            alert('Error: This vendor has no ID. Cannot edit.');
+            showToast('Error: This vendor has no ID. Cannot edit.', 'error');
             return;
         }
 

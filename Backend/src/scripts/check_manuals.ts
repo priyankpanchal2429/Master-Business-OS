@@ -9,7 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const checkManuals = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to DB');
+                // console.log cleared
 
         const records: any[] = await PayrollRecord.find({
             $or: [
@@ -18,11 +18,11 @@ const checkManuals = async () => {
             ]
         }).populate('employee_id');
 
-        console.log(`Found ${records.length} records with manual adjustments.`);
+                // console.log cleared
 
         records.forEach(r => {
             const emp: any = r.employee_id;
-            console.log(`Emp: ${emp.first_name} ${emp.last_name} | Add: ${r.manual_additions} | Ded: ${r.manual_deductions} | Net: ${r.net_pay}`);
+                        // console.log cleared
         });
 
         process.exit(0);

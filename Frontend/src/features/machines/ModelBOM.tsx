@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
+import { useToast } from '../../components/ui/Toast';
 
 interface ModelBOMProps {
     model: any | null;
@@ -99,6 +100,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
 };
 
 export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
+    const { showToast } = useToast();
     const [parts, setParts] = useState<any[]>([]);
     const [inventoryItems, setInventoryItems] = useState<any[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -163,7 +165,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
-            alert(error.response?.data?.error || error.message);
+            showToast(error.response?.data?.error || error.message, 'error');
             setParts(previousParts);
         } finally {
             setSaving(false);
@@ -194,7 +196,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
         } catch (error: any) {
-            alert(error.response?.data?.error || error.message);
+            showToast(error.response?.data?.error || error.message, 'error');
             setParts(previousParts);
         } finally {
             setSaving(false);
@@ -221,7 +223,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
             setParts(res.data.data.parts);
         } catch (error: any) {
-            alert(error.response?.data?.error || error.message);
+            showToast(error.response?.data?.error || error.message, 'error');
             setParts(model.parts || []);
         } finally {
             setSaving(false);

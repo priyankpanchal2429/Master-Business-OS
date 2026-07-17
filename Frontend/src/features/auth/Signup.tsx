@@ -41,8 +41,7 @@ export const Signup: React.FC = () => {
                 // Auto-Login Hack: manually save token and reload/redirect
                 // Ideally AuthContext exposes a 'setSession' method.
                 // For now, let's redirect to Login to be 100% safe on state mgmt.
-                alert('Account created! Please sign in.');
-                navigate('/login');
+                navigate('/login?registered=true');
             }
         } catch (err: unknown) {
             const errorMsg = (err as ApiError).response?.data?.error || 'Signup failed';

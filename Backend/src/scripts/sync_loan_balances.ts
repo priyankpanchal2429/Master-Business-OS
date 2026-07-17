@@ -11,11 +11,11 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const syncLoanBalances = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         // 1. Get all employees
         const employees = await Employee.find({});
-        console.log(`Scanning ${employees.length} employees for loan discrepancies...`);
+                // console.log cleared
 
         let updatedCount = 0;
 
@@ -54,9 +54,9 @@ const syncLoanBalances = async () => {
             const shouldBeActive = totalLoanAmount > 0;
 
             if (totalLoanAmount !== currentBalance || shouldBeActive !== currentActive) {
-                console.log(`Fixing Employee: ${emp.first_name} ${emp.last_name}`);
-                console.log(`  Old: Active=${currentActive}, Balance=${currentBalance}`);
-                console.log(`  New: Active=${shouldBeActive}, Balance=${totalLoanAmount}`);
+                                // console.log cleared
+                                // console.log cleared
+                                // console.log cleared
 
                 emp.loan_total_amount = totalLoanAmount; // Total dispersed ever? Or just active? 
                 // Usually loan_total_amount increments forever? 
@@ -71,7 +71,7 @@ const syncLoanBalances = async () => {
             }
         }
 
-        console.log(`\nSync Complete. Updated ${updatedCount} employees.`);
+                // console.log cleared
 
     } catch (error) {
         console.error('Error:', error);

@@ -4,6 +4,7 @@ import { Icons } from '../../components/Icons';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useToast } from '../../components/ui/Toast';
 
 interface SortableMachineItemProps {
     machine: any;
@@ -82,6 +83,7 @@ interface MachineListProps {
 }
 
 export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMachine, onSelectMachine, refreshMachines, loading }) => {
+    const { showToast } = useToast();
     const [isAdding, setIsAdding] = useState(false);
     const [newMachineName, setNewMachineName] = useState('');
     const [saving, setSaving] = useState(false);
@@ -122,7 +124,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
             setIsAdding(false);
             refreshMachines();
         } catch (error: any) {
-            alert(error.message);
+            showToast(error.message, 'error');
         } finally {
             setSaving(false);
         }

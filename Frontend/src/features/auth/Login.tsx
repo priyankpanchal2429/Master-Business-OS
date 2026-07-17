@@ -15,12 +15,20 @@ export const Login: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
+    const [registeredMsg, setRegisteredMsg] = useState(false);
+    const [resetMsg, setResetMsg] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         emailRef.current?.focus();
         if (searchParams.get('session') === 'expired') {
             setSessionExpired(true);
+        }
+        if (searchParams.get('registered') === 'true') {
+            setRegisteredMsg(true);
+        }
+        if (searchParams.get('reset') === 'true') {
+            setResetMsg(true);
         }
     }, [searchParams]);
 
@@ -68,11 +76,25 @@ export const Login: React.FC = () => {
                             <h1 className="text-4xl font-bold text-white">Welcome back</h1>
                         </div>
 
-                        {/* Error Messages */}
+                        {/* Error/Success Messages */}
                         {sessionExpired && (
                             <div className="bg-yellow-50 text-yellow-800 p-4 rounded-xl text-sm mb-6 flex items-center gap-2 border border-yellow-100">
                                 <Icons.Alert className="w-5 h-5 flex-shrink-0" />
                                 <span>Your session has expired. Please log in again.</span>
+                            </div>
+                        )}
+
+                        {registeredMsg && (
+                            <div className="bg-emerald-55 text-emerald-800 bg-white p-4 rounded-xl text-sm mb-6 flex items-center gap-2 border border-emerald-200">
+                                <Icons.Check className="w-5 h-5 flex-shrink-0 text-emerald-600" />
+                                <span>Account created successfully! Please sign in.</span>
+                            </div>
+                        )}
+
+                        {resetMsg && (
+                            <div className="bg-emerald-55 text-emerald-800 bg-white p-4 rounded-xl text-sm mb-6 flex items-center gap-2 border border-emerald-200">
+                                <Icons.Check className="w-5 h-5 flex-shrink-0 text-emerald-600" />
+                                <span>Password reset successfully! Please sign in.</span>
                             </div>
                         )}
 

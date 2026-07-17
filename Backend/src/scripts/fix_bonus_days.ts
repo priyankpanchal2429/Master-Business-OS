@@ -12,11 +12,11 @@ const BONUS_RATE = 35;
 async function main() {
     await mongoose.connect(MONGODB_URI);
     const db = mongoose.connection.db!;
-    console.log('Connected to MongoDB');
+        // console.log cleared
 
     // Get all payroll periods in chronological order
     const periods = await db.collection('payrollperiods').find({}).sort({ start_date: 1 }).toArray();
-    console.log(`Total Periods: ${periods.length}`);
+        // console.log cleared
 
     const employees = await db.collection('employees').find({ deleted_at: null }).toArray();
     
@@ -66,12 +66,12 @@ async function main() {
                     }}
                 );
                 updatedRecords++;
-                console.log(`Updated Emp ${emp.first_name} ${emp.last_name} | Period ${period.start_date.toISOString().substring(0, 10)}: ${oldDays} -> ${cumulativeDays} days`);
+                                // console.log cleared.substring(0, 10)}: ${oldDays} -> ${cumulativeDays} days`);
             }
         }
     }
 
-    console.log(`\nFixed ${updatedRecords} records successfully.`);
+        // console.log cleared
     await mongoose.disconnect();
 }
 

@@ -453,7 +453,7 @@ export const EmployeeList: React.FC = () => {
                                         onClick={(e) => {
                                             e.preventDefault();
                                             e.stopPropagation();
-                                            console.log('Empty State Add Clicked');
+                                                                                        // console.log cleared
                                             setShowAddModal(true);
                                         }}
                                         className="relative z-50 text-blue-600 font-bold hover:underline flex items-center gap-1 cursor-pointer"

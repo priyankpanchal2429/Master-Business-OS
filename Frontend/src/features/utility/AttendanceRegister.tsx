@@ -140,9 +140,8 @@ export const AttendanceRegister: React.FC = () => {
                                         return (
                                             <tr
                                                 key={dateStr}
-                                                className={`${isRed ? 'bg-red-50' : 'bg-white dark:bg-dark-card'} ${isHolidayMode ? 'cursor-pointer hover:opacity-80' : ''}`}
+                                                className={`${isRed ? 'bg-red-50' : 'bg-white dark:bg-dark-card'} ${isHolidayMode ? 'cursor-pointer hover:opacity-80' : ''} h-[34px]`}
                                                 onClick={() => toggleHoliday(dateStr)}
-                                                style={{ height: '34px' }} // Large row height for writing
                                             >
                                                 <td className={`border border-black px-2 ${isRed ? 'text-red-700 font-bold' : 'text-gray-900 font-medium'}`}>
                                                     {format(date, 'dd MMM (EEE)')}

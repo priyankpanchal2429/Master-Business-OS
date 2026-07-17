@@ -9,21 +9,21 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const inspectHitesh = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const emps = await Employee.find({ first_name: { $regex: /hitesh/i } });
 
         if (emps.length === 0) {
-            console.log('No employee found with name Hitesh');
+                        // console.log cleared
         }
 
         emps.forEach(e => {
-            console.log('------------------------------------------------');
-            console.log(`Name: ${e.first_name} ${e.last_name}`);
-            console.log(`Per Day Salary: ${e.per_day_salary}`);
-            console.log(`Base Salary: ${e.base_salary}`);
-            console.log(`Shift: ${e.shift_start_time} - ${e.shift_end_time}`);
-            console.log(`Break Time: ${e.break_time} mins`);
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
 
             // Replicate Logic
             // Logic:
@@ -61,13 +61,13 @@ const inspectHitesh = async () => {
 
             const rate = (e.per_day_salary || 0) / net;
 
-            console.log(`Calculated Net Hours: ${net}`);
-            console.log(`Calculated Hourly Rate: ${rate}`);
-            console.log(`User Expected Rate: 74`);
-            console.log(`Difference: ${rate - 74}`);
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
 
             // Check if 74 corresponds to a specific hour divider
-            console.log(`Implied Hours for 74 Rate: ${(e.per_day_salary || 0) / 74}`);
+                        // console.log cleared / 74}`);
         });
 
     } catch (error) {

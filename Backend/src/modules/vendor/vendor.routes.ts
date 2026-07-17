@@ -3,7 +3,7 @@ import { getVendors, createVendor, lookupGST, updateVendor, deleteVendor } from 
 import { protect } from '../../middlewares/auth.middleware';
 
 const router = Router();
-console.log('Vendor routes module loaded');
+// console.log cleared
 
 // Apply Auth to all
 router.use(protect);

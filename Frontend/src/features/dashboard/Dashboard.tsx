@@ -5,10 +5,12 @@ import { useAuth } from '../auth/AuthContext';
 import { getDashboardStats } from '../payroll/payroll.service';
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
+import { useToast } from '../../components/ui/Toast';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
+    const { showToast } = useToast();
 
     // Profile dropdown state
     const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
@@ -212,7 +214,7 @@ export const Dashboard: React.FC = () => {
                             target="_blank" 
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-white text-[13px] font-bold rounded-xl hover:bg-emerald-600 transition-colors shadow-sm whitespace-nowrap"
-                            onClick={(e) => { if(!emp.mobile_number) { e.preventDefault(); alert('No mobile number found for this employee.'); } }}
+                            onClick={(e) => { if(!emp.mobile_number) { e.preventDefault(); showToast('No mobile number found for this employee.', 'error'); } }}
                         >
                             <Icons.Whatsapp className="w-4 h-4" />
                             Send Wishes
@@ -272,17 +274,17 @@ export const Dashboard: React.FC = () => {
                         </div>
                         {/* Yellow Bar Chart */}
                         <div className="flex items-end gap-[3px] h-14 pb-1 opacity-80">
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '30%' }}></div>
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '40%' }}></div>
-                            <div className="w-[6px] rounded-full bg-amber-400 relative" style={{ height: '70%' }}>
+                            <div className="w-[6px] h-[30%] rounded-full bg-amber-100/60"></div>
+                            <div className="w-[6px] h-[40%] rounded-full bg-amber-100/60"></div>
+                            <div className="w-[6px] h-[70%] rounded-full bg-amber-400 relative">
                                 <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-amber-100 text-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap">
                                     {daysUntilPayday === 0 ? 'Today' : daysUntilPayday === 1 ? 'Tomorrow' : 'Soon'}
                                 </div>
                             </div>
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '50%' }}></div>
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '20%' }}></div>
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '35%' }}></div>
-                            <div className="w-[6px] rounded-full bg-amber-100/60" style={{ height: '45%' }}></div>
+                            <div className="w-[6px] h-[50%] rounded-full bg-amber-100/60"></div>
+                            <div className="w-[6px] h-[20%] rounded-full bg-amber-100/60"></div>
+                            <div className="w-[6px] h-[35%] rounded-full bg-amber-100/60"></div>
+                            <div className="w-[6px] h-[45%] rounded-full bg-amber-100/60"></div>
                         </div>
                     </div>
                 </div>
@@ -421,7 +423,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Daily Attendance Card (Spans across Col 1 to 4) */}
-                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start" style={{ height: 'auto' }}>
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start h-auto">
                     <div className="flex justify-between items-end mb-6 shrink-0 px-2">
                         <div>
                             <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
@@ -510,7 +512,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
 
                                     {/* Bottom Block */}
-                                    <div className={`absolute bottom-0 inset-x-0 h-[26px] flex items-center justify-center text-white tracking-[0.2em] text-[8px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-[#1a1a1a]'}`}>
+                                    <div className={`absolute bottom-0 inset-x-0 h-[26px] flex items-center justify-center text-white tracking-[0.2em] text-[8px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-neutral-900'}`}>
                                         {isPresent ? 'PRESENT' : 'ABSENT'}
                                     </div>
                                 </div>

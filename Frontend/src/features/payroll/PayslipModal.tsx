@@ -74,6 +74,8 @@ const calculatePossibleWorkingDays = (startDateStr: string, endDateStr: string):
     return count;
 };
 
+const page2Style: React.CSSProperties = { padding: '8mm 9mm', boxSizing: 'border-box' };
+
 export const PayslipModal: React.FC<PayslipModalProps> = ({
     record,
     dailyRecords,
@@ -665,7 +667,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                 <div
                     id="earnings-report-card"
                     className="bg-white dark:bg-dark-card w-[210mm] h-[148mm] shadow-2xl text-slate-800 dark:text-white overflow-hidden print:shadow-none print:border-none"
-                    style={{ padding: '8mm 9mm', boxSizing: 'border-box' }}
+                    style={page2Style}
                 >
                     {/* ── Header ─────────────────────────────────────────── */}
                     <div className="flex items-center gap-4 pb-3 mb-4 border-b-2 border-slate-800">

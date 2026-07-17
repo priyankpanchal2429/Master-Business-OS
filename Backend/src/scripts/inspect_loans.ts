@@ -10,7 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const inspectLoans = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const namesToCheck = [
             'Atul', 'Kiran', 'Nilay', 'Piyush', 'Rakesh', 'Shiva' // Partial matches
@@ -25,15 +25,15 @@ const inspectLoans = async () => {
             }))
         });
 
-        console.log(`Found ${employees.length} matching employees.`);
+                // console.log cleared
 
         for (const emp of employees) {
             const loans = await Loan.find({ employeeId: emp._id });
-            console.log(`\nEmployee: ${emp.first_name} ${emp.last_name} (${emp._id})`);
-            console.log(`  - Employee Model Data: Active=${emp.loan_active}, Balance=${emp.loan_balance_amount}`);
-            console.log(`  - Actual Loan Records Found: ${loans.length}`);
+                        // console.log cleared`);
+                        // console.log cleared
+                        // console.log cleared
             loans.forEach(l => {
-                console.log(`    > Amount: ${l.amount}, Date: ${l.date}, Status: ${l.status}`);
+                                // console.log cleared
             });
         }
 

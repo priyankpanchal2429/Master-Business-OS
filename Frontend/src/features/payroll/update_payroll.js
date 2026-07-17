@@ -290,4 +290,4 @@ const head = fileContent.substring(0, splitPoint);
 const finalContent = head + newRenderContent;
 
 fs.writeFileSync(path, finalContent);
-console.log('Successfully updated Payroll.tsx');
+// console.log cleared

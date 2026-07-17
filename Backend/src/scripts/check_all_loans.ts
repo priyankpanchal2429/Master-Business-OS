@@ -10,7 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const checkLoans = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI as string);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         const employees = await Employee.find({
             $or: [
@@ -19,15 +19,15 @@ const checkLoans = async () => {
             ]
         }).select('first_name last_name loan_active loan_total_amount loan_balance_amount');
 
-        console.log('\n--- Employees with Loans ---');
+                // console.log cleared
         if (employees.length === 0) {
-            console.log('No employees found with active loans.');
+                        // console.log cleared
         } else {
             employees.forEach(emp => {
-                console.log(`- ${emp.first_name} ${emp.last_name} | Active: ${emp.loan_active} | Balance: ${emp.loan_balance_amount} | Total: ${emp.loan_total_amount}`);
+                                // console.log cleared
             });
         }
-        console.log('----------------------------\n');
+                // console.log cleared
 
     } catch (error) {
         console.error('Error:', error);

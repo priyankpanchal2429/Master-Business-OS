@@ -20,7 +20,7 @@ import aiAuditorRoutes from './modules/aiAuditor/aiAuditor.routes';
 const app: Application = express();
 
 app.use((req, res, next) => {
-    console.log(`[DEBUG] Incoming Request: ${req.method} ${req.url}`);
+        // console.log cleared
     next();
 });
 

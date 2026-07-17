@@ -6,12 +6,12 @@ import connectDB from '../db';
 import { config } from '../config/env';
 
 async function importVendors() {
-    console.log('🔄 Connecting to MongoDB via central connectDB...');
+        // console.log cleared
     await connectDB();
-    console.log('✅ Connected to MongoDB.');
+        // console.log cleared
 
     const excelPath = path.join(__dirname, '../../../Customers-2026-07-17.xlsx');
-    console.log('📖 Parsing Excel spreadsheet using native Python XML extraction:', excelPath);
+        // console.log cleared
 
     const pythonScript = `
 import zipfile, json, sys
@@ -65,7 +65,7 @@ except Exception as e:
 
     const rawJson = execSync(`python3 -c "${pythonScript.replace(/"/g, '\\"')}"`, { encoding: 'utf-8' });
     const rows = JSON.parse(rawJson);
-    console.log(`Total non-empty rows parsed from Excel: ${rows.length}`);
+        // console.log cleared
 
     let createdCount = 0;
     let updatedCount = 0;
@@ -126,13 +126,13 @@ except Exception as e:
         }
     }
 
-    console.log(`\n✅ Import Completed Successfully!`);
-    console.log(`- New Vendors Created: ${createdCount}`);
-    console.log(`- Existing Vendors Updated/Synced: ${updatedCount}`);
-    console.log(`- Total Processed: ${createdCount + updatedCount}`);
+        // console.log cleared
+        // console.log cleared
+        // console.log cleared
+        // console.log cleared
 
     await mongoose.disconnect();
-    console.log('🔒 Disconnected from MongoDB.');
+        // console.log cleared
 }
 
 importVendors().catch(err => {

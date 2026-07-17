@@ -217,7 +217,7 @@ export class PayrollService {
         });
 
         if (rangeMatch) {
-            console.log(`[Payroll] Found Range Match for Emp ${emp._id}: ${rangeMatch.amount} (${rangeMatch.effective_date} - ${rangeMatch.end_date})`);
+                        // console.log cleared`);
             return rangeMatch.amount;
         }
 
@@ -500,7 +500,7 @@ export class PayrollService {
                 record.total_present_days_till_date = totalPresentDaysTillDate;
                 record.bonus_amount_till_date = bonusAmountTillDate;
 
-                console.log(`[BONUS] Emp ${record.employee_id} | Period End: ${endDate} | This Period: ${currentPeriodPresentDays} days | Cumulative: ${totalPresentDaysTillDate} days | Bonus: ₹${bonusAmountTillDate}`);
+                                // console.log cleared
             } else {
                 // Outside bonus year - reset or leave as 0
                 record.total_present_days_till_date = 0;
@@ -512,7 +512,7 @@ export class PayrollService {
 
             // Audit
             // (Forced Update Trigger)
-            console.log(`--- STRICT NET PAY CALC: Emp ${record.employee_id} | Gross: ${grossPay} | Additions: ${finalAdditions} | Deductions: ${finalDeductions} | LoanDeduction: ${loanEmiAmount} | Net: ${record.net_pay} ---`);
+                        // console.log cleared
             await AuditLog.create({
                 actor_user_id: actorId,
                 target_collection: 'payroll_records',
@@ -988,8 +988,8 @@ export class PayrollService {
                 effectivePerDaySalary = this.getEffectiveSalary(emp, periodStartDate);
                 // Debug log for Dev
                 if (emp.first_name === 'Dev') {
-                    console.log(`[DEBUG] Dev Vansiya - PeriodStart: ${periodStartDate}, EffectiveSalary: ${effectivePerDaySalary}, RawPerDay: ${emp.per_day_salary}, HistoryCount: ${emp.salary_history?.length || 0}`);
-                    console.log(`[DEBUG] Dev Salary History:`, JSON.stringify(emp.salary_history, null, 2));
+                                        // console.log cleared
+                                        // console.log cleared);
                 }
             }
 
@@ -1081,7 +1081,7 @@ export class PayrollService {
             let bonusAmount = rec.bonus_amount_till_date || 0;
 
             // DEBUG LOG
-            console.log(`[DEBUG] Emp ${empId}: DB Days=${rec.total_present_days_till_date}, DB Bonus=${rec.bonus_amount_till_date}`);
+                        // console.log cleared
             // ...
 
             // If timesheet not saved yet and has no bonus data, use calculated previous data
@@ -1089,7 +1089,7 @@ export class PayrollService {
                 if (prevBonusDaysMap[empId] !== undefined) {
                     bonusDays = prevBonusDaysMap[empId] || 0;
                     bonusAmount = bonusDays * BONUS_RATE;
-                    console.log(`[DEBUG] Emp ${empId}: Computed previous stats Days=${bonusDays}`);
+                                        // console.log cleared
                 }
             }
 

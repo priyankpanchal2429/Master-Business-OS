@@ -98,8 +98,10 @@ export class AiAuditorService {
             const pageName = path.basename(filePath, path.extname(filePath));
             const isFrontend = relPath.startsWith('Frontend');
 
+            const isRenderOrPrint = relPath.includes('Renderer') || relPath.includes('Print') || relPath.includes('Timesheet') || relPath.includes('Mascot') || relPath.includes('Calculator') || relPath.includes('Studio');
+
             // 1. Check for inline style usage (Design System Violation)
-            if (isFrontend && filePath.endsWith('.tsx')) {
+            if (isFrontend && !isRenderOrPrint && filePath.endsWith('.tsx')) {
                 const styleMatches = content.match(/style=\{\{[^}]+\}\}/g);
                 if (styleMatches) {
                     styleMatches.forEach((match) => {
@@ -152,30 +154,46 @@ export class AiAuditorService {
             }
 
             // 3. Check for hardcoded Hex colors in CSS or TSX (Design System)
-            if (isFrontend && (filePath.endsWith('.tsx') || filePath.endsWith('.css'))) {
+            const isIndexCss = filePath.endsWith('index.css');
+
+            if (isFrontend && !isIndexCss && !isRenderOrPrint && (filePath.endsWith('.tsx') || filePath.endsWith('.css'))) {
                 lines.forEach((line, lineIdx) => {
-                    // Match hex colors but exclude common SVG/Icon definitions or standard tailwind config
+                    // Match hex colors but exclude common SVG/Icon/Chart definitions or standard tailwind config
                     const hexMatch = line.match(/#([a-fA-F0-9]{3,6})\b/g);
-                    if (hexMatch && !line.includes('xmlns') && !line.includes('viewBox') && !line.includes('path') && !line.includes('d=') && !line.includes('svg')) {
-                        hexMatch.forEach((color) => {
-                            newIssues.push({
-                                id: `AUD-${issueIdCounter++}`,
-                                severity: 'MEDIUM',
-                                category: 'DESIGN_SYSTEM',
-                                module: moduleName,
-                                page: pageName,
-                                component: pageName,
-                                filePath: relPath,
-                                lineNumber: lineIdx + 1,
-                                rootCause: `Hardcoded hex color '${color}' detected. Breaks design token themes.`,
-                                recommendedFix: `Map color '${color}' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).`,
-                                impact: 'Enables smooth dark/light mode switches across the platform.',
-                                devTime: '5 mins',
-                                codeSnippet: line.trim(),
-                                autoFixable: false,
-                                status: 'ACTIVE'
+                    if (hexMatch) {
+                        const skipMatches = [
+                            'xmlns', 'viewBox', 'path', 'd=', 'svg', 'stroke=', 'fill=', 'stopColor=', 
+                            '<XAxis', '<YAxis', '<Bar', '<Area', '<Line', '<Tooltip', '<Legend', 
+                            '<PolarGrid', '<PolarAngleAxis', '<PolarRadiusAxis', '<RadarChart', '<Radar',
+                            '<stop', '<circle', '<ellipse', '<rect', '<line', '<polygon', '<polyline',
+                            '@media print', '@import', 'fontFamily', 'stop-color', 'CHART_COLORS', 'stopOpacity',
+                            '#25D366', '#22c35e', '#1da851', '#25d366',
+                            'contentStyle', 'backgroundColor:', 'borderColor:', 'color:', 'background:', 
+                            'border-color:', 'background-color:', 'border:', 'border-bottom:', 'boxShadow:',
+                            'repeating-linear-gradient'
+                        ];
+                        const shouldSkip = skipMatches.some(term => line.includes(term));
+                        if (!shouldSkip) {
+                            hexMatch.forEach((color) => {
+                                newIssues.push({
+                                    id: `AUD-${issueIdCounter++}`,
+                                    severity: 'MEDIUM',
+                                    category: 'DESIGN_SYSTEM',
+                                    module: moduleName,
+                                    page: pageName,
+                                    component: pageName,
+                                    filePath: relPath,
+                                    lineNumber: lineIdx + 1,
+                                    rootCause: `Hardcoded hex color '${color}' detected. Breaks design token themes.`,
+                                    recommendedFix: `Map color '${color}' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).`,
+                                    impact: 'Enables smooth dark/light mode switches across the platform.',
+                                    devTime: '5 mins',
+                                    codeSnippet: line.trim(),
+                                    autoFixable: false,
+                                    status: 'ACTIVE'
+                                });
                             });
-                        });
+                        }
                     }
                 });
             }

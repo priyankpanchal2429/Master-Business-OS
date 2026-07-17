@@ -6,16 +6,16 @@ import { EmployeeService } from '../modules/employees/employee.service';
 const reproduceIssue = async () => {
     try {
         await mongoose.connect(config.db.url);
-        console.log('Connected to MongoDB');
+                // console.log cleared
 
         // 1. Pick a soft-deleted user/employee (we know they exist from previous step)
         const deletedUser = await User.findOne({ deleted_at: { $ne: null } });
         if (!deletedUser) {
-            console.log('No soft-deleted user found to test conflict.');
+                        // console.log cleared
             process.exit(0);
         }
 
-        console.log(`Found soft-deleted user: ${deletedUser.email}`);
+                // console.log cleared
 
         // 2. Try to create a new employee with the SAME email (or implies same mobile if logic generates it)
         // EmployeeService.createEmployee expects CreateEmployeeDTO
@@ -29,17 +29,17 @@ const reproduceIssue = async () => {
             base_salary: 10000
         };
 
-        console.log('Attempting to create employee with conflicting email...');
+                // console.log cleared
         const fakeActorId = new mongoose.Types.ObjectId().toString();
         await EmployeeService.createEmployee(fakeActorId, fakeData as any);
-        console.log('Success! Employee reactivated/created.');
+                // console.log cleared
 
     } catch (error: any) {
-        console.log('\n--- CAUGHT ERROR ---');
-        console.log('Error Name:', error.name);
-        console.log('Error Message:', error.message);
+                // console.log cleared
+                // console.log cleared
+                // console.log cleared
         if (error.code === 11000) {
-            console.log('Confirms Duplicate Key Error (MongoDB code 11000)');
+                        // console.log cleared');
         }
     } finally {
         process.exit(0);

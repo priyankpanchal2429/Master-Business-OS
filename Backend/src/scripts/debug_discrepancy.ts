@@ -22,7 +22,7 @@ async function debugDiscrepancy() {
             status: { $ne: 'PAID' }
         });
 
-        console.log(`Found ${records.length} unpaid records with value > 0.`);
+                // console.log cleared
 
         const employeesCollection = db!.collection('employees');
         let total = 0;
@@ -30,11 +30,11 @@ async function debugDiscrepancy() {
         for (const r of records) {
             const emp = await employeesCollection.findOne({ _id: r.employee_id });
             const name = emp ? `${emp.first_name} ${emp.last_name}` : 'Unknown';
-            console.log(`- ${name} (ID: ${r.employee_id}): ₹${r.net_pay}`);
+                        // console.log cleared: ₹${r.net_pay}`);
             total += r.net_pay;
         }
 
-        console.log(`\nTotal Unpaid: ₹${total}`);
+                // console.log cleared
 
         await mongoose.disconnect();
     } catch (error) {

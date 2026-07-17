@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
+import { useToast } from '../../components/ui/Toast';
 
 // --- Calculation Logic ---
 interface CalculationResult {
@@ -77,17 +78,15 @@ interface SavedCalculation {
 interface SummaryModalProps {
     isOpen: boolean;
     onClose: () => void;
-    motorName: string;
-    gstRate: number;
-    result: CalculationResult;
+    calculation: CalculationResult & { name: string; gstRate: number };
+    showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
 }
 
 const SummaryModal: React.FC<SummaryModalProps> = ({
     isOpen,
     onClose,
-    motorName,
-    gstRate,
-    result
+    calculation,
+    showToast
 }) => {
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -116,12 +115,12 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
             });
 
             const link = document.createElement('a');
-            link.download = `motor-price-${motorName || 'calculation'}-${Date.now()}.png`;
+            link.download = `motor-price-${calculation.name || 'calculation'}-${Date.now()}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
         } catch (error) {
             console.error('Failed to download image:', error);
-            alert('Failed to generate image. Please try again.');
+            showToast('Failed to generate image. Please try again.', 'error');
         }
     };
 
@@ -151,7 +150,7 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="text-2xl font-bold text-gray-900">
-                                {motorName || 'Motor Price'}
+                                {calculation.name || 'Motor Price'}
                             </h3>
                             <p className="text-sm text-gray-500 mt-1">Price Calculation Summary</p>
                         </div>
@@ -167,18 +166,18 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                         <div className="space-y-3">
                             <div className="flex justify-between">
                                 <span className="text-gray-600">Base Price</span>
-                                <span className="font-semibold text-gray-900">{formatCurrency(result.basePrice)}</span>
+                                <span className="font-semibold text-gray-900">{formatCurrency(calculation.basePrice)}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-gray-600">GST ({gstRate}%)</span>
-                                <span className="font-semibold text-gray-900">+ {formatCurrency(result.gstAmount)}</span>
+                                <span className="text-gray-600">GST ({calculation.gstRate}%)</span>
+                                <span className="font-semibold text-gray-900">+ {formatCurrency(calculation.gstAmount)}</span>
                             </div>
                         </div>
 
                         <div className="border-t border-gray-200 mt-4 pt-4">
                             <div className="flex justify-between">
                                 <span className="font-bold text-gray-900">Landed Cost</span>
-                                <span className="text-lg font-bold text-gray-900">{formatCurrency(result.costWithGst)}</span>
+                                <span className="text-lg font-bold text-gray-900">{formatCurrency(calculation.costWithGst)}</span>
                             </div>
                         </div>
                     </div>
@@ -190,14 +189,14 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                         <div className="space-y-3">
                             <div className="flex justify-between">
                                 <span className="text-gray-600">Profit Amount</span>
-                                <span className="font-semibold text-gray-900">{formatCurrency(result.profitAmount)}</span>
+                                <span className="font-semibold text-gray-900">{formatCurrency(calculation.profitAmount)}</span>
                             </div>
                             <div className="flex gap-3">
                                 <span className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full">
-                                    {result.markupPercent.toFixed(1)}% Markup
+                                    {calculation.markupPercent.toFixed(1)}% Markup
                                 </span>
                                 <span className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full">
-                                    {result.marginPercent.toFixed(1)}% Margin
+                                    {calculation.marginPercent.toFixed(1)}% Margin
                                 </span>
                             </div>
                         </div>
@@ -207,7 +206,7 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
                     <div className="bg-slate-900 rounded-xl p-5 text-white">
                         <div className="flex justify-between items-center">
                             <span className="font-bold text-lg">Final Sell Price</span>
-                            <span className="text-3xl font-black">{formatCurrency(result.finalTotal)}</span>
+                            <span className="text-3xl font-black">{formatCurrency(calculation.finalTotal)}</span>
                         </div>
                     </div>
                 </div>
@@ -237,6 +236,7 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
 
 // --- Main Component ---
 export const MotorPriceCalculator: React.FC = () => {
+    const { showToast } = useToast();
     const [motorName, setMotorName] = useState<string>('');
     const [basePrice, setBasePrice] = useState<number>(10000);
     const [displayValue, setDisplayValue] = useState<string>('10,000');
@@ -284,7 +284,7 @@ export const MotorPriceCalculator: React.FC = () => {
     // Save calculation
     const handleSave = () => {
         if (!motorName || basePrice === 0) {
-            alert('Please enter Motor Name and Base Price');
+            showToast('Please enter Motor Name and Base Price', 'error');
             return;
         }
 
@@ -530,9 +530,12 @@ export const MotorPriceCalculator: React.FC = () => {
             <SummaryModal
                 isOpen={showSummary}
                 onClose={() => setShowSummary(false)}
-                motorName={motorName}
-                gstRate={gstRate}
-                result={result}
+                calculation={{
+                    name: motorName || 'New Motor',
+                    gstRate,
+                    ...result
+                }}
+                showToast={showToast}
             />
         </div>
     );

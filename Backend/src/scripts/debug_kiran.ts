@@ -12,10 +12,10 @@ async function main() {
     
     const kiran = await db.collection('employees').findOne({ first_name: /Kiran/i });
     if (!kiran) {
-        console.log('Kiran not found');
+                // console.log cleared
         process.exit(1);
     }
-    console.log(`Found Kiran: ${kiran._id}`);
+        // console.log cleared
 
     const periods = await db.collection('payrollperiods').find({}).sort({ start_date: 1 }).toArray();
     
@@ -35,7 +35,7 @@ async function main() {
         
         totalCumulative += daysInPeriod;
         
-        console.log(`Period: ${p.start_date.toISOString().substring(0, 10)} to ${p.end_date.toISOString().substring(0, 10)} | Days: ${daysInPeriod} | DB Total: ${record?.total_present_days_till_date} | Real Cumulative: ${totalCumulative}`);
+                // console.log cleared.substring(0, 10)} to ${p.end_date.toISOString().substring(0, 10)} | Days: ${daysInPeriod} | DB Total: ${record?.total_present_days_till_date} | Real Cumulative: ${totalCumulative}`);
     }
     
     await mongoose.disconnect();

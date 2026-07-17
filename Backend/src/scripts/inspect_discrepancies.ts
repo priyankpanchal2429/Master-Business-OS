@@ -6,7 +6,7 @@ import Employee from '../models/Employee';
 const connectDB = async () => {
     try {
         await mongoose.connect(config.db.url);
-        console.log('MongoDB Connected');
+                // console.log cleared
     } catch (err) {
         console.error('Connection Error:', err);
         process.exit(1);
@@ -24,14 +24,14 @@ const run = async () => {
         });
 
         if (!period) {
-            console.log("Period not found");
+                        // console.log cleared
             return;
         }
 
         // 2. Target Employees
         const targetNames = ['Nilay Dhimmar', 'Atul Gamit', 'Dev Vansiya'];
 
-        console.log("\n--- Discrepancy Analysis ---");
+                // console.log cleared
 
         for (const name of targetNames) {
             const [first, ...lastParts] = name.split(' ');
@@ -39,7 +39,7 @@ const run = async () => {
 
             const emp = await Employee.findOne({ first_name: first, last_name: last });
             if (!emp) {
-                console.log(`Employee ${name} not found`);
+                                // console.log cleared
                 continue;
             }
 
@@ -49,25 +49,25 @@ const run = async () => {
             });
 
             if (!record) {
-                console.log(`Payroll Record for ${name} not found`);
+                                // console.log cleared
                 continue;
             }
 
-            console.log(`\nEmployee: ${name}`);
-            console.log(`DB ID: ${record._id}`);
-            console.log(`Calculated Net Pay: ${record.net_pay}`);
-            console.log(`--------------------------------`);
-            console.log(`Basic Pay:       ${record.base_pay}`);
-            console.log(`Additions:       ${record.additions}`);
-            console.log(`Bonus:           ${record.bonus_amount}`);
-            console.log(`Loan Deduction:  ${record.loan_deduction}`);
-            console.log(`Advance Ded:     ${record.advance_deduction}`);
-            console.log(`Timesheet Days:  ${record.timesheet.filter((t: any) => t.startTime).length}`);
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared
+                        // console.log cleared => t.startTime).length}`);
 
             if (record.advance_entries && record.advance_entries.length > 0) {
-                console.log("Advance Entries:");
+                                // console.log cleared
                 record.advance_entries.forEach((e: any) => {
-                    console.log(` - ${e.amount} (${e.reason})`);
+                                        // console.log cleared`);
                 });
             }
         }
