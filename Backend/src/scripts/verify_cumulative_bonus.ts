@@ -66,9 +66,7 @@ async function main() {
 
         const periodStr = `${periodStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} — ${periodEnd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}`;
 
-                console.log(
-            `${periodStr.padEnd(28)}| ${String(currentPeriodDays).padEnd(13)}| ${String(cumulativeDays).padEnd(20)}| ₹${String(expectedBonus).padEnd(13)}| ₹${String(storedBonus).padEnd(12)}| ${isCorrect ? '✓ OK' : '✗ MISMATCH'}`
-        );
+        // console.log cleared
     }
 
         // console.log cleared);
