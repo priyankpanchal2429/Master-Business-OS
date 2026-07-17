@@ -2,17 +2,44 @@
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { LabelRenderer } from './LabelRenderer';
+import { PackingBoxRenderer } from './PackingBoxRenderer';
+import { PackingItemRenderer } from './PackingItemRenderer';
+import { getInventoryItems, InventoryItem } from '../inventory/inventory.service';
+import { getVendors, Vendor } from '../vendors/vendor.service';
 
 // --- Types ---
-interface LabelRow {
+export type StudioTab = 'part-label' | 'packing-box' | 'packing-item';
+
+export interface StudioRow {
     id: number;
-    customerName: string;
-    location: string;
-    plantName: string;
-    partName: string;
-    modelNumber: string;
     qty: number;
     fontScale: number;
+
+    // Part Label fields
+    customerName?: string;
+    location?: string;
+    plantName?: string;
+    partName?: string;
+    modelNumber?: string;
+
+    // Packing Box fields
+    consignee?: string;
+    poDcNumber?: string;
+    boxNumber?: string;
+    netWeight?: string;
+    grossWeight?: string;
+    fragile?: boolean;
+    keepDry?: boolean;
+    thisSideUp?: boolean;
+
+    // Packing Item fields
+    partNumber?: string;
+    description?: string;
+    quantity?: string;
+    lotNumber?: string;
+    boxReference?: string;
+    qcStatus?: string;
+    packedBy?: string;
 }
 
 interface GlobalSettings {
@@ -63,21 +90,79 @@ const CloseIcon = () => (
     </svg>
 );
 
-// --- Component ---
+const SequenceIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+    </svg>
+);
+
+const SaveIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+        <polyline points="17 21 17 13 7 13 7 21" strokeWidth={2} />
+        <polyline points="7 3 7 8 15 8" strokeWidth={2} />
+    </svg>
+);
+
+const FolderIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+    </svg>
+);
+
+const BoxIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96" strokeWidth={2} />
+        <line x1="12" y1="22.08" x2="12" y2="12" strokeWidth={2} />
+    </svg>
+);
+
+const BuildingIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21h18M3 7v1a3 3 0 006 0V7m0 1a3 3 0 006 0V7m0 1a3 3 0 006 0V7H3l2 10h14l2-10H3z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 21v-6a2 2 0 012-2h2a2 2 0 012 2v6" />
+    </svg>
+);
+
 interface LabelPrintStudioProps {
     onClose: () => void;
 }
 
 export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) => {
+    const [activeTab, setActiveTab] = useState<StudioTab>('part-label');
+
+    // Master Database Lookups
+    const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+    const [vendors, setVendors] = useState<Vendor[]>([]);
+    const [loadingMasterData, setLoadingMasterData] = useState(false);
+
+    // Auto-Generate Sequence Modal
+    const [showSequenceModal, setShowSequenceModal] = useState(false);
+    const [seqTotalBoxes, setSeqTotalBoxes] = useState<number>(5);
+    const [seqConsignee, setSeqConsignee] = useState<string>('');
+    const [seqPoRef, setSeqPoRef] = useState<string>('');
+    const [seqNetWt, setSeqNetWt] = useState<string>('');
+    const [seqGrossWt, setSeqGrossWt] = useState<string>('');
+    const [seqFragile, setSeqFragile] = useState(true);
+    const [seqKeepDry, setSeqKeepDry] = useState(true);
+    const [seqSideUp, setSeqSideUp] = useState(true);
+
     // Global Settings
     const [globalSettings, setGlobalSettings] = useState<GlobalSettings>({
         companyName: 'YOUR COMPANY NAME',
         mfgDate: new Date().toISOString().split('T')[0]
     });
 
-    // Batch Rows
-    const [batchRows, setBatchRows] = useState<LabelRow[]>([
+    // Batch Rows per tab
+    const [partRows, setPartRows] = useState<StudioRow[]>([
         { id: 1, customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }
+    ]);
+    const [boxRows, setBoxRows] = useState<StudioRow[]>([
+        { id: 1, consignee: '', poDcNumber: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', fragile: true, keepDry: true, thisSideUp: true, qty: 1, fontScale: 1.0 }
+    ]);
+    const [itemRows, setItemRows] = useState<StudioRow[]>([
+        { id: 1, partNumber: '', description: '', quantity: '1 PCS', lotNumber: '', boxReference: 'BOX #1', qcStatus: 'PASSED', packedBy: 'QC-1', qty: 1, fontScale: 1.0 }
     ]);
 
     // Print Settings
@@ -88,38 +173,177 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
 
     const previewRef = useRef<HTMLDivElement>(null);
 
+    // Load master data on mount
+    useEffect(() => {
+        const fetchMaster = async () => {
+            setLoadingMasterData(true);
+            try {
+                const [items, vList] = await Promise.all([
+                    getInventoryItems().catch(() => []),
+                    getVendors().catch(() => [])
+                ]);
+                setInventoryItems(items);
+                setVendors(vList);
+            } catch (err) {
+                console.error('Failed to load master database items', err);
+            } finally {
+                setLoadingMasterData(false);
+            }
+        };
+        fetchMaster();
+    }, []);
+
+    // Active rows selector
+    const currentRows = useMemo(() => {
+        if (activeTab === 'part-label') return partRows;
+        if (activeTab === 'packing-box') return boxRows;
+        return itemRows;
+    }, [activeTab, partRows, boxRows, itemRows]);
+
+    const setCurrentRows = useCallback((updater: (prev: StudioRow[]) => StudioRow[]) => {
+        if (activeTab === 'part-label') setPartRows(updater);
+        else if (activeTab === 'packing-box') setBoxRows(updater);
+        else setItemRows(updater);
+    }, [activeTab]);
+
     // --- Helpers ---
     const addRow = useCallback(() => {
-        setBatchRows(prev => {
-            const lastRow = prev[prev.length - 1];
+        setCurrentRows(prev => {
+            const lastRow = prev[prev.length - 1] || { id: Date.now(), qty: 1, fontScale: 1.0 };
             return [...prev, {
                 ...lastRow,
                 id: Date.now(),
-                partName: '',
-                modelNumber: '',
+                partName: activeTab === 'part-label' ? '' : lastRow.partName,
+                modelNumber: activeTab === 'part-label' ? '' : lastRow.modelNumber,
+                boxNumber: activeTab === 'packing-box' ? `Box ${prev.length + 1} of ${prev.length + 1}` : lastRow.boxNumber,
+                description: activeTab === 'packing-item' ? '' : lastRow.description,
                 qty: 1,
                 fontScale: lastRow.fontScale || 1.0
             }];
         });
-    }, []);
+    }, [activeTab, setCurrentRows]);
 
-    const updateRow = (id: number, field: keyof LabelRow, value: string | number) => {
-        setBatchRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+    const updateRow = (id: number, field: keyof StudioRow, value: any) => {
+        setCurrentRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
     };
 
     const deleteRow = (id: number) => {
-        if (batchRows.length > 1) setBatchRows(prev => prev.filter(r => r.id !== id));
+        if (currentRows.length > 1) {
+            setCurrentRows(prev => prev.filter(r => r.id !== id));
+        }
     };
 
-    const duplicateRow = useCallback((row: LabelRow) => {
-        setBatchRows(prev => [...prev, { ...row, id: Date.now() }]);
-    }, []);
+    const duplicateRow = useCallback((row: StudioRow) => {
+        setCurrentRows(prev => [...prev, { ...row, id: Date.now() }]);
+    }, [setCurrentRows]);
 
     const handleGlobalScaleChange = useCallback((val: string) => {
         const newVal = parseFloat(val);
         setGlobalFontScale(newVal);
-        setBatchRows(prev => prev.map(r => ({ ...r, fontScale: newVal })));
-    }, []);
+        setCurrentRows(prev => prev.map(r => ({ ...r, fontScale: newVal })));
+    }, [setCurrentRows]);
+
+    // --- Feature 1: Auto-Generate Sequence ---
+    const handleGenerateSequence = () => {
+        const total = Math.max(1, seqTotalBoxes || 1);
+        const newRows: StudioRow[] = [];
+        for (let i = 1; i <= total; i++) {
+            newRows.push({
+                id: Date.now() + i,
+                consignee: seqConsignee,
+                poDcNumber: seqPoRef,
+                boxNumber: `Box ${i} of ${total}`,
+                netWeight: seqNetWt,
+                grossWeight: seqGrossWt,
+                fragile: seqFragile,
+                keepDry: seqKeepDry,
+                thisSideUp: seqSideUp,
+                qty: 1,
+                fontScale: 1.0
+            });
+        }
+        setBoxRows(newRows);
+        setShowSequenceModal(false);
+    };
+
+    // --- Feature 2: Master Data Quick-Populate ---
+    const populateFromInventory = (rowId: number, itemId: string) => {
+        const item = inventoryItems.find(i => i.id === itemId || i._id === itemId);
+        if (!item) return;
+
+        if (activeTab === 'part-label') {
+            setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+                ...r,
+                partName: item.name || '',
+                modelNumber: item.sku || item.hsn_code || ''
+            } : r));
+        } else if (activeTab === 'packing-item') {
+            setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+                ...r,
+                partNumber: item.sku || item.hsn_code || 'PART-01',
+                description: item.name + (item.description ? ` (${item.description})` : '')
+            } : r));
+        }
+    };
+
+    const populateFromVendor = (rowId: number, vendorId: string) => {
+        const vendor = vendors.find(v => v._id === vendorId);
+        if (!vendor) return;
+
+        const addressBlock = [
+            vendor.name,
+            vendor.address,
+            vendor.phone ? `Ph: ${vendor.phone}` : '',
+            vendor.gstin ? `GSTIN: ${vendor.gstin}` : ''
+        ].filter(Boolean).join('\n');
+
+        setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+            ...r,
+            consignee: addressBlock
+        } : r));
+    };
+
+    // --- Feature 3: Clear / Reset Queue ---
+    const clearCurrentQueue = () => {
+        if (!window.confirm('Are you sure you want to clear all rows in this tab and reset to default?')) return;
+        if (activeTab === 'part-label') {
+            setPartRows([{ id: Date.now(), customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }]);
+        } else if (activeTab === 'packing-box') {
+            setBoxRows([{ id: Date.now(), consignee: '', poDcNumber: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', fragile: true, keepDry: true, thisSideUp: true, qty: 1, fontScale: 1.0 }]);
+        } else {
+            setItemRows([{ id: Date.now(), partNumber: '', description: '', quantity: '1 PCS', lotNumber: '', boxReference: 'BOX #1', qcStatus: 'PASSED', packedBy: 'QC-1', qty: 1, fontScale: 1.0 }]);
+        }
+    };
+
+    // --- Feature 4: Save / Load Presets ---
+    const savePreset = () => {
+        const key = `sticker_studio_preset_${activeTab}`;
+        const data = {
+            globalSettings,
+            rows: currentRows
+        };
+        localStorage.setItem(key, JSON.stringify(data));
+        alert(`Preset saved for ${activeTab.toUpperCase()}!`);
+    };
+
+    const loadPreset = () => {
+        const key = `sticker_studio_preset_${activeTab}`;
+        const raw = localStorage.getItem(key);
+        if (!raw) {
+            alert(`No saved preset found for ${activeTab.toUpperCase()}`);
+            return;
+        }
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed.globalSettings) setGlobalSettings(parsed.globalSettings);
+            if (Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+                setCurrentRows(() => parsed.rows);
+            }
+            alert(`Preset loaded!`);
+        } catch (e) {
+            alert('Failed to load preset data.');
+        }
+    };
 
     // --- Mouse Wheel Zoom ---
     useEffect(() => {
@@ -128,7 +352,6 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                 e.preventDefault();
                 e.stopPropagation();
 
-                // Zoom
                 const delta = e.deltaY > 0 ? -5 : 5;
                 setZoom(prev => {
                     const next = prev + delta;
@@ -153,7 +376,6 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
     const getLayoutStyles = (): React.CSSProperties => {
         const width = orientation === 'portrait' ? 210 : 297;
         const height = orientation === 'portrait' ? 297 : 210;
-        // ... (rest of getLayoutStyles)
 
         const gridCols = layoutPreset === '2x2' ? '1fr 1fr' :
             (layoutPreset === '1x2' && orientation === 'landscape') ? '1fr 1fr' : '1fr';
@@ -177,18 +399,18 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
     };
 
     const getPaginatedLabels = useMemo(() => {
-        const all = batchRows.flatMap(row => Array(row.qty).fill(row));
+        const all = currentRows.flatMap(row => Array(row.qty).fill(row));
         let perPage = 1;
         if (layoutPreset === '1x2') perPage = 2;
         if (layoutPreset === '2x2') perPage = 4;
 
-        const pages: LabelRow[][] = [];
+        const pages: StudioRow[][] = [];
         for (let i = 0; i < all.length; i += perPage) {
             pages.push(all.slice(i, i + perPage));
         }
         if (pages.length === 0) return [[]];
         return pages;
-    }, [batchRows, layoutPreset]);
+    }, [currentRows, layoutPreset]);
 
     // --- Print ---
     const handlePrint = () => {
@@ -227,16 +449,18 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
         `);
         printWindow.document.write('</head><body>');
 
-        const containerClone = content.cloneNode(true) as HTMLElement;
-        const sheets = containerClone.querySelectorAll('.sheet');
+        const sheets = content.querySelectorAll('.sheet');
         sheets.forEach(sheet => {
-            (sheet as HTMLElement).style.transform = 'none';
-            (sheet as HTMLElement).style.margin = '0';
-            (sheet as HTMLElement).style.boxShadow = 'none';
-            (sheet as HTMLElement).style.border = 'none';
+            const clone = sheet.cloneNode(true) as HTMLElement;
+            clone.style.transform = 'none';
+            clone.style.position = 'relative';
+            clone.style.top = 'auto';
+            clone.style.left = 'auto';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
+            clone.style.border = 'none';
+            printWindow.document.write(clone.outerHTML);
         });
-
-        printWindow.document.write(containerClone.innerHTML);
         printWindow.document.write('</body></html>');
         printWindow.document.close();
 
@@ -252,119 +476,385 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
             {/* Backdrop */}
             <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
 
+            {/* Sequence Generator Modal */}
+            {showSequenceModal && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+                    <div className="bg-white dark:bg-dark-card rounded-2xl p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-dark-border space-y-4">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                                <SequenceIcon />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 dark:text-dark-text">Auto-Generate Box Sequence</h3>
+                                <p className="text-xs text-slate-500 dark:text-dark-muted">Create sequential outer box stickers automatically.</p>
+                            </div>
+                        </div>
+                        
+                        <div className="space-y-3 text-xs">
+                            <div>
+                                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">Total Boxes in Shipment</label>
+                                <input type="number" min="1" max="100" value={seqTotalBoxes} onChange={e => setSeqTotalBoxes(parseInt(e.target.value) || 1)} className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm font-bold" />
+                            </div>
+                            <div>
+                                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">Consignee Address</label>
+                                <textarea rows={2} value={seqConsignee} onChange={e => setSeqConsignee(e.target.value)} placeholder="Customer & Shipping Address" className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 resize-none" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">PO / DC Ref No.</label>
+                                    <input value={seqPoRef} onChange={e => setSeqPoRef(e.target.value)} placeholder="PO-2026-001" className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5" />
+                                </div>
+                                <div>
+                                    <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">Gross Weight per Box</label>
+                                    <input value={seqGrossWt} onChange={e => setSeqGrossWt(e.target.value)} placeholder="15 KG" className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button onClick={() => setShowSequenceModal(false)} className="px-4 py-2 rounded-lg text-xs font-bold text-slate-500 bg-slate-100 dark:bg-dark-bg hover:bg-slate-200 transition-colors">Cancel</button>
+                            <button onClick={handleGenerateSequence} className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors">Generate Sequence</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Modal */}
             <div className={`relative bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-dark-card">
+                {/* Header with Mode Tabs & Presets */}
+                <div className="flex flex-wrap items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-dark-card gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-550">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-700 dark:text-slate-300">
                             <PrinterIcon />
                         </div>
                         <div>
-                            <h2 className="text-lg font-bold text-slate-900 dark:text-dark-text leading-tight">Label Print Studio</h2>
-                            <p className="text-xs text-slate-500 dark:text-dark-muted">Industrial Batch Printing</p>
+                            <h2 className="text-lg font-bold text-slate-900 dark:text-dark-text leading-tight">Unified Sticker Studio</h2>
+                            <p className="text-xs text-slate-500 dark:text-dark-muted">Batch Print Industrial Labels & Shipping Stickers</p>
                         </div>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-750 transition-colors"
-                    >
-                        <CloseIcon />
-                    </button>
+
+                    {/* Mode Tabs */}
+                    <div className="flex items-center bg-slate-100 dark:bg-dark-bg p-1 rounded-xl gap-1">
+                        <button
+                            onClick={() => setActiveTab('part-label')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'part-label' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                        >
+                            Part Label
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('packing-box')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-box' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                        >
+                            Box Sticker (Outer)
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('packing-item')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-item' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                        >
+                            Item Sticker (Inner)
+                        </button>
+                    </div>
+
+                    {/* Presets & Actions Header Bar */}
+                    <div className="flex items-center gap-2">
+                        <button onClick={savePreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
+                            <SaveIcon /> Save Preset
+                        </button>
+                        <button onClick={loadPreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
+                            <FolderIcon /> Load Preset
+                        </button>
+                        <button
+                            onClick={onClose}
+                            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-700 transition-colors ml-2"
+                        >
+                            <CloseIcon />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left Panel - Data Entry */}
-                    <div className="w-[320px] bg-slate-50 dark:bg-dark-bg/50 border-r border-slate-150 flex flex-col flex-shrink-0">
-                        {/* Global Settings */}
-                        <div className="p-4 border-b border-slate-150">
-                            <h3 className="text-[10px] font-bold text-slate-550 uppercase tracking-wider mb-3">Global Settings</h3>
-                            <div className="space-y-3">
+                    <div className="w-[350px] bg-slate-50 dark:bg-dark-bg/50 border-r border-slate-200 dark:border-dark-border flex flex-col flex-shrink-0">
+                        {/* Global Settings & Mode Tools */}
+                        <div className="p-4 border-b border-slate-200 dark:border-dark-border space-y-3">
+                            <div className="flex justify-between items-center">
+                                <h3 className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Global Header Settings</h3>
+                                {activeTab === 'packing-box' && (
+                                    <button onClick={() => setShowSequenceModal(true)} className="flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 font-bold rounded-lg text-xs hover:bg-blue-100 transition-colors">
+                                        <SequenceIcon /> Auto Sequence
+                                    </button>
+                                )}
+                            </div>
+                            <div className="space-y-2">
                                 <div>
-                                    <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Company Name</label>
+                                    <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Company / Sender Name</label>
                                     <input
                                         value={globalSettings.companyName}
                                         onChange={(e) => setGlobalSettings({ ...globalSettings, companyName: e.target.value })}
-                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Date</label>
-                                    <input
-                                        type="date"
-                                        value={globalSettings.mfgDate}
-                                        onChange={(e) => setGlobalSettings({ ...globalSettings, mfgDate: e.target.value })}
-                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
+                                {activeTab === 'part-label' && (
+                                    <div>
+                                        <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Date</label>
+                                        <input
+                                            type="date"
+                                            value={globalSettings.mfgDate}
+                                            onChange={(e) => setGlobalSettings({ ...globalSettings, mfgDate: e.target.value })}
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
+                                        />
+                                    </div>
+                                )}
                             </div>
                         </div>
 
-                        {/* Labels Queue */}
+                        {/* Queue Items */}
                         <div className="flex-1 overflow-y-auto p-4">
-                            <h3 className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-3">Labels Queue</h3>
+                            <div className="flex justify-between items-center mb-3">
+                                <h3 className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">
+                                    {activeTab === 'part-label' && 'Part Labels Queue'}
+                                    {activeTab === 'packing-box' && 'Outer Box Stickers Queue'}
+                                    {activeTab === 'packing-item' && 'Inner Item Stickers Queue'}
+                                </h3>
+                                <button onClick={clearCurrentQueue} className="text-[10px] font-bold text-red-500 hover:underline">
+                                    Clear Queue
+                                </button>
+                            </div>
                             <div className="space-y-3">
-                                {batchRows.map((row, idx) => (
-                                    <div key={row.id} className="bg-white dark:bg-dark-card rounded-xl p-3.5 border border-slate-200 dark:border-dark-border/60 shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
-                                        <div className="flex justify-between items-center mb-2">
-                                            <span className="text-[10px] font-bold text-slate-400">#{idx + 1}</span>
-                                            <div className="flex gap-1">
-                                                <button onClick={() => duplicateRow(row)} className="p-1 text-slate-450 hover:text-slate-900 transition-colors">
+                                {currentRows.map((row, idx) => (
+                                    <div key={row.id} className="bg-white dark:bg-dark-card rounded-xl p-3.5 border border-slate-200 dark:border-dark-border/60 shadow-sm space-y-2.5">
+                                        {/* Tier 1: Row Badge & Action Buttons */}
+                                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-dark-border/60 pb-2">
+                                            <span className="text-[11px] font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-md">
+                                                Row #{idx + 1}
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <button onClick={() => duplicateRow(row)} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors" title="Duplicate Row">
                                                     <CopyIcon />
                                                 </button>
-                                                <button onClick={() => deleteRow(row.id)} className="p-1 text-slate-450 hover:text-red-500 transition-colors">
+                                                <button onClick={() => deleteRow(row.id)} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-red-500 transition-colors" title="Delete Row">
                                                     <TrashIcon />
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <input
-                                            value={row.customerName}
-                                            onChange={(e) => updateRow(row.id, 'customerName', e.target.value)}
-                                            placeholder="Customer Name"
-                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 mb-2 focus:outline-none focus:border-slate-450"
-                                        />
-                                        <div className="grid grid-cols-2 gap-2 mb-2">
-                                            <input
-                                                value={row.plantName}
-                                                onChange={(e) => updateRow(row.id, 'plantName', e.target.value)}
-                                                placeholder="Plant / Project"
-                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-450"
-                                            />
-                                            <input
-                                                value={row.location}
-                                                onChange={(e) => updateRow(row.id, 'location', e.target.value)}
-                                                placeholder="Location"
-                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
-                                            />
+                                        {/* Tier 2: Full-Width Quick Select Box */}
+                                        <div className="w-full">
+                                            {(activeTab === 'part-label' || activeTab === 'packing-item') && (
+                                                <div className="relative flex items-center w-full">
+                                                    <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                        <BoxIcon />
+                                                    </span>
+                                                    <select
+                                                        onChange={(e) => populateFromInventory(row.id, e.target.value)}
+                                                        defaultValue=""
+                                                        className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                    >
+                                                        <option value="" disabled>Quick Select from Inventory...</option>
+                                                        {inventoryItems.map(item => (
+                                                            <option key={item.id || item._id} value={item.id || item._id}>
+                                                                {item.name} {item.sku ? `(${item.sku})` : ''}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            )}
+                                            {activeTab === 'packing-box' && (
+                                                <div className="relative flex items-center w-full">
+                                                    <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                        <BuildingIcon />
+                                                    </span>
+                                                    <select
+                                                        onChange={(e) => populateFromVendor(row.id, e.target.value)}
+                                                        defaultValue=""
+                                                        className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                    >
+                                                        <option value="" disabled>Quick Select Consignee...</option>
+                                                        {vendors.map(v => (
+                                                            <option key={v._id} value={v._id}>{v.name}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            )}
                                         </div>
-                                        <input
-                                            value={row.partName}
-                                            onChange={(e) => updateRow(row.id, 'partName', e.target.value)}
-                                            placeholder="PART NAME"
-                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold mb-2 focus:outline-none focus:border-slate-455"
-                                        />
-                                        <div className="grid grid-cols-3 gap-2 mb-2">
-                                            <input
-                                                value={row.modelNumber}
-                                                onChange={(e) => updateRow(row.id, 'modelNumber', e.target.value)}
-                                                placeholder="Model"
-                                                className="col-span-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-slate-455"
-                                            />
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                value={row.qty}
-                                                onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
-                                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-slate-455"
-                                                placeholder="Qty"
-                                            />
-                                        </div>
+
+                                        {/* --- MODE 1: PART LABEL FIELDS --- */}
+                                        {activeTab === 'part-label' && (
+                                            <>
+                                                <input
+                                                    value={row.customerName || ''}
+                                                    onChange={(e) => updateRow(row.id, 'customerName', e.target.value)}
+                                                    placeholder="Customer Name"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                />
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input
+                                                        value={row.plantName || ''}
+                                                        onChange={(e) => updateRow(row.id, 'plantName', e.target.value)}
+                                                        placeholder="Plant / Project"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.location || ''}
+                                                        onChange={(e) => updateRow(row.id, 'location', e.target.value)}
+                                                        placeholder="Location"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                </div>
+                                                <input
+                                                    value={row.partName || ''}
+                                                    onChange={(e) => updateRow(row.id, 'partName', e.target.value)}
+                                                    placeholder="PART NAME"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
+                                                />
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <input
+                                                        value={row.modelNumber || ''}
+                                                        onChange={(e) => updateRow(row.id, 'modelNumber', e.target.value)}
+                                                        placeholder="Model / Spec"
+                                                        className="col-span-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        value={row.qty}
+                                                        onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
+                                                        placeholder="Qty"
+                                                    />
+                                                </div>
+                                            </>
+                                        )}
+
+                                        {/* --- MODE 2: PACKING BOX FIELDS --- */}
+                                        {activeTab === 'packing-box' && (
+                                            <>
+                                                <textarea
+                                                    rows={2}
+                                                    value={row.consignee || ''}
+                                                    onChange={(e) => updateRow(row.id, 'consignee', e.target.value)}
+                                                    placeholder="Consignee Name & Complete Shipping Address"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 resize-none focus:outline-none focus:border-blue-500"
+                                                />
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input
+                                                        value={row.poDcNumber || ''}
+                                                        onChange={(e) => updateRow(row.id, 'poDcNumber', e.target.value)}
+                                                        placeholder="PO / DC Ref No."
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.boxNumber || ''}
+                                                        onChange={(e) => updateRow(row.id, 'boxNumber', e.target.value)}
+                                                        placeholder="Box 1 of 5"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <input
+                                                        value={row.netWeight || ''}
+                                                        onChange={(e) => updateRow(row.id, 'netWeight', e.target.value)}
+                                                        placeholder="Net Wt (kg)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.grossWeight || ''}
+                                                        onChange={(e) => updateRow(row.id, 'grossWeight', e.target.value)}
+                                                        placeholder="Gross Wt"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        value={row.qty}
+                                                        onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
+                                                        placeholder="Print Qty"
+                                                    />
+                                                </div>
+                                                <div className="flex items-center justify-between px-2 py-1.5 bg-slate-50 dark:bg-dark-bg rounded border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                                        <input type="checkbox" checked={row.fragile ?? true} onChange={(e) => updateRow(row.id, 'fragile', e.target.checked)} className="rounded accent-blue-600" />
+                                                        Fragile
+                                                    </label>
+                                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                                        <input type="checkbox" checked={row.keepDry ?? true} onChange={(e) => updateRow(row.id, 'keepDry', e.target.checked)} className="rounded accent-blue-600" />
+                                                        Keep Dry
+                                                    </label>
+                                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                                        <input type="checkbox" checked={row.thisSideUp ?? true} onChange={(e) => updateRow(row.id, 'thisSideUp', e.target.checked)} className="rounded accent-blue-600" />
+                                                        Side Up
+                                                    </label>
+                                                </div>
+                                            </>
+                                        )}
+
+                                        {/* --- MODE 3: PACKING ITEM FIELDS --- */}
+                                        {activeTab === 'packing-item' && (
+                                            <>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input
+                                                        value={row.partNumber || ''}
+                                                        onChange={(e) => updateRow(row.id, 'partNumber', e.target.value)}
+                                                        placeholder="Part / Drawing No."
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.boxReference || ''}
+                                                        onChange={(e) => updateRow(row.id, 'boxReference', e.target.value)}
+                                                        placeholder="Box Ref (e.g. #1)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                </div>
+                                                <input
+                                                    value={row.description || ''}
+                                                    onChange={(e) => updateRow(row.id, 'description', e.target.value)}
+                                                    placeholder="Item Description"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
+                                                />
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <input
+                                                        value={row.quantity || ''}
+                                                        onChange={(e) => updateRow(row.id, 'quantity', e.target.value)}
+                                                        placeholder="Packed Qty (e.g. 50 Pcs)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.lotNumber || ''}
+                                                        onChange={(e) => updateRow(row.id, 'lotNumber', e.target.value)}
+                                                        placeholder="Lot / Batch No."
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        value={row.qty}
+                                                        onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
+                                                        placeholder="Print Qty"
+                                                    />
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input
+                                                        value={row.qcStatus || ''}
+                                                        onChange={(e) => updateRow(row.id, 'qcStatus', e.target.value)}
+                                                        placeholder="QC Status (PASSED)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.packedBy || ''}
+                                                        onChange={(e) => updateRow(row.id, 'packedBy', e.target.value)}
+                                                        placeholder="Packed By (Sign/ID)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                </div>
+                                            </>
+                                        )}
 
                                         {/* Font Scale */}
                                         <div className="flex items-center gap-2 bg-slate-50 dark:bg-dark-bg rounded px-2 py-1.5 border border-slate-100 dark:border-dark-card">
-                                            <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">Font:</span>
+                                            <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">Font Scale:</span>
                                             <input
                                                 type="range"
                                                 min="0.5"
@@ -372,9 +862,9 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                                 step="0.1"
                                                 value={row.fontScale}
                                                 onChange={(e) => updateRow(row.id, 'fontScale', parseFloat(e.target.value))}
-                                                className="flex-1 h-1 accent-slate-500"
+                                                className="flex-1 h-1 accent-blue-600"
                                             />
-                                            <span className="text-[10px] font-bold text-slate-655 w-8 text-right">
+                                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 w-8 text-right">
                                                 {(row.fontScale * 100).toFixed(0)}%
                                             </span>
                                         </div>
@@ -383,39 +873,39 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                             </div>
                             <button
                                 onClick={addRow}
-                                className="mt-3 w-full py-2.5 rounded-lg border border-dashed border-slate-300 text-slate-500 dark:text-dark-muted font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover hover:text-slate-700 transition-colors"
+                                className="mt-3 w-full py-2.5 rounded-lg border border-dashed border-slate-300 dark:border-dark-border text-slate-500 dark:text-dark-muted font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-dark-hover hover:text-slate-700 dark:hover:text-white transition-colors"
                             >
-                                <PlusIcon /> Add Label
+                                <PlusIcon /> Add Sticker Row
                             </button>
                         </div>
                     </div>
 
                     {/* Right Panel - Preview */}
-                    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-dark-bg min-w-0 overflow-hidden">
+                    <div className="flex-1 flex flex-col bg-slate-100/80 dark:bg-dark-bg min-w-0 overflow-hidden">
                         {/* Toolbar */}
-                        <div className="min-h-12 bg-white dark:bg-dark-card border-b border-slate-150 flex flex-wrap items-center justify-between px-4 py-2 gap-3 flex-shrink-0">
+                        <div className="min-h-12 bg-white dark:bg-dark-card border-b border-slate-200 dark:border-dark-border flex flex-wrap items-center justify-between px-4 py-2 gap-3 flex-shrink-0">
                             <div className="flex items-center gap-3 flex-wrap">
                                 <select
                                     value={orientation}
                                     onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')}
-                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
+                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 dark:text-slate-300 text-xs focus:outline-none focus:border-slate-400"
                                 >
-                                    <option value="portrait">Portrait</option>
-                                    <option value="landscape">Landscape</option>
+                                    <option value="portrait">Portrait A4</option>
+                                    <option value="landscape">Landscape A4</option>
                                 </select>
 
                                 <select
                                     value={layoutPreset}
                                     onChange={(e) => setLayoutPreset(e.target.value as '1x1' | '1x2' | '2x2')}
-                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 text-xs focus:outline-none focus:border-slate-400"
+                                    className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2.5 py-1 text-slate-700 dark:text-slate-300 text-xs focus:outline-none focus:border-slate-400"
                                 >
-                                    <option value="1x1">1 Label</option>
-                                    <option value="1x2">2 Labels</option>
-                                    <option value="2x2">4 Labels</option>
+                                    <option value="1x1">1 Sticker / Page (Full Size)</option>
+                                    <option value="1x2">2 Stickers / Page (Half Sheet)</option>
+                                    <option value="2x2">4 Stickers / Page (Grid)</option>
                                 </select>
 
                                 <div className="flex items-center gap-2 border-l border-slate-200 dark:border-dark-border pl-3">
-                                    <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">All:</span>
+                                    <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">Global Scale:</span>
                                     <input
                                         type="range"
                                         min="0.5"
@@ -423,65 +913,127 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                         step="0.1"
                                         value={globalFontScale}
                                         onChange={(e) => handleGlobalScaleChange(e.target.value)}
-                                        className="w-16 h-1 accent-slate-500"
+                                        className="w-16 h-1 accent-blue-600"
                                     />
-                                    <span className="text-[10px] text-slate-500 dark:text-dark-muted font-bold">{(globalFontScale * 100).toFixed(0)}%</span>
+                                    <span className="text-[10px] text-slate-700 dark:text-slate-300 font-bold">{(globalFontScale * 100).toFixed(0)}%</span>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-2 flex-shrink-0">
                                 <div className="flex items-center gap-1 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded px-1.5 py-0.5">
-                                    <button onClick={() => setZoom(z => Math.max(20, z - 10))} className="p-1 text-slate-450 hover:text-slate-900 transition-colors">
+                                    <button onClick={() => setZoom(z => Math.max(20, z - 10))} className="p-1 text-slate-450 hover:text-slate-900 dark:hover:text-white transition-colors" title="Zoom Out">
                                         <ZoomOutIcon />
                                     </button>
-                                    <span className="text-[10px] text-slate-655 font-bold w-7 text-center">{zoom}%</span>
-                                    <button onClick={() => setZoom(z => Math.min(200, z + 10))} className="p-1 text-slate-450 hover:text-slate-900 transition-colors">
+                                    <span className="text-[10px] text-slate-700 dark:text-slate-300 font-bold w-8 text-center">{zoom}%</span>
+                                    <button onClick={() => setZoom(z => Math.min(200, z + 10))} className="p-1 text-slate-450 hover:text-slate-900 dark:hover:text-white transition-colors" title="Zoom In">
                                         <ZoomInIcon />
                                     </button>
                                 </div>
                                 <button
                                     onClick={handlePrint}
-                                    className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-sm"
+                                    className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-sm"
                                 >
-                                    <PrinterIcon /> Print
+                                    <PrinterIcon /> Print Stickers
                                 </button>
                             </div>
                         </div>
 
                         {/* Preview Area */}
-                        <div ref={previewRef} className="flex-1 overflow-auto p-6 flex flex-col items-center gap-6 bg-slate-200/30">
-                            <div id="print-container">
-                                {getPaginatedLabels.map((pageLabels, pageIdx) => (
-                                    <div
-                                        key={`page-${pageIdx}`}
-                                        className="sheet"
-                                        style={{
-                                            ...getLayoutStyles(),
-                                            transform: `scale(${zoom / 100})`,
-                                            transformOrigin: 'top center',
-                                            marginBottom: '20px'
-                                        }}
-                                    >
-                                        {pageLabels.map((labelInfo, idx) => (
+                        <div ref={previewRef} className="flex-1 overflow-auto p-6 flex flex-col items-center gap-6 bg-slate-200/50 dark:bg-dark-bg">
+                            <div id="print-container" className="flex flex-col items-center">
+                                {getPaginatedLabels.map((pageLabels, pageIdx) => {
+                                    const widthMm = orientation === 'portrait' ? 210 : 297;
+                                    const heightMm = orientation === 'portrait' ? 297 : 210;
+                                    const scale = zoom / 100;
+                                    return (
+                                        <div
+                                            key={`page-wrapper-${pageIdx}`}
+                                            style={{
+                                                width: `${widthMm * scale}mm`,
+                                                height: `${heightMm * scale}mm`,
+                                                marginBottom: '24px',
+                                                position: 'relative',
+                                                flexShrink: 0
+                                            }}
+                                        >
                                             <div
-                                                key={idx}
-                                                className="label-cell"
+                                                key={`page-${pageIdx}`}
+                                                className="sheet"
                                                 style={{
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    borderRight: (layoutPreset === '2x2' && idx % 2 === 0) || (layoutPreset === '1x2' && orientation === 'landscape' && idx === 0) ? '1px dashed #ddd' : 'none',
-                                                    borderBottom: (layoutPreset === '2x2' && idx < 2) || (layoutPreset === '1x2' && orientation === 'portrait' && idx === 0) ? '1px dashed #ddd' : 'none',
-                                                    padding: '1mm'
+                                                    ...getLayoutStyles(),
+                                                    transform: `scale(${scale})`,
+                                                    transformOrigin: 'top left',
+                                                    position: 'absolute',
+                                                    top: 0,
+                                                    left: 0,
+                                                    margin: 0
                                                 }}
                                             >
-                                                <LabelRenderer
-                                                    labelData={{ ...labelInfo, ...globalSettings }}
-                                                    fontScale={labelInfo.fontScale || 1.0}
-                                                />
+                                                {pageLabels.map((labelInfo, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="label-cell"
+                                                        style={{
+                                                            width: '100%',
+                                                            height: '100%',
+                                                            borderRight: (layoutPreset === '2x2' && idx % 2 === 0) || (layoutPreset === '1x2' && orientation === 'landscape' && idx === 0) ? '1px dashed #ddd' : 'none',
+                                                            borderBottom: (layoutPreset === '2x2' && idx < 2) || (layoutPreset === '1x2' && orientation === 'portrait' && idx === 0) ? '1px dashed #ddd' : 'none',
+                                                            padding: '2mm'
+                                                        }}
+                                                    >
+                                                        {activeTab === 'part-label' && (
+                                                            <LabelRenderer
+                                                                labelData={{
+                                                                    companyName: globalSettings.companyName,
+                                                                    mfgDate: globalSettings.mfgDate,
+                                                                    customerName: labelInfo.customerName || '',
+                                                                    plantName: labelInfo.plantName || '',
+                                                                    location: labelInfo.location || '',
+                                                                    partName: labelInfo.partName || '',
+                                                                    modelNumber: labelInfo.modelNumber || ''
+                                                                }}
+                                                                fontScale={labelInfo.fontScale || 1.0}
+                                                            />
+                                                        )}
+
+                                                        {activeTab === 'packing-box' && (
+                                                            <PackingBoxRenderer
+                                                                boxData={{
+                                                                    companyName: globalSettings.companyName,
+                                                                    consignee: labelInfo.consignee || '',
+                                                                    poDcNumber: labelInfo.poDcNumber || '',
+                                                                    boxNumber: labelInfo.boxNumber || '',
+                                                                    netWeight: labelInfo.netWeight || '',
+                                                                    grossWeight: labelInfo.grossWeight || '',
+                                                                    fragile: labelInfo.fragile ?? true,
+                                                                    keepDry: labelInfo.keepDry ?? true,
+                                                                    thisSideUp: labelInfo.thisSideUp ?? true
+                                                                }}
+                                                                fontScale={labelInfo.fontScale || 1.0}
+                                                            />
+                                                        )}
+
+                                                        {activeTab === 'packing-item' && (
+                                                            <PackingItemRenderer
+                                                                itemData={{
+                                                                    companyName: globalSettings.companyName,
+                                                                    partNumber: labelInfo.partNumber || '',
+                                                                    description: labelInfo.description || '',
+                                                                    quantity: labelInfo.quantity || '',
+                                                                    lotNumber: labelInfo.lotNumber || '',
+                                                                    boxReference: labelInfo.boxReference || '',
+                                                                    qcStatus: labelInfo.qcStatus || 'PASSED',
+                                                                    packedBy: labelInfo.packedBy || 'QC-1'
+                                                                }}
+                                                                fontScale={labelInfo.fontScale || 1.0}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                ))}
                                             </div>
-                                        ))}
-                                    </div>
-                                ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>

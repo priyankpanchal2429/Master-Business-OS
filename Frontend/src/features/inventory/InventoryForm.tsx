@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { InventoryItem } from './inventory.service';
@@ -30,14 +31,74 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [availableMachines, setAvailableMachines] = useState<any[]>([]);
+    const [machineModelsMap, setMachineModelsMap] = useState<Record<string, any[]>>({});
+    const [selectedFleetId, setSelectedFleetId] = useState<string>('');
+    const [customTagInput, setCustomTagInput] = useState('');
+    const [isCustomCategory, setIsCustomCategory] = useState<boolean>(false);
 
     useEffect(() => {
         if (initialData) {
             setFormData(initialData);
+            const inMachines = availableMachines.some(m => (m.name || '').trim().toLowerCase() === (initialData.category || '').trim().toLowerCase());
+            if (initialData.category && !inMachines) {
+                setIsCustomCategory(true);
+            } else {
+                setIsCustomCategory(false);
+            }
         } else {
             setFormData(defaultState);
+            setIsCustomCategory(false);
         }
-    }, [initialData]);
+    }, [initialData, availableMachines]);
+
+    useEffect(() => {
+        api.get('/machines').then(async res => {
+            if (res.data && res.data.data) {
+                const machines = res.data.data;
+                setAvailableMachines(machines);
+                const modelsMap: Record<string, any[]> = {};
+                await Promise.all(
+                    machines.map(async (m: any) => {
+                        try {
+                            const id = m._id || m.id;
+                            const modelsRes = await api.get(`/machines/${id}/models`);
+                            if (modelsRes.data && modelsRes.data.data) {
+                                const models = modelsRes.data.data;
+                                if (m._id) modelsMap[String(m._id)] = models;
+                                if (m.id) modelsMap[String(m.id)] = models;
+                            }
+                        } catch (err) {
+                            console.error(`Error fetching models for machine ${m.name}:`, err);
+                        }
+                    })
+                );
+                setMachineModelsMap(modelsMap);
+            }
+        }).catch(err => console.error('Error fetching machines for Used In tags:', err));
+    }, []);
+
+    const categoryMachine = availableMachines.find(m => (m.name || '').trim().toLowerCase() === (formData.category || '').trim().toLowerCase());
+    const activeFleetId = selectedFleetId || (categoryMachine ? String(categoryMachine._id || categoryMachine.id) : '');
+    const activeFleetMachine = availableMachines.find(m => String(m._id || m.id) === activeFleetId);
+
+    const selectedTags = formData.in_use
+        ? formData.in_use.split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+
+    const addTag = (tag: string) => {
+        const trimmed = tag.trim();
+        if (!trimmed) return;
+        if (!selectedTags.includes(trimmed)) {
+            setFormData({ ...formData, in_use: [...selectedTags, trimmed].join(', ') });
+        }
+        setCustomTagInput('');
+    };
+
+    const removeTag = (tagToRemove: string) => {
+        const updated = selectedTags.filter(t => t !== tagToRemove);
+        setFormData({ ...formData, in_use: updated.join(', ') });
+    };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -167,25 +228,175 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         />
                     </div>
 
-                    {/* Category & Used In */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Category</label>
-                            <input
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                placeholder="e.g. Electronics"
-                                value={formData.category || ''}
-                                onChange={e => setFormData({ ...formData, category: e.target.value })}
-                            />
+                    {/* Category */}
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Category *</label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1 relative">
+                                <select
+                                    required={!isCustomCategory}
+                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm"
+                                    value={isCustomCategory ? 'CUSTOM' : (formData.category || '')}
+                                    onChange={e => {
+                                        const val = e.target.value;
+                                        if (val === 'CUSTOM') {
+                                            setIsCustomCategory(true);
+                                            setFormData({ ...formData, category: '' });
+                                        } else {
+                                            setIsCustomCategory(false);
+                                            setFormData({ ...formData, category: val });
+                                        }
+                                    }}
+                                >
+                                    <option value="" disabled>Select Category / Machine Type...</option>
+                                    <optgroup label="Machine Categories (From Machines Hub)">
+                                        {availableMachines.map(m => (
+                                            <option key={m._id || m.id} value={m.name.trim()}>{m.name}</option>
+                                        ))}
+                                    </optgroup>
+                                    <option value="CUSTOM">+ Add Custom Category (Write-In)...</option>
+                                </select>
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                    <Icons.ChevronDown className="w-4 h-4" />
+                                </div>
+                            </div>
+
+                            {isCustomCategory && (
+                                <div className="flex-1 animate-fadeIn">
+                                    <input
+                                        required
+                                        type="text"
+                                        className="w-full bg-white dark:bg-dark-card border border-blue-300 dark:border-blue-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition-all placeholder-slate-400 shadow-sm"
+                                        placeholder="Type custom category..."
+                                        value={formData.category || ''}
+                                        onChange={e => setFormData({ ...formData, category: e.target.value })}
+                                    />
+                                </div>
+                            )}
                         </div>
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Used In</label>
-                            <input
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                placeholder="Machine/Location"
-                                value={formData.in_use || ''}
-                                onChange={e => setFormData({ ...formData, in_use: e.target.value })}
-                            />
+                    </div>
+
+                    {/* Used In / Machine Compatibility Multi-Select Tag Pills */}
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Used In (Machine Fleet Compatibility)</label>
+                        <div className="p-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl shadow-sm space-y-3">
+                            {/* Selected Tag Pills */}
+                            <div className="flex flex-wrap items-center gap-2 min-h-[32px]">
+                                {selectedTags.length === 0 && (
+                                    <span className="text-xs text-slate-400 italic">No machines/locations assigned yet. Select from fleet below or type custom tag.</span>
+                                )}
+                                {selectedTags.map(tag => (
+                                    <span
+                                        key={tag}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-bold border border-blue-200/60 dark:border-blue-800/60"
+                                    >
+                                        <Icons.Zap className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                        {tag}
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTag(tag)}
+                                            className="hover:bg-blue-200 dark:hover:bg-blue-800 rounded p-0.5 text-blue-500 hover:text-blue-800 dark:hover:text-white transition-colors"
+                                        >
+                                            <Icons.X className="w-3 h-3" />
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+
+                            {/* Controls: Always-On 2-Tier Smart Selector & Scoped Write-In */}
+                            <div className="flex flex-col sm:flex-row gap-2 border-t border-slate-100 dark:border-dark-border/60 pt-2.5">
+                                {/* Tier 1: Fleet Picker (Hidden when a machine is already selected above in Category) */}
+                                {!activeFleetId && (
+                                    <div className="flex-1 relative">
+                                        <select
+                                            value={selectedFleetId}
+                                            onChange={(e) => {
+                                                const fleetId = e.target.value;
+                                                setSelectedFleetId(fleetId);
+                                            }}
+                                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none focus:border-blue-500 cursor-pointer appearance-none pr-8"
+                                        >
+                                            <option value="">+ Pick Machine Fleet...</option>
+                                            {availableMachines.map(m => (
+                                                <option key={m._id || m.id} value={String(m._id || m.id)}>{m.name}</option>
+                                            ))}
+                                        </select>
+                                        <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-slate-400">
+                                            <Icons.ChevronDown className="w-3.5 h-3.5" />
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Tier 2: Model Picker (Automatically activates when Category or Step 1 is selected) */}
+                                {activeFleetId && (
+                                    <div className="flex-1 relative animate-fadeIn">
+                                        <select
+                                            value=""
+                                            onChange={(e) => {
+                                                if (!activeFleetMachine) return;
+                                                if (e.target.value === 'ALL') {
+                                                    addTag(activeFleetMachine.name.trim());
+                                                } else {
+                                                    addTag(e.target.value);
+                                                }
+                                                if (selectedFleetId) setSelectedFleetId('');
+                                            }}
+                                            className="w-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-lg px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer appearance-none pr-8 shadow-sm"
+                                        >
+                                            <option value="" disabled>+ Pick {activeFleetMachine?.name} Model...</option>
+                                            <option value="ALL">All Models (General {activeFleetMachine?.name})</option>
+                                            {(machineModelsMap[activeFleetId] || []).map(mod => (
+                                                <option key={mod._id || mod.id} value={mod.model_number}>Model: {mod.model_number}</option>
+                                            ))}
+                                            {(machineModelsMap[activeFleetId] || []).length === 0 && (
+                                                <option value="" disabled>(No sub-models inside Machines Hub yet — type model in box to right)</option>
+                                            )}
+                                        </select>
+                                        <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-emerald-600 dark:text-emerald-400">
+                                            <Icons.ChevronDown className="w-3.5 h-3.5" />
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Scoped Write-In Box */}
+                                <div className="flex items-center gap-1.5 flex-1">
+                                    <input
+                                        type="text"
+                                        value={customTagInput}
+                                        onChange={(e) => setCustomTagInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                if (activeFleetMachine && customTagInput.trim()) {
+                                                    addTag(customTagInput.trim());
+                                                    if (selectedFleetId) setSelectedFleetId('');
+                                                } else if (customTagInput.trim()) {
+                                                    addTag(customTagInput);
+                                                }
+                                                setCustomTagInput('');
+                                            }
+                                        }}
+                                        placeholder={activeFleetMachine ? `Type model for ${activeFleetMachine.name} & Enter...` : "Type custom tag & press Enter..."}
+                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 font-medium"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (activeFleetMachine && customTagInput.trim()) {
+                                                addTag(customTagInput.trim());
+                                                if (selectedFleetId) setSelectedFleetId('');
+                                            } else if (customTagInput.trim()) {
+                                                addTag(customTagInput);
+                                            }
+                                            setCustomTagInput('');
+                                        }}
+                                        disabled={!customTagInput.trim()}
+                                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1 shrink-0"
+                                    >
+                                        <Icons.Plus className="w-3.5 h-3.5 shrink-0" /> Add
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -237,9 +448,16 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                    className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all disabled:opacity-75 disabled:cursor-wait shadow-sm flex items-center justify-center gap-2 min-w-[150px]"
                 >
-                    {initialData ? 'Update Product' : 'Create Product'}
+                    {isSubmitting ? (
+                        <>
+                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            {initialData ? 'Updating...' : 'Creating...'}
+                        </>
+                    ) : (
+                        initialData ? 'Update Product' : 'Create Product'
+                    )}
                 </button>
             </div>
         </form>

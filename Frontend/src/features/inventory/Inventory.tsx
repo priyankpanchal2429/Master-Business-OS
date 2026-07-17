@@ -427,9 +427,16 @@ export const Inventory: React.FC = () => {
                                                 {item.category}
                                             </span>
                                         </td>
-                                        <td className="py-4 min-w-[100px] pr-[40px] align-middle">
+                                        <td className="py-4 min-w-[120px] pr-[40px] align-middle">
                                             {item.in_use ? (
-                                                <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200">{item.in_use}</span>
+                                                <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                                    {item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                                                        <span key={tag} className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-lg border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
+                                                            <Icons.Zap className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                            {tag}
+                                                        </span>
+                                                    ))}
+                                                </div>
                                             ) : (
                                                 <span className="text-slate-400 font-bold">-</span>
                                             )}
@@ -457,71 +464,73 @@ export const Inventory: React.FC = () => {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 p-2">
                             {filteredItems.map(item => (
-                                <div key={item._id} className="group bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border hover:border-blue-400 hover:shadow-lg transition-all duration-300 flex flex-row h-40 relative overflow-visible shadow-sm">
+                                <div key={item._id} className="group bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border hover:border-blue-400 hover:shadow-lg transition-all duration-300 flex flex-row min-h-[172px] h-auto relative overflow-visible shadow-sm">
 
                                     {/* Left: Image Area (Click to Zoom) */}
                                     <div
-                                        className="w-36 h-full bg-slate-50 dark:bg-dark-bg flex flex-col items-center justify-center p-1 relative flex-shrink-0 border-r border-slate-100 dark:border-dark-card cursor-zoom-in group/image rounded-l-3xl"
+                                        className="w-36 h-full min-h-[172px] bg-slate-50 dark:bg-dark-bg flex flex-col items-center justify-center p-2 relative flex-shrink-0 border-r border-slate-100 dark:border-dark-card cursor-zoom-in group/image rounded-l-3xl"
                                         onClick={() => item.image_url && setZoomedImage(item.image_url)}
                                     >
                                         {item.image_url ? (
-                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
+                                            <img src={item.image_url} alt={item.name} className="w-full h-full max-h-[150px] object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
                                         ) : (
                                             <Icons.Inventory className="w-10 h-10 text-slate-300" />
-                                        )}
-
-                                        {/* Badge */}
-                                        {item.in_use && (
-                                            <div className="absolute top-2 left-2 pointer-events-none">
-                                                <span className="text-[10px] font-black text-blue-700 bg-white dark:bg-dark-card border border-blue-200 px-2.5 py-0.5 rounded-full shadow-sm">{item.in_use}</span>
-                                            </div>
                                         )}
 
                                         {!item.image_url && <span className="absolute bottom-2 text-[10px] font-bold text-slate-400">No Image</span>}
                                     </div>
 
                                     {/* Right: Info Area */}
-                                    <div className="flex-1 p-4 flex flex-col min-w-0 relative">
+                                    <div className="flex-1 p-4 flex flex-col min-w-0 relative justify-between">
 
-                                        {/* 1. Name & Menu Row */}
-                                        <div className="flex justify-between items-start mb-1 gap-2">
-                                            <h4 className="font-bold text-slate-900 dark:text-dark-text text-[15px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors" title={item.name}>{item.name}</h4>
+                                        {/* Top Section: Name, Menu, Description, Category & Models */}
+                                        <div>
+                                            {/* 1. Name & Menu Row */}
+                                            <div className="flex justify-between items-start mb-1 gap-2">
+                                                <h4 className="font-bold text-slate-900 dark:text-dark-text text-[15px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors" title={item.name}>{item.name}</h4>
 
-                                            {/* 3-Dot Menu Button */}
-                                            <button
-                                                onClick={(e) => toggleMenu(e, item._id)}
-                                                className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-full transition-colors flex-shrink-0"
-                                            >
-                                                <Icons.MoreVertical className="w-5 h-5" />
-                                            </button>
+                                                {/* 3-Dot Menu Button */}
+                                                <button
+                                                    onClick={(e) => toggleMenu(e, item._id)}
+                                                    className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-full transition-colors flex-shrink-0"
+                                                >
+                                                    <Icons.MoreVertical className="w-5 h-5" />
+                                                </button>
 
-                                            {/* Dropdown Menu */}
-                                            {activeMenuId === item._id && (
-                                                <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2">
-                                                        <Icons.Edit className="w-3.5 h-3.5" /> Edit
-                                                    </button>
-                                                    <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-red-50 hover:text-red-600 flex items-center gap-2">
-                                                        <Icons.Trash className="w-3.5 h-3.5" /> Delete
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
+                                                {/* Dropdown Menu */}
+                                                {activeMenuId === item._id && (
+                                                    <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-dark-card z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2">
+                                                            <Icons.Edit className="w-3.5 h-3.5" /> Edit
+                                                        </button>
+                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-red-50 hover:text-red-600 flex items-center gap-2">
+                                                            <Icons.Trash className="w-3.5 h-3.5" /> Delete
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
 
-                                        {/* 2. Description */}
-                                        <p className="text-[12px] font-medium text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed mb-2" title={item.description}>
-                                            {item.description || 'No description available.'}
-                                        </p>
+                                            {/* 2. Description */}
+                                            <p className="text-[12px] font-medium text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed mb-2" title={item.description}>
+                                                {item.description || 'No description available.'}
+                                            </p>
 
-                                        {/* 3. Category */}
-                                        <div className="mb-1.5">
-                                            <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-md">
-                                                {item.category}
-                                            </span>
+                                            {/* 3. Category & Model Pills */}
+                                            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                                                <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-md">
+                                                    {item.category}
+                                                </span>
+                                                {item.in_use && item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                                                    <span key={tag} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-md border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
+                                                        <Icons.Zap className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                        {tag}
+                                                    </span>
+                                                ))}
+                                            </div>
                                         </div>
 
                                         {/* 5. Vendor */}
-                                        <div className="mt-auto pt-3 border-t border-slate-100 dark:border-dark-card flex items-center gap-2">
+                                        <div className="pt-2.5 border-t border-slate-100 dark:border-dark-card flex items-center gap-2 mt-auto">
                                             <Icons.Users className="w-3.5 h-3.5 text-slate-400" />
                                             <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
                                         </div>
