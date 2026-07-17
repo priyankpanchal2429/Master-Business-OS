@@ -361,10 +361,10 @@ export const PriceListStudio: React.FC = () => {
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigate('/utility-hub')}
-                        className="p-2.5 rounded-2xl bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-                        title="Back to Tools Hub"
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-all shadow-sm"
+                        title="Back to Utility Hub"
                     >
-                        <Icons.ChevronDown className="w-5 h-5 rotate-90" />
+                        <Icons.ChevronLeft className="w-5 h-5" /> Back
                     </button>
                     <div>
                         <div className="flex items-center gap-2">

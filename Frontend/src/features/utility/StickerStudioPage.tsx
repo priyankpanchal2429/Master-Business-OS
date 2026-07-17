@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Icons } from '../../components/Icons';
 import { LabelPrintStudio } from './LabelPrintStudio';
 import { 
     getBatches, 
@@ -11,6 +13,7 @@ import {
 } from '../../services/stickerBatch.service';
 
 export const StickerStudioPage: React.FC = () => {
+    const navigate = useNavigate();
     const [pageTab, setPageTab] = useState<'history' | 'designer'>('history');
     const [batches, setBatches] = useState<IStickerBatch[]>([]);
     const [loading, setLoading] = useState(false);
@@ -99,6 +102,13 @@ export const StickerStudioPage: React.FC = () => {
             {/* Page Header */}
             <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => navigate('/utility-hub')}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-all shadow-sm"
+                        title="Back to Utility Hub"
+                    >
+                        <Icons.ChevronLeft className="w-5 h-5" /> Back
+                    </button>
                     <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
