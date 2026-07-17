@@ -696,7 +696,7 @@ export const PriceListStudio: React.FC = () => {
             return groups.map((group, gIdx) => {
                 return (
                     <div key={gIdx} className="mb-4 last:mb-0">
-                        {group.banner && (
+                        {group.banner && group.banner.type === 'banner' && (
                             <div className="py-1.5 px-3 bg-[#1E293B] text-white rounded-lg flex items-center justify-between mb-2">
                                 <span className="text-[10px] font-bold">
                                     {group.banner.secIdx + 1}. Machine Section: {group.banner.machineType} {group.banner.modelNumber ? `(${group.banner.modelNumber})` : ''}
