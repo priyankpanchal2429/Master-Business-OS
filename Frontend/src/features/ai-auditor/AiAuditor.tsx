@@ -281,7 +281,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
     return (
         <div className="space-y-6">
             {/* Header banner */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
                 <div>
                     <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                         <Activity className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
@@ -311,7 +311,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                     </button>
                     <button 
                         onClick={loadAuditData}
-                        className="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] rounded-full text-slate-600 dark:text-slate-300 transition-colors"
+                        className="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-dark-border rounded-full text-slate-600 dark:text-slate-300 transition-colors"
                         title="Reload Audit Logs"
                     >
                         <RefreshCw className="w-4 h-4" />
@@ -330,13 +330,13 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
                 {/* Health Score Gauge */}
-                <div className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col items-center justify-center text-center">
+                <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border flex flex-col items-center justify-center text-center">
                     <span className="text-slate-400 dark:text-slate-400 text-[10px] uppercase font-black tracking-widest mb-4">Overall Health Score</span>
                     
                     <div className="relative w-40 h-40 flex items-center justify-center">
                         {/* Circle SVG */}
                         <svg className="w-full h-full transform -rotate-90">
-                            <circle cx="80" cy="80" r="70" className="stroke-slate-100 dark:stroke-[#383838]" strokeWidth="12" fill="none" />
+                            <circle cx="80" cy="80" r="70" className="stroke-slate-100 dark:stroke-dark-border" strokeWidth="12" fill="none" />
                             <circle cx="80" cy="80" r="70" 
                                 className="stroke-indigo-600 dark:stroke-indigo-400 transition-all duration-1000 ease-out" 
                                 strokeWidth="12" 
@@ -354,7 +354,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-3 w-full mt-6 pt-4 border-t border-slate-100 dark:border-[#383838] text-center">
+                    <div className="grid grid-cols-3 w-full mt-6 pt-4 border-t border-slate-100 dark:border-dark-border text-center">
                         <div>
                             <span className="text-slate-400 text-[9px] uppercase font-bold block">Critical</span>
                             <span className="text-base font-extrabold text-red-600 mt-0.5 block">{summary.critical}</span>
@@ -371,7 +371,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                 </div>
 
                 {/* Radar Compliance Chart */}
-                <div className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col">
+                <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border flex flex-col">
                     <span className="text-slate-400 dark:text-slate-400 text-[10px] uppercase font-black tracking-widest mb-4">Design Compliance Profile</span>
                     <div className="flex-1 min-h-[200px] flex items-center justify-center">
                         <ResponsiveContainer width="100%" height={200}>
@@ -386,7 +386,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                 </div>
 
                 {/* Historical Health Trend Chart */}
-                <div className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] flex flex-col">
+                <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border flex flex-col">
                     <span className="text-slate-400 dark:text-slate-400 text-[10px] uppercase font-black tracking-widest mb-4">Audit Scan History Trend</span>
                     <div className="flex-1 min-h-[200px]">
                         <ResponsiveContainer width="100%" height={200}>
@@ -412,7 +412,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                     { label: 'Security Score', val: radarData[5].A, color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/20' },
                     { label: 'Code Quality', val: radarData[3].A, color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/20' }
                 ].map((item, idx) => (
-                    <div key={idx} className="bg-white dark:bg-[#282828] p-4 rounded-2xl border border-slate-100 dark:border-[#383838] flex items-center justify-between">
+                    <div key={idx} className="bg-white dark:bg-dark-card p-4 rounded-2xl border border-slate-100 dark:border-dark-border flex items-center justify-between">
                         <div>
                             <span className="text-slate-400 text-[9px] uppercase font-bold block">{item.label}</span>
                             <span className="text-lg font-black text-slate-800 dark:text-white mt-1 block">{item.val}%</span>
@@ -425,7 +425,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             </div>
 
             {/* Navigation tabs */}
-            <div className="flex border-b border-slate-200 dark:border-[#383838] gap-6">
+            <div className="flex border-b border-slate-200 dark:border-dark-border gap-6">
                 {[
                     { id: 'overview', label: 'Dashboard Overview', icon: Layout },
                     { id: 'issues', label: `Active Issues (${activeIssues.length})`, icon: Shield },
@@ -454,7 +454,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         
                         {/* Recently Fixed Issues */}
-                        <div className="lg:col-span-2 bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4">
+                        <div className="lg:col-span-2 bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-4">
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
                                 <CheckCircle className="w-5 h-5 text-emerald-600" />
                                 Recently Fixed & Resolved Issues
@@ -466,7 +466,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             ) : (
                                 <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2">
                                     {fixedLogs.map((log, idx) => (
-                                        <div key={idx} className="p-3 bg-slate-50 dark:bg-[#1f1f1f] rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-[#2f2f2f]">
+                                        <div key={idx} className="p-3 bg-slate-50 dark:bg-dark-bg rounded-xl flex items-center justify-between text-xs border border-slate-100 dark:border-dark-border">
                                             <div className="space-y-1">
                                                 <span className="font-bold text-slate-800 dark:text-slate-300 block">{log.description}</span>
                                                 <span className="text-[10px] text-slate-400 font-medium block truncate max-w-md">{log.filePath}</span>
@@ -482,26 +482,26 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                         </div>
 
                         {/* Audit summary metrics & statistics */}
-                        <div className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-4">
+                        <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-4">
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Audit Diagnostics</h3>
                             <div className="space-y-3 text-xs">
-                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]">
+                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-dark-border">
                                     <span className="text-slate-400 font-bold">Total Scanned Files</span>
                                     <span className="font-bold text-slate-800 dark:text-white">~78 modules</span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]">
+                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-dark-border">
                                     <span className="text-slate-400 font-bold">Autofix Capability</span>
                                     <span className="font-bold text-slate-800 dark:text-white">
                                         {issues.filter(i => i.autoFixable).length} issues ({Math.round((issues.filter(i => i.autoFixable).length / (issues.length || 1)) * 100)}%)
                                     </span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]">
+                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-dark-border">
                                     <span className="text-slate-400 font-bold">Unresolved Security issues</span>
                                     <span className="font-bold text-red-500 font-mono">
                                         {activeIssues.filter(i => i.category === 'SECURITY').length}
                                     </span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-[#383838]">
+                                <div className="flex justify-between py-2 border-b border-slate-100 dark:border-dark-border">
                                     <span className="text-slate-400 font-bold">Estimated Dev Workload</span>
                                     <span className="font-bold text-slate-800 dark:text-white">
                                         {Math.round(activeIssues.length * 8)} minutes total
@@ -515,13 +515,13 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
 
                 {/* 2. Active Issues Tab */}
                 {activeTab === 'issues' && (
-                    <div className="bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] overflow-hidden">
-                        <div className="p-6 border-b border-slate-100 dark:border-[#383838] flex items-center justify-between">
+                    <div className="bg-white dark:bg-dark-card rounded-3xl border border-slate-100 dark:border-dark-border overflow-hidden">
+                        <div className="p-6 border-b border-slate-100 dark:border-dark-border flex items-center justify-between">
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Codebase Audit Log ({activeIssues.length} active)</h3>
                         </div>
 
                         {selectedIssueIds.length > 0 && (
-                            <div className="px-6 py-3 bg-indigo-50/50 dark:bg-indigo-950/10 border-b border-slate-100 dark:border-[#383838] flex items-center justify-between animate-in fade-in duration-200">
+                            <div className="px-6 py-3 bg-indigo-50/50 dark:bg-indigo-950/10 border-b border-slate-100 dark:border-dark-border flex items-center justify-between animate-in fade-in duration-200">
                                 <div className="flex items-center gap-2">
                                     <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400">
                                         {selectedIssueIds.length} issues selected
@@ -550,7 +550,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                     </button>
                                     <button
                                         onClick={() => setSelectedIssueIds([])}
-                                        className="px-3 py-1.5 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-all"
+                                        className="px-3 py-1.5 border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-dark-hover transition-all"
                                     >
                                         Clear Selection
                                     </button>
@@ -568,13 +568,13 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="bg-slate-50 dark:bg-[#282828] text-slate-400 uppercase font-black tracking-widest text-[9px] border-b border-slate-100 dark:border-[#383838]">
+                                        <tr className="bg-slate-50 dark:bg-dark-card text-slate-400 uppercase font-black tracking-widest text-[9px] border-b border-slate-100 dark:border-dark-border">
                                             <th className="py-3 px-4 w-12 text-center">
                                                 <input 
                                                     type="checkbox" 
                                                     checked={activeIssues.length > 0 && selectedIssueIds.length === activeIssues.length} 
                                                     onChange={toggleSelectAll}
-                                                    className="rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]"
+                                                    className="rounded border-slate-300 dark:border-dark-border text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-dark-bg"
                                                 />
                                             </th>
                                             <th className="py-3 px-4">Severity</th>
@@ -585,15 +585,15 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                             <th className="py-3 px-4 text-right">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-[#383838]">
+                                    <tbody className="divide-y divide-slate-100 dark:divide-dark-border">
                                         {activeIssues.map(issue => (
-                                            <tr key={issue.id} className="hover:bg-slate-50/50 dark:hover:bg-[#383838]/20 transition-colors">
+                                            <tr key={issue.id} className="hover:bg-slate-50/50 dark:hover:bg-dark-hover/20 transition-colors">
                                                 <td className="py-3.5 px-4 text-center">
                                                     <input 
                                                         type="checkbox" 
                                                         checked={selectedIssueIds.includes(issue.id)} 
                                                         onChange={() => toggleSelectIssue(issue.id)}
-                                                        className="rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]"
+                                                        className="rounded border-slate-300 dark:border-dark-border text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-dark-bg"
                                                     />
                                                 </td>
                                                 <td className="py-3.5 px-4">
@@ -601,7 +601,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                                         issue.severity === 'CRITICAL' ? 'bg-red-50 text-red-600 dark:bg-red-950/20' :
                                                         issue.severity === 'HIGH' ? 'bg-orange-50 text-orange-600 dark:bg-orange-950/20' :
                                                         issue.severity === 'MEDIUM' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/20' :
-                                                        'bg-slate-50 text-slate-600 dark:bg-[#383838]'
+                                                        'bg-slate-50 text-slate-600 dark:bg-dark-border'
                                                     }`}>
                                                         {issue.severity}
                                                     </span>
@@ -632,7 +632,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                                             className={`p-1.5 border rounded-full transition-all ${
                                                                 copiedIssueId === issue.id 
                                                                     ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400' 
-                                                                    : 'border-slate-200 dark:border-[#484848] text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#383838] hover:text-slate-900 dark:hover:text-white'
+                                                                    : 'border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white'
                                                             }`}
                                                             title="Copy Details to Clipboard"
                                                         >
@@ -640,7 +640,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                                         </button>
                                                         <button 
                                                             onClick={() => setSelectedIssue(issue)}
-                                                            className="px-3 py-1 border border-slate-200 dark:border-[#484848] rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition-all"
+                                                            className="px-3 py-1 border border-slate-200 dark:border-dark-border rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition-all"
                                                         >
                                                             Details
                                                         </button>
@@ -658,7 +658,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                 {/* 3. Pending Approvals Tab */}
                 {activeTab === 'approvals' && (
                     <div className="space-y-6">
-                        <div className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838]">
+                        <div className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border">
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
                                 <AlertTriangle className="w-5 h-5 text-amber-500" />
                                 Business Logic & Calculation Approvals ({pendingApprovals.length} pending)
@@ -669,13 +669,13 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                         </div>
 
                         {pendingApprovals.length === 0 ? (
-                            <div className="py-16 text-center bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl text-slate-400">
+                            <div className="py-16 text-center bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border rounded-3xl text-slate-400">
                                 No calculations or route changes pending approvals.
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {pendingApprovals.map(issue => (
-                                    <div key={issue.id} className="bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl p-5 space-y-4">
+                                    <div key={issue.id} className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border rounded-3xl p-5 space-y-4">
                                         <div className="flex justify-between items-start">
                                             <div className="space-y-1">
                                                 <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 text-[9px] font-bold uppercase">{issue.severity} Risk</span>
@@ -687,8 +687,8 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                         {issue.autoFixData && (
                                             <div className="space-y-2">
                                                 <span className="text-[9px] text-slate-400 uppercase font-black tracking-widest block">Proposed Patch Diffs</span>
-                                                <div className="text-[10px] font-mono rounded-xl overflow-hidden border border-slate-100 dark:border-[#383838]">
-                                                    <div className="bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 px-3 py-2 border-b border-slate-100 dark:border-[#383838] flex items-center gap-1">
+                                                <div className="text-[10px] font-mono rounded-xl overflow-hidden border border-slate-100 dark:border-dark-border">
+                                                    <div className="bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 px-3 py-2 border-b border-slate-100 dark:border-dark-border flex items-center gap-1">
                                                         <span className="font-bold">-</span>
                                                         <span className="truncate">{issue.autoFixData.targetText}</span>
                                                     </div>
@@ -710,7 +710,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                             </button>
                                             <button 
                                                 onClick={() => rejectPendingChange(issue.id)}
-                                                className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-[#383838] dark:hover:bg-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                                                className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-dark-border text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
                                             >
                                                 <X className="w-3.5 h-3.5" />
                                                 Reject Change
@@ -727,19 +727,19 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                 {activeTab === 'docs' && docs && (
                     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
                         {/* System Docs navigator */}
-                        <div className="bg-white dark:bg-[#282828] rounded-3xl border border-slate-100 dark:border-[#383838] p-5 space-y-3">
+                        <div className="bg-white dark:bg-dark-card rounded-3xl border border-slate-100 dark:border-dark-border p-5 space-y-3">
                             <span className="text-slate-400 text-[10px] uppercase font-black tracking-widest block mb-2">Technical Documentation</span>
                             <div className="flex flex-col gap-2 text-xs">
-                                <a href="#architecture" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors">
+                                <a href="#architecture" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-hover/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-dark-hover/50 transition-colors">
                                     System Architecture
                                 </a>
-                                <a href="#apis" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors">
+                                <a href="#apis" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-hover/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-dark-hover/50 transition-colors">
                                     Router API endpoints
                                 </a>
-                                <a href="#db" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors">
+                                <a href="#db" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-hover/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-dark-hover/50 transition-colors">
                                     DB collection models
                                 </a>
-                                <a href="#tokens" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#383838]/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#383838]/50 transition-colors">
+                                <a href="#tokens" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-hover/30 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-dark-hover/50 transition-colors">
                                     Design System spec
                                 </a>
                             </div>
@@ -748,30 +748,30 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                         {/* Docs display areas */}
                         <div className="lg:col-span-3 space-y-6">
                             
-                            <div id="architecture" className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-3">
+                            <div id="architecture" className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-3">
                                 <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Architecture & Infrastructure Documentation</h3>
-                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
                                     {docs.architecture}
                                 </pre>
                             </div>
 
-                            <div id="apis" className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-3">
+                            <div id="apis" className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-3">
                                 <h3 className="text-base font-extrabold text-slate-800 dark:text-white">API routes documentation</h3>
-                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
                                     {docs.apiDocumentation}
                                 </pre>
                             </div>
 
-                            <div id="db" className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-3">
+                            <div id="db" className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-3">
                                 <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Database collection schemas</h3>
-                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
                                     {docs.dbRelationships}
                                 </pre>
                             </div>
 
-                            <div id="tokens" className="bg-white dark:bg-[#282828] p-6 rounded-3xl border border-slate-100 dark:border-[#383838] space-y-3">
+                            <div id="tokens" className="bg-white dark:bg-dark-card p-6 rounded-3xl border border-slate-100 dark:border-dark-border space-y-3">
                                 <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Design system token specs</h3>
-                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-[#1a1a1a] p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                                <pre className="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-dark-bg p-4 rounded-2xl overflow-x-auto whitespace-pre-wrap leading-relaxed">
                                     {docs.designSystem}
                                 </pre>
                             </div>
@@ -784,14 +784,14 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             {/* Detailed View Modal */}
             {selectedIssue && (
                 <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-[#282828] border border-slate-100 dark:border-[#383838] rounded-3xl max-w-xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
+                    <div className="bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border rounded-3xl max-w-xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
                         <div className="flex justify-between items-start">
                             <div>
                                 <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
                                     selectedIssue.severity === 'CRITICAL' ? 'bg-red-50 text-red-600 dark:bg-red-950/20' :
                                     selectedIssue.severity === 'HIGH' ? 'bg-orange-50 text-orange-600 dark:bg-orange-950/20' :
                                     selectedIssue.severity === 'MEDIUM' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/20' :
-                                    'bg-slate-50 text-slate-600 dark:bg-[#383838]'
+                                    'bg-slate-50 text-slate-600 dark:bg-dark-border'
                                 }`}>
                                     {selectedIssue.severity} Severity
                                 </span>
@@ -799,7 +799,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             </div>
                             <button 
                                 onClick={() => setSelectedIssue(null)}
-                                className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] transition-colors"
+                                className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
                             >
                                 <X className="w-4 h-4 text-slate-400" />
                             </button>
@@ -825,7 +825,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             {selectedIssue.codeSnippet && (
                                 <div>
                                     <span className="text-slate-400 font-bold block uppercase tracking-wider text-[9px] mb-1">Code Snippet</span>
-                                    <pre className="p-3 bg-slate-50 dark:bg-[#1a1a1a] rounded-xl overflow-x-auto text-[10px] font-mono text-slate-700 dark:text-slate-300 border border-slate-100 dark:border-[#383838]">
+                                    <pre className="p-3 bg-slate-50 dark:bg-dark-bg rounded-xl overflow-x-auto text-[10px] font-mono text-slate-700 dark:text-slate-300 border border-slate-100 dark:border-dark-border">
                                         {selectedIssue.codeSnippet}
                                     </pre>
                                 </div>
@@ -838,7 +838,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                 className={`px-4 py-2 border rounded-full font-bold text-xs flex items-center gap-1.5 transition-colors ${
                                     isCopied 
                                         ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400' 
-                                        : 'border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#383838]'
+                                        : 'border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover'
                                 }`}
                             >
                                 {isCopied ? (
@@ -855,7 +855,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             </button>
                             <button 
                                 onClick={() => setSelectedIssue(null)}
-                                className="px-4 py-2 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-colors"
+                                className="px-4 py-2 border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors"
                             >
                                 Close Details
                             </button>
