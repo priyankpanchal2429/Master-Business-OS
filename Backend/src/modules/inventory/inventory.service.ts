@@ -44,6 +44,10 @@ export class InventoryService {
                 vendor_name: data.vendor_name,
                 hsn_code: data.hsn_code,
                 in_use: data.in_use,
+                size: data.size,
+                model_number: data.model_number,
+                gst_rate: data.gst_rate ?? 18,
+                margin_rate: data.margin_rate ?? 20,
                 current_stock: 0
             });
 

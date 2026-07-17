@@ -13,6 +13,10 @@ export interface IInventoryItem extends Document {
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
+    size?: string;
+    model_number?: string;
+    gst_rate?: number;
+    margin_rate?: number;
     deleted_at?: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -31,6 +35,10 @@ const InventoryItemSchema: Schema = new Schema({
     vendor_name: { type: String },
     hsn_code: { type: String },
     in_use: { type: String },
+    size: { type: String },
+    model_number: { type: String },
+    gst_rate: { type: Number, default: 18 },
+    margin_rate: { type: Number, default: 20 },
     deleted_at: { type: Date, default: null }
 }, {
     timestamps: true

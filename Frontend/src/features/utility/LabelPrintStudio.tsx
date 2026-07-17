@@ -6,6 +6,7 @@ import { PackingBoxRenderer } from './PackingBoxRenderer';
 import { PackingItemRenderer } from './PackingItemRenderer';
 import { getInventoryItems, InventoryItem } from '../inventory/inventory.service';
 import { getVendors, Vendor } from '../vendors/vendor.service';
+import { IStickerBatch } from '../../services/stickerBatch.service';
 
 // --- Types ---
 export type StudioTab = 'part-label' | 'packing-box' | 'packing-item';
@@ -126,10 +127,13 @@ const BuildingIcon = () => (
 );
 
 interface LabelPrintStudioProps {
-    onClose: () => void;
+    onClose?: () => void;
+    isEmbedded?: boolean;
+    initialBatch?: IStickerBatch | null;
+    onSaveBatch?: (batchData: Partial<IStickerBatch>) => Promise<void>;
 }
 
-export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) => {
+export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isEmbedded = false, initialBatch = null, onSaveBatch }) => {
     const [activeTab, setActiveTab] = useState<StudioTab>('part-label');
 
     // Master Database Lookups
@@ -139,6 +143,10 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
 
     // Auto-Generate Sequence Modal
     const [showSequenceModal, setShowSequenceModal] = useState(false);
+    const [showSaveModal, setShowSaveModal] = useState(false);
+    const [saveBatchName, setSaveBatchName] = useState('');
+    const [savingBatch, setSavingBatch] = useState(false);
+
     const [seqTotalBoxes, setSeqTotalBoxes] = useState<number>(5);
     const [seqConsignee, setSeqConsignee] = useState<string>('');
     const [seqPoRef, setSeqPoRef] = useState<string>('');
@@ -150,7 +158,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
 
     // Global Settings
     const [globalSettings, setGlobalSettings] = useState<GlobalSettings>({
-        companyName: 'YOUR COMPANY NAME',
+        companyName: localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING',
         mfgDate: new Date().toISOString().split('T')[0]
     });
 
@@ -192,6 +200,42 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
         };
         fetchMaster();
     }, []);
+
+    // Load initialBatch when editing or cloning
+    useEffect(() => {
+        if (initialBatch) {
+            if (initialBatch.stickerType) setActiveTab(initialBatch.stickerType);
+            if (initialBatch.globalSettings) setGlobalSettings(initialBatch.globalSettings);
+            if (initialBatch.layoutPreset) setLayoutPreset(initialBatch.layoutPreset);
+            if (initialBatch.rows && initialBatch.rows.length > 0) {
+                if (initialBatch.stickerType === 'part-label') setPartRows(initialBatch.rows as any);
+                else if (initialBatch.stickerType === 'packing-box') setBoxRows(initialBatch.rows as any);
+                else if (initialBatch.stickerType === 'packing-item') setItemRows(initialBatch.rows as any);
+            }
+        }
+    }, [initialBatch]);
+
+    const handleSaveBatch = async () => {
+        if (!onSaveBatch) return;
+        const name = saveBatchName.trim() || `${activeTab.toUpperCase()} Order - ${new Date().toLocaleDateString()}`;
+        setSavingBatch(true);
+        try {
+            await onSaveBatch({
+                batchName: name,
+                stickerType: activeTab,
+                customerOrConsignee: activeTab === 'part-label' ? partRows[0]?.customerName || '' : activeTab === 'packing-box' ? boxRows[0]?.consignee || '' : itemRows[0]?.consignee || '',
+                layoutPreset,
+                globalSettings,
+                rows: activeTab === 'part-label' ? partRows : activeTab === 'packing-box' ? boxRows : itemRows
+            });
+            setShowSaveModal(false);
+            setSaveBatchName('');
+        } catch (err) {
+            console.error('Failed to save order/batch', err);
+        } finally {
+            setSavingBatch(false);
+        }
+    };
 
     // Active rows selector
     const currentRows = useMemo(() => {
@@ -472,9 +516,42 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+        <div className={isEmbedded ? "w-full flex flex-col" : "fixed inset-0 z-[100] flex items-center justify-center p-4"}>
+            {/* Backdrop for popup mode */}
+            {!isEmbedded && <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />}
+
+            {/* Save Order Modal */}
+            {showSaveModal && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+                    <div className="bg-white dark:bg-dark-card rounded-2xl p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-dark-border space-y-4">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                                <SaveIcon />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 dark:text-dark-text">Save Order to History</h3>
+                                <p className="text-xs text-slate-500 dark:text-dark-muted">Save sticker rows and layout for instant future reprinting.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold mb-1 text-slate-700 dark:text-slate-300">Order / Batch Title</label>
+                            <input
+                                type="text"
+                                value={saveBatchName}
+                                onChange={e => setSaveBatchName(e.target.value)}
+                                placeholder="e.g., Tata Motors - Inner Boxes Lot #402"
+                                className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button onClick={() => setShowSaveModal(false)} className="px-4 py-2 rounded-lg text-xs font-bold text-slate-500 bg-slate-100 dark:bg-dark-bg hover:bg-slate-200 transition-colors">Cancel</button>
+                            <button onClick={handleSaveBatch} disabled={savingBatch} className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50">
+                                {savingBatch ? 'Saving...' : 'Confirm & Save Order'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Sequence Generator Modal */}
             {showSequenceModal && (
@@ -519,8 +596,8 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                 </div>
             )}
 
-            {/* Modal */}
-            <div className={`relative bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
+            {/* Modal / Container */}
+            <div className={isEmbedded ? "w-full bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl flex flex-col min-h-[750px] overflow-hidden" : `relative bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-card rounded-3xl shadow-xl w-full max-h-[90vh] overflow-hidden flex flex-col transition-all duration-300 ${orientation === 'landscape' ? 'max-w-[95vw]' : 'max-w-6xl'}`}>
                 {/* Header with Mode Tabs & Presets */}
                 <div className="flex flex-wrap items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-dark-card gap-4">
                     <div className="flex items-center gap-3">
@@ -542,16 +619,16 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                             Part Label
                         </button>
                         <button
+                            onClick={() => setActiveTab('packing-item')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-item' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                        >
+                            Box Item Sticker (Inner)
+                        </button>
+                        <button
                             onClick={() => setActiveTab('packing-box')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-box' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                         >
                             Box Sticker (Outer)
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('packing-item')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-item' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
-                        >
-                            Item Sticker (Inner)
                         </button>
                     </div>
 
@@ -563,12 +640,14 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                         <button onClick={loadPreset} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-700 dark:text-slate-300 transition-colors">
                             <FolderIcon /> Load Preset
                         </button>
-                        <button
-                            onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-700 transition-colors ml-2"
-                        >
-                            <CloseIcon />
-                        </button>
+                        {!isEmbedded && onClose && (
+                            <button
+                                onClick={onClose}
+                                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-400 hover:text-slate-700 transition-colors ml-2"
+                            >
+                                <CloseIcon />
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -929,12 +1008,22 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose }) =
                                         <ZoomInIcon />
                                     </button>
                                 </div>
-                                <button
-                                    onClick={handlePrint}
-                                    className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-sm"
-                                >
-                                    <PrinterIcon /> Print Stickers
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    {onSaveBatch && (
+                                        <button
+                                            onClick={() => setShowSaveModal(true)}
+                                            className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-sm"
+                                        >
+                                            <SaveIcon /> Save Order / Batch
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={handlePrint}
+                                        className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-sm"
+                                    >
+                                        <PrinterIcon /> Print Stickers
+                                    </button>
+                                </div>
                             </div>
                         </div>
 

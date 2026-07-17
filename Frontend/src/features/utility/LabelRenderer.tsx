@@ -88,7 +88,7 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px'
                 }}>
-                    {labelData.companyName || 'COMPANY NAME'}
+                    {labelData.companyName || 'RAJESH ENGINEERING'}
                 </h1>
             </div>
 

@@ -15,6 +15,10 @@ export interface InventoryItem {
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
+    size?: string;
+    model_number?: string;
+    gst_rate?: number;
+    margin_rate?: number;
 }
 
 export interface StockMovement {

@@ -94,7 +94,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px'
                 }}>
-                    {boxData.companyName || 'SENDER / COMPANY NAME'}
+                    {boxData.companyName || 'RAJESH ENGINEERING'}
                 </h1>
                 <span style={{
                     background: 'black',

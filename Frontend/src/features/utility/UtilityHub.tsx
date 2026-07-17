@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -78,6 +79,16 @@ const TOOLS: ToolDef[] = [
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',
         tag: 'Operations',
+        tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
+    },
+    {
+        id: 'price-list',
+        title: 'Price List & Calculator',
+        subtitle: 'Item Costs, GST & Margin Breakdown',
+        icon: 'List',
+        gradient: 'from-slate-800 to-slate-900',
+        glow: 'hover:shadow-slate-900/5',
+        tag: 'Inventory',
         tagColor: 'bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-500 dark:text-dark-muted',
     },
     {
@@ -283,6 +294,7 @@ const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; chi
 
 // --- Main Page ---
 export const UtilityHub: React.FC = () => {
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [activeModal, setActiveModal] = useState<string | null>(null);
 
@@ -296,8 +308,8 @@ export const UtilityHub: React.FC = () => {
                         const indexA = orderedIds.indexOf(a.id);
                         const indexB = orderedIds.indexOf(b.id);
                         if (indexA === -1 && indexB === -1) return 0;
-                        if (indexA === -1) return 1;
-                        if (indexB === -1) return -1;
+                        if (indexA === -1) return -1; // New tools appear at the top!
+                        if (indexB === -1) return 1;
                         return indexA - indexB;
                     });
                 } catch {
@@ -440,7 +452,7 @@ export const UtilityHub: React.FC = () => {
                                     isEditMode={isEditMode}
                                     isEnabled={isEditMode ? !tempDisabledIds.includes(tool.id) : !disabledToolIds.includes(tool.id)}
                                     onToggleEnable={() => handleToggleEnable(tool.id)}
-                                    onClick={() => setActiveModal(tool.id)}
+                                    onClick={() => tool.id === 'label-print' ? navigate('/sticker-studio') : tool.id === 'price-list' ? navigate('/price-list') : setActiveModal(tool.id)}
                                 />
                             ))}
                         </div>
@@ -466,9 +478,6 @@ export const UtilityHub: React.FC = () => {
                 <ShaftSpeedCalculator />
             </Modal>
 
-            {activeModal === 'label-print' && (
-                <LabelPrintStudio onClose={() => setActiveModal(null)} />
-            )}
 
             <FourWeekTimesheet
                 isOpen={activeModal === 'biweekly-timesheet'}

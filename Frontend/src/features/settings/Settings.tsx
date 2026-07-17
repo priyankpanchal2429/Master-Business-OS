@@ -13,7 +13,7 @@ export const Settings: React.FC = () => {
     const [activeTab, setActiveTab] = React.useState('profile');
 
     // Form State
-    const [companyName, setCompanyName] = useState(() => localStorage.getItem('settings_org_name') || 'Master Business Inc.');
+    const [companyName, setCompanyName] = useState(() => localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING');
     const [taxId, setTaxId] = useState(() => localStorage.getItem('settings_tax_id') || 'GSTIN-PENDING-001');
     const [region, setRegion] = useState(() => localStorage.getItem('settings_region') || 'IST (Indian Standard Time)');
 

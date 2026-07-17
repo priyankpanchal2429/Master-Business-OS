@@ -18,6 +18,11 @@ const defaultState: Partial<InventoryItem> = {
     name: '',
     category: 'General',
     in_use: '',
+    size: '',
+    model_number: '',
+    unit_price: 0,
+    gst_rate: 18,
+    margin_rate: 20,
     hsn_code: '',
     vendor_id: '',
     vendor_name: '',
@@ -149,8 +154,12 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
             // 2. Prepare Payload
             const payload: Partial<InventoryItem> = {
                 ...formData,
-                unit_price: formData.unit_price || 0,
-                reorder_level: formData.reorder_level || 5,
+                unit_price: Number(formData.unit_price) || 0,
+                reorder_level: Number(formData.reorder_level) || 5,
+                size: formData.size?.trim() || '',
+                model_number: formData.model_number?.trim() || '',
+                gst_rate: Number(formData.gst_rate) || 18,
+                margin_rate: Number(formData.margin_rate) || 20,
             };
 
             await onSubmit(payload);
@@ -426,6 +435,65 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-500 dark:text-dark-muted">
                                 <Icons.ChevronDown className="w-4 h-4" />
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Specifications Grid: Size, Model Number, Purchase Price, GST, Margin */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Size</label>
+                            <input
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                value={formData.size || ''}
+                                onChange={e => setFormData({ ...formData, size: e.target.value })}
+                                placeholder="e.g. 12 inch / M8x40"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Model Number / SKU</label>
+                            <input
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                value={formData.model_number || ''}
+                                onChange={e => setFormData({ ...formData, model_number: e.target.value })}
+                                placeholder="e.g. REG-1816-M"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Purchase Price (₹) *</label>
+                            <input
+                                type="number"
+                                step="any"
+                                required
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                value={formData.unit_price ?? ''}
+                                onChange={e => setFormData({ ...formData, unit_price: parseFloat(e.target.value) || 0 })}
+                                placeholder="0.00"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Default GST (%)</label>
+                            <input
+                                type="number"
+                                step="any"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                value={formData.gst_rate ?? 18}
+                                onChange={e => setFormData({ ...formData, gst_rate: parseFloat(e.target.value) || 0 })}
+                                placeholder="18"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Default Margin (%)</label>
+                            <input
+                                type="number"
+                                step="any"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                                value={formData.margin_rate ?? 20}
+                                onChange={e => setFormData({ ...formData, margin_rate: parseFloat(e.target.value) || 0 })}
+                                placeholder="20"
+                            />
                         </div>
                     </div>
 

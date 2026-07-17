@@ -80,7 +80,7 @@ export const PackingItemRenderer: React.FC<PackingItemRendererProps> = ({ itemDa
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px'
                 }}>
-                    {itemData.companyName || 'COMPANY NAME'}
+                    {itemData.companyName || 'RAJESH ENGINEERING'}
                 </span>
                 <span style={{
                     background: '#222',

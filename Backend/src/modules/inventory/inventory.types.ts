@@ -12,6 +12,10 @@ export interface InventoryItem {
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
+    size?: string;
+    model_number?: string;
+    gst_rate?: number;
+    margin_rate?: number;
     created_at: Date;
     updated_at: Date;
     deleted_at?: Date | null;
@@ -39,6 +43,10 @@ export interface CreateItemDTO {
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
+    size?: string;
+    model_number?: string;
+    gst_rate?: number;
+    margin_rate?: number;
 }
 
 export interface CreateMovementDTO {
@@ -60,4 +68,8 @@ export interface UpdateItemDTO {
     vendor_name?: string;
     hsn_code?: string;
     in_use?: string;
+    size?: string;
+    model_number?: string;
+    gst_rate?: number;
+    margin_rate?: number;
 }

@@ -58,17 +58,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setUser(refreshedUser);
                 localStorage.setItem('user', JSON.stringify(refreshedUser)); // Update cache
             } catch (error) {
-                // If ANY error occurs during initial auth check that implies invalidity, logout immediately
-                console.error('Auth Init: Failed to validate session.', error);
-
-                // Only keep session if it's strictly a network connectivity error (not 401/403)
+                // Check if error is strictly auth failure (401 / 403)
+                const status = (error as any)?.response?.status;
                 const errorMessage = error instanceof Error ? error.message : String(error);
-                if (errorMessage.includes('Network error') && !errorMessage.includes('401')) {
-                    console.warn('Network error during auth check, keeping offline session.');
-                } else {
-                    // For 401, 403, or other application errors, Force Logout
+                if (status === 401 || status === 403 || errorMessage.includes('401') || errorMessage.includes('403')) {
+                    console.warn('Auth token invalid/expired. Forcing logout.');
                     logout();
                     return;
+                } else {
+                    console.warn('Network or server error during auth check, keeping local session active:', errorMessage);
                 }
             }
             setIsLoading(false);

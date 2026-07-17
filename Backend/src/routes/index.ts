@@ -7,6 +7,7 @@ import reportsRoutes from '../modules/reports/reports.routes';
 import vendorRoutes from '../modules/vendor/vendor.routes';
 import machineRoutes from '../modules/machines/machine.routes';
 import customerPartsRoutes from '../modules/customerParts/customerParts.routes';
+import stickerBatchRoutes from '../modules/stickerBatches/stickerBatch.routes';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/reports', reportsRoutes);
 router.use('/vendors', vendorRoutes);
 router.use('/machines', machineRoutes);
 router.use('/customer-parts', customerPartsRoutes);
+router.use('/sticker-batches', stickerBatchRoutes);
 
 export default router;
