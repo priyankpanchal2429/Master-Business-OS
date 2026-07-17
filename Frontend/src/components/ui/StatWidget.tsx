@@ -74,13 +74,13 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
         <div
             onClick={onClick}
             className={`
-                group relative px-6 py-5 bg-[#1e293b]/40 backdrop-blur-xl rounded-3xl border border-white/5 shadow-lg shadow-black/10
+                group relative px-6 py-5 bg-slate-800/40 backdrop-blur-xl rounded-3xl border border-white/5 shadow-lg shadow-black/10
                 transition-all duration-300 ease-out
-                overflow-hidden hover:bg-[#1e293b]/60 hover:border-white/10
+                overflow-hidden hover:bg-slate-800/60 hover:border-white/10
             `}
         >
             {/* Dynamic Glow Border on Hover */}
-            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ring-[#2563eb]/20`} />
+            <div className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 ring-4 ring-offset-0 ring-blue-600/20`} />
 
             <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 {/* Header: Label + Icon */}

@@ -214,7 +214,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             }
         } catch (e) {
             console.error('Auto fix execution failed:', e);
-            alert('Could not apply fix automatically.');
+            setErrorMsg('Could not apply auto-fix. Please check backend connection and file permissions.');
         }
     };
 
@@ -228,7 +228,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             }
         } catch (e) {
             console.error('Approval execution failed:', e);
-            alert('Failed to apply approved logic change.');
+            setErrorMsg('Failed to apply approved logic change. The backend server is restarting, please wait a second and reload.');
         }
     };
 

@@ -186,7 +186,7 @@ export const TimeInput: React.FC<TimeInputProps> = ({
 
             {/* Custom Time Picker Popup */}
             {showPicker && (
-                <div className="absolute top-full right-0 mt-2 bg-[#1e293b] border border-white/10 rounded-xl p-3 z-50 shadow-2xl flex gap-3 animate-in fade-in zoom-in-95 duration-100 min-w-[200px]">
+                <div className="absolute top-full right-0 mt-2 bg-slate-800 border border-white/10 rounded-xl p-3 z-50 shadow-2xl flex gap-3 animate-in fade-in zoom-in-95 duration-100 min-w-[200px]">
                     {/* Hours */}
                     <div className="flex flex-col gap-1 max-h-[160px] overflow-y-auto no-scrollbar w-12 text-center border-r border-white/5 pr-1">
                         <span className="text-[10px] text-slate-500 dark:text-dark-muted font-bold mb-1">HR</span>
