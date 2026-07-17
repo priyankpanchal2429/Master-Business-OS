@@ -12,7 +12,7 @@ const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: 
             `flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
                 isActive
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
-                    : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#383838] dark:hover:text-white hover:text-slate-900'
+                    : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white hover:text-slate-900'
             }`
         }
     >
@@ -67,11 +67,11 @@ export const MainLayout: React.FC = () => {
     }, [showProfileDropdown]);
 
     return (
-        <div className="min-h-screen bg-[#f4f7fe] dark:bg-[#181818] text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col overflow-hidden transition-colors duration-300">
+        <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col overflow-hidden transition-colors duration-300">
             
             {/* Floating Top Navigation Bar */}
             <div className="px-4 lg:px-8 pt-4 lg:pt-8 w-full max-w-[1800px] mx-auto z-50">
-                <nav className="flex justify-between items-center bg-white dark:bg-[#282828]/95 dark:backdrop-blur-xl rounded-full py-3.5 pl-8 pr-4 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-[#383838] transition-colors duration-300">
+                <nav className="flex justify-between items-center bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-3.5 pl-8 pr-4 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300">
                     
                     {/* Left side: Logo & Links */}
                     <div className="flex items-center gap-6 overflow-x-auto hide-scrollbar">
@@ -104,24 +104,24 @@ export const MainLayout: React.FC = () => {
                         {/* Dark Mode Toggle */}
                         <button 
                             onClick={() => setIsDarkMode(!isDarkMode)} 
-                            className="w-11 h-11 ml-2 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-[#181818] dark:hover:bg-[#383838] text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
+                            className="w-11 h-11 ml-2 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
                             title="Toggle Dark Mode"
                         >
                             {isDarkMode ? <Icons.Sun className="w-5 h-5" /> : <Icons.Moon className="w-5 h-5" />}
                         </button>
 
                         <div className="relative" ref={dropdownRef}>
-                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-11 h-11 ml-1 rounded-full bg-slate-100 dark:bg-[#181818] border-2 border-white dark:border-[#383838] shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-[#484848] transition-all">
+                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-11 h-11 ml-1 rounded-full bg-slate-100 dark:bg-dark-bg border-2 border-white dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-[#484848] transition-all">
                                  <span className="text-slate-600 dark:text-slate-300 font-bold text-lg">{user?.first_name?.[0] || 'U'}</span>
                             </button>
                             
                             {showProfileDropdown && (
-                                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#282828] rounded-2xl shadow-xl py-2 border border-slate-100 dark:border-[#383838] z-50 animate-in fade-in slide-in-from-top-2">
-                                    <div className="px-4 py-3 border-b border-slate-100 dark:border-[#383838] mb-2">
+                                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-card rounded-2xl shadow-xl py-2 border border-slate-100 dark:border-dark-border z-50 animate-in fade-in slide-in-from-top-2">
+                                    <div className="px-4 py-3 border-b border-slate-100 dark:border-dark-border mb-2">
                                         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user?.first_name}</p>
                                         <p className="text-[11px] font-bold text-slate-400 dark:text-[#888] truncate mt-0.5">{user?.email}</p>
                                     </div>
-                                    <button onClick={() => navigate('/settings')} className="w-full text-left px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#383838] hover:text-slate-900 dark:hover:text-white font-bold transition-colors">Settings</button>
+                                    <button onClick={() => navigate('/settings')} className="w-full text-left px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-bold transition-colors">Settings</button>
                                     <button onClick={logout} className="w-full text-left px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 font-bold mt-1 transition-colors">Logout</button>
                                 </div>
                             )}
