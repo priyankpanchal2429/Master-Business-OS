@@ -54,6 +54,44 @@ export const AiAuditor: React.FC = () => {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [isCopied, setIsCopied] = useState(false);
     const [copiedIssueId, setCopiedIssueId] = useState<string | null>(null);
+    const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
+    const [isBulkCopied, setIsBulkCopied] = useState(false);
+
+    const toggleSelectIssue = (issueId: string) => {
+        setSelectedIssueIds(prev => 
+            prev.includes(issueId) ? prev.filter(id => id !== issueId) : [...prev, issueId]
+        );
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedIssueIds.length === activeIssues.length) {
+            setSelectedIssueIds([]);
+        } else {
+            setSelectedIssueIds(activeIssues.map(i => i.id));
+        }
+    };
+
+    const copySelectedDetails = () => {
+        if (selectedIssueIds.length === 0) return;
+        const selectedIssues = issues.filter(i => selectedIssueIds.includes(i.id));
+        const text = selectedIssues.map(issue => `
+========================================
+Issue ID: ${issue.id}
+Severity: ${issue.severity}
+Category: ${issue.category}
+Module: ${issue.module}
+Page: ${issue.page}
+File Path: ${issue.filePath}${issue.lineNumber ? ` : L${issue.lineNumber}` : ''}
+Root Cause: ${issue.rootCause}
+Recommended Fix: ${issue.recommendedFix}
+Impact: ${issue.impact}
+${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
+`.trim()).join('\n\n');
+        
+        navigator.clipboard.writeText(text);
+        setIsBulkCopied(true);
+        setTimeout(() => setIsBulkCopied(false), 2000);
+    };
 
     const copyIssueDetailsDirect = (issue: AuditedIssue) => {
         const text = `
@@ -100,6 +138,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             if (res.data && res.data.success) {
                 const fetchedIssues = res.data.data.issues || [];
                 setIssues(fetchedIssues);
+                setSelectedIssueIds([]);
                 setFixedLogs(res.data.data.fixedLogs || []);
                 
                 // Compute summary
@@ -146,6 +185,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
             if (res.data && res.data.success) {
                 const data = res.data.data;
                 setIssues(data.issues || []);
+                setSelectedIssueIds([]);
                 setSummary({
                     total: data.summary.total,
                     critical: data.summary.critical,
@@ -480,6 +520,44 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white">Codebase Audit Log ({activeIssues.length} active)</h3>
                         </div>
 
+                        {selectedIssueIds.length > 0 && (
+                            <div className="px-6 py-3 bg-indigo-50/50 dark:bg-indigo-950/10 border-b border-slate-100 dark:border-[#383838] flex items-center justify-between animate-in fade-in duration-200">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400">
+                                        {selectedIssueIds.length} issues selected
+                                    </span>
+                                </div>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={copySelectedDetails}
+                                        className={`px-3 py-1.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all ${
+                                            isBulkCopied
+                                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                                        }`}
+                                    >
+                                        {isBulkCopied ? (
+                                            <>
+                                                <Check className="w-3.5 h-3.5" />
+                                                Copied Selected!
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="w-3.5 h-3.5" />
+                                                Copy Selected Details
+                                            </>
+                                        )}
+                                    </button>
+                                    <button
+                                        onClick={() => setSelectedIssueIds([])}
+                                        className="px-3 py-1.5 border border-slate-200 dark:border-[#484848] text-slate-600 dark:text-slate-300 rounded-full font-bold text-xs hover:bg-slate-50 dark:hover:bg-[#383838] transition-all"
+                                    >
+                                        Clear Selection
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {activeIssues.length === 0 ? (
                             <div className="py-20 text-center text-slate-400 space-y-2">
                                 <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
@@ -491,6 +569,14 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
                                         <tr className="bg-slate-50 dark:bg-[#282828] text-slate-400 uppercase font-black tracking-widest text-[9px] border-b border-slate-100 dark:border-[#383838]">
+                                            <th className="py-3 px-4 w-12 text-center">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={activeIssues.length > 0 && selectedIssueIds.length === activeIssues.length} 
+                                                    onChange={toggleSelectAll}
+                                                    className="rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]"
+                                                />
+                                            </th>
                                             <th className="py-3 px-4">Severity</th>
                                             <th className="py-3 px-4">Category</th>
                                             <th className="py-3 px-4">Module / File</th>
@@ -502,6 +588,14 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                     <tbody className="divide-y divide-slate-100 dark:divide-[#383838]">
                                         {activeIssues.map(issue => (
                                             <tr key={issue.id} className="hover:bg-slate-50/50 dark:hover:bg-[#383838]/20 transition-colors">
+                                                <td className="py-3.5 px-4 text-center">
+                                                    <input 
+                                                        type="checkbox" 
+                                                        checked={selectedIssueIds.includes(issue.id)} 
+                                                        onChange={() => toggleSelectIssue(issue.id)}
+                                                        className="rounded border-slate-300 dark:border-[#484848] text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-[#181818]"
+                                                    />
+                                                </td>
                                                 <td className="py-3.5 px-4">
                                                     <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
                                                         issue.severity === 'CRITICAL' ? 'bg-red-50 text-red-600 dark:bg-red-950/20' :
