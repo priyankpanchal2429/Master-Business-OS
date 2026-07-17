@@ -53,6 +53,25 @@ export const AiAuditor: React.FC = () => {
     const [selectedIssue, setSelectedIssue] = useState<AuditedIssue | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [isCopied, setIsCopied] = useState(false);
+    const [copiedIssueId, setCopiedIssueId] = useState<string | null>(null);
+
+    const copyIssueDetailsDirect = (issue: AuditedIssue) => {
+        const text = `
+Issue ID: ${issue.id}
+Severity: ${issue.severity}
+Category: ${issue.category}
+Module: ${issue.module}
+Page: ${issue.page}
+File Path: ${issue.filePath}${issue.lineNumber ? ` : L${issue.lineNumber}` : ''}
+Root Cause: ${issue.rootCause}
+Recommended Fix: ${issue.recommendedFix}
+Impact: ${issue.impact}
+${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
+`.trim();
+        navigator.clipboard.writeText(text);
+        setCopiedIssueId(issue.id);
+        setTimeout(() => setCopiedIssueId(null), 2000);
+    };
 
     const copyIssueDetails = (issue: AuditedIssue) => {
         const text = `
@@ -513,12 +532,25 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                                     )}
                                                 </td>
                                                 <td className="py-3.5 px-4 text-right">
-                                                    <button 
-                                                        onClick={() => setSelectedIssue(issue)}
-                                                        className="px-3.5 py-1.5 border border-slate-200 dark:border-[#484848] rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] font-bold transition-all"
-                                                    >
-                                                        Details
-                                                    </button>
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <button 
+                                                            onClick={() => copyIssueDetailsDirect(issue)}
+                                                            className={`p-1.5 border rounded-full transition-all ${
+                                                                copiedIssueId === issue.id 
+                                                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400' 
+                                                                    : 'border-slate-200 dark:border-[#484848] text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#383838] hover:text-slate-900 dark:hover:text-white'
+                                                            }`}
+                                                            title="Copy Details to Clipboard"
+                                                        >
+                                                            {copiedIssueId === issue.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => setSelectedIssue(issue)}
+                                                            className="px-3 py-1 border border-slate-200 dark:border-[#484848] rounded-full hover:bg-slate-100 dark:hover:bg-[#383838] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition-all"
+                                                        >
+                                                            Details
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
