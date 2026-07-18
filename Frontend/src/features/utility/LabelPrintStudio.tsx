@@ -30,7 +30,7 @@ export interface StudioRow {
     shipTo2?: string;       // Ship To line 2
     boxNumber?: string;
     netWeight?: string;
-    boxPartItems?: { name: string; qty: string }[];  // Multiple parts with individual QTYs
+    boxPartItems?: { name: string; qty: string; imageUrl?: string }[];  // Multiple parts with individual QTYs
     grossWeight?: string;
     // Box contents (machine → model → part)
     boxMachineName?: string;
@@ -451,7 +451,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
             const imageUrl = (item as any).imageUrl || (item as any).image_url || '';
             setCurrentRows(prev => prev.map(r => r.id === rowId ? {
                 ...r,
-                boxPartItems: [...(r.boxPartItems || []), { name: item.name || '', qty: '' }],
+                boxPartItems: [...(r.boxPartItems || []), { name: item.name || '', qty: '', imageUrl }],
                 // Use the first image selected; don't overwrite if already set
                 boxPartImageUrl: r.boxPartImageUrl || imageUrl
             } : r));
@@ -496,7 +496,13 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
 
         setCurrentRows(prev => prev.map(r => {
             if (r.id !== rowId) return r;
-            const updatedItems = (r.boxPartItems || []).map((p, i) => i === idx ? { ...p, [field]: value } : p);
+            const updatedItems = (r.boxPartItems || []).map((p, i) => {
+                if (i !== idx) return p;
+                if (field === 'name') {
+                    return { ...p, name: value, imageUrl: imageUrlToSet || p.imageUrl };
+                }
+                return { ...p, [field]: value };
+            });
             return {
                 ...r,
                 boxPartItems: updatedItems,

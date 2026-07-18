@@ -6,6 +6,7 @@ import React, { useRef, useEffect } from 'react';
 export interface BoxPartItem {
     name: string;
     qty: string;
+    imageUrl?: string;
 }
 
 export interface PackingBoxData {
@@ -69,7 +70,42 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
      * Part Scale helper — the ONLY place fontScale is applied.
      * All other sections use hardcoded em values.
      */
-    const ps = (base: number) => `${(base * fontScale).toFixed(2)}em`;
+    const ps = (baseEm: number) => `${baseEm * fontScale}em`;
+
+    const renderImages = () => {
+        const partImages = (boxData.partItems || [])
+            .map(p => p.imageUrl)
+            .filter(Boolean) as string[];
+        
+        let allImages = partImages.length > 0 ? partImages : (boxData.partImageUrl ? [boxData.partImageUrl] : []);
+        allImages = Array.from(new Set(allImages)); // Remove duplicates
+
+        if (allImages.length === 0) {
+            return (
+                <svg style={{ width: '38px', height: '38px', opacity: 0.18 }} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="1.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                    <polyline strokeWidth="1.5" points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" strokeWidth="1.5" />
+                </svg>
+            );
+        }
+
+        const maxH = allImages.length > 1 ? `${100 / allImages.length}%` : '75px';
+
+        return allImages.slice(0, 3).map((url, idx) => (
+            <img
+                key={idx}
+                src={url}
+                alt={`Part ${idx+1}`}
+                style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    maxHeight: maxH
+                }}
+            />
+        ));
+    };
 
     // Use partItems if provided and non-empty, else fall back to legacy partContents
     const partItems = boxData.partItems && boxData.partItems.length > 0
@@ -207,35 +243,20 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 display: 'flex',
                 overflow: 'hidden'
             }}>
-                {/* Left: Part image */}
+                {/* Left: Part image(s) */}
                 <div style={{
                     width: '88px',
                     flexShrink: 0,
                     borderRight: '1.5pt solid black',
                     display: 'flex',
+                    flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     background: '#f9f9f9',
-                    padding: '6px'
+                    padding: '6px',
+                    gap: '4px'
                 }}>
-                    {boxData.partImageUrl ? (
-                        <img
-                            src={boxData.partImageUrl}
-                            alt="Part"
-                            style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'contain',
-                                maxHeight: '75px'
-                            }}
-                        />
-                    ) : (
-                        <svg style={{ width: '38px', height: '38px', opacity: 0.18 }} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="1.5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-                            <polyline strokeWidth="1.5" points="3.27 6.96 12 12.01 20.73 6.96" />
-                            <line x1="12" y1="22.08" x2="12" y2="12" strokeWidth="1.5" />
-                        </svg>
-                    )}
+                    {renderImages()}
                 </div>
 
                 {/* Right: Hierarchy + Parts content */}
