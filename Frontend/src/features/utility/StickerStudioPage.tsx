@@ -190,7 +190,7 @@ export const StickerStudioPage: React.FC = () => {
                                 onClick={() => setTypeFilter('packing-box')}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${typeFilter === 'packing-box' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-dark-muted hover:bg-slate-200'}`}
                             >
-                                Box Sticker (Outer)
+                                Box Sticker
                             </button>
                         </div>
 
@@ -268,7 +268,7 @@ export const StickerStudioPage: React.FC = () => {
                                                     batch.stickerType === 'packing-item' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60' :
                                                     'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60'
                                                 }`}>
-                                                    {batch.stickerType === 'part-label' ? 'Part Label' : batch.stickerType === 'packing-item' ? 'Box Item (Inner)' : 'Box Sticker (Outer)'}
+                                                    {batch.stickerType === 'part-label' ? 'Part Label' : batch.stickerType === 'packing-item' ? 'Box Item (Inner)' : 'Box Sticker'}
                                                 </span>
                                             </td>
                                             <td className="py-3.5 font-semibold text-slate-700 dark:text-slate-300">

@@ -3,15 +3,29 @@
 import React, { useRef, useEffect } from 'react';
 
 export interface PackingBoxData {
+    // Header
     companyName: string;
-    consignee: string;
-    poDcNumber: string;
+    companyAddress?: string;
+    companyPhone?: string;
+
+    // Ship To
+    shipTo1: string;
+    shipTo2?: string;
+
+    // Box numbering
     boxNumber: string;
+    totalItems?: number;
+
+    // Contents
+    machineName?: string;
+    modelNumber?: string;
+    partContents?: string;
+    partQty?: string | number;
+    partImageUrl?: string;
+
+    // Weight
     netWeight: string | number;
     grossWeight: string | number;
-    fragile: boolean;
-    keepDry: boolean;
-    thisSideUp: boolean;
 }
 
 interface PackingBoxRendererProps {
@@ -19,56 +33,37 @@ interface PackingBoxRendererProps {
     fontScale?: number;
 }
 
-// Clean SVG Checkboxes for industrial printing
-const CheckedBox = () => (
-    <svg style={{ width: '14px', height: '14px', flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="3">
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
-    </svg>
-);
-
-const UncheckedBox = () => (
-    <svg style={{ width: '14px', height: '14px', flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2">
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-    </svg>
-);
-
 export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData, fontScale = 1 }) => {
-    const consigneeRef = useRef<HTMLDivElement>(null);
+    const shipToRef = useRef<HTMLDivElement>(null);
 
-    // Auto-fit Consignee text if needed
+    // Auto-fit Ship To text
     useEffect(() => {
-        if (!consigneeRef.current) return;
-        const fitText = () => {
-            const container = consigneeRef.current;
-            if (!container) return;
-            const content = container.firstChild as HTMLElement;
-            if (!content) return;
+        if (!shipToRef.current) return;
+        const container = shipToRef.current;
+        const content = container.firstChild as HTMLElement;
+        if (!content) return;
 
-            let size = 180;
+        let size = 160;
+        content.style.fontSize = `${size}%`;
+
+        while (
+            (content.scrollWidth > container.clientWidth || content.scrollHeight > container.clientHeight) &&
+            size > 60
+        ) {
+            size -= 5;
             content.style.fontSize = `${size}%`;
-            content.style.lineHeight = '1.2';
+        }
+    }, [boxData.shipTo1, boxData.shipTo2, fontScale]);
 
-            while (
-                (content.scrollWidth > container.clientWidth || content.scrollHeight > container.clientHeight) &&
-                size > 70
-            ) {
-                size -= 5;
-                content.style.fontSize = `${size}%`;
-            }
-
-            const finalSize = Math.floor(size * fontScale);
-            content.style.fontSize = `${finalSize}%`;
-        };
-        fitText();
-    }, [boxData.consignee, fontScale]);
+    // Scale helper — applies fontScale to em values
+    const s = (base: number) => `${(base * fontScale).toFixed(2)}em`;
 
     return (
         <div style={{
             width: '100%',
             height: '100%',
             background: 'white',
-            border: '2pt solid black',
+            border: '2.5pt solid black',
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
@@ -76,159 +71,300 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
             color: 'black',
             overflow: 'hidden',
             position: 'relative',
-            padding: '12px'
         }}>
-            {/* Top Header: Company & Title */}
+
+            {/* ── TOP HEADER: Company Name + Address + Phone ── */}
             <div style={{
+                background: 'black',
+                color: 'white',
+                padding: '6px 10px',
                 display: 'flex',
-                justifyContent: 'space-between',
                 alignItems: 'center',
-                paddingBottom: '8px',
-                borderBottom: '3px solid black',
-                marginBottom: '8px'
+                justifyContent: 'space-between',
+                gap: '8px',
+                flexShrink: 0
             }}>
-                <h1 style={{
-                    margin: 0,
-                    fontSize: '1em',
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', flex: 1, overflow: 'hidden' }}>
+                    <div style={{
+                        fontSize: s(0.9),
+                        fontWeight: 900,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        lineHeight: 1.1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                    }}>
+                        {boxData.companyName || 'RAJESH ENGINEERING'}
+                    </div>
+                    {(boxData.companyAddress || boxData.companyPhone) && (
+                        <div style={{
+                            fontSize: s(0.48),
+                            fontWeight: 700,
+                            opacity: 0.85,
+                            lineHeight: 1.3,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                        }}>
+                            {boxData.companyAddress && <span>{boxData.companyAddress}</span>}
+                            {boxData.companyAddress && boxData.companyPhone && <span>&nbsp;&nbsp;|&nbsp;&nbsp;</span>}
+                            {boxData.companyPhone && <span>{boxData.companyPhone}</span>}
+                        </div>
+                    )}
+                </div>
+                <div style={{
+                    border: '1.5px solid white',
+                    padding: '2px 7px',
+                    fontSize: s(0.5),
                     fontWeight: 900,
                     textTransform: 'uppercase',
-                    letterSpacing: '0.5px'
-                }}>
-                    {boxData.companyName || 'RAJESH ENGINEERING'}
-                </h1>
-                <span style={{
-                    background: 'black',
-                    color: 'white',
-                    padding: '3px 8px',
-                    fontSize: '0.65em',
-                    fontWeight: 900,
-                    textTransform: 'uppercase',
-                    letterSpacing: '1px'
+                    letterSpacing: '1px',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
                 }}>
                     DISPATCH LABEL
-                </span>
+                </div>
             </div>
 
-            {/* Consignee (To) Section */}
+            {/* ── CONSIGNEE / SHIP TO ── */}
             <div style={{
-                flex: 1,
-                border: '1.5pt solid black',
-                padding: '8px',
-                marginBottom: '8px',
+                borderBottom: '2pt solid black',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'center',
-                overflow: 'hidden'
+                flexShrink: 0
             }}>
+                {/* Label header */}
                 <div style={{
-                    fontSize: '0.6em',
+                    background: '#efefef',
+                    borderBottom: '1pt solid black',
+                    padding: '2px 10px',
+                    fontSize: s(0.5),
                     fontWeight: 900,
                     textTransform: 'uppercase',
-                    color: '#444',
-                    marginBottom: '4px',
-                    borderBottom: '1px solid black',
-                    paddingBottom: '2px'
+                    letterSpacing: '0.5px',
+                    color: '#333'
                 }}>
                     CONSIGNEE (SHIP TO):
                 </div>
-                <div ref={consigneeRef} style={{ flex: 1, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{
-                        fontWeight: 900,
-                        textTransform: 'uppercase',
-                        width: '100%',
-                        wordBreak: 'break-word',
-                        whiteSpace: 'pre-wrap',
-                        textAlign: 'center'
-                    }}>
-                        {boxData.consignee || 'CUSTOMER NAME & COMPLETE SHIPPING ADDRESS'}
-                    </div>
-                </div>
-            </div>
-
-            {/* Middle Grid: PO/DC No and Box Number */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
-                marginBottom: '8px'
-            }}>
-                <div style={{
-                    border: '1.5pt solid black',
-                    padding: '6px 8px',
+                {/* Ship To content */}
+                <div ref={shipToRef} style={{
+                    padding: '5px 10px 7px',
+                    minHeight: '38px',
+                    overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center'
                 }}>
-                    <span style={{ fontSize: '0.55em', fontWeight: 900, color: '#555', textTransform: 'uppercase' }}>
-                        PO / DC REF NO:
-                    </span>
-                    <span style={{ fontSize: `${0.85 * fontScale}em`, fontWeight: 900, textTransform: 'uppercase', marginTop: '2px' }}>
-                        {boxData.poDcNumber || 'N/A'}
-                    </span>
-                </div>
-                <div style={{
-                    border: '1.5pt solid black',
-                    padding: '6px 8px',
-                    background: '#f8f8f8',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    textAlign: 'center'
-                }}>
-                    <span style={{ fontSize: '0.55em', fontWeight: 900, color: '#555', textTransform: 'uppercase' }}>
-                        BOX / CARTON NO:
-                    </span>
-                    <span style={{ fontSize: `${1.1 * fontScale}em`, fontWeight: 900, textTransform: 'uppercase', marginTop: '2px' }}>
-                        {boxData.boxNumber || 'BOX 1 OF 1'}
-                    </span>
+                    <div style={{
+                        fontWeight: 900,
+                        textTransform: 'uppercase',
+                        wordBreak: 'break-word',
+                        lineHeight: 1.2
+                    }}>
+                        {boxData.shipTo1 || 'CUSTOMER NAME & SHIPPING ADDRESS'}
+                    </div>
+                    {boxData.shipTo2 && (
+                        <div style={{
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            wordBreak: 'break-word',
+                            marginTop: '2px',
+                            opacity: 0.8,
+                            lineHeight: 1.2
+                        }}>
+                            {boxData.shipTo2}
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* Weight Section & Handling Flags */}
+            {/* ── CONTENTS: Machine → Model → Part Name + Image + QTY ── */}
             <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1.2fr 1.8fr',
-                gap: '8px',
-                borderTop: '2px solid black',
-                paddingTop: '8px'
+                flex: 1,
+                borderBottom: '2pt solid black',
+                display: 'flex',
+                overflow: 'hidden'
             }}>
-                {/* Weight Blocks */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', justifyContent: 'center' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #ccc', paddingBottom: '2px' }}>
-                        <span style={{ fontSize: '0.65em', fontWeight: 900 }}>NET WT:</span>
-                        <span style={{ fontSize: `${0.75 * fontScale}em`, fontWeight: 900 }}>
-                            {boxData.netWeight ? `${boxData.netWeight} KG` : '-'}
-                        </span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '2px' }}>
-                        <span style={{ fontSize: '0.65em', fontWeight: 900 }}>GROSS WT:</span>
-                        <span style={{ fontSize: `${0.75 * fontScale}em`, fontWeight: 900 }}>
-                            {boxData.grossWeight ? `${boxData.grossWeight} KG` : '-'}
-                        </span>
-                    </div>
+                {/* Left: Part image */}
+                <div style={{
+                    width: '88px',
+                    flexShrink: 0,
+                    borderRight: '1.5pt solid black',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: '#f9f9f9',
+                    padding: '6px'
+                }}>
+                    {boxData.partImageUrl ? (
+                        <img
+                            src={boxData.partImageUrl}
+                            alt="Part"
+                            style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'contain',
+                                maxHeight: '75px'
+                            }}
+                        />
+                    ) : (
+                        <svg style={{ width: '38px', height: '38px', opacity: 0.18 }} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="1.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                            <polyline strokeWidth="1.5" points="3.27 6.96 12 12.01 20.73 6.96" />
+                            <line x1="12" y1="22.08" x2="12" y2="12" strokeWidth="1.5" />
+                        </svg>
+                    )}
                 </div>
 
-                {/* Handling Flags */}
+                {/* Right: Hierarchy info */}
                 <div style={{
+                    flex: 1,
+                    padding: '7px 10px',
                     display: 'flex',
-                    justifyContent: 'space-around',
-                    alignItems: 'center',
-                    borderLeft: '1.5pt solid black',
-                    paddingLeft: '8px',
-                    gap: '6px'
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: '3px',
+                    overflow: 'hidden'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: boxData.fragile ? 1 : 0.35 }}>
-                        {boxData.fragile ? <CheckedBox /> : <UncheckedBox />}
-                        <span style={{ fontSize: '0.58em', fontWeight: 900, textTransform: 'uppercase' }}>FRAGILE</span>
+                    {/* Machine */}
+                    {boxData.machineName && (
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                            <span style={{
+                                fontSize: s(0.44),
+                                fontWeight: 900,
+                                color: '#666',
+                                textTransform: 'uppercase',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}>MACHINE:</span>
+                            <span style={{
+                                fontSize: s(0.68),
+                                fontWeight: 900,
+                                textTransform: 'uppercase',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                            }}>{boxData.machineName}</span>
+                        </div>
+                    )}
+                    {/* Model */}
+                    {boxData.modelNumber && (
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                            <span style={{
+                                fontSize: s(0.44),
+                                fontWeight: 900,
+                                color: '#666',
+                                textTransform: 'uppercase',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}>MODEL:</span>
+                            <span style={{
+                                fontSize: s(0.72),
+                                fontWeight: 900,
+                                textTransform: 'uppercase',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                            }}>{boxData.modelNumber}</span>
+                        </div>
+                    )}
+                    {/* Part Name — main content */}
+                    <div style={{
+                        fontSize: s(0.8),
+                        fontWeight: 900,
+                        textTransform: 'uppercase',
+                        lineHeight: 1.15,
+                        wordBreak: 'break-word',
+                        borderTop: (boxData.machineName || boxData.modelNumber) ? '1pt solid #ddd' : 'none',
+                        paddingTop: (boxData.machineName || boxData.modelNumber) ? '4px' : '0',
+                        marginTop: (boxData.machineName || boxData.modelNumber) ? '2px' : '0'
+                    }}>
+                        {boxData.partContents || 'PART DESCRIPTION'}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: boxData.keepDry ? 1 : 0.35 }}>
-                        {boxData.keepDry ? <CheckedBox /> : <UncheckedBox />}
-                        <span style={{ fontSize: '0.58em', fontWeight: 900, textTransform: 'uppercase' }}>KEEP DRY</span>
+                    {/* QTY badge */}
+                    {boxData.partQty && (
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            marginTop: '3px'
+                        }}>
+                            <span style={{
+                                fontSize: s(0.44),
+                                fontWeight: 900,
+                                color: '#555',
+                                textTransform: 'uppercase'
+                            }}>QTY:</span>
+                            <span style={{
+                                background: 'black',
+                                color: 'white',
+                                padding: '1px 8px',
+                                fontSize: s(0.72),
+                                fontWeight: 900,
+                                letterSpacing: '0.5px'
+                            }}>{boxData.partQty}</span>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* ── BOTTOM: Box Number + Weight ── */}
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                flexShrink: 0
+            }}>
+                {/* Box Number */}
+                <div style={{
+                    borderRight: '1.5pt solid black',
+                    padding: '5px 8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    background: '#f5f5f5'
+                }}>
+                    <span style={{
+                        fontSize: s(0.44),
+                        fontWeight: 900,
+                        color: '#555',
+                        textTransform: 'uppercase'
+                    }}>BOX / CARTON NO:</span>
+                    <span style={{
+                        fontSize: s(0.92),
+                        fontWeight: 900,
+                        textTransform: 'uppercase',
+                        marginTop: '1px',
+                        lineHeight: 1
+                    }}>{boxData.boxNumber || 'BOX 1 OF 1'}</span>
+                    {boxData.totalItems != null && (
+                        <span style={{
+                            fontSize: s(0.46),
+                            fontWeight: 700,
+                            color: '#444',
+                            marginTop: '2px'
+                        }}>{boxData.totalItems} Item{boxData.totalItems !== 1 ? 's' : ''}</span>
+                    )}
+                </div>
+                {/* Weights */}
+                <div style={{
+                    padding: '5px 8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: '3px'
+                }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #ddd', paddingBottom: '2px' }}>
+                        <span style={{ fontSize: s(0.5), fontWeight: 900 }}>NET WT:</span>
+                        <span style={{ fontSize: s(0.6), fontWeight: 900 }}>
+                            {boxData.netWeight ? `${boxData.netWeight} KG` : '—'}
+                        </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: boxData.thisSideUp ? 1 : 0.35 }}>
-                        {boxData.thisSideUp ? <CheckedBox /> : <UncheckedBox />}
-                        <span style={{ fontSize: '0.58em', fontWeight: 900, textTransform: 'uppercase' }}>SIDE UP</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '1px' }}>
+                        <span style={{ fontSize: s(0.5), fontWeight: 900 }}>GROSS WT:</span>
+                        <span style={{ fontSize: s(0.6), fontWeight: 900 }}>
+                            {boxData.grossWeight ? `${boxData.grossWeight} KG` : '—'}
+                        </span>
                     </div>
                 </div>
             </div>

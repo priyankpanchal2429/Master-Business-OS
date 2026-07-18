@@ -26,14 +26,17 @@ export interface StudioRow {
     modelNumber?: string;
 
     // Packing Box fields
-    consignee?: string;
-    poDcNumber?: string;
+    shipTo1?: string;       // Ship To line 1
+    shipTo2?: string;       // Ship To line 2
     boxNumber?: string;
     netWeight?: string;
     grossWeight?: string;
-    fragile?: boolean;
-    keepDry?: boolean;
-    thisSideUp?: boolean;
+    // Box contents (machine → model → part)
+    boxMachineName?: string;
+    boxModelNumber?: string;
+    boxPartContents?: string;
+    boxPartQty?: string;
+    boxPartImageUrl?: string;
 
     // Packing Item fields
     partNumber?: string;
@@ -47,6 +50,8 @@ export interface StudioRow {
 
 interface GlobalSettings {
     companyName: string;
+    companyAddress: string;
+    companyPhone: string;
     mfgDate: string;
     showDate: boolean;
 }
@@ -178,6 +183,8 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     // Global Settings
     const [globalSettings, setGlobalSettings] = useState<GlobalSettings>({
         companyName: localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING',
+        companyAddress: localStorage.getItem('settings_org_address') || '',
+        companyPhone: localStorage.getItem('settings_org_phone') || '+91 9925663965',
         mfgDate: new Date().toISOString().split('T')[0],
         showDate: true
     });
@@ -187,7 +194,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         { id: 1, customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }
     ]);
     const [boxRows, setBoxRows] = useState<StudioRow[]>([
-        { id: 1, consignee: '', poDcNumber: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', fragile: true, keepDry: true, thisSideUp: true, qty: 1, fontScale: 1.0 }
+        { id: 1, shipTo1: '', shipTo2: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', boxPartQty: '', qty: 1, fontScale: 1.0 }
     ]);
 
     // Print Settings
@@ -269,18 +276,23 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     }, [activeTab]);
 
     // --- Helpers ---
+
+    /** Recalculates all box row boxNumbers to "Box N of TOTAL" */
+    const recalcBoxNumbers = (rows: StudioRow[]): StudioRow[] =>
+        rows.map((r, idx) => ({ ...r, boxNumber: `Box ${idx + 1} of ${rows.length}` }));
+
     const addRow = useCallback(() => {
         setCurrentRows(prev => {
             const lastRow = prev[prev.length - 1] || { id: Date.now(), qty: 1, fontScale: 1.0 };
-            return [...prev, {
+            const next = [...prev, {
                 ...lastRow,
                 id: Date.now(),
                 partName: activeTab === 'part-label' ? '' : lastRow.partName,
                 modelNumber: activeTab === 'part-label' ? '' : lastRow.modelNumber,
-                boxNumber: activeTab === 'packing-box' ? `Box ${prev.length + 1} of ${prev.length + 1}` : lastRow.boxNumber,
                 qty: 1,
                 fontScale: lastRow.fontScale || 1.0
             }];
+            return activeTab === 'packing-box' ? recalcBoxNumbers(next) : next;
         });
     }, [activeTab, setCurrentRows]);
 
@@ -290,13 +302,19 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
 
     const deleteRow = (id: number) => {
         if (currentRows.length > 1) {
-            setCurrentRows(prev => prev.filter(r => r.id !== id));
+            setCurrentRows(prev => {
+                const filtered = prev.filter(r => r.id !== id);
+                return activeTab === 'packing-box' ? recalcBoxNumbers(filtered) : filtered;
+            });
         }
     };
 
     const duplicateRow = useCallback((row: StudioRow) => {
-        setCurrentRows(prev => [...prev, { ...row, id: Date.now() }]);
-    }, [setCurrentRows]);
+        setCurrentRows(prev => {
+            const next = [...prev, { ...row, id: Date.now() }];
+            return activeTab === 'packing-box' ? recalcBoxNumbers(next) : next;
+        });
+    }, [activeTab, setCurrentRows]);
 
     const handleGlobalScaleChange = useCallback((val: string) => {
         const newVal = parseFloat(val);
@@ -338,6 +356,14 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                 partName: item.name || '',
                 modelNumber: item.sku || item.hsn_code || ''
             } : r));
+        } else if (activeTab === 'packing-box') {
+            // Store part name, image for box sticker content
+            const imageUrl = (item as any).imageUrl || (item as any).image_url || '';
+            setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+                ...r,
+                boxPartContents: item.name || '',
+                boxPartImageUrl: imageUrl
+            } : r));
         }
     };
 
@@ -345,16 +371,17 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         const vendor = vendors.find(v => v._id === vendorId);
         if (!vendor) return;
 
-        const addressBlock = [
-            vendor.name,
+        const line1 = vendor.name || '';
+        const line2 = [
             vendor.address,
             vendor.phone ? `Ph: ${vendor.phone}` : '',
             vendor.gstin ? `GSTIN: ${vendor.gstin}` : ''
-        ].filter(Boolean).join('\n');
+        ].filter(Boolean).join('  ');
 
         setCurrentRows(prev => prev.map(r => r.id === rowId ? {
             ...r,
-            consignee: addressBlock
+            shipTo1: line1,
+            shipTo2: line2
         } : r));
     };
 
@@ -371,7 +398,12 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
 
         const machine = machines.find(m => String(m._id || m.id) === machineId);
         if (machine) {
-            updateRow(rowId, 'partName', machine.name);
+            if (activeTab === 'packing-box') {
+                updateRow(rowId, 'boxMachineName', machine.name);
+                updateRow(rowId, 'boxModelNumber', ''); // reset model
+            } else {
+                updateRow(rowId, 'partName', machine.name);
+            }
         }
 
         if (machineId) {
@@ -403,7 +435,11 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         const selection = rowSelections[rowId];
         const machine = machines.find(m => String(m._id || m.id) === selection?.machineId);
         if (machine && modelName) {
-            updateRow(rowId, 'partName', `${machine.name} - ${modelName}`);
+            if (activeTab === 'packing-box') {
+                updateRow(rowId, 'boxModelNumber', modelName);
+            } else {
+                updateRow(rowId, 'partName', `${machine.name} - ${modelName}`);
+            }
         }
     };
 
@@ -443,7 +479,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         if (activeTab === 'part-label') {
             setPartRows([{ id: Date.now(), customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }]);
         } else if (activeTab === 'packing-box') {
-            setBoxRows([{ id: Date.now(), consignee: '', poDcNumber: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', fragile: true, keepDry: true, thisSideUp: true, qty: 1, fontScale: 1.0 }]);
+            setBoxRows([{ id: Date.now(), shipTo1: '', shipTo2: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', boxPartQty: '', qty: 1, fontScale: 1.0 }]);
         }
         setIsClearQueueConfirmOpen(false);
     };
@@ -716,7 +752,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                             onClick={() => setActiveTab('packing-box')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'packing-box' ? 'bg-white dark:bg-dark-card text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                         >
-                            Box Sticker (Outer)
+                            Box Sticker
                         </button>
                     </div>
 
@@ -782,6 +818,28 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                             />
                                             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Show Date</span>
                                         </label>
+                                    </div>
+                                )}
+                                {activeTab === 'packing-box' && (
+                                    <div className="space-y-2">
+                                        <div>
+                                            <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Company Address</label>
+                                            <input
+                                                value={globalSettings.companyAddress}
+                                                onChange={(e) => setGlobalSettings({ ...globalSettings, companyAddress: e.target.value })}
+                                                placeholder="e.g. Plot 12, Industrial Area, Ahmedabad"
+                                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Company Phone</label>
+                                            <input
+                                                value={globalSettings.companyPhone}
+                                                onChange={(e) => setGlobalSettings({ ...globalSettings, companyPhone: e.target.value })}
+                                                placeholder="+91 9925663965"
+                                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
+                                            />
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -880,20 +938,79 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                 </div>
                                             )}
                                             {activeTab === 'packing-box' && (
-                                                <div className="relative flex items-center w-full">
-                                                    <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
-                                                        <BuildingIcon />
-                                                    </span>
-                                                    <select
-                                                        onChange={(e) => populateFromVendor(row.id, e.target.value)}
-                                                        defaultValue=""
-                                                        className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
-                                                    >
-                                                        <option value="" disabled>Quick Select Consignee...</option>
-                                                        {vendors.map(v => (
-                                                            <option key={v._id} value={v._id}>{v.name}</option>
-                                                        ))}
-                                                    </select>
+                                                <div className="flex flex-col gap-2 w-full">
+                                                    {/* Quick Select Consignee from vendors */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <BuildingIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => populateFromVendor(row.id, e.target.value)}
+                                                            defaultValue=""
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                        >
+                                                            <option value="" disabled>Quick Select Consignee from DB...</option>
+                                                            {vendors.map(v => (
+                                                                <option key={v._id} value={v._id}>{v.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 1st: Machine */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <MachineIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => handleMachineChange(row.id, e.target.value)}
+                                                            value={rowSelections[row.id]?.machineId || ''}
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                        >
+                                                            <option value="">1st Select Machine...</option>
+                                                            {machines.map(m => (
+                                                                <option key={m.id || m._id} value={m.id || m._id}>{m.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 2nd: Model */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <ModelIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => handleModelChange(row.id, e.target.value)}
+                                                            value={rowSelections[row.id]?.model || ''}
+                                                            disabled={!rowSelections[row.id]?.machineId}
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate disabled:opacity-50"
+                                                        >
+                                                            <option value="">2nd Select Model...</option>
+                                                            {(rowSelections[row.id]?.modelsList || []).map(m => (
+                                                                <option key={m._id || m.id || m.model_number} value={m.model_number}>
+                                                                    {m.model_number}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 3rd: Part Name */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <BoxIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => populateFromInventory(row.id, e.target.value)}
+                                                            defaultValue=""
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                        >
+                                                            <option value="" disabled>3rd Select Part...</option>
+                                                            {getFilteredInventoryItems(row.id).map(item => (
+                                                                <option key={item.id || item._id} value={item.id || item._id}>
+                                                                    {item.name}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             )}
                                         </div>
@@ -933,38 +1050,33 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                         {/* --- MODE 2: PACKING BOX FIELDS --- */}
                                         {activeTab === 'packing-box' && (
                                             <>
-                                                <textarea
-                                                    rows={2}
-                                                    value={row.consignee || ''}
-                                                    onChange={(e) => updateRow(row.id, 'consignee', e.target.value)}
-                                                    placeholder="Consignee Name & Complete Shipping Address"
-                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 resize-none focus:outline-none focus:border-blue-500"
+                                                {/* Ship To Line 1 */}
+                                                <input
+                                                    value={row.shipTo1 || ''}
+                                                    onChange={(e) => updateRow(row.id, 'shipTo1', e.target.value)}
+                                                    placeholder="Ship To (Line 1) — Customer / Company Name"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
                                                 />
+                                                {/* Ship To Line 2 */}
+                                                <input
+                                                    value={row.shipTo2 || ''}
+                                                    onChange={(e) => updateRow(row.id, 'shipTo2', e.target.value)}
+                                                    placeholder="Ship To (Line 2) — Address / City / PIN"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                />
+                                                {/* Part Name (editable override) */}
+                                                <input
+                                                    value={row.boxPartContents || ''}
+                                                    onChange={(e) => updateRow(row.id, 'boxPartContents', e.target.value)}
+                                                    placeholder="Part / Contents Description"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
+                                                />
+                                                {/* Part QTY + Print Qty */}
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <input
-                                                        value={row.poDcNumber || ''}
-                                                        onChange={(e) => updateRow(row.id, 'poDcNumber', e.target.value)}
-                                                        placeholder="PO / DC Ref No."
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                    <input
-                                                        value={row.boxNumber || ''}
-                                                        onChange={(e) => updateRow(row.id, 'boxNumber', e.target.value)}
-                                                        placeholder="Box 1 of 5"
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                </div>
-                                                <div className="grid grid-cols-3 gap-2">
-                                                    <input
-                                                        value={row.netWeight || ''}
-                                                        onChange={(e) => updateRow(row.id, 'netWeight', e.target.value)}
-                                                        placeholder="Net Wt (kg)"
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                    <input
-                                                        value={row.grossWeight || ''}
-                                                        onChange={(e) => updateRow(row.id, 'grossWeight', e.target.value)}
-                                                        placeholder="Gross Wt"
+                                                        value={row.boxPartQty || ''}
+                                                        onChange={(e) => updateRow(row.id, 'boxPartQty', e.target.value)}
+                                                        placeholder="Part QTY (e.g. 50)"
                                                         className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
                                                     />
                                                     <input
@@ -976,19 +1088,20 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                         placeholder="Print Qty"
                                                     />
                                                 </div>
-                                                <div className="flex items-center justify-between px-2 py-1.5 bg-slate-50 dark:bg-dark-bg rounded border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                                                    <label className="flex items-center gap-1.5 cursor-pointer">
-                                                        <input type="checkbox" checked={row.fragile ?? true} onChange={(e) => updateRow(row.id, 'fragile', e.target.checked)} className="rounded accent-blue-600" />
-                                                        Fragile
-                                                    </label>
-                                                    <label className="flex items-center gap-1.5 cursor-pointer">
-                                                        <input type="checkbox" checked={row.keepDry ?? true} onChange={(e) => updateRow(row.id, 'keepDry', e.target.checked)} className="rounded accent-blue-600" />
-                                                        Keep Dry
-                                                    </label>
-                                                    <label className="flex items-center gap-1.5 cursor-pointer">
-                                                        <input type="checkbox" checked={row.thisSideUp ?? true} onChange={(e) => updateRow(row.id, 'thisSideUp', e.target.checked)} className="rounded accent-blue-600" />
-                                                        Side Up
-                                                    </label>
+                                                {/* Weights */}
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input
+                                                        value={row.netWeight || ''}
+                                                        onChange={(e) => updateRow(row.id, 'netWeight', e.target.value)}
+                                                        placeholder="Net Wt (kg)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
+                                                    <input
+                                                        value={row.grossWeight || ''}
+                                                        onChange={(e) => updateRow(row.id, 'grossWeight', e.target.value)}
+                                                        placeholder="Gross Wt (kg)"
+                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                    />
                                                 </div>
                                             </>
                                         )}
@@ -1150,17 +1263,22 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                         )}
 
                                                         {activeTab === 'packing-box' && (
-                                                            <PackingBoxRenderer
+                                                             <PackingBoxRenderer
                                                                 boxData={{
                                                                     companyName: globalSettings.companyName,
-                                                                    consignee: labelInfo.consignee || '',
-                                                                    poDcNumber: labelInfo.poDcNumber || '',
+                                                                    companyAddress: globalSettings.companyAddress,
+                                                                    companyPhone: globalSettings.companyPhone,
+                                                                    shipTo1: labelInfo.shipTo1 || '',
+                                                                    shipTo2: labelInfo.shipTo2 || '',
                                                                     boxNumber: labelInfo.boxNumber || '',
+                                                                    totalItems: labelInfo.boxPartQty ? Number(labelInfo.boxPartQty) : undefined,
+                                                                    machineName: labelInfo.boxMachineName || '',
+                                                                    modelNumber: labelInfo.boxModelNumber || '',
+                                                                    partContents: labelInfo.boxPartContents || '',
+                                                                    partQty: labelInfo.boxPartQty || '',
+                                                                    partImageUrl: labelInfo.boxPartImageUrl || '',
                                                                     netWeight: labelInfo.netWeight || '',
-                                                                    grossWeight: labelInfo.grossWeight || '',
-                                                                    fragile: labelInfo.fragile ?? true,
-                                                                    keepDry: labelInfo.keepDry ?? true,
-                                                                    thisSideUp: labelInfo.thisSideUp ?? true
+                                                                    grossWeight: labelInfo.grossWeight || ''
                                                                 }}
                                                                 fontScale={labelInfo.fontScale || 1.0}
                                                             />
