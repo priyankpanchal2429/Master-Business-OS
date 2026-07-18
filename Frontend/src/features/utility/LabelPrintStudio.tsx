@@ -148,6 +148,98 @@ const ModelIcon = () => (
     </svg>
 );
 
+const PartSearchSelect = ({ value, onChange, options, placeholder }: { value: string, onChange: (val: string) => void, options: { id: string | number, name: string }[], placeholder: string }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const wrapperRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+                if (isOpen && search && search !== value) {
+                    onChange(search);
+                }
+                setIsOpen(false);
+                setSearch('');
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [search, value, onChange, isOpen]);
+
+    const displayValue = isOpen ? search : value;
+    
+    const filteredOptions = options.filter(o => 
+        (o.name || '').toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div ref={wrapperRef} className="relative flex-1">
+            <div className="relative">
+                <input
+                    type="text"
+                    value={displayValue}
+                    onChange={(e) => {
+                        setSearch(e.target.value);
+                        if (!isOpen) setIsOpen(true);
+                    }}
+                    onFocus={() => {
+                        setSearch(value);
+                        setIsOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (search) onChange(search);
+                            setIsOpen(false);
+                            setSearch('');
+                        }
+                    }}
+                    placeholder={placeholder}
+                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 font-bold pr-6"
+                />
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (!isOpen) setSearch(value);
+                        setIsOpen(!isOpen);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                >
+                    <svg className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+            </div>
+            
+            {isOpen && (
+                <div className="absolute z-[100] w-full mt-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                    {filteredOptions.length > 0 ? (
+                        filteredOptions.map(opt => (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                    onChange(opt.name);
+                                    setSearch('');
+                                    setIsOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors border-b border-slate-50 dark:border-dark-border last:border-0"
+                            >
+                                {opt.name}
+                            </button>
+                        ))
+                    ) : (
+                        <div className="px-3 py-2 text-xs text-slate-400 italic text-center">
+                            {search ? 'Press Enter to use custom name' : 'No matching parts'}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 interface LabelPrintStudioProps {
     onClose?: () => void;
     isEmbedded?: boolean;
@@ -1088,18 +1180,19 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                     )}
                                                     {(row.boxPartItems || []).map((item, pIdx) => (
                                                         <div key={pIdx} className="flex gap-1 items-center">
-                                                            <input
-                                                                list={`part-list-${row.id}`}
+                                                            <PartSearchSelect
                                                                 value={item.name}
-                                                                onChange={e => updatePartItem(row.id, pIdx, 'name', e.target.value)}
+                                                                onChange={(val) => updatePartItem(row.id, pIdx, 'name', val)}
                                                                 placeholder="Part name..."
-                                                                className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 font-bold"
+                                                                options={getFilteredInventoryItems(row.id).map(inv => ({
+                                                                    id: String(inv.id || inv._id || Math.random()),
+                                                                    name: inv.name || ''
+                                                                }))}
                                                             />
                                                             <input
                                                                 value={item.qty}
                                                                 onChange={e => updatePartItem(row.id, pIdx, 'qty', e.target.value)}
                                                                 placeholder="QTY"
-
                                                                 className="w-14 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 text-center"
                                                             />
                                                             <button
@@ -1111,11 +1204,6 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                             </button>
                                                         </div>
                                                     ))}
-                                                    <datalist id={`part-list-${row.id}`}>
-                                                        {getFilteredInventoryItems(row.id).map(item => (
-                                                            <option key={item.id || item._id} value={item.name} />
-                                                        ))}
-                                                    </datalist>
                                                 </div>
                                                 {/* Print Qty */}
                                                 <input
