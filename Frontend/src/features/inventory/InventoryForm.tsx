@@ -335,17 +335,6 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         </div>
                     </div>
 
-                    {/* Model Number / SKU */}
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Model Number / SKU</label>
-                        <input
-                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.model_number || ''}
-                            onChange={e => setFormData({ ...formData, model_number: e.target.value })}
-                            placeholder="e.g. REG-1816-M"
-                        />
-                    </div>
-
                 </div>
             </div>
         </motion.div>
@@ -364,34 +353,13 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
                     <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier &amp; Specs
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Size / Dimensions</label>
-                        <input
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.size || ''}
-                            onChange={e => setFormData({ ...formData, size: e.target.value })}
-                            placeholder="e.g. 12 inch / M8x40"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">HSN Code</label>
-                        <input
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.hsn_code || ''}
-                            onChange={e => setFormData({ ...formData, hsn_code: e.target.value })}
-                            placeholder="e.g. 8481"
-                        />
-                    </div>
-                </div>
                 <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
-                    <textarea
-                        rows={3}
-                        className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
-                        value={formData.description || ''}
-                        onChange={e => setFormData({ ...formData, description: e.target.value })}
-                        placeholder="Add a brief description about this item..."
+                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Size / Dimensions</label>
+                    <input
+                        className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                        value={formData.size || ''}
+                        onChange={e => setFormData({ ...formData, size: e.target.value })}
+                        placeholder="e.g. 12 inch / M8x40"
                     />
                 </div>
             </div>
