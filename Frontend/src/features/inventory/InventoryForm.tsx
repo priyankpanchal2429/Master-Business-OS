@@ -337,18 +337,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
                 </div>
             </div>
-        </motion.div>
-    );
 
-    const renderSpecs = () => (
-        <motion.div
-            key="specs"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-            className="flex flex-col gap-6"
-        >
+            {/* Identifier & Specs — below vendor section */}
             <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
                     <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier &amp; Specs
@@ -363,7 +353,18 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     />
                 </div>
             </div>
+        </motion.div>
+    );
 
+    const renderSpecs = () => (
+        <motion.div
+            key="specs"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-6"
+        >
             <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
                     <Icons.CreditCard className="w-4 h-4 text-emerald-500" /> Pricing Information
