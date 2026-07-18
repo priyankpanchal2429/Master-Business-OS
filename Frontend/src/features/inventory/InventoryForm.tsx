@@ -399,7 +399,10 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             required
                             className="w-full bg-white dark:bg-dark-bg border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-50 dark:focus:ring-emerald-900/20 focus:border-emerald-400 transition-all placeholder-slate-400 shadow-sm"
                             value={formData.unit_price ?? ''}
-                            onChange={e => setFormData({ ...formData, unit_price: parseFloat(e.target.value) || 0 })}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setFormData({ ...formData, unit_price: val === '' ? undefined : parseFloat(val) });
+                            }}
                             placeholder="0.00"
                         />
                     </div>
@@ -409,8 +412,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             type="number"
                             step="any"
                             className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.gst_rate ?? 18}
-                            onChange={e => setFormData({ ...formData, gst_rate: parseFloat(e.target.value) || 0 })}
+                            value={formData.gst_rate ?? ''}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setFormData({ ...formData, gst_rate: val === '' ? undefined : parseFloat(val) });
+                            }}
                             placeholder="18"
                         />
                     </div>
@@ -420,8 +426,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             type="number"
                             step="any"
                             className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.margin_rate ?? 20}
-                            onChange={e => setFormData({ ...formData, margin_rate: parseFloat(e.target.value) || 0 })}
+                            value={formData.margin_rate ?? ''}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setFormData({ ...formData, margin_rate: val === '' ? undefined : parseFloat(val) });
+                            }}
                             placeholder="20"
                         />
                     </div>
