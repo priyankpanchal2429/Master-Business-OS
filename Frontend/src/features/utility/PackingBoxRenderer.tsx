@@ -117,7 +117,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 marginBottom: '8px',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'flex-start',
+                justifyContent: 'center',
                 overflow: 'hidden'
             }}>
                 <div style={{
@@ -131,13 +131,14 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 }}>
                     CONSIGNEE (SHIP TO):
                 </div>
-                <div ref={consigneeRef} style={{ flex: 1, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+                <div ref={consigneeRef} style={{ flex: 1, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{
                         fontWeight: 900,
                         textTransform: 'uppercase',
                         width: '100%',
                         wordBreak: 'break-word',
-                        whiteSpace: 'pre-wrap'
+                        whiteSpace: 'pre-wrap',
+                        textAlign: 'center'
                     }}>
                         {boxData.consignee || 'CUSTOMER NAME & COMPLETE SHIPPING ADDRESS'}
                     </div>

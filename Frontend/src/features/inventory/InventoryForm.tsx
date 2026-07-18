@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
@@ -36,6 +37,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [activeTab, setActiveTab] = useState<'general' | 'specs' | 'compatibility'>('general');
     const [availableMachines, setAvailableMachines] = useState<any[]>([]);
     const [machineModelsMap, setMachineModelsMap] = useState<Record<string, any[]>>({});
     const [selectedFleetId, setSelectedFleetId] = useState<string>('');
@@ -137,6 +139,16 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
             return;
         }
 
+        if (!formData.category?.trim()) {
+            showToast('Please select or enter a category.', 'error');
+            return;
+        }
+
+        if (formData.unit_price === undefined || formData.unit_price === null || formData.unit_price < 0) {
+            showToast('Please enter a valid purchase price.', 'error');
+            return;
+        }
+
         // Local duplicate name pre-validation (case-insensitive)
         const newName = formData.name.trim().toLowerCase();
         const isDuplicate = items.some(item => 
@@ -172,14 +184,22 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         }
     };
 
-    return (
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto custom-scrollbar">
+    // Render helpers for tabs
+    const renderGeneralInfo = () => (
+        <motion.div
+            key="general"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-6"
+        >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                 {/* Left Column: Image Section */}
                 <div className="md:col-span-4 flex flex-col gap-3">
                     <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Product Image</label>
                     <div
-                        className="relative aspect-square w-full border border-slate-200 dark:border-dark-border rounded-2xl flex flex-col items-center justify-center text-center hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-blue-400 transition-all duration-300 cursor-pointer overflow-hidden bg-slate-50 dark:bg-dark-bg shadow-sm group"
+                        className="relative aspect-square w-full border-2 border-dashed border-slate-200 dark:border-dark-border rounded-2xl flex flex-col items-center justify-center text-center hover:bg-slate-50/50 dark:hover:bg-dark-hover hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-300 cursor-pointer overflow-hidden bg-slate-50/30 dark:bg-dark-bg shadow-sm group"
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <input
@@ -198,17 +218,18 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     className="w-full h-full object-contain p-2"
                                     onError={(e) => (e.currentTarget.style.display = 'none')}
                                 />
-                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold text-white">
-                                    Change Image
+                                <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-xs font-bold text-white gap-2">
+                                    <Icons.Upload className="w-6 h-6" />
+                                    <span>Change Image</span>
                                 </div>
                             </>
                         ) : (
                             <div className="flex flex-col items-center p-4">
-                                <div className="w-10 h-10 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 group-hover:text-blue-600 group-hover:border-blue-200 transition-all duration-300 shadow-sm">
-                                    <Icons.Inventory className="w-5 h-5" />
+                                <div className="w-12 h-12 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-400 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 group-hover:text-blue-600 group-hover:border-blue-200 group-hover:shadow-md transition-all duration-300 shadow-sm">
+                                    <Icons.Inventory className="w-6 h-6" />
                                 </div>
-                                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Upload Image</p>
-                                <p className="text-[10px] font-medium text-slate-400 mt-1">Click to browse</p>
+                                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Upload Image</p>
+                                <p className="text-[10px] font-medium text-slate-400 mt-1">Click to browse or drag & drop</p>
                             </div>
                         )}
                     </div>
@@ -216,7 +237,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     <input
                         type="url"
                         placeholder="Or paste Image URL..."
-                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-medium text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all text-center shadow-sm"
+                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-medium text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all text-center shadow-sm"
                         value={formData.image_url || ''}
                         onClick={(e) => e.stopPropagation()}
                         onChange={e => setFormData({ ...formData, image_url: e.target.value })}
@@ -224,13 +245,13 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 </div>
 
                 {/* Right Column: Fields Section */}
-                <div className="md:col-span-8 flex flex-col gap-4">
+                <div className="md:col-span-8 flex flex-col gap-5">
                     {/* Product Name */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Product Name</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Product Name <span className="text-red-500">*</span></label>
                         <input
                             required
-                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                             value={formData.name || ''}
                             onChange={e => setFormData({ ...formData, name: e.target.value })}
                             placeholder="e.g. Industrial Cutter X200"
@@ -239,12 +260,12 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
                     {/* Category */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Category *</label>
-                        <div className="flex flex-col sm:flex-row gap-2">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Category <span className="text-red-500">*</span></label>
+                        <div className="flex flex-col sm:flex-row gap-3">
                             <div className="flex-1 relative">
                                 <select
                                     required={!isCustomCategory}
-                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm"
+                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
                                     value={isCustomCategory ? 'CUSTOM' : (formData.category || '')}
                                     onChange={e => {
                                         const val = e.target.value;
@@ -265,7 +286,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     </optgroup>
                                     <option value="CUSTOM">+ Add Custom Category (Write-In)...</option>
                                 </select>
-                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400">
                                     <Icons.ChevronDown className="w-4 h-4" />
                                 </div>
                             </div>
@@ -275,7 +296,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     <input
                                         required
                                         type="text"
-                                        className="w-full bg-white dark:bg-dark-card border border-blue-300 dark:border-blue-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition-all placeholder-slate-400 shadow-sm"
+                                        className="w-full bg-white dark:bg-dark-card border border-blue-300 dark:border-blue-700/50 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-500 transition-all placeholder-slate-400 shadow-sm"
                                         placeholder="Type custom category..."
                                         value={formData.category || ''}
                                         onChange={e => setFormData({ ...formData, category: e.target.value })}
@@ -285,137 +306,13 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         </div>
                     </div>
 
-                    {/* Used In / Machine Compatibility Multi-Select Tag Pills */}
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Used In (Machine Fleet Compatibility)</label>
-                        <div className="p-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl shadow-sm space-y-3">
-                            {/* Selected Tag Pills */}
-                            <div className="flex flex-wrap items-center gap-2 min-h-[32px]">
-                                {selectedTags.length === 0 && (
-                                    <span className="text-xs text-slate-400 italic">No machines/locations assigned yet. Select from fleet below or type custom tag.</span>
-                                )}
-                                {selectedTags.map(tag => (
-                                    <span
-                                        key={tag}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-bold border border-blue-200/60 dark:border-blue-800/60"
-                                    >
-                                        <Icons.Zap className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                                        {tag}
-                                        <button
-                                            type="button"
-                                            onClick={() => removeTag(tag)}
-                                            className="hover:bg-blue-200 dark:hover:bg-blue-800 rounded p-0.5 text-blue-500 hover:text-blue-800 dark:hover:text-white transition-colors"
-                                        >
-                                            <Icons.X className="w-3 h-3" />
-                                        </button>
-                                    </span>
-                                ))}
-                            </div>
-
-                            {/* Controls: Always-On 2-Tier Smart Selector & Scoped Write-In */}
-                            <div className="flex flex-col sm:flex-row gap-2 border-t border-slate-100 dark:border-dark-border/60 pt-2.5">
-                                {/* Tier 1: Fleet Picker (Hidden when a machine is already selected above in Category) */}
-                                {!activeFleetId && (
-                                    <div className="flex-1 relative">
-                                        <select
-                                            value={selectedFleetId}
-                                            onChange={(e) => {
-                                                const fleetId = e.target.value;
-                                                setSelectedFleetId(fleetId);
-                                            }}
-                                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none focus:border-blue-500 cursor-pointer appearance-none pr-8"
-                                        >
-                                            <option value="">+ Pick Machine Fleet...</option>
-                                            {availableMachines.map(m => (
-                                                <option key={m._id || m.id} value={String(m._id || m.id)}>{m.name}</option>
-                                            ))}
-                                        </select>
-                                        <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-slate-400">
-                                            <Icons.ChevronDown className="w-3.5 h-3.5" />
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Tier 2: Model Picker (Automatically activates when Category or Step 1 is selected) */}
-                                {activeFleetId && (
-                                    <div className="flex-1 relative animate-fadeIn">
-                                        <select
-                                            value=""
-                                            onChange={(e) => {
-                                                if (!activeFleetMachine) return;
-                                                if (e.target.value === 'ALL') {
-                                                    addTag(activeFleetMachine.name.trim());
-                                                } else {
-                                                    addTag(e.target.value);
-                                                }
-                                                if (selectedFleetId) setSelectedFleetId('');
-                                            }}
-                                            className="w-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-lg px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer appearance-none pr-8 shadow-sm"
-                                        >
-                                            <option value="" disabled>+ Pick {activeFleetMachine?.name} Model...</option>
-                                            <option value="ALL">All Models (General {activeFleetMachine?.name})</option>
-                                            {(machineModelsMap[activeFleetId] || []).map(mod => (
-                                                <option key={mod._id || mod.id} value={mod.model_number}>Model: {mod.model_number}</option>
-                                            ))}
-                                            {(machineModelsMap[activeFleetId] || []).length === 0 && (
-                                                <option value="" disabled>(No sub-models inside Machines Hub yet — type model in box to right)</option>
-                                            )}
-                                        </select>
-                                        <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-emerald-600 dark:text-emerald-400">
-                                            <Icons.ChevronDown className="w-3.5 h-3.5" />
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Scoped Write-In Box */}
-                                <div className="flex items-center gap-1.5 flex-1">
-                                    <input
-                                        type="text"
-                                        value={customTagInput}
-                                        onChange={(e) => setCustomTagInput(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                if (activeFleetMachine && customTagInput.trim()) {
-                                                    addTag(customTagInput.trim());
-                                                    if (selectedFleetId) setSelectedFleetId('');
-                                                } else if (customTagInput.trim()) {
-                                                    addTag(customTagInput);
-                                                }
-                                                setCustomTagInput('');
-                                            }
-                                        }}
-                                        placeholder={activeFleetMachine ? `Type model for ${activeFleetMachine.name} & Enter...` : "Type custom tag & press Enter..."}
-                                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 font-medium"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            if (activeFleetMachine && customTagInput.trim()) {
-                                                addTag(customTagInput.trim());
-                                                if (selectedFleetId) setSelectedFleetId('');
-                                            } else if (customTagInput.trim()) {
-                                                addTag(customTagInput);
-                                            }
-                                            setCustomTagInput('');
-                                        }}
-                                        disabled={!customTagInput.trim()}
-                                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1 shrink-0"
-                                    >
-                                        <Icons.Plus className="w-3.5 h-3.5 shrink-0" /> Add
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Vendor */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Vendor *</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Vendor <span className="text-red-500">*</span></label>
                         <div className="relative">
                             <select
                                 required
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-8 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm"
+                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
                                 value={formData.vendor_id || ''}
                                 onChange={e => {
                                     const selectedId = e.target.value;
@@ -432,101 +329,355 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     <option key={v._id} value={v._id} className="bg-white dark:bg-dark-card">{v.name}</option>
                                 ))}
                             </select>
-                            <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-500 dark:text-dark-muted">
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-500 dark:text-dark-muted">
                                 <Icons.ChevronDown className="w-4 h-4" />
                             </div>
                         </div>
                     </div>
 
-                    {/* Specifications Grid: Size, Model Number, Purchase Price, GST, Margin */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Size</label>
-                            <input
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                value={formData.size || ''}
-                                onChange={e => setFormData({ ...formData, size: e.target.value })}
-                                placeholder="e.g. 12 inch / M8x40"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Model Number / SKU</label>
-                            <input
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                value={formData.model_number || ''}
-                                onChange={e => setFormData({ ...formData, model_number: e.target.value })}
-                                placeholder="e.g. REG-1816-M"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Purchase Price (₹) *</label>
-                            <input
-                                type="number"
-                                step="any"
-                                required
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                value={formData.unit_price ?? ''}
-                                onChange={e => setFormData({ ...formData, unit_price: parseFloat(e.target.value) || 0 })}
-                                placeholder="0.00"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Default GST (%)</label>
-                            <input
-                                type="number"
-                                step="any"
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                value={formData.gst_rate ?? 18}
-                                onChange={e => setFormData({ ...formData, gst_rate: parseFloat(e.target.value) || 0 })}
-                                placeholder="18"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Default Margin (%)</label>
-                            <input
-                                type="number"
-                                step="any"
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                                value={formData.margin_rate ?? 20}
-                                onChange={e => setFormData({ ...formData, margin_rate: parseFloat(e.target.value) || 0 })}
-                                placeholder="20"
-                            />
-                        </div>
-                    </div>
-
                     {/* Description */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">Description</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
                         <textarea
-                            rows={2}
-                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm"
+                            rows={3}
+                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
                             value={formData.description || ''}
                             onChange={e => setFormData({ ...formData, description: e.target.value })}
-                            placeholder="Short description..."
+                            placeholder="Add a brief description about this item..."
+                        />
+                    </div>
+                </div>
+            </div>
+        </motion.div>
+    );
+
+    const renderSpecs = () => (
+        <motion.div
+            key="specs"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-6"
+        >
+            <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
+                    <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier & Specs
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Size / Dimensions</label>
+                        <input
+                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.size || ''}
+                            onChange={e => setFormData({ ...formData, size: e.target.value })}
+                            placeholder="e.g. 12 inch / M8x40"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Model Number / SKU</label>
+                        <input
+                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.model_number || ''}
+                            onChange={e => setFormData({ ...formData, model_number: e.target.value })}
+                            placeholder="e.g. REG-1816-M"
                         />
                     </div>
                 </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-dark-card">
-                <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-500 dark:text-dark-muted border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm">Cancel</button>
-                <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all disabled:opacity-75 disabled:cursor-wait shadow-sm flex items-center justify-center gap-2 min-w-[150px]"
-                >
-                    {isSubmitting ? (
-                        <>
-                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            {initialData ? 'Updating...' : 'Creating...'}
-                        </>
-                    ) : (
-                        initialData ? 'Update Product' : 'Create Product'
+            <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
+                    <Icons.CreditCard className="w-4 h-4 text-emerald-500" /> Pricing Information
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Purchase Price (₹) <span className="text-red-500">*</span></label>
+                        <input
+                            type="number"
+                            step="any"
+                            required
+                            className="w-full bg-white dark:bg-dark-bg border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-50 dark:focus:ring-emerald-900/20 focus:border-emerald-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.unit_price ?? ''}
+                            onChange={e => setFormData({ ...formData, unit_price: parseFloat(e.target.value) || 0 })}
+                            placeholder="0.00"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Default GST (%)</label>
+                        <input
+                            type="number"
+                            step="any"
+                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.gst_rate ?? 18}
+                            onChange={e => setFormData({ ...formData, gst_rate: parseFloat(e.target.value) || 0 })}
+                            placeholder="18"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Default Margin (%)</label>
+                        <input
+                            type="number"
+                            step="any"
+                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.margin_rate ?? 20}
+                            onChange={e => setFormData({ ...formData, margin_rate: parseFloat(e.target.value) || 0 })}
+                            placeholder="20"
+                        />
+                    </div>
+                </div>
+            </div>
+        </motion.div>
+    );
+
+    const renderCompatibility = () => (
+        <motion.div
+            key="compatibility"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-6"
+        >
+            <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-4">
+                <div className="flex flex-col gap-1 mb-2">
+                    <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                        <Icons.Zap className="w-4 h-4 text-amber-500" /> Machine Fleet Compatibility
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-dark-muted">Select which machines or locations this product is used in. This helps with filtering and organizing inventory for specific jobs.</p>
+                </div>
+                
+                {/* Selected Tag Pills */}
+                <div className="flex flex-wrap items-center gap-2 min-h-[40px] p-3 bg-white dark:bg-dark-bg rounded-xl border border-slate-200 dark:border-dark-border/60">
+                    {selectedTags.length === 0 && (
+                        <span className="text-xs text-slate-400 italic">No machines/locations assigned yet.</span>
                     )}
-                </button>
+                    <AnimatePresence>
+                        {selectedTags.map(tag => (
+                            <motion.span
+                                key={tag}
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                transition={{ duration: 0.15 }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-bold border border-blue-200/60 dark:border-blue-800/60 shadow-sm"
+                            >
+                                <Icons.Zap className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                {tag}
+                                <button
+                                    type="button"
+                                    onClick={() => removeTag(tag)}
+                                    className="hover:bg-blue-200 dark:hover:bg-blue-800 rounded p-0.5 text-blue-500 hover:text-blue-800 dark:hover:text-white transition-colors ml-1"
+                                >
+                                    <Icons.X className="w-3.5 h-3.5" />
+                                </button>
+                            </motion.span>
+                        ))}
+                    </AnimatePresence>
+                </div>
+
+                {/* Controls: Always-On 2-Tier Smart Selector & Scoped Write-In */}
+                <div className="flex flex-col sm:flex-row gap-3 pt-3">
+                    {/* Tier 1: Fleet Picker (Hidden when a machine is already selected above in Category) */}
+                    {!activeFleetId && (
+                        <div className="flex-1 relative">
+                            <select
+                                value={selectedFleetId}
+                                onChange={(e) => {
+                                    const fleetId = e.target.value;
+                                    setSelectedFleetId(fleetId);
+                                }}
+                                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 cursor-pointer appearance-none pr-10 shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
+                            >
+                                <option value="">+ Pick Machine Fleet...</option>
+                                {availableMachines.map(m => (
+                                    <option key={m._id || m.id} value={String(m._id || m.id)}>{m.name}</option>
+                                ))}
+                            </select>
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400">
+                                <Icons.ChevronDown className="w-4 h-4" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Tier 2: Model Picker (Automatically activates when Category or Step 1 is selected) */}
+                    {activeFleetId && (
+                        <div className="flex-1 relative animate-fadeIn">
+                            <select
+                                value=""
+                                onChange={(e) => {
+                                    if (!activeFleetMachine) return;
+                                    if (e.target.value === 'ALL') {
+                                        addTag(activeFleetMachine.name.trim());
+                                    } else {
+                                        addTag(e.target.value);
+                                    }
+                                    if (selectedFleetId) setSelectedFleetId('');
+                                }}
+                                className="w-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-800 dark:text-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-50 dark:focus:ring-emerald-900/20 focus:border-emerald-500 cursor-pointer appearance-none pr-10 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600"
+                            >
+                                <option value="" disabled>+ Pick {activeFleetMachine?.name} Model...</option>
+                                <option value="ALL">All Models (General {activeFleetMachine?.name})</option>
+                                {(machineModelsMap[activeFleetId] || []).map(mod => (
+                                    <option key={mod._id || mod.id} value={mod.model_number}>Model: {mod.model_number}</option>
+                                ))}
+                                {(machineModelsMap[activeFleetId] || []).length === 0 && (
+                                    <option value="" disabled>(No sub-models inside Machines Hub yet — type model in box to right)</option>
+                                )}
+                            </select>
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-emerald-600 dark:text-emerald-400">
+                                <Icons.ChevronDown className="w-4 h-4" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Scoped Write-In Box */}
+                    <div className="flex items-center gap-2 flex-1 relative">
+                        <input
+                            type="text"
+                            value={customTagInput}
+                            onChange={(e) => setCustomTagInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    if (activeFleetMachine && customTagInput.trim()) {
+                                        addTag(customTagInput.trim());
+                                        if (selectedFleetId) setSelectedFleetId('');
+                                    } else if (customTagInput.trim()) {
+                                        addTag(customTagInput);
+                                    }
+                                    setCustomTagInput('');
+                                }
+                            }}
+                            placeholder={activeFleetMachine ? `Type model for ${activeFleetMachine.name}...` : "Type custom tag & press Enter..."}
+                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-4 pr-[70px] py-2.5 text-sm text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 font-medium shadow-sm"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (activeFleetMachine && customTagInput.trim()) {
+                                    addTag(customTagInput.trim());
+                                    if (selectedFleetId) setSelectedFleetId('');
+                                } else if (customTagInput.trim()) {
+                                    addTag(customTagInput);
+                                }
+                                setCustomTagInput('');
+                            }}
+                            disabled={!customTagInput.trim()}
+                            className="absolute right-1.5 top-1.5 bottom-1.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-800 text-blue-600 dark:text-blue-300 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 flex items-center gap-1"
+                        >
+                            <Icons.Plus className="w-3.5 h-3.5" /> Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </motion.div>
+    );
+
+    return (
+        <form onSubmit={handleSubmit} className="flex flex-col h-full bg-white dark:bg-dark-card overflow-hidden">
+            {/* Tabs Header */}
+            <div className="flex items-center gap-2 px-6 pt-4 pb-0 border-b border-slate-100 dark:border-dark-border bg-slate-50/50 dark:bg-dark-bg/50">
+                {[
+                    { id: 'general', label: 'General Info', icon: Icons.Inventory },
+                    { id: 'specs', label: 'Pricing & Specs', icon: Icons.Tag },
+                    { id: 'compatibility', label: 'Compatibility', icon: Icons.Zap }
+                ].map(tab => {
+                    const isActive = activeTab === tab.id;
+                    const Icon = tab.icon;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id as any)}
+                            className={`relative flex items-center gap-2 px-4 py-3 text-xs font-bold transition-colors rounded-t-lg ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                        >
+                            <Icon className={`w-4 h-4 ${isActive ? 'text-blue-500 dark:text-blue-400' : 'text-slate-400'}`} />
+                            {tab.label}
+                            {isActive && (
+                                <motion.div
+                                    layoutId="activeTabIndicator"
+                                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"
+                                    transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                                />
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* Tab Content */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 bg-slate-50/20 dark:bg-dark-bg/20">
+                <AnimatePresence mode="wait">
+                    {activeTab === 'general' && renderGeneralInfo()}
+                    {activeTab === 'specs' && renderSpecs()}
+                    {activeTab === 'compatibility' && renderCompatibility()}
+                </AnimatePresence>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 px-6 border-t border-slate-100 dark:border-dark-border/60 bg-white dark:bg-dark-card flex items-center justify-between shrink-0">
+                <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm">Cancel</button>
+                
+                <div className="flex items-center gap-3">
+                    {/* Back Buttons */}
+                    {activeTab === 'specs' && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('general')}
+                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-bg hover:bg-slate-200 dark:hover:bg-dark-hover transition-colors shadow-sm flex items-center gap-2"
+                        >
+                            <Icons.ChevronDown className="w-4 h-4 rotate-90" /> Back
+                        </button>
+                    )}
+                    {activeTab === 'compatibility' && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('specs')}
+                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-bg hover:bg-slate-200 dark:hover:bg-dark-hover transition-colors shadow-sm flex items-center gap-2"
+                        >
+                            <Icons.ChevronDown className="w-4 h-4 rotate-90" /> Back
+                        </button>
+                    )}
+
+                    {/* Next & Submit Buttons */}
+                    {activeTab === 'general' && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('specs')}
+                            className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition-all shadow-sm flex items-center justify-center gap-2 min-w-[150px]"
+                        >
+                            Next: Pricing & Specs <Icons.ChevronDown className="w-4 h-4 -rotate-90" />
+                        </button>
+                    )}
+                    
+                    {activeTab === 'specs' && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('compatibility')}
+                            className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition-all shadow-sm flex items-center justify-center gap-2 min-w-[150px]"
+                        >
+                            Next: Compatibility <Icons.ChevronDown className="w-4 h-4 -rotate-90" />
+                        </button>
+                    )}
+
+                    {activeTab === 'compatibility' && (
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all disabled:opacity-75 disabled:cursor-wait shadow-sm flex items-center justify-center gap-2 min-w-[150px]"
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    {initialData ? 'Updating...' : 'Creating...'}
+                                </>
+                            ) : (
+                                initialData ? 'Update Product' : 'Create Product'
+                            )}
+                        </button>
+                    )}
+                </div>
             </div>
         </form>
     );
