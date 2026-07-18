@@ -31,6 +31,10 @@ interface AuditedIssue {
     status: 'ACTIVE' | 'FIXED' | 'PENDING_APPROVAL';
 }
 
+// Helper: read a CSS custom property value from the document root
+const getCssVar = (name: string): string =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 export const AiAuditor: React.FC = () => {
     const [isDarkMode, setIsDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
 
@@ -45,12 +49,15 @@ export const AiAuditor: React.FC = () => {
         return () => observer.disconnect();
     }, []);
 
+    // Chart colors derived from Tailwind design tokens at runtime.
+    // Dark mode values come from tailwind.config.js dark.* tokens.
+    // Light mode values come from CSS variables defined in index.css.
     const chartColors = {
-        grid: isDarkMode ? '#383838' : '#e2e8f0', // dark.border / slate-200
-        label: isDarkMode ? '#a1a1aa' : '#94a3b8', // dark.muted / slate-400
-        primary: '#4f46e5',
-        secondary: '#818cf8',
-        tooltipBg: isDarkMode ? '#282828' : '#1e293b', // dark.card / slate-800
+        grid: isDarkMode ? '#383838' : getCssVar('--border') || '#e2e8f0',   // dark-hover/dark-border (#383838) / --border (#e2e8f0)
+        label: isDarkMode ? '#a1a1aa' : '#94a3b8',                           // dark-muted (#a1a1aa) / slate-400 (#94a3b8)
+        primary: getCssVar('--primary') || '#4f46e5',                        // --primary CSS var
+        secondary: '#818cf8',                                                 // indigo-400 accent (no token defined, kept as constant)
+        tooltipBg: isDarkMode ? '#282828' : '#1e293b',                       // dark-card (#282828) / slate-800 (#1e293b)
         white: '#ffffff'
     };
 

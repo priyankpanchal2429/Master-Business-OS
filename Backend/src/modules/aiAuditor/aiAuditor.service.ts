@@ -311,11 +311,16 @@ export class AiAuditorService {
             });
 
             // 8. Business Logic: Hardcoded price multiplier or calculations (Pending Approvals Check)
-            if (filePath.endsWith('.ts') || filePath.endsWith('.tsx')) {
+            // Only scan files outside the auditor's own scanner to avoid self-referential false positives.
+            const isAuditorFile = filePath.includes('aiAuditor');
+            if (!isAuditorFile && (filePath.endsWith('.ts') || filePath.endsWith('.tsx'))) {
                 lines.forEach((line, lineIdx) => {
-                    // Look for variables multiplying price directly by hardcoded floats
-                    if (line.includes('price * 1.') || line.includes('cost * 1.') || line.includes('rate * 1.')) {
-                        const targetLine = line.trim();
+                    const trimmedLine = line.trim();
+                    // Skip comment lines to avoid false positives on documentation
+                    if (trimmedLine.startsWith('//') || trimmedLine.startsWith('*') || trimmedLine.startsWith('/*')) return;
+                    // Match only assignment statements multiplying a price/cost/rate identifier by a hardcoded float
+                    const hardcodedMultiplierPattern = /\b(price|cost|rate|amount|total|base)\s*\*\s*1\.\d+/;
+                    if (hardcodedMultiplierPattern.test(trimmedLine)) {
                         // This is a business logic change - High Risk! It MUST go to Pending Approval
                         newIssues.push({
                             id: `AUD-${issueIdCounter++}`,
@@ -327,17 +332,11 @@ export class AiAuditorService {
                             filePath: relPath,
                             lineNumber: lineIdx + 1,
                             rootCause: 'Hardcoded markup tax/rate multiplier detected. High-risk calculation logic.',
-                            recommendedFix: 'Pull tax or margin multipliers from settings context or backend parameters database.',
-                            impact: 'Protects system logic integrity and simplifies rate adjustments.',
+                            recommendedFix: 'Extract the multiplier into a named constant (e.g. TAX_RATE, MARGIN_RATE) defined in a shared config/constants file. Do NOT use process.env directly in calculation logic.',
+                            impact: 'Protects system logic integrity and makes rate adjustments safe and auditable.',
                             devTime: '15 mins',
-                            codeSnippet: targetLine,
-                            autoFixable: true,
-                            autoFixData: {
-                                targetText: targetLine,
-                                // Propose parameter refactoring
-                                replacementText: targetLine.replace(/([a-zA-Z]+) \* (1\.[0-9]+)/, '$1 * (Number(process.env.GLOBAL_MULTIPLIER) || $2)'),
-                                isHighRisk: true // Triggers pending approval requirement
-                            },
+                            codeSnippet: trimmedLine,
+                            autoFixable: false,
                             status: 'PENDING_APPROVAL'
                         });
                     }
