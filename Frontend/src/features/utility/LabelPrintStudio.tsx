@@ -486,11 +486,25 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
 
     /** Update a specific part's name or qty in a box row */
     const updatePartItem = (rowId: number, idx: number, field: 'name' | 'qty', value: string) => {
-        setCurrentRows(prev => prev.map(r => r.id === rowId ? {
-            ...r,
-            boxPartItems: (r.boxPartItems || []).map((p, i) => i === idx ? { ...p, [field]: value } : p)
-        } : r));
+        let imageUrlToSet = '';
+        if (field === 'name') {
+            const item = inventoryItems.find(i => (i.name || '').toLowerCase() === value.toLowerCase());
+            if (item) {
+                imageUrlToSet = (item as any).imageUrl || (item as any).image_url || '';
+            }
+        }
+
+        setCurrentRows(prev => prev.map(r => {
+            if (r.id !== rowId) return r;
+            const updatedItems = (r.boxPartItems || []).map((p, i) => i === idx ? { ...p, [field]: value } : p);
+            return {
+                ...r,
+                boxPartItems: updatedItems,
+                boxPartImageUrl: (field === 'name' && !r.boxPartImageUrl && imageUrlToSet) ? imageUrlToSet : r.boxPartImageUrl
+            };
+        }));
     };
+
 
     /** Remove a part entry from a box row */
     const removePartItem = (rowId: number, idx: number) => {
