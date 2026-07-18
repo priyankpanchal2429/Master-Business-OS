@@ -208,7 +208,14 @@ export const PriceListStudio: React.FC = () => {
         setLocationName(fullList.location || '');
         setPriceListNo(fullList.price_list_no || `REPL-${Math.floor(100 + Math.random() * 900)}`);
         setPriceListDate(fullList.date || new Date().toISOString().split('T')[0]);
-        setSections(fullList.sections && fullList.sections.length > 0 ? fullList.sections : [
+        setSections(fullList.sections && fullList.sections.length > 0 ? fullList.sections.map((sec, secIdx) => ({
+            ...sec,
+            id: sec.id || `section-${Date.now()}-${secIdx}`,
+            items: (sec.items || []).map((i, itemIdx) => ({
+                ...i,
+                rowId: i.rowId || `row-${Date.now()}-${secIdx}-${itemIdx}`
+            }))
+        })) : [
             {
                 id: `section-${Date.now()}`,
                 machineType: 'Grinder',
@@ -229,12 +236,12 @@ export const PriceListStudio: React.FC = () => {
         setLocationName(fullList.location || '');
         setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
         setPriceListDate(new Date().toISOString().split('T')[0]);
-        setSections((fullList.sections || []).map(sec => ({
+        setSections((fullList.sections || []).map((sec, secIdx) => ({
             ...sec,
-            id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-            items: (sec.items || []).map(i => ({
+            id: `section-${Date.now()}-${secIdx}`,
+            items: (sec.items || []).map((i, itemIdx) => ({
                 ...i,
-                rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+                rowId: `row-${Date.now()}-${secIdx}-${itemIdx}`,
                 isDirty: false
             }))
         })));
