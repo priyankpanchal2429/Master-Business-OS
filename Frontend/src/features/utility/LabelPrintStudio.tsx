@@ -476,6 +476,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                     box-sizing: border-box;
                     padding: 5mm; 
                     background: white;
+                    margin: 0 auto !important;
                 }
                 .label-cell {
                     border: 1px dashed #ccc; 
@@ -779,22 +780,14 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                     placeholder="PART NAME"
                                                     className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
                                                 />
-                                                <div className="grid grid-cols-3 gap-2">
-                                                    <input
-                                                        value={row.modelNumber || ''}
-                                                        onChange={(e) => updateRow(row.id, 'modelNumber', e.target.value)}
-                                                        placeholder="Model / Spec"
-                                                        className="col-span-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                    <input
-                                                        type="number"
-                                                        min="1"
-                                                        value={row.qty}
-                                                        onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
-                                                        placeholder="Qty"
-                                                    />
-                                                </div>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    value={row.qty}
+                                                    onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500 font-bold"
+                                                    placeholder="Qty / Labels to Print"
+                                                />
                                             </>
                                         )}
 

@@ -189,7 +189,7 @@ export const PriceListStudio: React.FC = () => {
         setPriceListDate(new Date().toISOString().split('T')[0]);
         setSections([
             {
-                id: `section-${Date.now()}`,
+                id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
                 machineType: 'Grinder',
                 modelNumber: 'REG-1816',
                 items: []
@@ -210,14 +210,15 @@ export const PriceListStudio: React.FC = () => {
         setPriceListDate(fullList.date || new Date().toISOString().split('T')[0]);
         setSections(fullList.sections && fullList.sections.length > 0 ? fullList.sections.map((sec, secIdx) => ({
             ...sec,
-            id: sec.id || `section-${Date.now()}-${secIdx}`,
+            id: sec.id || `section-${Date.now()}-${secIdx}-${Math.random().toString(36).substring(2, 9)}`,
             items: (sec.items || []).map((i, itemIdx) => ({
                 ...i,
-                rowId: i.rowId || `row-${Date.now()}-${secIdx}-${itemIdx}`
+                inventoryItemId: i.inventoryItemId || (i as any).item_id,
+                rowId: i.rowId || `row-${Date.now()}-${secIdx}-${itemIdx}-${Math.random().toString(36).substring(2, 9)}`
             }))
         })) : [
             {
-                id: `section-${Date.now()}`,
+                id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
                 machineType: 'Grinder',
                 modelNumber: '',
                 items: []
@@ -238,10 +239,11 @@ export const PriceListStudio: React.FC = () => {
         setPriceListDate(new Date().toISOString().split('T')[0]);
         setSections((fullList.sections || []).map((sec, secIdx) => ({
             ...sec,
-            id: `section-${Date.now()}-${secIdx}`,
+            id: `section-${Date.now()}-${secIdx}-${Math.random().toString(36).substring(2, 9)}`,
             items: (sec.items || []).map((i, itemIdx) => ({
                 ...i,
-                rowId: `row-${Date.now()}-${secIdx}-${itemIdx}`,
+                inventoryItemId: i.inventoryItemId || (i as any).item_id,
+                rowId: `row-${Date.now()}-${secIdx}-${itemIdx}-${Math.random().toString(36).substring(2, 9)}`,
                 isDirty: false
             }))
         })));
@@ -277,7 +279,22 @@ export const PriceListStudio: React.FC = () => {
             customer_name: customerName.trim(),
             location: locationName.trim(),
             date: priceListDate || new Date().toISOString().split('T')[0],
-            sections: sections
+            sections: sections.map(sec => ({
+                id: sec.id,
+                machineType: sec.machineType,
+                modelNumber: sec.modelNumber,
+                items: (sec.items || []).map(item => ({
+                    item_id: item.inventoryItemId || (item as any).item_id || '',
+                    name: item.name || '',
+                    size: item.size || '',
+                    model_number: item.model_number || '',
+                    qty: Number(item.qty) || 1,
+                    purchasePrice: Number(item.unit_price) || 0,
+                    unit_price: Number(item.unit_price) || 0,
+                    gst_rate: Number(item.gst_rate) || 18,
+                    margin_rate: Number(item.margin_rate) || 20
+                }))
+            }))
         };
     };
 
@@ -345,7 +362,7 @@ export const PriceListStudio: React.FC = () => {
         setSections(prev => [
             ...prev,
             {
-                id: `section-${Date.now()}`,
+                id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
                 machineType: '',
                 modelNumber: '',
                 items: []
@@ -373,7 +390,7 @@ export const PriceListStudio: React.FC = () => {
     const handleAddManualItem = (sectionId: string) => {
         const section = sections.find(s => s.id === sectionId);
         const newRow: QuotationRowItem = {
-            rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
             name: '',
             size: '',
             model_number: section ? section.modelNumber : '',
@@ -392,7 +409,7 @@ export const PriceListStudio: React.FC = () => {
     const handleAddItemFromDb = (sectionId: string, dbItem: InventoryItem) => {
         const section = sections.find(s => s.id === sectionId);
         const newRow: QuotationRowItem = {
-            rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
             inventoryItemId: dbItem._id || dbItem.id,
             name: dbItem.name || '',
             size: dbItem.size || '',
@@ -1202,6 +1219,7 @@ export const PriceListStudio: React.FC = () => {
                                                                     min="1"
                                                                     value={item.qty}
                                                                     onChange={e => handleItemChange(section.id, item.rowId, 'qty', Number(e.target.value))}
+                                                                    onFocus={e => e.target.select()}
                                                                     className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-bold text-center focus:bg-white dark:focus:bg-dark-card transition-all"
                                                                 />
                                                             </td>
@@ -1212,6 +1230,7 @@ export const PriceListStudio: React.FC = () => {
                                                                     step="0.01"
                                                                     value={item.unit_price}
                                                                     onChange={e => handleItemChange(section.id, item.rowId, 'unit_price', Number(e.target.value))}
+                                                                    onFocus={e => e.target.select()}
                                                                     className="w-full bg-slate-100 dark:bg-dark-bg border border-transparent focus:border-blue-400 rounded-lg px-2 py-1.5 text-xs font-bold text-right focus:bg-white dark:focus:bg-dark-card transition-all"
                                                                 />
                                                             </td>
@@ -1244,6 +1263,7 @@ export const PriceListStudio: React.FC = () => {
                                                                     step="0.1"
                                                                     value={item.margin_rate}
                                                                     onChange={e => handleItemChange(section.id, item.rowId, 'margin_rate', Number(e.target.value))}
+                                                                    onFocus={e => e.target.select()}
                                                                     className="w-full bg-emerald-50 dark:bg-emerald-950/40 border border-transparent focus:border-emerald-400 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 text-center transition-all"
                                                                 />
                                                             </td>

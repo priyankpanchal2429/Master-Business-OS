@@ -146,15 +146,9 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
                 paddingTop: '8px',
                 marginTop: '8px',
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'flex-end'
             }}>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: '0.5em', fontWeight: 700, color: '#333', textTransform: 'uppercase', marginBottom: 2 }}>Model Number</span>
-                    <span style={{ fontSize: '0.8em', fontWeight: 700 }}>
-                        {labelData.modelNumber || '-'}
-                    </span>
-                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                     <span style={{ fontSize: '0.5em', fontWeight: 700, color: '#333', textTransform: 'uppercase', marginBottom: 2 }}>Date</span>
                     <span style={{ fontSize: '0.8em', fontWeight: 700 }}>
