@@ -15,10 +15,40 @@ interface LabelData {
 interface LabelRendererProps {
     labelData: LabelData;
     fontScale?: number;
+    showDate?: boolean;
 }
 
-export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontScale = 1 }) => {
+export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontScale = 1, showDate }) => {
     const partNameRef = useRef<HTMLDivElement>(null);
+    const customerNameRef = useRef<HTMLDivElement>(null);
+    const locationNameRef = useRef<HTMLDivElement>(null);
+
+    // Auto-fit Customer Name and Location Name text to prevent wrap/overflow
+    useEffect(() => {
+        const fitText = (container: HTMLDivElement | null, startSize: number, minSize: number) => {
+            if (!container) return;
+            const content = container.firstChild as HTMLElement;
+            if (!content) return;
+
+            let size = startSize;
+            content.style.fontSize = `${size}%`;
+
+            const maxAllowedWidth = Math.max(0, container.clientWidth - 6);
+
+            while (
+                content.scrollWidth > maxAllowedWidth &&
+                size > minSize
+            ) {
+                size -= 5;
+                content.style.fontSize = `${size}%`;
+            }
+
+            content.style.fontSize = `${size}%`;
+        };
+
+        fitText(customerNameRef.current, 240, 80);
+        fitText(locationNameRef.current, 160, 70);
+    }, [labelData.customerName, labelData.plantName, labelData.location]);
 
     // Auto-fit Part Name text
     useEffect(() => {
@@ -31,7 +61,7 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
             if (!content) return;
 
             // Start large
-            let size = 300;
+            let size = 340;
             content.style.fontSize = `${size}%`;
             content.style.lineHeight = '0.9';
 
@@ -94,30 +124,35 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
 
             {/* Customer / Project Info */}
             <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
                 borderBottom: '2px solid black',
-                paddingBottom: '8px',
-                marginBottom: '8px'
+                paddingBottom: '6px',
+                marginBottom: '8px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '2px',
+                width: '100%',
+                overflow: 'hidden'
             }}>
-                <span style={{
-                    fontSize: '1em',
-                    fontWeight: 900,
-                    color: 'black',
-                    textTransform: 'uppercase',
-                    textAlign: 'left'
-                }}>
-                    {labelData.customerName || 'CUSTOMER NAME'}
-                </span>
-                <span style={{
-                    fontSize: '0.7em',
-                    fontWeight: 700,
-                    textAlign: 'right',
-                    textTransform: 'uppercase'
-                }}>
-                    {labelData.plantName || labelData.location || 'PROJECT / LOCATION'}
-                </span>
+                <div ref={customerNameRef} style={{ width: '100%', minWidth: 0, textAlign: 'left', lineHeight: '1.1' }}>
+                    <span style={{
+                        fontWeight: 900,
+                        color: 'black',
+                        textTransform: 'uppercase',
+                        whiteSpace: 'nowrap'
+                    }}>
+                        {labelData.customerName || 'CUSTOMER NAME'}
+                    </span>
+                </div>
+                <div ref={locationNameRef} style={{ width: '100%', minWidth: 0, textAlign: 'left', lineHeight: '1.1' }}>
+                    <span style={{
+                        fontWeight: 750,
+                        color: '#444',
+                        textTransform: 'uppercase',
+                        whiteSpace: 'nowrap'
+                    }}>
+                        {labelData.location || 'LOCATION'}
+                    </span>
+                </div>
             </div>
 
             {/* Main Content: Part Name */}
@@ -141,21 +176,23 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
             </div>
 
             {/* Bottom Section: Footer Info */}
-            <div style={{
-                borderTop: '3px solid black',
-                paddingTop: '8px',
-                marginTop: '8px',
-                display: 'flex',
-                justifyContent: 'flex-end',
-                alignItems: 'flex-end'
-            }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <span style={{ fontSize: '0.5em', fontWeight: 700, color: '#333', textTransform: 'uppercase', marginBottom: 2 }}>Date</span>
-                    <span style={{ fontSize: '0.8em', fontWeight: 700 }}>
-                        {formatDate()}
-                    </span>
+            {showDate !== false && (
+                <div style={{
+                    borderTop: '3px solid black',
+                    paddingTop: '8px',
+                    marginTop: '8px',
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    alignItems: 'flex-end'
+                }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                        <span style={{ fontSize: '0.5em', fontWeight: 700, color: '#333', textTransform: 'uppercase', marginBottom: 2 }}>Date</span>
+                        <span style={{ fontSize: '0.8em', fontWeight: 700 }}>
+                            {formatDate()}
+                        </span>
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };

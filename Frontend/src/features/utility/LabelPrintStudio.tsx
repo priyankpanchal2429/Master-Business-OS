@@ -8,6 +8,7 @@ import { getVendors, Vendor } from '../vendors/vendor.service';
 import { IStickerBatch } from '../../services/stickerBatch.service';
 import { useToast } from '../../components/ui/Toast';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import api from '../../services/api';
 
 // --- Types ---
 export type StudioTab = 'part-label' | 'packing-box';
@@ -47,6 +48,7 @@ export interface StudioRow {
 interface GlobalSettings {
     companyName: string;
     mfgDate: string;
+    showDate: boolean;
 }
 
 // --- Icons ---
@@ -127,6 +129,19 @@ const BuildingIcon = () => (
     </svg>
 );
 
+const MachineIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+);
+
+const ModelIcon = () => (
+    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    </svg>
+);
+
 interface LabelPrintStudioProps {
     onClose?: () => void;
     isEmbedded?: boolean;
@@ -141,7 +156,9 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     // Master Database Lookups
     const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
     const [vendors, setVendors] = useState<Vendor[]>([]);
+    const [machines, setMachines] = useState<any[]>([]);
     const [loadingMasterData, setLoadingMasterData] = useState(false);
+    const [rowSelections, setRowSelections] = useState<Record<number, { machineId: string; model: string; modelsList: any[] }>>({});
 
     // Auto-Generate Sequence Modal
     const [showSequenceModal, setShowSequenceModal] = useState(false);
@@ -161,7 +178,8 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
     // Global Settings
     const [globalSettings, setGlobalSettings] = useState<GlobalSettings>({
         companyName: localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING',
-        mfgDate: new Date().toISOString().split('T')[0]
+        mfgDate: new Date().toISOString().split('T')[0],
+        showDate: true
     });
 
     // Batch Rows per tab
@@ -185,12 +203,14 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         const fetchMaster = async () => {
             setLoadingMasterData(true);
             try {
-                const [items, vList] = await Promise.all([
+                const [items, vList, machinesRes] = await Promise.all([
                     getInventoryItems().catch(() => []),
-                    getVendors().catch(() => [])
+                    getVendors().catch(() => []),
+                    api.get('/machines').then(res => res.data?.data || []).catch(() => [])
                 ]);
                 setInventoryItems(items);
                 setVendors(vList);
+                setMachines(machinesRes);
             } catch (err) {
                 console.error('Failed to load master database items', err);
             } finally {
@@ -336,6 +356,80 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
             ...r,
             consignee: addressBlock
         } : r));
+    };
+
+    const handleMachineChange = async (rowId: number, machineId: string) => {
+        // Reset model selection
+        setRowSelections(prev => ({
+            ...prev,
+            [rowId]: {
+                machineId,
+                model: '',
+                modelsList: []
+            }
+        }));
+
+        const machine = machines.find(m => String(m._id || m.id) === machineId);
+        if (machine) {
+            updateRow(rowId, 'partName', machine.name);
+        }
+
+        if (machineId) {
+            try {
+                const res = await api.get(`/machines/${machineId}/models`);
+                const models = res.data?.data || [];
+                setRowSelections(prev => ({
+                    ...prev,
+                    [rowId]: {
+                        ...(prev[rowId] || {}),
+                        modelsList: models
+                    }
+                }));
+            } catch (err) {
+                console.error('Error fetching machine models:', err);
+            }
+        }
+    };
+
+    const handleModelChange = (rowId: number, modelName: string) => {
+        setRowSelections(prev => ({
+            ...prev,
+            [rowId]: {
+                ...(prev[rowId] || {}),
+                model: modelName
+            }
+        }));
+
+        const selection = rowSelections[rowId];
+        const machine = machines.find(m => String(m._id || m.id) === selection?.machineId);
+        if (machine && modelName) {
+            updateRow(rowId, 'partName', `${machine.name} - ${modelName}`);
+        }
+    };
+
+    const getFilteredInventoryItems = (rowId: number) => {
+        const selection = rowSelections[rowId];
+        if (!selection || !selection.machineId) {
+            return inventoryItems;
+        }
+
+        const selectedMachine = machines.find(m => String(m._id || m.id) === selection.machineId);
+        if (!selectedMachine) return inventoryItems;
+
+        return inventoryItems.filter(item => {
+            const categoryMatch = (item.category || '').trim().toLowerCase() === (selectedMachine.name || '').trim().toLowerCase();
+            if (!categoryMatch) return false;
+
+            if (selection.model) {
+                const modelName = selection.model.trim().toLowerCase();
+                const modelMatch = (item.model_number || '').trim().toLowerCase() === modelName;
+                const tags = (item.in_use || '').split(',').map(t => t.trim().toLowerCase());
+                const tagMatch = tags.includes(modelName);
+                return modelMatch || tagMatch;
+            }
+
+            return true;
+        });
     };
 
     // --- Feature 3: Clear / Reset Queue ---
@@ -669,14 +763,25 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                     />
                                 </div>
                                 {activeTab === 'part-label' && (
-                                    <div>
-                                        <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Date</label>
-                                        <input
-                                            type="date"
-                                            value={globalSettings.mfgDate}
-                                            onChange={(e) => setGlobalSettings({ ...globalSettings, mfgDate: e.target.value })}
-                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
-                                        />
+                                    <div className="space-y-2">
+                                        <div>
+                                            <label className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted mb-1">Date</label>
+                                            <input
+                                                type="date"
+                                                value={globalSettings.mfgDate}
+                                                onChange={(e) => setGlobalSettings({ ...globalSettings, mfgDate: e.target.value })}
+                                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
+                                            />
+                                        </div>
+                                        <label className="flex items-center gap-2 cursor-pointer select-none py-1">
+                                            <input
+                                                type="checkbox"
+                                                checked={globalSettings.showDate}
+                                                onChange={(e) => setGlobalSettings({ ...globalSettings, showDate: e.target.checked })}
+                                                className="w-4 h-4 rounded border-slate-350 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                            />
+                                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Show Date</span>
+                                        </label>
                                     </div>
                                 )}
                             </div>
@@ -714,22 +819,64 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                         {/* Tier 2: Full-Width Quick Select Box */}
                                         <div className="w-full">
                                             {activeTab === 'part-label' && (
-                                                <div className="relative flex items-center w-full">
-                                                    <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
-                                                        <BoxIcon />
-                                                    </span>
-                                                    <select
-                                                        onChange={(e) => populateFromInventory(row.id, e.target.value)}
-                                                        defaultValue=""
-                                                        className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
-                                                    >
-                                                        <option value="" disabled>Quick Select from Inventory...</option>
-                                                        {inventoryItems.map(item => (
-                                                            <option key={item.id || item._id} value={item.id || item._id}>
-                                                                {item.name}
-                                                            </option>
-                                                        ))}
-                                                    </select>
+                                                <div className="flex flex-col gap-2 w-full">
+                                                    {/* 1st: Machine */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <MachineIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => handleMachineChange(row.id, e.target.value)}
+                                                            value={rowSelections[row.id]?.machineId || ''}
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                        >
+                                                            <option value="">1st Select Machine...</option>
+                                                            {machines.map(m => (
+                                                                <option key={m.id || m._id} value={m.id || m._id}>
+                                                                    {m.name}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 2nd: Model */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <ModelIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => handleModelChange(row.id, e.target.value)}
+                                                            value={rowSelections[row.id]?.model || ''}
+                                                            disabled={!rowSelections[row.id]?.machineId}
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate disabled:opacity-50"
+                                                        >
+                                                            <option value="">2nd Select Model...</option>
+                                                            {(rowSelections[row.id]?.modelsList || []).map(m => (
+                                                                <option key={m._id || m.id || m.model_number} value={m.model_number}>
+                                                                    {m.model_number}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 3rd: Part Name */}
+                                                    <div className="relative flex items-center w-full">
+                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
+                                                            <BoxIcon />
+                                                        </span>
+                                                        <select
+                                                            onChange={(e) => populateFromInventory(row.id, e.target.value)}
+                                                            defaultValue=""
+                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
+                                                        >
+                                                            <option value="" disabled>3rd Select Part...</option>
+                                                            {getFilteredInventoryItems(row.id).map(item => (
+                                                                <option key={item.id || item._id} value={item.id || item._id}>
+                                                                    {item.name}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             )}
                                             {activeTab === 'packing-box' && (
@@ -760,20 +907,12 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                     placeholder="Customer Name"
                                                     className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
                                                 />
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    <input
-                                                        value={row.plantName || ''}
-                                                        onChange={(e) => updateRow(row.id, 'plantName', e.target.value)}
-                                                        placeholder="Plant / Project"
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                    <input
-                                                        value={row.location || ''}
-                                                        onChange={(e) => updateRow(row.id, 'location', e.target.value)}
-                                                        placeholder="Location"
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                </div>
+                                                <input
+                                                    value={row.location || ''}
+                                                    onChange={(e) => updateRow(row.id, 'location', e.target.value)}
+                                                    placeholder="Location"
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                                />
                                                 <input
                                                     value={row.partName || ''}
                                                     onChange={(e) => updateRow(row.id, 'partName', e.target.value)}
@@ -1006,6 +1145,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                                     modelNumber: labelInfo.modelNumber || ''
                                                                 }}
                                                                 fontScale={labelInfo.fontScale || 1.0}
+                                                                showDate={globalSettings.showDate}
                                                             />
                                                         )}
 
