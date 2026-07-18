@@ -37,7 +37,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [activeTab, setActiveTab] = useState<'general' | 'specs' | 'compatibility'>('general');
+    const [activeTab, setActiveTab] = useState<'general' | 'specs'>('general');
     const [availableMachines, setAvailableMachines] = useState<any[]>([]);
     const [machineModelsMap, setMachineModelsMap] = useState<Record<string, any[]>>({});
     const [selectedFleetId, setSelectedFleetId] = useState<string>('');
@@ -335,17 +335,17 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         </div>
                     </div>
 
-                    {/* Description */}
+                    {/* Model Number / SKU */}
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
-                        <textarea
-                            rows={3}
-                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
-                            value={formData.description || ''}
-                            onChange={e => setFormData({ ...formData, description: e.target.value })}
-                            placeholder="Add a brief description about this item..."
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Model Number / SKU</label>
+                        <input
+                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
+                            value={formData.model_number || ''}
+                            onChange={e => setFormData({ ...formData, model_number: e.target.value })}
+                            placeholder="e.g. REG-1816-M"
                         />
                     </div>
+
                 </div>
             </div>
         </motion.div>
@@ -362,7 +362,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         >
             <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
-                    <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier & Specs
+                    <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier &amp; Specs
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
@@ -375,14 +375,24 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         />
                     </div>
                     <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Model Number / SKU</label>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">HSN Code</label>
                         <input
                             className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                            value={formData.model_number || ''}
-                            onChange={e => setFormData({ ...formData, model_number: e.target.value })}
-                            placeholder="e.g. REG-1816-M"
+                            value={formData.hsn_code || ''}
+                            onChange={e => setFormData({ ...formData, hsn_code: e.target.value })}
+                            placeholder="e.g. 8481"
                         />
                     </div>
+                </div>
+                <div>
+                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
+                    <textarea
+                        rows={3}
+                        className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all resize-none placeholder-slate-400 shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
+                        value={formData.description || ''}
+                        onChange={e => setFormData({ ...formData, description: e.target.value })}
+                        placeholder="Add a brief description about this item..."
+                    />
                 </div>
             </div>
 
@@ -439,18 +449,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     </div>
                 </div>
             </div>
-        </motion.div>
-    );
 
-    const renderCompatibility = () => (
-        <motion.div
-            key="compatibility"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-            className="flex flex-col gap-6"
-        >
+            {/* Compatibility — moved here from its own tab */}
             <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-4">
                 <div className="flex flex-col gap-1 mb-2">
                     <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
@@ -458,7 +458,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-dark-muted">Select which machines or locations this product is used in. This helps with filtering and organizing inventory for specific jobs.</p>
                 </div>
-                
+
                 {/* Selected Tag Pills */}
                 <div className="flex flex-wrap items-center gap-2 min-h-[40px] p-3 bg-white dark:bg-dark-bg rounded-xl border border-slate-200 dark:border-dark-border/60">
                     {selectedTags.length === 0 && (
@@ -488,9 +488,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     </AnimatePresence>
                 </div>
 
-                {/* Controls: Always-On 2-Tier Smart Selector & Scoped Write-In */}
+                {/* Controls: 2-Tier Smart Selector & Scoped Write-In */}
                 <div className="flex flex-col sm:flex-row gap-3 pt-3">
-                    {/* Tier 1: Fleet Picker (Hidden when a machine is already selected above in Category) */}
                     {!activeFleetId && (
                         <div className="flex-1 relative">
                             <select
@@ -512,7 +511,6 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         </div>
                     )}
 
-                    {/* Tier 2: Model Picker (Automatically activates when Category or Step 1 is selected) */}
                     {activeFleetId && (
                         <div className="flex-1 relative animate-fadeIn">
                             <select
@@ -593,7 +591,6 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 {[
                     { id: 'general', label: 'General Info', icon: Icons.Inventory },
                     { id: 'specs', label: 'Pricing & Specs', icon: Icons.Tag },
-                    { id: 'compatibility', label: 'Compatibility', icon: Icons.Zap }
                 ].map(tab => {
                     const isActive = activeTab === tab.id;
                     const Icon = tab.icon;
@@ -623,7 +620,6 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <AnimatePresence mode="wait">
                     {activeTab === 'general' && renderGeneralInfo()}
                     {activeTab === 'specs' && renderSpecs()}
-                    {activeTab === 'compatibility' && renderCompatibility()}
                 </AnimatePresence>
             </div>
 
@@ -632,20 +628,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors shadow-sm">Cancel</button>
                 
                 <div className="flex items-center gap-3">
-                    {/* Back Buttons */}
+                    {/* Back Button */}
                     {activeTab === 'specs' && (
                         <button
                             type="button"
                             onClick={() => setActiveTab('general')}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors shadow-sm flex items-center gap-1.5"
-                        >
-                            <Icons.ChevronLeft className="w-4 h-4" /> Back
-                        </button>
-                    )}
-                    {activeTab === 'compatibility' && (
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('specs')}
                             className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors shadow-sm flex items-center gap-1.5"
                         >
                             <Icons.ChevronLeft className="w-4 h-4" /> Back
@@ -659,21 +646,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                             onClick={() => setActiveTab('specs')}
                             className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 min-w-[150px] hover:shadow-md active:scale-98"
                         >
-                            Next: Pricing & Specs <Icons.ChevronRight className="w-4 h-4" />
-                        </button>
-                    )}
-                    
-                    {activeTab === 'specs' && (
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('compatibility')}
-                            className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center justify-center gap-1.5 min-w-[150px] hover:shadow-md active:scale-98"
-                        >
-                            Next: Compatibility <Icons.ChevronRight className="w-4 h-4" />
+                            Next: Pricing &amp; Specs <Icons.ChevronRight className="w-4 h-4" />
                         </button>
                     )}
 
-                    {activeTab === 'compatibility' && (
+                    {activeTab === 'specs' && (
                         <button
                             type="submit"
                             disabled={isSubmitting}
