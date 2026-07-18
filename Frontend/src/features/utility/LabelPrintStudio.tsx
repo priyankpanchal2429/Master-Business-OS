@@ -1089,6 +1089,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                     {(row.boxPartItems || []).map((item, pIdx) => (
                                                         <div key={pIdx} className="flex gap-1 items-center">
                                                             <input
+                                                                list={`part-list-${row.id}`}
                                                                 value={item.name}
                                                                 onChange={e => updatePartItem(row.id, pIdx, 'name', e.target.value)}
                                                                 placeholder="Part name..."
@@ -1098,6 +1099,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                                 value={item.qty}
                                                                 onChange={e => updatePartItem(row.id, pIdx, 'qty', e.target.value)}
                                                                 placeholder="QTY"
+
                                                                 className="w-14 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 text-center"
                                                             />
                                                             <button
@@ -1109,10 +1111,16 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                             </button>
                                                         </div>
                                                     ))}
+                                                    <datalist id={`part-list-${row.id}`}>
+                                                        {getFilteredInventoryItems(row.id).map(item => (
+                                                            <option key={item.id || item._id} value={item.name} />
+                                                        ))}
+                                                    </datalist>
                                                 </div>
                                                 {/* Print Qty */}
                                                 <input
                                                     type="number"
+
                                                     min="1"
                                                     value={row.qty}
                                                     onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
