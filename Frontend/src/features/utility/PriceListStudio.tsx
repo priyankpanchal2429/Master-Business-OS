@@ -284,6 +284,7 @@ export const PriceListStudio: React.FC = () => {
                 machineType: sec.machineType,
                 modelNumber: sec.modelNumber,
                 items: (sec.items || []).map(item => ({
+                    rowId: item.rowId || `row-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
                     item_id: item.inventoryItemId || (item as any).item_id || '',
                     name: item.name || '',
                     size: item.size || '',

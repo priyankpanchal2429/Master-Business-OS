@@ -234,7 +234,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
             if (initialBatch.stickerType === 'part-label' || initialBatch.stickerType === 'packing-box') {
                 setActiveTab(initialBatch.stickerType);
             }
-            if (initialBatch.globalSettings) setGlobalSettings(initialBatch.globalSettings);
+            if (initialBatch.globalSettings) setGlobalSettings(prev => ({ ...prev, ...initialBatch.globalSettings }));
             if (initialBatch.layoutPreset) setLayoutPreset(initialBatch.layoutPreset);
             if (initialBatch.rows && initialBatch.rows.length > 0) {
                 if (initialBatch.stickerType === 'part-label') setPartRows(initialBatch.rows as any);
@@ -251,7 +251,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
             await onSaveBatch({
                 batchName: name,
                 stickerType: activeTab,
-                customerOrConsignee: activeTab === 'part-label' ? partRows[0]?.customerName || '' : boxRows[0]?.consignee || '',
+                customerOrConsignee: activeTab === 'part-label' ? partRows[0]?.customerName || '' : boxRows[0]?.shipTo1 || '',
                 layoutPreset,
                 globalSettings,
                 rows: activeTab === 'part-label' ? partRows : boxRows
@@ -330,14 +330,11 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         for (let i = 1; i <= total; i++) {
             newRows.push({
                 id: Date.now() + i,
-                consignee: seqConsignee,
-                poDcNumber: seqPoRef,
+                shipTo1: seqConsignee,
                 boxNumber: `Box ${i} of ${total}`,
                 netWeight: seqNetWt,
                 grossWeight: seqGrossWt,
-                fragile: seqFragile,
-                keepDry: seqKeepDry,
-                thisSideUp: seqSideUp,
+                boxPartItems: [],
                 qty: 1,
                 fontScale: 1.0
             });
