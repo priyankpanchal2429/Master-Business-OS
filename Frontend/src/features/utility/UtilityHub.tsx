@@ -74,7 +74,7 @@ const TOOLS: ToolDef[] = [
     {
         id: 'label-print',
         title: 'Unified Sticker Studio',
-        subtitle: 'Part, Outer Box & Inner Labels',
+        subtitle: 'Part & Outer Box Labels',
         icon: 'Printer',
         gradient: 'from-slate-800 to-slate-900',
         glow: 'hover:shadow-slate-900/5',

@@ -180,12 +180,7 @@ export const StickerStudioPage: React.FC = () => {
                             >
                                 Part Label
                             </button>
-                            <button
-                                onClick={() => setTypeFilter('packing-item')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${typeFilter === 'packing-item' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-dark-muted hover:bg-slate-200'}`}
-                            >
-                                Box Item (Inner)
-                            </button>
+
                             <button
                                 onClick={() => setTypeFilter('packing-box')}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${typeFilter === 'packing-box' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-dark-muted hover:bg-slate-200'}`}
