@@ -30,6 +30,7 @@ export interface StudioRow {
     shipTo2?: string;       // Ship To line 2
     boxNumber?: string;
     netWeight?: string;
+    boxPartItems?: { name: string; qty: string }[];  // Multiple parts with individual QTYs
     grossWeight?: string;
     // Box contents (machine → model → part)
     boxMachineName?: string;
@@ -357,12 +358,13 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                 modelNumber: item.sku || item.hsn_code || ''
             } : r));
         } else if (activeTab === 'packing-box') {
-            // Store part name, image for box sticker content
+            // Append selected part to the multi-part list
             const imageUrl = (item as any).imageUrl || (item as any).image_url || '';
             setCurrentRows(prev => prev.map(r => r.id === rowId ? {
                 ...r,
-                boxPartContents: item.name || '',
-                boxPartImageUrl: imageUrl
+                boxPartItems: [...(r.boxPartItems || []), { name: item.name || '', qty: '' }],
+                // Use the first image selected; don't overwrite if already set
+                boxPartImageUrl: r.boxPartImageUrl || imageUrl
             } : r));
         }
     };
@@ -382,6 +384,30 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
             ...r,
             shipTo1: line1,
             shipTo2: line2
+        } : r));
+    };
+
+    /** Add a blank part entry to a box row */
+    const addPartItem = (rowId: number) => {
+        setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+            ...r,
+            boxPartItems: [...(r.boxPartItems || []), { name: '', qty: '' }]
+        } : r));
+    };
+
+    /** Update a specific part's name or qty in a box row */
+    const updatePartItem = (rowId: number, idx: number, field: 'name' | 'qty', value: string) => {
+        setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+            ...r,
+            boxPartItems: (r.boxPartItems || []).map((p, i) => i === idx ? { ...p, [field]: value } : p)
+        } : r));
+    };
+
+    /** Remove a part entry from a box row */
+    const removePartItem = (rowId: number, idx: number) => {
+        setCurrentRows(prev => prev.map(r => r.id === rowId ? {
+            ...r,
+            boxPartItems: (r.boxPartItems || []).filter((_, i) => i !== idx)
         } : r));
     };
 
@@ -479,7 +505,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
         if (activeTab === 'part-label') {
             setPartRows([{ id: Date.now(), customerName: '', location: '', plantName: '', partName: '', modelNumber: '', qty: 1, fontScale: 1.0 }]);
         } else if (activeTab === 'packing-box') {
-            setBoxRows([{ id: Date.now(), shipTo1: '', shipTo2: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', boxPartQty: '', qty: 1, fontScale: 1.0 }]);
+            setBoxRows([{ id: Date.now(), shipTo1: '', shipTo2: '', boxNumber: 'Box 1 of 1', netWeight: '', grossWeight: '', boxPartItems: [], qty: 1, fontScale: 1.0 }]);
         }
         setIsClearQueueConfirmOpen(false);
     };
@@ -939,22 +965,6 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                             )}
                                             {activeTab === 'packing-box' && (
                                                 <div className="flex flex-col gap-2 w-full">
-                                                    {/* Quick Select Consignee from vendors */}
-                                                    <div className="relative flex items-center w-full">
-                                                        <span className="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
-                                                            <BuildingIcon />
-                                                        </span>
-                                                        <select
-                                                            onChange={(e) => populateFromVendor(row.id, e.target.value)}
-                                                            defaultValue=""
-                                                            className="w-full text-xs bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg pl-8 pr-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium cursor-pointer focus:outline-none focus:border-blue-500 transition-colors truncate"
-                                                        >
-                                                            <option value="" disabled>Quick Select Consignee from DB...</option>
-                                                            {vendors.map(v => (
-                                                                <option key={v._id} value={v._id}>{v.name}</option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
 
                                                     {/* 1st: Machine */}
                                                     <div className="relative flex items-center w-full">
@@ -1064,30 +1074,54 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                     placeholder="Ship To (Line 2) — Address / City / PIN"
                                                     className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
                                                 />
-                                                {/* Part Name (editable override) */}
-                                                <input
-                                                    value={row.boxPartContents || ''}
-                                                    onChange={(e) => updateRow(row.id, 'boxPartContents', e.target.value)}
-                                                    placeholder="Part / Contents Description"
-                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 font-bold focus:outline-none focus:border-blue-500"
-                                                />
-                                                {/* Part QTY + Print Qty */}
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    <input
-                                                        value={row.boxPartQty || ''}
-                                                        onChange={(e) => updateRow(row.id, 'boxPartQty', e.target.value)}
-                                                        placeholder="Part QTY (e.g. 50)"
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
-                                                    />
-                                                    <input
-                                                        type="number"
-                                                        min="1"
-                                                        value={row.qty}
-                                                        onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
-                                                        className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
-                                                        placeholder="Print Qty"
-                                                    />
+                                                {/* Multi-Part Contents */}
+                                                <div className="flex flex-col gap-1.5 bg-slate-50 dark:bg-dark-bg/80 rounded-lg p-2 border border-slate-200 dark:border-dark-border">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">Contents / Parts</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => addPartItem(row.id)}
+                                                            className="flex items-center gap-0.5 px-2 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded text-[10px] font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                                                        >
+                                                            <PlusIcon /> Add
+                                                        </button>
+                                                    </div>
+                                                    {(row.boxPartItems || []).length === 0 && (
+                                                        <p className="text-[10px] text-slate-400 italic text-center py-0.5">Use selector above or click Add.</p>
+                                                    )}
+                                                    {(row.boxPartItems || []).map((item, pIdx) => (
+                                                        <div key={pIdx} className="flex gap-1 items-center">
+                                                            <input
+                                                                value={item.name}
+                                                                onChange={e => updatePartItem(row.id, pIdx, 'name', e.target.value)}
+                                                                placeholder="Part name..."
+                                                                className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 font-bold"
+                                                            />
+                                                            <input
+                                                                value={item.qty}
+                                                                onChange={e => updatePartItem(row.id, pIdx, 'qty', e.target.value)}
+                                                                placeholder="QTY"
+                                                                className="w-14 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1 text-xs text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:border-blue-500 text-center"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removePartItem(row.id, pIdx)}
+                                                                className="text-slate-400 hover:text-red-500 transition-colors p-0.5 flex-shrink-0"
+                                                            >
+                                                                <TrashIcon />
+                                                            </button>
+                                                        </div>
+                                                    ))}
                                                 </div>
+                                                {/* Print Qty */}
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    value={row.qty}
+                                                    onChange={(e) => updateRow(row.id, 'qty', parseInt(e.target.value) || 1)}
+                                                    className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded px-2 py-1.5 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:border-blue-500"
+                                                    placeholder="Print Qty"
+                                                />
                                                 {/* Weights */}
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <input
@@ -1107,9 +1141,11 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                         )}
 
 
-                                        {/* Font Scale */}
+                                        {/* Font Scale — for box tab: only affects part name text */}
                                         <div className="flex items-center gap-2 bg-slate-50 dark:bg-dark-bg rounded px-2 py-1.5 border border-slate-100 dark:border-dark-card">
-                                            <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">Font Scale:</span>
+                                            <span className="text-[10px] text-slate-500 dark:text-dark-muted font-medium">
+                                                {activeTab === 'packing-box' ? 'Part Name Size:' : 'Font Scale:'}
+                                            </span>
                                             <input
                                                 type="range"
                                                 min="0.5"
@@ -1263,7 +1299,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                         )}
 
                                                         {activeTab === 'packing-box' && (
-                                                             <PackingBoxRenderer
+                                                            <PackingBoxRenderer
                                                                 boxData={{
                                                                     companyName: globalSettings.companyName,
                                                                     companyAddress: globalSettings.companyAddress,
@@ -1271,11 +1307,11 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({ onClose, isE
                                                                     shipTo1: labelInfo.shipTo1 || '',
                                                                     shipTo2: labelInfo.shipTo2 || '',
                                                                     boxNumber: labelInfo.boxNumber || '',
-                                                                    totalItems: labelInfo.boxPartQty ? Number(labelInfo.boxPartQty) : undefined,
+                                                                    // totalItems = sum of all part qtys
+                                                                    totalItems: (labelInfo.boxPartItems || []).reduce((sum, p) => sum + (Number(p.qty) || 0), 0) || undefined,
                                                                     machineName: labelInfo.boxMachineName || '',
                                                                     modelNumber: labelInfo.boxModelNumber || '',
-                                                                    partContents: labelInfo.boxPartContents || '',
-                                                                    partQty: labelInfo.boxPartQty || '',
+                                                                    partItems: labelInfo.boxPartItems || [],
                                                                     partImageUrl: labelInfo.boxPartImageUrl || '',
                                                                     netWeight: labelInfo.netWeight || '',
                                                                     grossWeight: labelInfo.grossWeight || ''

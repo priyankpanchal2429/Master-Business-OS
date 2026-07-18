@@ -2,6 +2,12 @@
 
 import React, { useRef, useEffect } from 'react';
 
+// Single part entry for multi-part support
+export interface BoxPartItem {
+    name: string;
+    qty: string;
+}
+
 export interface PackingBoxData {
     // Header
     companyName: string;
@@ -16,7 +22,10 @@ export interface PackingBoxData {
     boxNumber: string;
     totalItems?: number;
 
-    // Contents
+    // Contents — multi-part list (primary)
+    partItems?: BoxPartItem[];
+
+    // Legacy single-part fields (kept for backward compat with saved batches)
     machineName?: string;
     modelNumber?: string;
     partContents?: string;
@@ -30,6 +39,7 @@ export interface PackingBoxData {
 
 interface PackingBoxRendererProps {
     boxData: PackingBoxData;
+    /** fontScale ONLY affects the part name / parts list text size. All other elements are fixed. */
     fontScale?: number;
 }
 
@@ -55,8 +65,16 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
         }
     }, [boxData.shipTo1, boxData.shipTo2, fontScale]);
 
-    // Scale helper — applies fontScale to em values
-    const s = (base: number) => `${(base * fontScale).toFixed(2)}em`;
+    /**
+     * Part Scale helper — the ONLY place fontScale is applied.
+     * All other sections use hardcoded em values.
+     */
+    const ps = (base: number) => `${(base * fontScale).toFixed(2)}em`;
+
+    // Use partItems if provided and non-empty, else fall back to legacy partContents
+    const partItems = boxData.partItems && boxData.partItems.length > 0
+        ? boxData.partItems
+        : null;
 
     return (
         <div style={{
@@ -85,8 +103,9 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 flexShrink: 0
             }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', flex: 1, overflow: 'hidden' }}>
+                    {/* Company name — FIXED size, not scaled */}
                     <div style={{
-                        fontSize: s(0.9),
+                        fontSize: '0.90em',
                         fontWeight: 900,
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
@@ -97,9 +116,10 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                     }}>
                         {boxData.companyName || 'RAJESH ENGINEERING'}
                     </div>
+                    {/* Address + Phone — FIXED size */}
                     {(boxData.companyAddress || boxData.companyPhone) && (
                         <div style={{
-                            fontSize: s(0.48),
+                            fontSize: '0.48em',
                             fontWeight: 700,
                             opacity: 0.85,
                             lineHeight: 1.3,
@@ -113,10 +133,11 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                         </div>
                     )}
                 </div>
+                {/* Badge — FIXED size */}
                 <div style={{
                     border: '1.5px solid white',
                     padding: '2px 7px',
-                    fontSize: s(0.5),
+                    fontSize: '0.50em',
                     fontWeight: 900,
                     textTransform: 'uppercase',
                     letterSpacing: '1px',
@@ -134,12 +155,12 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 flexDirection: 'column',
                 flexShrink: 0
             }}>
-                {/* Label header */}
+                {/* Section label — FIXED size */}
                 <div style={{
                     background: '#efefef',
                     borderBottom: '1pt solid black',
                     padding: '2px 10px',
-                    fontSize: s(0.5),
+                    fontSize: '0.50em',
                     fontWeight: 900,
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px',
@@ -147,7 +168,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 }}>
                     CONSIGNEE (SHIP TO):
                 </div>
-                {/* Ship To content */}
+                {/* Ship To content — auto-fit */}
                 <div ref={shipToRef} style={{
                     padding: '5px 10px 7px',
                     minHeight: '38px',
@@ -179,7 +200,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 </div>
             </div>
 
-            {/* ── CONTENTS: Machine → Model → Part Name + Image + QTY ── */}
+            {/* ── CONTENTS: Machine → Model → Parts List ── */}
             <div style={{
                 flex: 1,
                 borderBottom: '2pt solid black',
@@ -217,21 +238,21 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                     )}
                 </div>
 
-                {/* Right: Hierarchy info */}
+                {/* Right: Hierarchy + Parts content */}
                 <div style={{
                     flex: 1,
-                    padding: '7px 10px',
+                    padding: '6px 10px',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
-                    gap: '3px',
+                    gap: '2px',
                     overflow: 'hidden'
                 }}>
-                    {/* Machine */}
+                    {/* Machine — FIXED size */}
                     {boxData.machineName && (
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                             <span style={{
-                                fontSize: s(0.44),
+                                fontSize: '0.44em',
                                 fontWeight: 900,
                                 color: '#666',
                                 textTransform: 'uppercase',
@@ -239,7 +260,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                                 flexShrink: 0
                             }}>MACHINE:</span>
                             <span style={{
-                                fontSize: s(0.68),
+                                fontSize: '0.68em',
                                 fontWeight: 900,
                                 textTransform: 'uppercase',
                                 overflow: 'hidden',
@@ -248,11 +269,12 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                             }}>{boxData.machineName}</span>
                         </div>
                     )}
-                    {/* Model */}
+
+                    {/* Model — FIXED size */}
                     {boxData.modelNumber && (
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                             <span style={{
-                                fontSize: s(0.44),
+                                fontSize: '0.44em',
                                 fontWeight: 900,
                                 color: '#666',
                                 textTransform: 'uppercase',
@@ -260,7 +282,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                                 flexShrink: 0
                             }}>MODEL:</span>
                             <span style={{
-                                fontSize: s(0.72),
+                                fontSize: '0.72em',
                                 fontWeight: 900,
                                 textTransform: 'uppercase',
                                 overflow: 'hidden',
@@ -269,42 +291,78 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                             }}>{boxData.modelNumber}</span>
                         </div>
                     )}
-                    {/* Part Name — main content */}
-                    <div style={{
-                        fontSize: s(0.8),
-                        fontWeight: 900,
-                        textTransform: 'uppercase',
-                        lineHeight: 1.15,
-                        wordBreak: 'break-word',
-                        borderTop: (boxData.machineName || boxData.modelNumber) ? '1pt solid #ddd' : 'none',
-                        paddingTop: (boxData.machineName || boxData.modelNumber) ? '4px' : '0',
-                        marginTop: (boxData.machineName || boxData.modelNumber) ? '2px' : '0'
-                    }}>
-                        {boxData.partContents || 'PART DESCRIPTION'}
-                    </div>
-                    {/* QTY badge */}
-                    {boxData.partQty && (
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            marginTop: '3px'
-                        }}>
-                            <span style={{
-                                fontSize: s(0.44),
-                                fontWeight: 900,
-                                color: '#555',
-                                textTransform: 'uppercase'
-                            }}>QTY:</span>
-                            <span style={{
-                                background: 'black',
-                                color: 'white',
-                                padding: '1px 8px',
-                                fontSize: s(0.72),
-                                fontWeight: 900,
-                                letterSpacing: '0.5px'
-                            }}>{boxData.partQty}</span>
+
+                    {/* Separator between hierarchy and parts */}
+                    {(boxData.machineName || boxData.modelNumber) && (
+                        <div style={{ borderTop: '0.75pt solid #ccc', marginBottom: '1px' }} />
+                    )}
+
+                    {/* ── PARTS LIST — fontScale applied HERE ONLY ── */}
+                    {partItems ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden' }}>
+                            {partItems.map((item, idx) => (
+                                <div key={idx} style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '4px',
+                                    borderBottom: idx < partItems.length - 1 ? '0.5pt solid #e5e5e5' : 'none',
+                                    paddingBottom: idx < partItems.length - 1 ? '2px' : '0'
+                                }}>
+                                    <span style={{
+                                        fontSize: ps(0.72),
+                                        fontWeight: 900,
+                                        textTransform: 'uppercase',
+                                        lineHeight: 1.15,
+                                        flex: 1,
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        /* Allow wrapping only when there's a single part */
+                                        whiteSpace: partItems.length === 1 ? 'normal' : 'nowrap'
+                                    }}>
+                                        {item.name || '—'}
+                                    </span>
+                                    {item.qty && (
+                                        <span style={{
+                                            background: 'black',
+                                            color: 'white',
+                                            padding: '1px 6px',
+                                            fontSize: ps(0.60),
+                                            fontWeight: 900,
+                                            letterSpacing: '0.5px',
+                                            flexShrink: 0
+                                        }}>{item.qty}</span>
+                                    )}
+                                </div>
+                            ))}
                         </div>
+                    ) : (
+                        /* Legacy single-part fallback */
+                        <>
+                            <div style={{
+                                fontSize: ps(0.80),
+                                fontWeight: 900,
+                                textTransform: 'uppercase',
+                                lineHeight: 1.15,
+                                wordBreak: 'break-word',
+                            }}>
+                                {boxData.partContents || 'PART DESCRIPTION'}
+                            </div>
+                            {boxData.partQty && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                                    {/* "QTY:" label — FIXED size */}
+                                    <span style={{ fontSize: '0.44em', fontWeight: 900, color: '#555', textTransform: 'uppercase' }}>QTY:</span>
+                                    <span style={{
+                                        background: 'black',
+                                        color: 'white',
+                                        padding: '1px 8px',
+                                        fontSize: ps(0.72),
+                                        fontWeight: 900,
+                                        letterSpacing: '0.5px'
+                                    }}>{boxData.partQty}</span>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             </div>
@@ -315,7 +373,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                 gridTemplateColumns: '1fr 1fr',
                 flexShrink: 0
             }}>
-                {/* Box Number */}
+                {/* Box Number — FIXED size */}
                 <div style={{
                     borderRight: '1.5pt solid black',
                     padding: '5px 8px',
@@ -325,28 +383,28 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                     background: '#f5f5f5'
                 }}>
                     <span style={{
-                        fontSize: s(0.44),
+                        fontSize: '0.44em',
                         fontWeight: 900,
                         color: '#555',
                         textTransform: 'uppercase'
                     }}>BOX / CARTON NO:</span>
                     <span style={{
-                        fontSize: s(0.92),
+                        fontSize: '0.92em',
                         fontWeight: 900,
                         textTransform: 'uppercase',
                         marginTop: '1px',
                         lineHeight: 1
                     }}>{boxData.boxNumber || 'BOX 1 OF 1'}</span>
-                    {boxData.totalItems != null && (
+                    {boxData.totalItems != null && boxData.totalItems > 0 && (
                         <span style={{
-                            fontSize: s(0.46),
+                            fontSize: '0.46em',
                             fontWeight: 700,
                             color: '#444',
                             marginTop: '2px'
                         }}>{boxData.totalItems} Item{boxData.totalItems !== 1 ? 's' : ''}</span>
                     )}
                 </div>
-                {/* Weights */}
+                {/* Weights — FIXED size */}
                 <div style={{
                     padding: '5px 8px',
                     display: 'flex',
@@ -355,14 +413,14 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                     gap: '3px'
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #ddd', paddingBottom: '2px' }}>
-                        <span style={{ fontSize: s(0.5), fontWeight: 900 }}>NET WT:</span>
-                        <span style={{ fontSize: s(0.6), fontWeight: 900 }}>
+                        <span style={{ fontSize: '0.50em', fontWeight: 900 }}>NET WT:</span>
+                        <span style={{ fontSize: '0.60em', fontWeight: 900 }}>
                             {boxData.netWeight ? `${boxData.netWeight} KG` : '—'}
                         </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '1px' }}>
-                        <span style={{ fontSize: s(0.5), fontWeight: 900 }}>GROSS WT:</span>
-                        <span style={{ fontSize: s(0.6), fontWeight: 900 }}>
+                        <span style={{ fontSize: '0.50em', fontWeight: 900 }}>GROSS WT:</span>
+                        <span style={{ fontSize: '0.60em', fontWeight: 900 }}>
                             {boxData.grossWeight ? `${boxData.grossWeight} KG` : '—'}
                         </span>
                     </div>
