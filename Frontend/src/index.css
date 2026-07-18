@@ -18,6 +18,14 @@
     --success: #10B981;
     --warning: #F59E0B;
 
+    /* Chart-specific tokens for Recharts props that require hex color strings */
+    --chart-grid: #e2e8f0;        /* slate-200 / border color */
+    --chart-label: #94a3b8;       /* slate-400 */
+    --chart-primary: #4f46e5;     /* indigo-600 */
+    --chart-secondary: #818cf8;   /* indigo-400 */
+    --chart-tooltip-bg: #1e293b;  /* slate-800 */
+    --chart-white: #ffffff;
+
     /* Spacing */
     --space-4: 1rem;
     --space-6: 1.5rem;
@@ -26,6 +34,30 @@
     --radius: 12px;
 
     /* Note: font-family is set on body, not :root */
+}
+
+/* Dark mode CSS custom properties — mirrors tailwind.config.js dark.* token values.
+   These are required for components (e.g. Recharts charts) that need actual color strings
+   and cannot use Tailwind utility classes directly. */
+.dark {
+    color-scheme: dark;
+
+    --primary: #818cf8;           /* indigo-400: dark mode primary accent */
+    --primary-hover: #6366f1;     /* indigo-500 */
+    --bg-app: #181818;            /* dark.bg */
+    --bg-card: #282828;           /* dark.card */
+    --bg-glass: rgba(40, 40, 40, 0.8);
+    --text-main: #ffffff;         /* dark.text */
+    --text-muted: #a1a1aa;        /* dark.muted */
+    --border: #383838;            /* dark.border */
+
+    /* Chart-specific tokens for Recharts props that require hex color strings */
+    --chart-grid: #383838;        /* dark.border / dark.hover */
+    --chart-label: #a1a1aa;       /* dark.muted */
+    --chart-primary: #818cf8;     /* indigo-400 */
+    --chart-secondary: #818cf8;   /* indigo-400 */
+    --chart-tooltip-bg: #282828;  /* dark.card */
+    --chart-white: #ffffff;
 }
 
 /* Force specific inputs to use dark color scheme */

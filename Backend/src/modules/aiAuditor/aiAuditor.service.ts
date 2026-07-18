@@ -158,6 +158,11 @@ export class AiAuditorService {
 
             if (isFrontend && !isIndexCss && !isRenderOrPrint && (filePath.endsWith('.tsx') || filePath.endsWith('.css'))) {
                 lines.forEach((line, lineIdx) => {
+                    const trimmedLine = line.trim();
+
+                    // Skip comment-only lines
+                    if (trimmedLine.startsWith('//') || trimmedLine.startsWith('*') || trimmedLine.startsWith('/*')) return;
+
                     // Match hex colors but exclude common SVG/Icon/Chart definitions or standard tailwind config
                     const hexMatch = line.match(/#([a-fA-F0-9]{3,6})\b/g);
                     if (hexMatch) {
@@ -170,7 +175,14 @@ export class AiAuditorService {
                             '#25D366', '#22c35e', '#1da851', '#25d366',
                             'contentStyle', 'backgroundColor:', 'borderColor:', 'color:', 'background:', 
                             'border-color:', 'background-color:', 'border:', 'border-bottom:', 'boxShadow:',
-                            'repeating-linear-gradient'
+                            'repeating-linear-gradient',
+                            // Skip lines already using CSS token bridge (getCssVar reads design tokens)
+                            'getCssVar(',
+                            // Skip CSS custom property definitions themselves (index.css design token declarations)
+                            '--chart-', '--border', '--primary', '--bg-', '--text-', '--danger', '--success', '--warning',
+                            ':root', '.dark {', 'color-scheme',
+                            // Skip CSS value comments that document the token mapping
+                            '/* dark', '/* slate', '/* indigo', '/* dark.', '/* light'
                         ];
                         const shouldSkip = skipMatches.some(term => line.includes(term));
                         if (!shouldSkip) {
@@ -185,10 +197,10 @@ export class AiAuditorService {
                                     filePath: relPath,
                                     lineNumber: lineIdx + 1,
                                     rootCause: `Hardcoded hex color '${color}' detected. Breaks design token themes.`,
-                                    recommendedFix: `Map color '${color}' to appropriate Tailwind classes (e.g. text-slate-500, bg-primary).`,
+                                    recommendedFix: `Map color '${color}' to a CSS custom property token (e.g. var(--chart-primary)) or a Tailwind class.`,
                                     impact: 'Enables smooth dark/light mode switches across the platform.',
                                     devTime: '5 mins',
-                                    codeSnippet: line.trim(),
+                                    codeSnippet: trimmedLine,
                                     autoFixable: false,
                                     status: 'ACTIVE'
                                 });

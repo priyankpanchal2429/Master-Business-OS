@@ -49,16 +49,19 @@ export const AiAuditor: React.FC = () => {
         return () => observer.disconnect();
     }, []);
 
-    // Chart colors derived from Tailwind design tokens at runtime.
-    // Dark mode values come from tailwind.config.js dark.* tokens.
-    // Light mode values come from CSS variables defined in index.css.
+    // Chart colors are driven entirely by CSS custom properties defined in index.css.
+    // Both :root (light) and .dark override blocks define --chart-* tokens.
+    // isDarkMode state is kept to trigger re-render when the theme class toggles,
+    // ensuring getCssVar() is re-evaluated and charts update immediately.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _themeKey = isDarkMode; // consumed to trigger re-render on theme change
     const chartColors = {
-        grid: isDarkMode ? '#383838' : getCssVar('--border') || '#e2e8f0',   // dark-hover/dark-border (#383838) / --border (#e2e8f0)
-        label: isDarkMode ? '#a1a1aa' : '#94a3b8',                           // dark-muted (#a1a1aa) / slate-400 (#94a3b8)
-        primary: getCssVar('--primary') || '#4f46e5',                        // --primary CSS var
-        secondary: '#818cf8',                                                 // indigo-400 accent (no token defined, kept as constant)
-        tooltipBg: isDarkMode ? '#282828' : '#1e293b',                       // dark-card (#282828) / slate-800 (#1e293b)
-        white: '#ffffff'
+        grid:       getCssVar('--chart-grid'),
+        label:      getCssVar('--chart-label'),
+        primary:    getCssVar('--chart-primary'),
+        secondary:  getCssVar('--chart-secondary'),
+        tooltipBg:  getCssVar('--chart-tooltip-bg'),
+        white:      getCssVar('--chart-white'),
     };
 
     const [issues, setIssues] = useState<AuditedIssue[]>([]);
