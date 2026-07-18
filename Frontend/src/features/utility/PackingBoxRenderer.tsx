@@ -90,20 +90,18 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
             );
         }
 
-        const maxH = allImages.length > 1 ? `${100 / allImages.length}%` : '75px';
-
         return allImages.slice(0, 3).map((url, idx) => (
-            <img
-                key={idx}
-                src={url}
-                alt={`Part ${idx+1}`}
-                style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    maxHeight: maxH
-                }}
-            />
+            <div key={idx} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img
+                    src={url}
+                    alt={`Part ${idx+1}`}
+                    style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain'
+                    }}
+                />
+            </div>
         ));
     };
 
@@ -327,7 +325,7 @@ export const PackingBoxRenderer: React.FC<PackingBoxRendererProps> = ({ boxData,
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
                                     gap: '4px',
-                                    borderBottom: idx < partItems.length - 1 ? '0.5pt solid #e5e5e5' : 'none',
+                                    borderBottom: idx < partItems.length - 1 ? '0.75pt solid #cccccc' : 'none',
                                     paddingBottom: idx < partItems.length - 1 ? '2px' : '0'
                                 }}>
                                     <span style={{
