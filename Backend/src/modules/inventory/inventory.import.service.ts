@@ -1,7 +1,33 @@
 import xlsx from 'xlsx';
-import pdfParseModule from 'pdf-parse';
-const pdfParse = (pdfParseModule as any).default || pdfParseModule;
 import axios from 'axios';
+
+const getPdfText = async (buffer: Buffer): Promise<string> => {
+    try {
+        const pdfParseModule = require('pdf-parse');
+        if (typeof pdfParseModule === 'function') {
+            const res = await pdfParseModule(buffer);
+            return res.text || '';
+        }
+        if (typeof pdfParseModule.default === 'function') {
+            const res = await pdfParseModule.default(buffer);
+            return res.text || '';
+        }
+        if (pdfParseModule.PDFParse) {
+            const parser = new pdfParseModule.PDFParse({ data: buffer });
+            try {
+                const text = await parser.getText();
+                return typeof text === 'string' ? text : JSON.stringify(text || '');
+            } finally {
+                if (typeof parser.destroy === 'function') {
+                    await parser.destroy();
+                }
+            }
+        }
+        throw new Error('Unsupported pdf-parse module structure.');
+    } catch (error: any) {
+        throw new Error(`PDF extraction failed: ${error.message}`);
+    }
+};
 import mongoose from 'mongoose';
 import { InventoryItem } from '../../models/Inventory';
 import Vendor from '../../models/Vendor';
@@ -86,8 +112,7 @@ export class InventoryImportService {
                 }
             }
         } else if (ext.endsWith('.pdf') || mimetype === 'application/pdf') {
-            const pdfData = await pdfParse(buffer);
-            const text = pdfData.text;
+            const text = await getPdfText(buffer);
             const lines = text.split(/\r?\n/);
 
             // Attempt to detect title vendor name e.g. "Patel Bearing Corporation"
