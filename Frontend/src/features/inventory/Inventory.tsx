@@ -44,8 +44,9 @@ export const Inventory: React.FC = () => {
     const [filterStatus, setFilterStatus] = useState<'all' | 'in_use' | 'unused'>('all');
     const [showModal, setShowModal] = useState(false);
 
-    // Edit State
+    // Edit & View State
     const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+    const [viewingItem, setViewingItem] = useState<InventoryItem | null>(null);
     const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
 
     // Menu & Zoom State
@@ -180,6 +181,10 @@ export const Inventory: React.FC = () => {
     const openEdit = (item: InventoryItem) => {
         setEditingItem(item);
         setShowModal(true);
+    };
+
+    const openView = (item: InventoryItem) => {
+        setViewingItem(item);
     };
 
     const openAdd = () => {
@@ -442,6 +447,14 @@ export const Inventory: React.FC = () => {
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
+                                                        onClick={() => openView(item)}
+                                                        icon={<Icons.Eye className="w-3.5 h-3.5 text-slate-400" />}
+                                                    >
+                                                        View
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
                                                         onClick={() => openEdit(item)}
                                                         icon={<Icons.Edit className="w-3.5 h-3.5 text-slate-400" />}
                                                     >
@@ -502,7 +515,10 @@ export const Inventory: React.FC = () => {
 
                                                     {/* Dropdown Menu */}
                                                     {activeMenuId === item._id && (
-                                                        <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.2)] border border-slate-100 dark:border-dark-border z-50 overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
+                                                        <div className="absolute right-4 top-8 w-36 bg-white dark:bg-dark-card rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.2)] border border-slate-100 dark:border-dark-border z-50 overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
+                                                            <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openView(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2 transition-colors">
+                                                                <Icons.Eye className="w-3.5 h-3.5 text-slate-400" /> View Details
+                                                            </button>
                                                             <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2 transition-colors">
                                                                 <Icons.Edit className="w-3.5 h-3.5 text-slate-400" /> Edit
                                                             </button>
@@ -530,15 +546,21 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
 
-                                            {/* Total Price Bar */}
-                                            <div className="mt-1 mb-2.5 px-3 py-1.5 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-xl flex items-center justify-between shadow-2xs">
-                                                <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300">Total Price</span>
-                                                <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">₹{formatPrice(totalPrice)}</span>
-                                            </div>
+                                            {/* Bottom Card Footer: locks Total Price & Vendor tightly together */}
+                                            <div className="mt-auto pt-2 space-y-1.5">
+                                                {/* Total Price Bar */}
+                                                <div className="px-3 py-1.5 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-xl flex items-center justify-between shadow-2xs">
+                                                    <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300">Total Price</span>
+                                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">₹{formatPrice(totalPrice)}</span>
+                                                </div>
 
-                                            <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center gap-2 mt-auto">
-                                                <Icons.Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                                <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
+                                                {/* Vendor Row */}
+                                                <div className="pt-1.5 border-t border-slate-100 dark:border-dark-border/60 flex items-center justify-between gap-2">
+                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                        <Icons.Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                                        <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -564,6 +586,116 @@ export const Inventory: React.FC = () => {
                         onSubmit={handleSaveItem}
                         onCancel={() => setShowModal(false)}
                     />
+                </Modal.Body>
+            </Modal>
+
+            {/* Product Details Modal */}
+            <Modal
+                isOpen={!!viewingItem}
+                onClose={() => setViewingItem(null)}
+                title="Product Details"
+                size="lg"
+            >
+                <Modal.Body className="p-6 space-y-6">
+                    {viewingItem && (
+                        <div className="space-y-6">
+                            <div className="flex flex-col sm:flex-row items-start gap-4 p-4 bg-slate-50 dark:bg-dark-bg rounded-2xl border border-slate-200/80 dark:border-dark-border">
+                                <div className="w-20 h-20 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border flex items-center justify-center p-1.5 shrink-0 shadow-sm">
+                                    {viewingItem.image_url ? (
+                                        <img src={viewingItem.image_url} alt={viewingItem.name} className="w-full h-full object-contain" />
+                                    ) : (
+                                        <Icons.Inventory className="w-8 h-8 text-slate-300" />
+                                    )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                                        <span className="px-2.5 py-0.5 bg-slate-200/80 dark:bg-dark-hover text-slate-700 dark:text-slate-300 text-[10px] font-bold rounded-md uppercase tracking-wider">
+                                            {viewingItem.category || 'General'}
+                                        </span>
+                                        {viewingItem.sku && (
+                                            <span className="font-mono text-xs text-slate-500 dark:text-dark-muted font-bold">
+                                                SKU: {viewingItem.sku}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <h3 className="text-lg font-extrabold text-slate-900 dark:text-dark-text leading-tight">{viewingItem.name}</h3>
+                                    <p className="text-xs text-slate-500 dark:text-dark-muted mt-1 font-medium">{viewingItem.description || 'No description provided.'}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div className="p-3.5 bg-slate-50/80 dark:bg-dark-bg/50 rounded-xl border border-slate-200/60 dark:border-dark-border/60">
+                                    <span className="block text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider mb-1">Cost Price</span>
+                                    <span className="text-sm font-extrabold text-slate-700 dark:text-slate-300">₹{formatPrice(viewingItem.unit_price || 0)}</span>
+                                </div>
+                                <div className="p-3.5 bg-slate-50/80 dark:bg-dark-bg/50 rounded-xl border border-slate-200/60 dark:border-dark-border/60">
+                                    <span className="block text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider mb-1">GST Rate</span>
+                                    <span className="text-sm font-extrabold text-slate-700 dark:text-slate-300">{viewingItem.gst_rate !== undefined ? viewingItem.gst_rate : 18}%</span>
+                                </div>
+                                <div className="p-3.5 bg-slate-50/80 dark:bg-dark-bg/50 rounded-xl border border-slate-200/60 dark:border-dark-border/60">
+                                    <span className="block text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider mb-1">Margin Rate</span>
+                                    <span className="text-sm font-extrabold text-slate-700 dark:text-slate-300">{viewingItem.margin_rate !== undefined ? viewingItem.margin_rate : 20}%</span>
+                                </div>
+                                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60">
+                                    <span className="block text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider mb-1">Total Price</span>
+                                    <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                                        ₹{formatPrice((viewingItem.unit_price || 0) * (1 + ((viewingItem.gst_rate !== undefined ? viewingItem.gst_rate : 18) + (viewingItem.margin_rate !== undefined ? viewingItem.margin_rate : 20)) / 100))}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
+                                    <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Vendor Assignment</div>
+                                    <div className="flex items-center gap-2 font-bold text-sm text-slate-800 dark:text-slate-200">
+                                        <Icons.Users className="w-4 h-4 text-slate-400 shrink-0" />
+                                        <span>{viewingItem.vendor_name || 'No Vendor Assigned'}</span>
+                                    </div>
+                                </div>
+                                <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
+                                    <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Specifications</div>
+                                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-1">
+                                        <div><span className="text-slate-400">HSN Code:</span> {viewingItem.hsn_code || '-'}</div>
+                                        <div><span className="text-slate-400">Size/Spec:</span> {viewingItem.size || '-'}</div>
+                                        <div><span className="text-slate-400">Model No:</span> {viewingItem.model_number || '-'}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {viewingItem.in_use && (
+                                <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
+                                    <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Where Used / Classifications</div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {viewingItem.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                                            <span key={tag} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2.5 py-1 rounded-lg border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
+                                                <Icons.Zap className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                {tag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="pt-4 border-t border-slate-100 dark:border-dark-border flex items-center justify-end gap-3">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setViewingItem(null)}
+                                >
+                                    Close
+                                </Button>
+                                <Button
+                                    onClick={() => {
+                                        const itemToEdit = viewingItem;
+                                        setViewingItem(null);
+                                        openEdit(itemToEdit);
+                                    }}
+                                    icon={<Icons.Edit className="w-4 h-4" />}
+                                >
+                                    Edit Product
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </Modal.Body>
             </Modal>
 
