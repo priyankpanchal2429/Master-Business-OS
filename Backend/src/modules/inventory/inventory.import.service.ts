@@ -170,6 +170,8 @@ export class InventoryImportService {
                 if (/corporation|industries|bearings?|suppliers?|enterprise|pvt|ltd|llp/i.test(tr) && !/de-duplicated|catalog|price list|buyer|consignee|ship to/i.test(tr)) {
                     detectedVendor = tr.replace(/tax invoice|invoice/ig, '').replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
                     detectedVendor = detectedVendor.replace(/["']/g, '').replace(/\b(?:No\.?|Dated?|Date)\b.*$/i, '').trim();
+                    // Strip stray brackets, braces, and trailing non-alphanumeric OCR noise
+                    detectedVendor = detectedVendor.replace(/[\[\]{}()|\\]/g, '').replace(/[^a-zA-Z0-9]+$/, '').trim();
                     if (detectedVendor && detectedVendor.length > 3) break;
                 }
             }
