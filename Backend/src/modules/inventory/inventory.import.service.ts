@@ -180,27 +180,55 @@ export class InventoryImportService {
                 let parsedPrice: number | undefined;
 
                 // 1. Tax Invoice / Bill table format (Digital + OCR noise tolerant)
-                const invoiceMatch = trimmed.match(/^(?:\d+[\s\.\/-]+)?(.+?)(?:\s+[0-9]?848\d{1,5}|\s+\d{6,8})?(?:\s+\d+\s*%)?\s+\d+\s*(?:PCS|NOS|SET|UNITS|PC|EACH)\s+([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i);
-                if (invoiceMatch && invoiceMatch[1] && invoiceMatch[2]) {
-                    const rawName = invoiceMatch[1].replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').replace(/\b[0-9]?848\d{1,5}\b.*$/, '').replace(/\b\d+\s*%.*$/, '').trim();
-                    const rawPrice = parseFloat(invoiceMatch[2].replace(/,/g, ''));
+                const invoiceMatch = trimmed.match(/^(?:\d+[\s\.\/-]+)?(.+?)(?:\s+[0-9]?848\d{1,5}|\s+\d{6,8})?(?:\s+\d+\s*%)?\s+(\d+)\s*(?:PCS|NOS|SET|UNITS|PC|EACH)(?:\s+([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?))?/i);
+                if (invoiceMatch && invoiceMatch[1]) {
+                    let rawName = invoiceMatch[1].replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').replace(/\b[0-9]?848\d{1,5}\b.*$/, '').replace(/\b\d+\s*%.*$/, '').trim();
+                    // Clean up common OCR noise
+                    rawName = rawName.replace(/\b(?:sanz|san|joell|topes)\b/ig, '').replace(/\[|\]|\(|\)/g, ' ').trim();
+                    
+                    const qty = invoiceMatch[2] ? parseInt(invoiceMatch[2], 10) : 1;
+                    
+                    let rawPrice = 0;
+                    if (invoiceMatch[3]) {
+                        rawPrice = parseFloat(invoiceMatch[3].replace(/,/g, ''));
+                    }
+
+                    // If unit price was missing but line has a price at the end, use it and divide by Qty
+                    const endPriceMatch = trimmed.match(/([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})(?:\s*PCS|\s*NOS)?$/i);
+                    if (endPriceMatch && rawPrice === 0) {
+                         const totalAmt = parseFloat(endPriceMatch[1].replace(/,/g, ''));
+                         rawPrice = totalAmt;
+                         if (qty > 1 && totalAmt > 0) {
+                             rawPrice = totalAmt / qty;
+                         }
+                    }
+
                     if (rawName.length >= 2 && !isNaN(rawPrice) && rawPrice > 0 && !/price|trend|status|total|amount/i.test(rawName)) {
                         parsedName = rawName;
                         parsedPrice = rawPrice;
                     }
                 }
 
-                // 2. Fallback / General Catalog format (e.g. "ABC 3984/3920 1,888.80 1,888.80 Stable")
+                // 2. Fallback / General Catalog format
                 if (!parsedName || !parsedPrice) {
                     const priceMatches = trimmed.match(/([0-9]{1,3}(,[0-9]{3})*(\.[0-9]{2}))/g);
                     if (priceMatches && priceMatches.length > 0) {
                         const prices = priceMatches.map((p: string) => parseFloat(p.replace(/,/g, ''))).filter((n: number) => !isNaN(n) && n > 0);
                         if (prices.length > 0) {
-                            const maxPrice = Math.max(...prices);
+                            let maxPrice = Math.max(...prices);
+                            
+                            // Check for Qty to derive Unit Price
+                            const qtyMatch = trimmed.match(/\b(\d+)\s*(?:PCS|NOS|SET|UNITS|PC|EACH)\b/i);
+                            if (qtyMatch && parseInt(qtyMatch[1], 10) > 1) {
+                                maxPrice = maxPrice / parseInt(qtyMatch[1], 10);
+                            }
+
                             const firstPriceIndex = trimmed.indexOf(priceMatches[0]);
                             if (firstPriceIndex > 0) {
-                                const rawName = trimmed.substring(0, firstPriceIndex).replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').trim();
-                                if (rawName.length >= 3 && /[a-zA-Z]{2,}/.test(rawName) && !/price|trend|status|total|amount|balance|inr |taxable|banee|samos|—|\]|\.\s+\./i.test(rawName)) {
+                                let rawName = trimmed.substring(0, firstPriceIndex).replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').trim();
+                                rawName = rawName.replace(/\b(?:sanz|san|joell|topes)\b/ig, '').replace(/\[|\]/g, '').replace(/\b\d{6,8}\b.*$/, '').trim();
+
+                                if (rawName.length >= 3 && /[a-zA-Z]{2,}/.test(rawName) && !/price|trend|status|total|amount|balance|inr |taxable|banee|samos|—|\]|\.\s+\.|joell/i.test(rawName)) {
                                     parsedName = rawName;
                                     parsedPrice = maxPrice;
                                 }
