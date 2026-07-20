@@ -12,6 +12,8 @@ import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } 
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
 
+const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
+
 export const Inventory: React.FC = () => {
     // Stale-while-revalidate: cached data shows instantly
     const fetchInventory = useCallback(async () => {
@@ -417,8 +419,8 @@ export const Inventory: React.FC = () => {
                                             </td>
                                             <td className="py-4 text-[13px] min-w-[120px] pr-[40px] align-middle">
                                                 <div className="flex flex-col">
-                                                    <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">₹{totalPrice.toFixed(2)}</span>
-                                                    <span className="text-[10px] text-slate-400 font-bold">Cost: ₹{unitPrice.toFixed(2)}</span>
+                                                    <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">₹{formatPrice(totalPrice)}</span>
+                                                    <span className="text-[10px] text-slate-400 font-bold">Cost: ₹{formatPrice(unitPrice)}</span>
                                                 </div>
                                             </td>
                                             <td className="py-4 min-w-[120px] pr-[40px] align-middle">
@@ -531,7 +533,7 @@ export const Inventory: React.FC = () => {
                                             {/* Total Price Bar */}
                                             <div className="mt-1 mb-2.5 px-3 py-1.5 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-xl flex items-center justify-between shadow-2xs">
                                                 <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300">Total Price</span>
-                                                <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">₹{totalPrice.toFixed(2)}</span>
+                                                <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">₹{formatPrice(totalPrice)}</span>
                                             </div>
 
                                             <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center gap-2 mt-auto">

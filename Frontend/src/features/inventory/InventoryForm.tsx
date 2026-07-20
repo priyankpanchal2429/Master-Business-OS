@@ -31,6 +31,8 @@ const defaultState: Partial<InventoryItem> = {
     image_url: ''
 };
 
+const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
+
 export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, items, onSubmit, onCancel }) => {
     const { showToast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -430,15 +432,15 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200/60 dark:border-dark-border/40">
                     <div className="bg-slate-100/50 dark:bg-dark-bg/30 rounded-xl p-3 border border-slate-100 dark:border-dark-border/30">
                         <span className="block text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider mb-1">GST Amount</span>
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">₹{gstAmount.toFixed(2)}</span>
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">₹{formatPrice(gstAmount)}</span>
                     </div>
                     <div className="bg-slate-100/50 dark:bg-dark-bg/30 rounded-xl p-3 border border-slate-100 dark:border-dark-border/30">
                         <span className="block text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider mb-1">Margin Amount</span>
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">₹{marginAmount.toFixed(2)}</span>
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">₹{formatPrice(marginAmount)}</span>
                     </div>
                     <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-xl p-3 border border-emerald-100 dark:border-emerald-900/30">
                         <span className="block text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">Total Price</span>
-                        <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-300">₹{totalPrice.toFixed(2)}</span>
+                        <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-300">₹{formatPrice(totalPrice)}</span>
                     </div>
                 </div>
             </div>
