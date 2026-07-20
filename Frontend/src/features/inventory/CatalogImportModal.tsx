@@ -26,9 +26,89 @@ interface VendorStatus {
     vendor_name?: string;
 }
 
+const loadingMessages = [
+    "Uploading document...",
+    "Scanning document layout...",
+    "Running OCR engine...",
+    "Reading catalog text...",
+    "Extracting unit prices...",
+    "Matching vendor in database...",
+    "Matching inventory items...",
+    "Preparing import preview..."
+];
+
+const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
+    const [msgIndex, setMsgIndex] = useState(0);
+
+    useEffect(() => {
+        if (isSuccess) return;
+        const interval = setInterval(() => {
+            setMsgIndex(prev => {
+                if (prev >= loadingMessages.length - 1) return prev;
+                return prev + 1;
+            });
+        }, 2200);
+        return () => clearInterval(interval);
+    }, [isSuccess]);
+
+    const progressPercent = isSuccess ? 100 : Math.min(((msgIndex + 1) / loadingMessages.length) * 100, 95);
+
+    return (
+        <div className="py-12 flex flex-col items-center justify-center max-w-sm mx-auto animate-in fade-in zoom-in duration-300">
+            <style>
+                {\`
+                @keyframes scan-line {
+                    0% { top: 0%; opacity: 0; }
+                    10% { opacity: 1; }
+                    90% { opacity: 1; }
+                    100% { top: 100%; opacity: 0; }
+                }
+                .animate-scan-line {
+                    animation: scan-line 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                }
+                \`}
+            </style>
+            
+            <div className={\`relative w-24 h-32 border-2 rounded-xl overflow-hidden shadow-sm flex items-center justify-center mb-8 transition-colors duration-500 \${isSuccess ? 'bg-emerald-50 border-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-500/50' : 'bg-white border-slate-200 dark:bg-dark-card dark:border-dark-border'}\`}>
+                {isSuccess ? (
+                    <Icons.CheckCircle2 className="w-12 h-12 text-emerald-500 animate-in zoom-in duration-500" />
+                ) : (
+                    <>
+                        <Icons.FileText className="w-10 h-10 text-slate-200 dark:text-dark-muted" />
+                        <div className="absolute left-0 w-full h-[2px] bg-blue-500 shadow-[0_0_12px_3px_rgba(59,130,246,0.5)] animate-scan-line z-10"></div>
+                        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-blue-500/0 via-blue-500/10 to-blue-500/0 animate-scan-line -translate-y-1/2 z-0"></div>
+                    </>
+                )}
+            </div>
+
+            <div className="w-full space-y-3">
+                <div className="flex justify-between text-xs font-bold px-1">
+                    {isSuccess ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">Import Ready!</span>
+                    ) : (
+                        <span className="text-blue-600 dark:text-blue-400 animate-pulse">{loadingMessages[msgIndex]}</span>
+                    )}
+                    <span className={isSuccess ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-500 dark:text-dark-muted"}>{Math.round(progressPercent)}%</span>
+                </div>
+                <div className="w-full h-2.5 bg-slate-100 dark:bg-dark-bg rounded-full overflow-hidden border border-slate-200 dark:border-dark-border">
+                    <div 
+                        className={\`h-full transition-all duration-1000 ease-out rounded-full \${isSuccess ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500'}\`}
+                        style={{ width: \`\${progressPercent}%\` }}
+                    />
+                </div>
+            </div>
+            
+            <p className={\`mt-6 text-xs font-medium text-center leading-relaxed \${isSuccess ? 'text-emerald-600/80 dark:text-emerald-400/80' : 'text-slate-400 dark:text-dark-muted'}\`}>
+                {isSuccess ? 'Loading preview...' : <><span className="block">Please wait while the AI parses your catalog.</span><span className="block">This usually takes 5-15 seconds.</span></>}
+            </p>
+        </div>
+    );
+};
+
 export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, onClose, onSuccess }) => {
     const [file, setFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
+    const [showSuccessAnim, setShowSuccessAnim] = useState(false);
     const [importing, setImporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -82,38 +162,45 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
 
         try {
             const data = await parseImportCatalog(selectedFile);
-            setPreviewData(data);
-
-            // Pre-populate vendorMappings and global selection for matched vendor
-            const initialMap: { [vName: string]: { vendor_id: string; vendor_name: string } } = {};
-            let matchedGlobalId = '';
-            let matchedGlobalName = '';
-
-            if (data.vendors) {
-                let firstUnmatched = '';
-                Object.entries(data.vendors).forEach(([vName, status]: [string, any]) => {
-                    if (status.matched && status.vendor_id && status.vendor_name) {
-                        initialMap[vName] = { vendor_id: status.vendor_id, vendor_name: status.vendor_name };
-                        if (!matchedGlobalId) {
-                            matchedGlobalId = status.vendor_id;
-                            matchedGlobalName = status.vendor_name;
-                        }
-                    } else if (!firstUnmatched) {
-                        firstUnmatched = vName;
-                    }
-                });
-                
-                if (!matchedGlobalId && firstUnmatched) {
-                    setCustomVendorInput(firstUnmatched);
-                }
-            }
-            setVendorMappings(initialMap);
-            setSelectedGlobalVendorId(matchedGlobalId);
-            setSelectedGlobalVendorName(matchedGlobalName);
-        } catch (err: any) {
-            setError(err.response?.data?.error || err.message || 'Failed to parse file.');
-        } finally {
+            
             setLoading(false);
+            setShowSuccessAnim(true);
+
+            setTimeout(() => {
+                setShowSuccessAnim(false);
+                setPreviewData(data);
+
+                // Pre-populate vendorMappings and global selection for matched vendor
+                const initialMap: { [vName: string]: { vendor_id: string; vendor_name: string } } = {};
+                let matchedGlobalId = '';
+                let matchedGlobalName = '';
+
+                if (data.vendors) {
+                    let firstUnmatched = '';
+                    Object.entries(data.vendors).forEach(([vName, status]: [string, any]) => {
+                        if (status.matched && status.vendor_id && status.vendor_name) {
+                            initialMap[vName] = { vendor_id: status.vendor_id, vendor_name: status.vendor_name };
+                            if (!matchedGlobalId) {
+                                matchedGlobalId = status.vendor_id;
+                                matchedGlobalName = status.vendor_name;
+                            }
+                        } else if (!firstUnmatched) {
+                            firstUnmatched = vName;
+                        }
+                    });
+                    
+                    if (!matchedGlobalId && firstUnmatched) {
+                        setCustomVendorInput(firstUnmatched);
+                    }
+                }
+                setVendorMappings(initialMap);
+                setSelectedGlobalVendorId(matchedGlobalId);
+                setSelectedGlobalVendorName(matchedGlobalName);
+            }, 1200); // Wait 1.2s to show success animation before showing preview table
+
+        } catch (err: any) {
+            setLoading(false);
+            setError(err.response?.data?.error || err.message || 'Failed to parse file.');
         }
     };
 
@@ -241,7 +328,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                     )}
 
                     {/* Upload Box */}
-                    {!previewData && !loading && (
+                    {!previewData && !loading && !showSuccessAnim && (
                         <div
                             onDragOver={(e) => e.preventDefault()}
                             onDrop={handleDrop}
@@ -265,11 +352,8 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                         </div>
                     )}
 
-                    {loading && (
-                        <div className="py-16 text-center space-y-3">
-                            <Icons.Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-400 animate-spin mx-auto" />
-                            <p className="text-sm font-bold text-slate-700 dark:text-dark-text">Parsing catalog items & verifying vendor mappings...</p>
-                        </div>
+                    {(loading || showSuccessAnim) && (
+                        <AnimatedScanner isSuccess={showSuccessAnim} />
                     )}
 
                     {/* Preview Table & Vendor Resolution */}
