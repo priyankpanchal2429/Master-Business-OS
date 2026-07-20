@@ -372,145 +372,182 @@ export const Inventory: React.FC = () => {
                                     <th className="py-3 text-left min-w-[240px] pr-[40px]">Description</th>
                                     <th className="py-3 text-left min-w-[180px] pr-[40px]">Vendor</th>
                                     <th className="py-3 text-left min-w-[140px] pr-[40px]">Category</th>
+                                    <th className="py-3 text-left min-w-[120px] pr-[40px]">Price</th>
                                     <th className="py-3 text-left min-w-[100px] pr-[40px]">IN USE</th>
                                     <th className="py-3 text-right pr-6">ACTION</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
-                                {filteredItems.map((item) => (
-                                    <tr key={item._id} className="group hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors duration-200">
-                                        <td className="py-4 pl-6 align-middle">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm flex items-center justify-center overflow-hidden shrink-0 p-1">
-                                                    {item.image_url ? (
-                                                        <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
-                                                    ) : (
-                                                        <Icons.Inventory className="w-5 h-5 text-slate-300" />
-                                                    )}
+                                {filteredItems.map((item) => {
+                                    const unitPrice = item.unit_price || 0;
+                                    const gstRate = item.gst_rate !== undefined ? item.gst_rate : 18;
+                                    const marginRate = item.margin_rate !== undefined ? item.margin_rate : 20;
+                                    const gstAmount = unitPrice * (gstRate / 100);
+                                    const marginAmount = unitPrice * (marginRate / 100);
+                                    const totalPrice = unitPrice + gstAmount + marginAmount;
+
+                                    return (
+                                        <tr key={item._id} className="group hover:bg-slate-50/60 dark:hover:bg-dark-hover transition-colors duration-200">
+                                            <td className="py-4 pl-6 align-middle">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm flex items-center justify-center overflow-hidden shrink-0 p-1">
+                                                        {item.image_url ? (
+                                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
+                                                        ) : (
+                                                            <Icons.Inventory className="w-5 h-5 text-slate-300" />
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-bold text-[14px] text-slate-900 dark:text-dark-text group-hover:text-blue-600 transition-colors">{item.name}</div>
+                                                    </div>
                                                 </div>
-                                                <div>
-                                                    <div className="font-bold text-[14px] text-slate-900 dark:text-dark-text group-hover:text-blue-600 transition-colors">{item.name}</div>
+                                            </td>
+                                            <td className="py-4 text-[13px] font-medium text-slate-500 dark:text-dark-muted min-w-[240px] pr-[40px] align-middle">
+                                                <p className="line-clamp-2 leading-relaxed" title={item.description || ''}>
+                                                    {item.description || <span className="text-slate-400 italic">No description</span>}
+                                                </p>
+                                            </td>
+                                            <td className="py-4 text-[14px] font-bold text-slate-700 dark:text-slate-300 min-w-[180px] pr-[40px] align-middle">
+                                                {item.vendor_name || <span className="text-slate-400 italic font-medium">No Vendor</span>}
+                                            </td>
+                                            <td className="py-4 text-[13px] text-slate-600 dark:text-slate-300 min-w-[140px] pr-[40px] align-middle font-bold">
+                                                <span className="bg-slate-100 dark:bg-dark-hover px-2.5 py-1 rounded-md border border-slate-200 dark:border-dark-border">
+                                                    {item.category}
+                                                </span>
+                                            </td>
+                                            <td className="py-4 text-[13px] min-w-[120px] pr-[40px] align-middle">
+                                                <div className="flex flex-col">
+                                                    <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">₹{totalPrice.toFixed(2)}</span>
+                                                    <span className="text-[10px] text-slate-400 font-bold">Cost: ₹{unitPrice.toFixed(2)}</span>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4 text-[13px] font-medium text-slate-500 dark:text-dark-muted min-w-[240px] pr-[40px] align-middle">
-                                            <p className="line-clamp-2 leading-relaxed" title={item.description || ''}>
-                                                {item.description || <span className="text-slate-400 italic">No description</span>}
-                                            </p>
-                                        </td>
-                                        <td className="py-4 text-[14px] font-bold text-slate-700 dark:text-slate-300 min-w-[180px] pr-[40px] align-middle">
-                                            {item.vendor_name || <span className="text-slate-400 italic font-medium">No Vendor</span>}
-                                        </td>
-                                        <td className="py-4 text-[13px] text-slate-600 dark:text-slate-300 min-w-[140px] pr-[40px] align-middle font-bold">
-                                            <span className="bg-slate-100 dark:bg-dark-hover px-2.5 py-1 rounded-md border border-slate-200 dark:border-dark-border">
-                                                {item.category}
-                                            </span>
-                                        </td>
-                                        <td className="py-4 min-w-[120px] pr-[40px] align-middle">
-                                            {item.in_use ? (
-                                                <div className="flex flex-wrap gap-1 max-w-[220px]">
-                                                    {item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
-                                                        <span key={tag} className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-lg border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
-                                                            <Icons.Zap className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
-                                                            {tag}
-                                                        </span>
-                                                    ))}
+                                            </td>
+                                            <td className="py-4 min-w-[120px] pr-[40px] align-middle">
+                                                {item.in_use ? (
+                                                    <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                                        {item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                                                            <span key={tag} className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-lg border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
+                                                                <Icons.Zap className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                                {tag}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-slate-400 font-bold">-</span>
+                                                )}
+                                            </td>
+                                            <td className="py-4 text-right pr-6 whitespace-nowrap align-middle">
+                                                <div className="flex justify-end gap-1.5">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => openEdit(item)}
+                                                        icon={<Icons.Edit className="w-3.5 h-3.5 text-slate-400" />}
+                                                    >
+                                                        Edit
+                                                    </Button>
+                                                    <button
+                                                        onClick={() => handleDelete(item)}
+                                                        className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted transition-all duration-200"
+                                                        title="Delete Item"
+                                                    >
+                                                        <Icons.Trash className="w-3.5 h-3.5" />
+                                                    </button>
                                                 </div>
-                                            ) : (
-                                                <span className="text-slate-400 font-bold">-</span>
-                                            )}
-                                        </td>
-                                        <td className="py-4 text-right pr-6 whitespace-nowrap align-middle">
-                                            <div className="flex justify-end gap-1.5">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => openEdit(item)}
-                                                    icon={<Icons.Edit className="w-3.5 h-3.5 text-slate-400" />}
-                                                >
-                                                    Edit
-                                                </Button>
-                                                <button
-                                                    onClick={() => handleDelete(item)}
-                                                    className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted transition-all duration-200"
-                                                    title="Delete Item"
-                                                >
-                                                    <Icons.Trash className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
-                            {filteredItems.map(item => (
-                                <div key={item._id} className="group bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border hover:border-blue-400 hover:shadow-md transition-all duration-300 flex flex-row min-h-[160px] h-auto relative overflow-visible shadow-sm">
-                                    {/* Left: Image Area (Click to Zoom) */}
-                                    <div
-                                        className="w-32 h-full min-h-[160px] bg-slate-50 dark:bg-dark-bg flex flex-col items-center justify-center p-2 relative flex-shrink-0 border-r border-slate-100 dark:border-dark-border cursor-zoom-in group/image rounded-l-2xl"
-                                        onClick={() => item.image_url && setZoomedImage(item.image_url)}
-                                    >
-                                        {item.image_url ? (
-                                            <img src={item.image_url} alt={item.name} className="w-full h-full max-h-[140px] object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
-                                        ) : (
-                                            <Icons.Inventory className="w-8 h-8 text-slate-300" />
-                                        )}
-                                        {!item.image_url && <span className="absolute bottom-2 text-[10px] font-bold text-slate-400">No Image</span>}
-                                    </div>
+                            {filteredItems.map(item => {
+                                const unitPrice = item.unit_price || 0;
+                                const gstRate = item.gst_rate !== undefined ? item.gst_rate : 18;
+                                const marginRate = item.margin_rate !== undefined ? item.margin_rate : 20;
+                                const gstAmount = unitPrice * (gstRate / 100);
+                                const marginAmount = unitPrice * (marginRate / 100);
+                                const totalPrice = unitPrice + gstAmount + marginAmount;
 
-                                    {/* Right: Info Area */}
-                                    <div className="flex-1 p-4 flex flex-col min-w-0 relative justify-between">
-                                        <div>
-                                            <div className="flex justify-between items-start mb-1 gap-2">
-                                                <h4 className="font-bold text-slate-900 dark:text-dark-text text-[14px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors duration-200" title={item.name}>{item.name}</h4>
-                                                
-                                                {/* 3-Dot Menu Button */}
-                                                <button
-                                                    onClick={(e) => toggleMenu(e, item._id)}
-                                                    className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-full transition-colors flex-shrink-0"
-                                                >
-                                                    <Icons.MoreVertical className="w-4 h-4" />
-                                                </button>
+                                return (
+                                    <div key={item._id} className="group bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border hover:border-blue-400 hover:shadow-md transition-all duration-300 flex flex-row min-h-[160px] h-auto relative overflow-visible shadow-sm">
+                                        {/* Left: Image Area (Click to Zoom) */}
+                                        <div
+                                            className="w-32 h-full min-h-[160px] bg-slate-50 dark:bg-dark-bg flex flex-col items-center justify-center p-2 relative flex-shrink-0 border-r border-slate-100 dark:border-dark-border cursor-zoom-in group/image rounded-l-2xl"
+                                            onClick={() => item.image_url && setZoomedImage(item.image_url)}
+                                        >
+                                            {item.image_url ? (
+                                                <img src={item.image_url} alt={item.name} className="w-full h-full max-h-[140px] object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
+                                            ) : (
+                                                <Icons.Inventory className="w-8 h-8 text-slate-300" />
+                                            )}
+                                            {!item.image_url && <span className="absolute bottom-2 text-[10px] font-bold text-slate-400">No Image</span>}
+                                        </div>
 
-                                                {/* Dropdown Menu */}
-                                                {activeMenuId === item._id && (
-                                                    <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.2)] border border-slate-100 dark:border-dark-border z-50 overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
-                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2 transition-colors">
-                                                            <Icons.Edit className="w-3.5 h-3.5 text-slate-400" /> Edit
-                                                        </button>
-                                                        <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 flex items-center gap-2 transition-colors">
-                                                            <Icons.Trash className="w-3.5 h-3.5 text-slate-400" /> Delete
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
+                                        {/* Right: Info Area */}
+                                        <div className="flex-1 p-4 flex flex-col min-w-0 relative justify-between">
+                                            <div>
+                                                <div className="flex justify-between items-start mb-1 gap-2">
+                                                    <h4 className="font-bold text-slate-900 dark:text-dark-text text-[14px] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors duration-200" title={item.name}>{item.name}</h4>
+                                                    
+                                                    {/* 3-Dot Menu Button */}
+                                                    <button
+                                                        onClick={(e) => toggleMenu(e, item._id)}
+                                                        className="p-1 -mt-1 -mr-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-full transition-colors flex-shrink-0"
+                                                    >
+                                                        <Icons.MoreVertical className="w-4 h-4" />
+                                                    </button>
 
-                                            <p className="text-[12px] font-medium text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed mb-2" title={item.description}>
-                                                {item.description || 'No description available.'}
-                                            </p>
+                                                    {/* Dropdown Menu */}
+                                                    {activeMenuId === item._id && (
+                                                        <div className="absolute right-4 top-8 w-32 bg-white dark:bg-dark-card rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.2)] border border-slate-100 dark:border-dark-border z-50 overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
+                                                            <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); openEdit(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-blue-600 flex items-center gap-2 transition-colors">
+                                                                <Icons.Edit className="w-3.5 h-3.5 text-slate-400" /> Edit
+                                                            </button>
+                                                            <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(null); handleDelete(item); }} className="w-full text-left px-4 py-2.5 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 flex items-center gap-2 transition-colors">
+                                                                <Icons.Trash className="w-3.5 h-3.5 text-slate-400" /> Delete
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
 
-                                            <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                                                <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-md">
-                                                    {item.category}
-                                                </span>
-                                                {item.in_use && item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
-                                                    <span key={tag} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-md border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
-                                                        <Icons.Zap className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                                                        {tag}
+                                                <p className="text-[12px] font-medium text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed mb-2" title={item.description}>
+                                                    {item.description || 'No description available.'}
+                                                </p>
+
+                                                <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                                                    <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-md">
+                                                        {item.category}
                                                     </span>
-                                                ))}
+                                                    {item.in_use && item.in_use.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                                                        <span key={tag} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded-md border border-blue-200/80 dark:border-blue-800/80 shadow-2xs">
+                                                            <Icons.Zap className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                            {tag}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Pricing Breakdown Card */}
+                                            <div className="mt-1 mb-2.5 p-2 bg-slate-50/80 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-xl flex items-center justify-between gap-2 shadow-2xs">
+                                                <div className="flex flex-col pl-1">
+                                                    <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-dark-muted leading-none mb-0.5">Cost</span>
+                                                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400">₹{unitPrice.toFixed(2)}</span>
+                                                </div>
+                                                <div className="flex flex-col text-right px-2.5 py-1 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-lg">
+                                                    <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300 leading-none mb-0.5">Total Price</span>
+                                                    <span className="font-black text-emerald-600 dark:text-emerald-400 text-[14px] leading-none">₹{totalPrice.toFixed(2)}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center gap-2 mt-auto">
+                                                <Icons.Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                                <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
                                             </div>
                                         </div>
-
-                                        <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center gap-2 mt-auto">
-                                            <Icons.Users className="w-3.5 h-3.5 text-slate-400" />
-                                            <p className="text-[12px] text-slate-600 dark:text-slate-300 font-bold truncate">{item.vendor_name || 'No Vendor Assigned'}</p>
-                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </div>
