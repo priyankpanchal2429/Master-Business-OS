@@ -26,15 +26,14 @@ interface VendorStatus {
     vendor_name?: string;
 }
 
-const loadingMessages = [
-    "Uploading document...",
-    "Scanning document layout...",
-    "Running OCR engine...",
-    "Reading catalog text...",
-    "Extracting unit prices...",
-    "Matching vendor in database...",
-    "Matching inventory items...",
-    "Preparing import preview..."
+// Each stage defines: label, progress range [start, end], and duration in ms
+const SCAN_STAGES = [
+    { label: 'Uploading PDF...',            start: 1,  end: 10,  duration: 1500 },
+    { label: 'Reading PDF layout...',       start: 11, end: 35,  duration: 3000 },
+    { label: 'Extracting text with OCR...', start: 36, end: 60,  duration: 4000 },
+    { label: 'Matching vendor...',          start: 61, end: 75,  duration: 2000 },
+    { label: 'Matching inventory items...', start: 76, end: 90,  duration: 3000 },
+    { label: 'Finalizing import...',        start: 91, end: 99,  duration: 2500 },
 ];
 
 const SCANNER_CSS = `
@@ -50,25 +49,63 @@ const SCANNER_CSS = `
 `;
 
 const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
-    const [msgIndex, setMsgIndex] = useState(0);
+    const [progress, setProgress] = useState(0);
+    const startTimeRef = React.useRef(Date.now());
 
     useEffect(() => {
-        if (isSuccess) return;
+        if (isSuccess) {
+            setProgress(100);
+            return;
+        }
+
+        startTimeRef.current = Date.now();
+        setProgress(0);
+
+        const totalDuration = SCAN_STAGES.reduce((sum, s) => sum + s.duration, 0);
+        const TICK_MS = 80;
+
         const interval = setInterval(() => {
-            setMsgIndex(prev => {
-                if (prev >= loadingMessages.length - 1) return prev;
-                return prev + 1;
-            });
-        }, 2200);
+            const elapsed = Date.now() - startTimeRef.current;
+
+            // Find which stage we're in based on elapsed time
+            let cumulativeTime = 0;
+            let currentProgress = 99; // fallback to last stage end
+
+            for (const stage of SCAN_STAGES) {
+                if (elapsed < cumulativeTime + stage.duration) {
+                    // We're inside this stage — interpolate
+                    const stageElapsed = elapsed - cumulativeTime;
+                    const stageRatio = Math.min(stageElapsed / stage.duration, 1);
+                    // Use ease-out curve for natural deceleration within each stage
+                    const eased = 1 - Math.pow(1 - stageRatio, 2);
+                    currentProgress = stage.start + (stage.end - stage.start) * eased;
+                    break;
+                }
+                cumulativeTime += stage.duration;
+            }
+
+            // If we've exceeded total duration, sit at 99 (don't jump to 100)
+            if (elapsed >= totalDuration) {
+                currentProgress = 99;
+            }
+
+            setProgress(currentProgress);
+        }, TICK_MS);
+
         return () => clearInterval(interval);
     }, [isSuccess]);
 
-    const progressPercent = isSuccess ? 100 : Math.min(((msgIndex + 1) / loadingMessages.length) * 100, 95);
+    // Derive current stage label from progress value
+    const currentLabel = isSuccess
+        ? 'Import Ready!'
+        : (SCAN_STAGES.find(s => progress >= s.start && progress <= s.end)?.label || SCAN_STAGES[SCAN_STAGES.length - 1].label);
+
+    const displayPct = Math.round(progress);
 
     const docClass = 'relative w-24 h-32 border-2 rounded-xl overflow-hidden shadow-sm flex items-center justify-center mb-8 transition-colors duration-500 '
         + (isSuccess ? 'bg-emerald-50 border-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-500/50' : 'bg-white border-slate-200 dark:bg-dark-card dark:border-dark-border');
 
-    const barClass = 'h-full transition-all duration-1000 ease-out rounded-full '
+    const barClass = 'h-full rounded-full transition-[width] duration-200 ease-linear '
         + (isSuccess ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500');
 
     const pClass = 'mt-6 text-xs font-medium text-center leading-relaxed '
@@ -95,14 +132,14 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
             <div className="w-full space-y-3">
                 <div className="flex justify-between text-xs font-bold px-1">
                     {isSuccess ? (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">Import Ready!</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">{currentLabel}</span>
                     ) : (
-                        <span className="text-blue-600 dark:text-blue-400 animate-pulse">{loadingMessages[msgIndex]}</span>
+                        <span className="text-blue-600 dark:text-blue-400">{currentLabel}</span>
                     )}
-                    <span className={pctClass}>{Math.round(progressPercent)}%</span>
+                    <span className={pctClass}>{displayPct}%</span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-100 dark:bg-dark-bg rounded-full overflow-hidden border border-slate-200 dark:border-dark-border">
-                    <div className={barClass} style={{ width: progressPercent + '%' }} />
+                    <div className={barClass} style={{ width: displayPct + '%' }} />
                 </div>
             </div>
 
