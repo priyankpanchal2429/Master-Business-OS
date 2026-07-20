@@ -166,8 +166,9 @@ export class InventoryImportService {
             for (const line of normalizedLines.slice(0, 50)) {
                 const tr = line.trim();
                 if (/^\d/.test(tr) || /\d{2,}\.\d{2}/.test(tr) || /udyam|gstin|contact|state name|consignee|buyer|reference|delivery/i.test(tr)) continue;
-                if (/corporation|industries|bearings?|suppliers?|enterprise|pvt|ltd|llp/i.test(tr) && !/de-duplicated|catalog|price list|buyer|consignee|ship to|invoice/i.test(tr)) {
-                    detectedVendor = tr.replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
+                // Exclude lines that are purely headers like 'de-duplicated', 'buyer', 'ship to' but ALLOW 'invoice' to be stripped
+                if (/corporation|industries|bearings?|suppliers?|enterprise|pvt|ltd|llp/i.test(tr) && !/de-duplicated|catalog|price list|buyer|consignee|ship to/i.test(tr)) {
+                    detectedVendor = tr.replace(/tax invoice|invoice/ig, '').replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
                     if (detectedVendor && detectedVendor.length > 3) break;
                 }
             }
@@ -239,7 +240,7 @@ export class InventoryImportService {
 
                 if (parsedName && parsedPrice && parsedPrice > 0) {
                     items.push({
-                        name: parsedName,
+                        name: parsedName.toUpperCase(),
                         price: parsedPrice,
                         vendor_name: detectedVendor,
                         category: 'Bearings'

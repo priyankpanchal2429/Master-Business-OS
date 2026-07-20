@@ -90,6 +90,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
             let matchedGlobalName = '';
 
             if (data.vendors) {
+                let firstUnmatched = '';
                 Object.entries(data.vendors).forEach(([vName, status]: [string, any]) => {
                     if (status.matched && status.vendor_id && status.vendor_name) {
                         initialMap[vName] = { vendor_id: status.vendor_id, vendor_name: status.vendor_name };
@@ -97,8 +98,14 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                             matchedGlobalId = status.vendor_id;
                             matchedGlobalName = status.vendor_name;
                         }
+                    } else if (!firstUnmatched) {
+                        firstUnmatched = vName;
                     }
                 });
+                
+                if (!matchedGlobalId && firstUnmatched) {
+                    setCustomVendorInput(firstUnmatched);
+                }
             }
             setVendorMappings(initialMap);
             setSelectedGlobalVendorId(matchedGlobalId);
