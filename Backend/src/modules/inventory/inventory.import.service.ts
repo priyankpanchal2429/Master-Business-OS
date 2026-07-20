@@ -2,33 +2,73 @@ import xlsx from 'xlsx';
 import axios from 'axios';
 
 const getPdfText = async (buffer: Buffer): Promise<string> => {
+    let digitalText = '';
     try {
         const pdfParseModule = require('pdf-parse');
         if (typeof pdfParseModule === 'function') {
             const res = await pdfParseModule(buffer);
-            return res.text || '';
-        }
-        if (typeof pdfParseModule.default === 'function') {
+            digitalText = res.text || '';
+        } else if (typeof pdfParseModule.default === 'function') {
             const res = await pdfParseModule.default(buffer);
-            return res.text || '';
-        }
-        if (pdfParseModule.PDFParse) {
+            digitalText = res.text || '';
+        } else if (pdfParseModule.PDFParse) {
             const parser = new pdfParseModule.PDFParse({ data: buffer });
             try {
                 const result = await parser.getText();
                 if (typeof result === 'object' && result !== null && typeof (result as any).text === 'string') {
-                    return (result as any).text;
+                    digitalText = (result as any).text;
+                } else {
+                    digitalText = typeof result === 'string' ? result : JSON.stringify(result || '');
                 }
-                return typeof result === 'string' ? result : JSON.stringify(result || '');
             } finally {
                 if (typeof parser.destroy === 'function') {
                     await parser.destroy();
                 }
             }
         }
-        throw new Error('Unsupported pdf-parse module structure.');
-    } catch (error: any) {
-        throw new Error(`PDF extraction failed: ${error.message}`);
+    } catch (err: any) {
+        console.warn('[getPdfText] digital extraction warning:', err.message);
+    }
+
+    // Check if digital text has meaningful content (> 100 alphanumeric characters)
+    const alphanumericCount = digitalText.replace(/[^a-zA-Z0-9]/g, '').length;
+    if (alphanumericCount > 100) {
+        return digitalText;
+    }
+
+    // Automatic OCR Fallback for scanned/image PDFs
+    console.log('[getPdfText] Digital text insufficient (' + alphanumericCount + ' chars). Running Tesseract OCR on embedded PDF images...');
+    try {
+        const Tesseract = require('tesseract.js');
+        const str = buffer.toString('binary');
+        let start = 0;
+        const images: Buffer[] = [];
+        while (true) {
+            const dctIndex = str.indexOf('/DCTDecode', start);
+            if (dctIndex === -1) break;
+            const streamIndex = str.indexOf('stream', dctIndex);
+            if (streamIndex !== -1) {
+                let s = streamIndex + 6;
+                if (str[s] === '\r') s++;
+                if (str[s] === '\n') s++;
+                const e = str.indexOf('endstream', s);
+                if (e !== -1) {
+                    images.push(buffer.subarray(s, e));
+                    start = e + 9;
+                } else break;
+            } else break;
+        }
+        console.log(`[getPdfText] Extracted ${images.length} embedded JPEG streams for OCR.`);
+        let ocrCombined = digitalText + '\n';
+        for (let i = 0; i < images.length; i++) {
+            console.log(`[getPdfText] Running OCR on image ${i + 1} of ${images.length}...`);
+            const { data: { text } } = await Tesseract.recognize(images[i], 'eng');
+            ocrCombined += `\n-- Page ${i + 1} --\n` + text;
+        }
+        return ocrCombined;
+    } catch (ocrErr: any) {
+        console.error('[getPdfText] OCR fallback failed:', ocrErr);
+        return digitalText;
     }
 };
 import mongoose from 'mongoose';
@@ -119,29 +159,32 @@ export class InventoryImportService {
             const lines = text.split(/\r?\n/);
             console.log('[CatalogImport] PDF extracted length:', text.length, 'lines:', lines.length);
 
-            // Attempt to detect title vendor name e.g. "Patel Bearing Corporation"
-            for (const line of lines.slice(0, 30)) {
-                if (/corporation|industries|bearings?|suppliers?|enterprise|traders/i.test(line) && !/de-duplicated|catalog|price list|buyer|consignee|ship to|invoice/i.test(line)) {
-                    detectedVendor = line.replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
+            // Clean and normalize lines from OCR / digital text
+            const normalizedLines = lines.map(l => l.replace(/[\|~_•]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+            // Attempt to detect title vendor name e.g. "PATEL BEARING CORPORATION" across lines
+            for (const line of normalizedLines.slice(0, 50)) {
+                const tr = line.trim();
+                if (/^\d/.test(tr) || /\d{2,}\.\d{2}/.test(tr) || /udyam|gstin|contact|state name|consignee|buyer|reference|delivery/i.test(tr)) continue;
+                if (/corporation|industries|bearings?|suppliers?|enterprise|pvt|ltd|llp/i.test(tr) && !/de-duplicated|catalog|price list|buyer|consignee|ship to|invoice/i.test(tr)) {
+                    detectedVendor = tr.replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
                     if (detectedVendor && detectedVendor.length > 3) break;
                 }
             }
 
             // Parse lines with Item Description and numbers
-            for (const line of lines) {
-                const trimmed = line.trim();
-                if (!trimmed || /item description|min price|max price|ordered alphabetically|total|round off|subtotal|amount chargeable|tax invoice|consignee/i.test(trimmed)) continue;
+            for (const trimmed of normalizedLines) {
+                if (!trimmed || /item description|min price|max price|ordered alphabetically|total|round off|subtotal|amount chargeable|tax invoice|consignee|sgst|cgst|igst|utgst|previous balance|current balance|inr |amount in words|less :|tax amount|taxable value|bank name|a\/c no|branch|ifsc|declaration|feel\]/i.test(trimmed)) continue;
 
                 let parsedName: string | undefined;
                 let parsedPrice: number | undefined;
 
-                // 1. Tax Invoice / Bill table format (e.g. "1 FAG 6202 2RS 84821020 18 % 2 PCS 223.00 PCS 50 % 223.00")
-                const invoiceMatch = trimmed.match(/^(?:(?:\d+|\b[A-Za-z0-9-_]{1,4}\b)\s+)?(.+?)\s+(\d{6,8})\s+(?:\d+\s*%\s+)?(?:\d+\s*(?:PCS|NOS|SET|UNITS|PC)\s+)?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i);
-                if (invoiceMatch) {
-                    let rawName = invoiceMatch[1].trim();
-                    rawName = rawName.replace(/^\d+\s+/, '').trim();
-                    const rawPrice = parseFloat(invoiceMatch[3].replace(/,/g, ''));
-                    if (rawName.length >= 2 && !isNaN(rawPrice) && rawPrice > 0) {
+                // 1. Tax Invoice / Bill table format (Digital + OCR noise tolerant)
+                const invoiceMatch = trimmed.match(/^(?:\d+[\s\.\/-]+)?(.+?)(?:\s+[0-9]?848\d{1,5}|\s+\d{6,8})?(?:\s+\d+\s*%)?\s+\d+\s*(?:PCS|NOS|SET|UNITS|PC|EACH)\s+([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i);
+                if (invoiceMatch && invoiceMatch[1] && invoiceMatch[2]) {
+                    const rawName = invoiceMatch[1].replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').replace(/\b[0-9]?848\d{1,5}\b.*$/, '').replace(/\b\d+\s*%.*$/, '').trim();
+                    const rawPrice = parseFloat(invoiceMatch[2].replace(/,/g, ''));
+                    if (rawName.length >= 2 && !isNaN(rawPrice) && rawPrice > 0 && !/price|trend|status|total|amount/i.test(rawName)) {
                         parsedName = rawName;
                         parsedPrice = rawPrice;
                     }
@@ -156,9 +199,8 @@ export class InventoryImportService {
                             const maxPrice = Math.max(...prices);
                             const firstPriceIndex = trimmed.indexOf(priceMatches[0]);
                             if (firstPriceIndex > 0) {
-                                let rawName = trimmed.substring(0, firstPriceIndex).trim();
-                                rawName = rawName.replace(/^\d+\s+/, '').trim();
-                                if (rawName.length >= 2 && !/price|trend|status|total|amount/i.test(rawName)) {
+                                const rawName = trimmed.substring(0, firstPriceIndex).replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').trim();
+                                if (rawName.length >= 3 && /[a-zA-Z]{2,}/.test(rawName) && !/price|trend|status|total|amount|balance|inr |taxable|banee|samos|—|\]|\.\s+\./i.test(rawName)) {
                                     parsedName = rawName;
                                     parsedPrice = maxPrice;
                                 }
@@ -345,23 +387,55 @@ export class InventoryImportService {
                 }
                 processedItems.push(existingItem);
             } else {
-                const created = await InventoryService.createItem(actorId, {
-                    name: cleanName,
-                    unit_price: item.price,
-                    category: item.category || 'Bearings',
-                    vendor_id: item.vendor_id,
-                    vendor_name: item.vendor_name,
-                    reorder_level: 5
-                });
-                createdCount++;
-                processedItems.push(created);
+                try {
+                    // Double check if item was already created earlier in this same import run
+                    const doubleCheck = await InventoryItem.findOne({
+                        name: { $regex: new RegExp(`^${cleanName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+                        deleted_at: null
+                    });
+                    if (doubleCheck) {
+                        const currentPrice = doubleCheck.unit_price || 0;
+                        const maxPrice = Math.max(currentPrice, item.price);
+                        if (doubleCheck.unit_price !== maxPrice) {
+                            doubleCheck.unit_price = maxPrice;
+                            await doubleCheck.save();
+                        }
+                        processedItems.push(doubleCheck);
+                    } else {
+                        const created = await InventoryService.createItem(actorId, {
+                            name: cleanName,
+                            unit_price: item.price,
+                            category: item.category || 'Bearings',
+                            vendor_id: item.vendor_id,
+                            vendor_name: item.vendor_name,
+                            reorder_level: 5
+                        });
+                        createdCount++;
+                        processedItems.push(created);
+                    }
+                } catch (createErr: any) {
+                    console.error(`[CatalogImport] Error creating item "${cleanName}":`, createErr.message);
+                    // Continue batch so remaining items can still be created or updated safely
+                }
             }
         }
 
-        // Trigger asynchronous white/transparent background image search queue in background
-        this.fetchAndAttachDuckDuckGoImages(processedItems.map(p => ({ id: p._id.toString(), name: p.name }))).catch(err => {
-            console.error('[ASYNC DDG IMAGE QUEUE ERROR]:', err.message);
-        });
+        // Synchronously in parallel fetch and attach working DuckDuckGo images before returning to UI
+        const itemsToEnrich = processedItems.filter(p => !p.image_url || p.image_url.trim() === '');
+        if (itemsToEnrich.length > 0) {
+            console.log(`[CatalogImport] Parallel fetching DuckDuckGo images for ${itemsToEnrich.length} imported items before returning...`);
+            await Promise.allSettled(itemsToEnrich.map(async (p) => {
+                const url = await InventoryImportService.fetchWorkingDuckDuckGoImage(p.name);
+                if (url) {
+                    p.image_url = url;
+                    const dbItem = await InventoryItem.findById(p._id);
+                    if (dbItem) {
+                        dbItem.image_url = url;
+                        await dbItem.save();
+                    }
+                }
+            }));
+        }
 
         return {
             success: true,
@@ -372,18 +446,16 @@ export class InventoryImportService {
     }
 
     /**
-     * Background Worker: Fetches DuckDuckGo white/transparent background images and verifies HTTP 200 OK.
+     * Helper: Fetches a working DuckDuckGo image address (verified HTTP 200 OK) for any bearing/item name.
      */
-    private static async fetchAndAttachDuckDuckGoImages(itemsToProcess: Array<{ id: string; name: string }>) {
-        console.log(`[ASYNC IMAGE QUEUE] Starting white-background image search for ${itemsToProcess.length} items...`);
+    public static async fetchWorkingDuckDuckGoImage(itemName: string): Promise<string | null> {
+        try {
+            const queries = [
+                `${itemName} bearing isolated on white background transparent png`,
+                `${itemName} bearing`
+            ];
 
-        for (const item of itemsToProcess) {
-            try {
-                const dbItem = await InventoryItem.findById(item.id);
-                // Skip if item already has a working image
-                if (!dbItem || dbItem.image_url) continue;
-
-                const fullQuery = `${item.name} bearing isolated on white background transparent png`;
+            for (const fullQuery of queries) {
                 const htmlResp = await axios.get(`https://duckduckgo.com/?q=${encodeURIComponent(fullQuery)}`, {
                     headers: {
                         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -416,7 +488,7 @@ export class InventoryImportService {
 
                     try {
                         const head = await axios.get(url, {
-                            timeout: 4000,
+                            timeout: 3000,
                             responseType: 'arraybuffer',
                             headers: {
                                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -426,20 +498,18 @@ export class InventoryImportService {
                         if (head.status === 200) {
                             const contentType = head.headers['content-type'] || '';
                             if (contentType.includes('image/') && head.data.length > 2000) {
-                                dbItem.image_url = url;
-                                await dbItem.save();
-                                console.log(`✅ [ASYNC IMAGE ATTACHED] "${item.name}" -> ${url}`);
-                                break;
+                                console.log(`✅ [WORKING DDG IMAGE] "${itemName}" -> ${url}`);
+                                return url;
                             }
                         }
                     } catch (e) {
                         // Candidate unavailable, try next
                     }
                 }
-            } catch (err: any) {
-                console.warn(`[ASYNC IMAGE ERROR] Item "${item.name}": ${err.message}`);
             }
+        } catch (err: any) {
+            console.warn(`[DDG IMAGE ERROR] Item "${itemName}": ${err.message}`);
         }
-        console.log(`[ASYNC IMAGE QUEUE] Completed for ${itemsToProcess.length} items.`);
+        return null;
     }
 }

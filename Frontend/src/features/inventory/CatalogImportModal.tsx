@@ -44,6 +44,9 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
     const [activeVendors, setActiveVendors] = useState<Vendor[]>([]);
     const [vendorMappings, setVendorMappings] = useState<{ [vName: string]: { vendor_id: string; vendor_name: string } }>({});
     const [creatingVendorName, setCreatingVendorName] = useState<string | null>(null);
+    const [selectedGlobalVendorId, setSelectedGlobalVendorId] = useState<string>('');
+    const [selectedGlobalVendorName, setSelectedGlobalVendorName] = useState<string>('');
+    const [customVendorInput, setCustomVendorInput] = useState<string>('');
 
     useEffect(() => {
         if (isOpen) {
@@ -54,6 +57,9 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
             setError(null);
             setSuccessMsg(null);
             setVendorMappings({});
+            setSelectedGlobalVendorId('');
+            setSelectedGlobalVendorName('');
+            setCustomVendorInput('');
         }
     }, [isOpen]);
 
@@ -61,8 +67,10 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
         try {
             const list = await getVendors();
             setActiveVendors(list || []);
+            return list || [];
         } catch (err) {
             console.error('Failed to load active vendors:', err);
+            return [];
         }
     };
 
@@ -76,16 +84,25 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
             const data = await parseImportCatalog(selectedFile);
             setPreviewData(data);
 
-            // Pre-populate vendorMappings for already matched vendors
+            // Pre-populate vendorMappings and global selection for matched vendor
             const initialMap: { [vName: string]: { vendor_id: string; vendor_name: string } } = {};
+            let matchedGlobalId = '';
+            let matchedGlobalName = '';
+
             if (data.vendors) {
                 Object.entries(data.vendors).forEach(([vName, status]: [string, any]) => {
                     if (status.matched && status.vendor_id && status.vendor_name) {
                         initialMap[vName] = { vendor_id: status.vendor_id, vendor_name: status.vendor_name };
+                        if (!matchedGlobalId) {
+                            matchedGlobalId = status.vendor_id;
+                            matchedGlobalName = status.vendor_name;
+                        }
                     }
                 });
             }
             setVendorMappings(initialMap);
+            setSelectedGlobalVendorId(matchedGlobalId);
+            setSelectedGlobalVendorName(matchedGlobalName);
         } catch (err: any) {
             setError(err.response?.data?.error || err.message || 'Failed to parse file.');
         } finally {
@@ -102,14 +119,18 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
 
     const handleCreateVendorOnFly = async (vName: string) => {
         try {
+            if (!vName || !vName.trim()) return;
             setCreatingVendorName(vName);
-            const newV = await createVendor({ name: vName });
-            await fetchActiveVendors();
+            const newV = await createVendor({ name: vName.trim() });
+            const updatedList = await fetchActiveVendors();
             
             setVendorMappings(prev => ({
                 ...prev,
                 [vName]: { vendor_id: newV._id, vendor_name: newV.name }
             }));
+            setSelectedGlobalVendorId(newV._id);
+            setSelectedGlobalVendorName(newV.name);
+            setCustomVendorInput('');
 
             if (previewData && previewData.vendors) {
                 setPreviewData({
@@ -130,11 +151,13 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
     const handleConfirmImport = async () => {
         if (!previewData || previewData.items.length === 0) return;
 
-        // Check if any item's vendor is still unresolved
-        const unmatchedKeys = Object.keys(previewData.vendors || {}).filter(k => !vendorMappings[k] && !previewData.vendors[k]?.matched);
-        if (unmatchedKeys.length > 0) {
-            setError(`Please select or create a vendor match for: "${unmatchedKeys.join(', ')}" before proceeding.`);
-            return;
+        // Ensure global vendor or per-item vendor is assigned
+        if (!selectedGlobalVendorId) {
+            const unmatchedKeys = Object.keys(previewData.vendors || {}).filter(k => !vendorMappings[k] && !previewData.vendors[k]?.matched);
+            if (unmatchedKeys.length > 0 || previewData.items.some(i => !vendorMappings[i.vendor_name || ''])) {
+                setError('Please select or create a Catalog Vendor before proceeding with import.');
+                return;
+            }
         }
 
         setImporting(true);
@@ -147,8 +170,8 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                 return {
                     name: item.name,
                     price: item.catalog_price,
-                    vendor_id: mapping ? mapping.vendor_id : undefined,
-                    vendor_name: mapping ? mapping.vendor_name : item.vendor_name,
+                    vendor_id: selectedGlobalVendorId || (mapping ? mapping.vendor_id : undefined),
+                    vendor_name: selectedGlobalVendorName || (mapping ? mapping.vendor_name : item.vendor_name),
                     category: 'Bearings'
                 };
             });
@@ -261,8 +284,68 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                                 </div>
                             </div>
 
+                            {/* Master Catalog Vendor Assignment Box */}
+                            <div className="p-4 bg-blue-50/80 dark:bg-blue-950/30 border-2 border-blue-200 dark:border-blue-800/80 rounded-xl space-y-3">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="space-y-0.5">
+                                        <div className="flex items-center gap-2 text-blue-900 dark:text-blue-200 text-xs font-black">
+                                            <Icons.Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                                            <span>Catalog Vendor Assignment (All Items)</span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-600 dark:text-dark-muted">
+                                            Select the supplier for this catalog or add a new vendor on the fly.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <select
+                                            value={selectedGlobalVendorId}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setSelectedGlobalVendorId(val);
+                                                const found = activeVendors.find(v => v._id === val);
+                                                if (found) {
+                                                    setSelectedGlobalVendorName(found.name);
+                                                } else {
+                                                    setSelectedGlobalVendorName('');
+                                                }
+                                            }}
+                                            className="text-xs bg-white dark:bg-dark-card border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-1.5 font-extrabold text-slate-800 dark:text-dark-text shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        >
+                                            <option value="">-- Select Catalog Vendor --</option>
+                                            {activeVendors.map(v => (
+                                                <option key={v._id} value={v._id}>{v.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* On-the-fly Vendor Creation input inside assignment card */}
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-blue-200/60 dark:border-blue-800/60">
+                                    <span className="text-[11px] font-bold text-slate-500 dark:text-dark-muted">Don't see the vendor above?</span>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Enter new vendor name..."
+                                            value={customVendorInput}
+                                            onChange={(e) => setCustomVendorInput(e.target.value)}
+                                            className="text-xs bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border rounded-lg px-2.5 py-1 font-medium text-slate-800 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500 w-44"
+                                        />
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            className="text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 border-0 shrink-0"
+                                            onClick={() => handleCreateVendorOnFly(customVendorInput)}
+                                            disabled={!customVendorInput.trim() || creatingVendorName === customVendorInput}
+                                        >
+                                            {creatingVendorName === customVendorInput ? 'Creating...' : '+ Create & Select'}
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+
                             {/* Unmatched Vendor Alert & Inline Controls */}
-                            {unmatchedVendors.length > 0 && (
+                            {!selectedGlobalVendorId && unmatchedVendors.length > 0 && (
                                 <div className="p-4 bg-amber-50/90 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700/80 rounded-xl space-y-3">
                                     <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 text-xs font-extrabold">
                                         <Icons.AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -326,14 +409,15 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({ isOpen, 
                                         {previewData.items.map((item, idx) => {
                                             const vName = item.vendor_name || '';
                                             const resolved = vendorMappings[vName] || (previewData.vendors && previewData.vendors[vName]);
+                                            const displayVendorName = selectedGlobalVendorName || (resolved ? resolved.vendor_name : undefined);
                                             return (
                                                 <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-dark-hover/30 transition-colors">
                                                     <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-dark-text">{item.name}</td>
                                                     <td className="py-2.5 px-4 text-slate-600 dark:text-dark-muted">
-                                                        {resolved && resolved.vendor_name ? (
+                                                        {displayVendorName ? (
                                                             <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
                                                                 <Icons.Check className="w-3 h-3" />
-                                                                {resolved.vendor_name}
+                                                                {displayVendorName}
                                                             </span>
                                                         ) : (
                                                             <span className="text-amber-600 dark:text-amber-400 font-bold">{vName || 'Not Assigned'}</span>

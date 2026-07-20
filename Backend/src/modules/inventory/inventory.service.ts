@@ -32,6 +32,18 @@ export class InventoryService {
                 if (vendor) data.vendor_name = vendor.name;
             }
 
+            if (!data.image_url || data.image_url.trim() === '') {
+                try {
+                    const { InventoryImportService } = require('./inventory.import.service');
+                    const fetchedImg = await InventoryImportService.fetchWorkingDuckDuckGoImage(data.name);
+                    if (fetchedImg) {
+                        data.image_url = fetchedImg;
+                    }
+                } catch (imgErr: any) {
+                    console.warn('[createItem] DuckDuckGo image enrichment warning:', imgErr.message);
+                }
+            }
+
             const item = await InventoryItem.create({
                 sku,
                 name: data.name,
