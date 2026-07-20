@@ -26,14 +26,14 @@ interface VendorStatus {
     vendor_name?: string;
 }
 
-// Each stage defines: label, progress range [start, end], and duration in ms
-const SCAN_STAGES = [
-    { label: 'Uploading PDF...',            start: 1,  end: 10,  duration: 1500 },
-    { label: 'Reading PDF layout...',       start: 11, end: 35,  duration: 3000 },
-    { label: 'Extracting text with OCR...', start: 36, end: 60,  duration: 4000 },
-    { label: 'Matching vendor...',          start: 61, end: 75,  duration: 2000 },
-    { label: 'Matching inventory items...', start: 76, end: 90,  duration: 3000 },
-    { label: 'Finalizing import...',        start: 91, end: 99,  duration: 2500 },
+// Stage labels mapped to progress thresholds (label shown while progress is within range)
+const SCAN_STAGE_LABELS = [
+    { threshold: 0,  label: 'Uploading PDF...' },
+    { threshold: 12, label: 'Reading PDF layout...' },
+    { threshold: 30, label: 'Extracting text with OCR...' },
+    { threshold: 55, label: 'Matching vendor...' },
+    { threshold: 70, label: 'Matching inventory items...' },
+    { threshold: 88, label: 'Finalizing import...' },
 ];
 
 const SCANNER_CSS = `
@@ -61,35 +61,19 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
         startTimeRef.current = Date.now();
         setProgress(0);
 
-        const totalDuration = SCAN_STAGES.reduce((sum, s) => sum + s.duration, 0);
-        const TICK_MS = 80;
+        // Asymptotic curve: progress = 99.5 * (1 - e^(-t / TAU))
+        // TAU controls how fast the bar fills. With TAU=8000:
+        //   ~2s  → 22%    ~5s  → 47%    ~10s → 71%
+        //   ~15s → 85%    ~20s → 92%    ~30s → 97.7%
+        // It NEVER stops — always visibly moving, just slower over time.
+        const TAU = 8000;
+        const MAX = 99.5;
+        const TICK_MS = 60;
 
         const interval = setInterval(() => {
             const elapsed = Date.now() - startTimeRef.current;
-
-            // Find which stage we're in based on elapsed time
-            let cumulativeTime = 0;
-            let currentProgress = 99; // fallback to last stage end
-
-            for (const stage of SCAN_STAGES) {
-                if (elapsed < cumulativeTime + stage.duration) {
-                    // We're inside this stage — interpolate
-                    const stageElapsed = elapsed - cumulativeTime;
-                    const stageRatio = Math.min(stageElapsed / stage.duration, 1);
-                    // Use ease-out curve for natural deceleration within each stage
-                    const eased = 1 - Math.pow(1 - stageRatio, 2);
-                    currentProgress = stage.start + (stage.end - stage.start) * eased;
-                    break;
-                }
-                cumulativeTime += stage.duration;
-            }
-
-            // If we've exceeded total duration, sit at 99 (don't jump to 100)
-            if (elapsed >= totalDuration) {
-                currentProgress = 99;
-            }
-
-            setProgress(currentProgress);
+            const value = MAX * (1 - Math.exp(-elapsed / TAU));
+            setProgress(value);
         }, TICK_MS);
 
         return () => clearInterval(interval);
@@ -98,7 +82,7 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
     // Derive current stage label from progress value
     const currentLabel = isSuccess
         ? 'Import Ready!'
-        : (SCAN_STAGES.find(s => progress >= s.start && progress <= s.end)?.label || SCAN_STAGES[SCAN_STAGES.length - 1].label);
+        : ([...SCAN_STAGE_LABELS].reverse().find(s => progress >= s.threshold)?.label || SCAN_STAGE_LABELS[0].label);
 
     const displayPct = Math.round(progress);
 
