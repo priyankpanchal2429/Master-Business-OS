@@ -68,3 +68,20 @@ export const createMovement = async (itemId: string, type: 'IN' | 'OUT' | 'ADJUS
     });
     return response.data.data;
 };
+
+export const parseImportCatalog = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/inventory/items/import/parse', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    });
+    return response.data.data;
+};
+
+export const executeImportCatalog = async (items: any[]) => {
+    const response = await api.post('/inventory/items/import/execute', { items });
+    return response.data.data;
+};
+

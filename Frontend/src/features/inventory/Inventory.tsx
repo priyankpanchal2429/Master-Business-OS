@@ -11,6 +11,7 @@ import { useCachedFetch } from '../../contexts/DataCacheContext';
 import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
+import { CatalogImportModal } from './CatalogImportModal';
 
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
 
@@ -43,6 +44,7 @@ export const Inventory: React.FC = () => {
     const [filterCategory, setFilterCategory] = useState<string>('');
     const [filterStatus, setFilterStatus] = useState<'all' | 'in_use' | 'unused'>('all');
     const [showModal, setShowModal] = useState(false);
+    const [showImportModal, setShowImportModal] = useState(false);
 
     // Edit & View State
     const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
@@ -238,9 +240,14 @@ export const Inventory: React.FC = () => {
                 title="Inventory Management"
                 subtitle="Track stock, classifications, and vendors."
                 actions={
-                    <Button onClick={openAdd} icon={<Icons.Plus className="w-4 h-4" />}>
-                        Add Product
-                    </Button>
+                    <div className="flex items-center gap-3">
+                        <Button variant="secondary" onClick={() => setShowImportModal(true)} icon={<Icons.Upload className="w-4 h-4" />}>
+                            Import Catalog
+                        </Button>
+                        <Button onClick={openAdd} icon={<Icons.Plus className="w-4 h-4" />}>
+                            Add Product
+                        </Button>
+                    </div>
                 }
             />
 
@@ -612,11 +619,6 @@ export const Inventory: React.FC = () => {
                                         <span className="px-2.5 py-0.5 bg-slate-200/80 dark:bg-dark-hover text-slate-700 dark:text-slate-300 text-[10px] font-bold rounded-md uppercase tracking-wider">
                                             {viewingItem.category || 'General'}
                                         </span>
-                                        {viewingItem.sku && (
-                                            <span className="font-mono text-xs text-slate-500 dark:text-dark-muted font-bold">
-                                                SKU: {viewingItem.sku}
-                                            </span>
-                                        )}
                                     </div>
                                     <h3 className="text-lg font-extrabold text-slate-900 dark:text-dark-text leading-tight">{viewingItem.name}</h3>
                                     <p className="text-xs text-slate-500 dark:text-dark-muted mt-1 font-medium">{viewingItem.description || 'No description provided.'}</p>
@@ -655,9 +657,9 @@ export const Inventory: React.FC = () => {
                                 <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
                                     <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Specifications</div>
                                     <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-1">
-                                        <div><span className="text-slate-400">HSN Code:</span> {viewingItem.hsn_code || '-'}</div>
+                                        {viewingItem.hsn_code && viewingItem.hsn_code !== '-' && <div><span className="text-slate-400">HSN Code:</span> {viewingItem.hsn_code}</div>}
                                         <div><span className="text-slate-400">Size/Spec:</span> {viewingItem.size || '-'}</div>
-                                        <div><span className="text-slate-400">Model No:</span> {viewingItem.model_number || '-'}</div>
+                                        {viewingItem.model_number && viewingItem.model_number !== '-' && <div><span className="text-slate-400">Model No:</span> {viewingItem.model_number}</div>}
                                     </div>
                                 </div>
                             </div>
@@ -707,6 +709,12 @@ export const Inventory: React.FC = () => {
                 variant="danger"
                 onConfirm={confirmDelete}
                 onCancel={() => setItemToDelete(null)}
+            />
+
+            <CatalogImportModal
+                isOpen={showImportModal}
+                onClose={() => setShowImportModal(false)}
+                onSuccess={() => loadInventory()}
             />
         </div>
     );
