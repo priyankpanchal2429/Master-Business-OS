@@ -528,16 +528,10 @@ export const Inventory: React.FC = () => {
                                                 </div>
                                             </div>
 
-                                            {/* Pricing Breakdown Card */}
-                                            <div className="mt-1 mb-2.5 p-2 bg-slate-50/80 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-xl flex items-center justify-between gap-2 shadow-2xs">
-                                                <div className="flex flex-col pl-1">
-                                                    <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-dark-muted leading-none mb-0.5">Cost</span>
-                                                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400">₹{unitPrice.toFixed(2)}</span>
-                                                </div>
-                                                <div className="flex flex-col text-right px-2.5 py-1 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-lg">
-                                                    <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300 leading-none mb-0.5">Total Price</span>
-                                                    <span className="font-black text-emerald-600 dark:text-emerald-400 text-[14px] leading-none">₹{totalPrice.toFixed(2)}</span>
-                                                </div>
+                                            {/* Total Price Bar */}
+                                            <div className="mt-1 mb-2.5 px-3 py-1.5 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50 rounded-xl flex items-center justify-between shadow-2xs">
+                                                <span className="text-[9px] uppercase font-black tracking-wider text-emerald-700 dark:text-emerald-300">Total Price</span>
+                                                <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">₹{totalPrice.toFixed(2)}</span>
                                             </div>
 
                                             <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center gap-2 mt-auto">
