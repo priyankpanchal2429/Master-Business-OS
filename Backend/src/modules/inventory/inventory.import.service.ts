@@ -117,6 +117,7 @@ export class InventoryImportService {
         } else if (ext.endsWith('.pdf') || mimetype === 'application/pdf') {
             const text = await getPdfText(buffer);
             const lines = text.split(/\r?\n/);
+            console.log('[CatalogImport] PDF extracted length:', text.length, 'lines:', lines.length);
 
             // Attempt to detect title vendor name e.g. "Patel Bearing Corporation"
             for (const line of lines.slice(0, 30)) {
@@ -175,6 +176,7 @@ export class InventoryImportService {
                     });
                 }
             }
+            console.log('[CatalogImport] PDF parsed items count before deduplication:', items.length);
         } else {
             throw new Error('Unsupported file format. Please upload an Excel (.xlsx/.csv) or PDF (.pdf) file.');
         }
