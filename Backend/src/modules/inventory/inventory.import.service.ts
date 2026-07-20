@@ -15,8 +15,11 @@ const getPdfText = async (buffer: Buffer): Promise<string> => {
         if (pdfParseModule.PDFParse) {
             const parser = new pdfParseModule.PDFParse({ data: buffer });
             try {
-                const text = await parser.getText();
-                return typeof text === 'string' ? text : JSON.stringify(text || '');
+                const result = await parser.getText();
+                if (typeof result === 'object' && result !== null && typeof (result as any).text === 'string') {
+                    return (result as any).text;
+                }
+                return typeof result === 'string' ? result : JSON.stringify(result || '');
             } finally {
                 if (typeof parser.destroy === 'function') {
                     await parser.destroy();
@@ -116,8 +119,8 @@ export class InventoryImportService {
             const lines = text.split(/\r?\n/);
 
             // Attempt to detect title vendor name e.g. "Patel Bearing Corporation"
-            for (const line of lines.slice(0, 15)) {
-                if (/corporation|industries|bearings?|suppliers?|enterprise|traders/i.test(line) && !/de-duplicated|catalog|price list/i.test(line)) {
+            for (const line of lines.slice(0, 30)) {
+                if (/corporation|industries|bearings?|suppliers?|enterprise|traders/i.test(line) && !/de-duplicated|catalog|price list|buyer|consignee|ship to|invoice/i.test(line)) {
                     detectedVendor = line.replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
                     if (detectedVendor && detectedVendor.length > 3) break;
                 }
@@ -126,33 +129,50 @@ export class InventoryImportService {
             // Parse lines with Item Description and numbers
             for (const line of lines) {
                 const trimmed = line.trim();
-                if (!trimmed || /item description|min price|max price|ordered alphabetically/i.test(trimmed)) continue;
+                if (!trimmed || /item description|min price|max price|ordered alphabetically|total|round off|subtotal|amount chargeable|tax invoice|consignee/i.test(trimmed)) continue;
 
-                // Match pattern like: "ABC 3984/3920 1,888.80 1,888.80 Stable" or "CIU UCP 216 2,280.00 2,280.00"
-                const tokens = trimmed.split(/\s+/);
-                if (tokens.length >= 2) {
-                    // Look for numbers with decimal points or commas near the end of tokens
+                let parsedName: string | undefined;
+                let parsedPrice: number | undefined;
+
+                // 1. Tax Invoice / Bill table format (e.g. "1 FAG 6202 2RS 84821020 18 % 2 PCS 223.00 PCS 50 % 223.00")
+                const invoiceMatch = trimmed.match(/^(?:(?:\d+|\b[A-Za-z0-9-_]{1,4}\b)\s+)?(.+?)\s+(\d{6,8})\s+(?:\d+\s*%\s+)?(?:\d+\s*(?:PCS|NOS|SET|UNITS|PC)\s+)?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i);
+                if (invoiceMatch) {
+                    let rawName = invoiceMatch[1].trim();
+                    rawName = rawName.replace(/^\d+\s+/, '').trim();
+                    const rawPrice = parseFloat(invoiceMatch[3].replace(/,/g, ''));
+                    if (rawName.length >= 2 && !isNaN(rawPrice) && rawPrice > 0) {
+                        parsedName = rawName;
+                        parsedPrice = rawPrice;
+                    }
+                }
+
+                // 2. Fallback / General Catalog format (e.g. "ABC 3984/3920 1,888.80 1,888.80 Stable")
+                if (!parsedName || !parsedPrice) {
                     const priceMatches = trimmed.match(/([0-9]{1,3}(,[0-9]{3})*(\.[0-9]{2}))/g);
                     if (priceMatches && priceMatches.length > 0) {
-                        // Pick the last/highest price match on the line as max price
                         const prices = priceMatches.map((p: string) => parseFloat(p.replace(/,/g, ''))).filter((n: number) => !isNaN(n) && n > 0);
                         if (prices.length > 0) {
                             const maxPrice = Math.max(...prices);
-                            // Extract name (everything before the first number in priceMatches)
                             const firstPriceIndex = trimmed.indexOf(priceMatches[0]);
                             if (firstPriceIndex > 0) {
-                                const namePart = trimmed.substring(0, firstPriceIndex).trim();
-                                if (namePart.length >= 2 && !/price|trend|status/i.test(namePart)) {
-                                    items.push({
-                                        name: namePart,
-                                        price: maxPrice,
-                                        vendor_name: detectedVendor,
-                                        category: 'Bearings'
-                                    });
+                                let rawName = trimmed.substring(0, firstPriceIndex).trim();
+                                rawName = rawName.replace(/^\d+\s+/, '').trim();
+                                if (rawName.length >= 2 && !/price|trend|status|total|amount/i.test(rawName)) {
+                                    parsedName = rawName;
+                                    parsedPrice = maxPrice;
                                 }
                             }
                         }
                     }
+                }
+
+                if (parsedName && parsedPrice && parsedPrice > 0) {
+                    items.push({
+                        name: parsedName,
+                        price: parsedPrice,
+                        vendor_name: detectedVendor,
+                        category: 'Bearings'
+                    });
                 }
             }
         } else {
