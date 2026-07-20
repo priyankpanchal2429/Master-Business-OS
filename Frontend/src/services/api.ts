@@ -52,7 +52,7 @@ if (typeof window !== 'undefined') {
 // Create axios instance with robust defaults
 const api = axios.create({
     baseURL: API_URL,
-    timeout: 30000, // 30 second timeout
+    timeout: 60000, // 60 second default timeout
     headers: {
         'Content-Type': 'application/json',
     },

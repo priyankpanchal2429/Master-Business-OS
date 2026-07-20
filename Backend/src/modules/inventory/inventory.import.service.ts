@@ -482,28 +482,45 @@ export class InventoryImportService {
                 });
 
                 const results = imgResp.data.results || [];
-                for (const candidate of results.slice(0, 8)) {
-                    const url = candidate.image;
-                    if (!url || !url.match(/\.(jpeg|jpg|png|webp)($|\?)/i)) continue;
+                const candidates = results.slice(0, 6).map((c: any) => c.image).filter((url: string) => url && url.match(/\.(jpeg|jpg|png|webp)($|\?)/i));
 
-                    try {
-                        const head = await axios.get(url, {
-                            timeout: 3000,
-                            responseType: 'arraybuffer',
-                            headers: {
-                                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                if (candidates.length > 0) {
+                    const promiseAny = <T>(promises: Promise<T>[]): Promise<T> => {
+                        return new Promise((resolve, reject) => {
+                            let count = 0;
+                            if (promises.length === 0) return reject(new Error('No candidates'));
+                            for (const p of promises) {
+                                Promise.resolve(p).then(resolve).catch(() => {
+                                    count++;
+                                    if (count === promises.length) reject(new Error('All candidates failed'));
+                                });
                             }
                         });
+                    };
 
-                        if (head.status === 200) {
-                            const contentType = head.headers['content-type'] || '';
-                            if (contentType.includes('image/') && head.data.length > 2000) {
-                                console.log(`✅ [WORKING DDG IMAGE] "${itemName}" -> ${url}`);
-                                return url;
+                    try {
+                        const workingUrl = await promiseAny<string>(candidates.map(async (url: string): Promise<string> => {
+                            const head = await axios.get(url, {
+                                timeout: 2500,
+                                responseType: 'arraybuffer',
+                                headers: {
+                                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                                }
+                            });
+                            if (head.status === 200) {
+                                const contentType = head.headers['content-type'] || '';
+                                if (contentType.includes('image/') && head.data.length > 2000) {
+                                    return url;
+                                }
                             }
+                            throw new Error('Invalid image candidate');
+                        }));
+                        if (typeof workingUrl === 'string' && workingUrl) {
+                            console.log(`✅ [WORKING DDG IMAGE] "${itemName}" -> ${workingUrl}`);
+                            return workingUrl;
                         }
                     } catch (e) {
-                        // Candidate unavailable, try next
+                        // All candidates in this query failed, continue to next query or exit
                     }
                 }
             }

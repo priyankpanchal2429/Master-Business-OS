@@ -75,13 +75,16 @@ export const parseImportCatalog = async (file: File) => {
     const response = await api.post('/inventory/items/import/parse', formData, {
         headers: {
             'Content-Type': 'multipart/form-data'
-        }
+        },
+        timeout: 300000 // 5 minutes for OCR/PDF processing
     });
     return response.data.data;
 };
 
 export const executeImportCatalog = async (items: any[]) => {
-    const response = await api.post('/inventory/items/import/execute', { items });
+    const response = await api.post('/inventory/items/import/execute', { items }, {
+        timeout: 300000 // 5 minutes for bulk database operations and image verification
+    });
     return response.data.data;
 };
 
