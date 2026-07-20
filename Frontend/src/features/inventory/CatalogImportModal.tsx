@@ -37,6 +37,18 @@ const loadingMessages = [
     "Preparing import preview..."
 ];
 
+const SCANNER_CSS = `
+@keyframes scan-line {
+    0% { top: 0%; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+.animate-scan-line {
+    animation: scan-line 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+`;
+
 const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
     const [msgIndex, setMsgIndex] = useState(0);
 
@@ -53,30 +65,29 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
 
     const progressPercent = isSuccess ? 100 : Math.min(((msgIndex + 1) / loadingMessages.length) * 100, 95);
 
+    const docClass = 'relative w-24 h-32 border-2 rounded-xl overflow-hidden shadow-sm flex items-center justify-center mb-8 transition-colors duration-500 '
+        + (isSuccess ? 'bg-emerald-50 border-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-500/50' : 'bg-white border-slate-200 dark:bg-dark-card dark:border-dark-border');
+
+    const barClass = 'h-full transition-all duration-1000 ease-out rounded-full '
+        + (isSuccess ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500');
+
+    const pClass = 'mt-6 text-xs font-medium text-center leading-relaxed '
+        + (isSuccess ? 'text-emerald-600/80 dark:text-emerald-400/80' : 'text-slate-400 dark:text-dark-muted');
+
+    const pctClass = isSuccess ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-dark-muted';
+
     return (
-        <div className="py-12 flex flex-col items-center justify-center max-w-sm mx-auto animate-in fade-in zoom-in duration-300">
-            <style>
-                {\`
-                @keyframes scan-line {
-                    0% { top: 0%; opacity: 0; }
-                    10% { opacity: 1; }
-                    90% { opacity: 1; }
-                    100% { top: 100%; opacity: 0; }
-                }
-                .animate-scan-line {
-                    animation: scan-line 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-                }
-                \`}
-            </style>
-            
-            <div className={\`relative w-24 h-32 border-2 rounded-xl overflow-hidden shadow-sm flex items-center justify-center mb-8 transition-colors duration-500 \${isSuccess ? 'bg-emerald-50 border-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-500/50' : 'bg-white border-slate-200 dark:bg-dark-card dark:border-dark-border'}\`}>
+        <div className="py-12 flex flex-col items-center justify-center max-w-sm mx-auto">
+            <style>{SCANNER_CSS}</style>
+
+            <div className={docClass}>
                 {isSuccess ? (
-                    <Icons.CheckCircle2 className="w-12 h-12 text-emerald-500 animate-in zoom-in duration-500" />
+                    <Icons.CheckCircle2 className="w-12 h-12 text-emerald-500" />
                 ) : (
                     <>
                         <Icons.FileText className="w-10 h-10 text-slate-200 dark:text-dark-muted" />
-                        <div className="absolute left-0 w-full h-[2px] bg-blue-500 shadow-[0_0_12px_3px_rgba(59,130,246,0.5)] animate-scan-line z-10"></div>
-                        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-blue-500/0 via-blue-500/10 to-blue-500/0 animate-scan-line -translate-y-1/2 z-0"></div>
+                        <div className="absolute left-0 w-full h-[2px] bg-blue-500 shadow-[0_0_12px_3px_rgba(59,130,246,0.5)] animate-scan-line z-10" />
+                        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-blue-500/0 via-blue-500/10 to-blue-500/0 animate-scan-line -translate-y-1/2 z-0" />
                     </>
                 )}
             </div>
@@ -88,18 +99,17 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
                     ) : (
                         <span className="text-blue-600 dark:text-blue-400 animate-pulse">{loadingMessages[msgIndex]}</span>
                     )}
-                    <span className={isSuccess ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-500 dark:text-dark-muted"}>{Math.round(progressPercent)}%</span>
+                    <span className={pctClass}>{Math.round(progressPercent)}%</span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-100 dark:bg-dark-bg rounded-full overflow-hidden border border-slate-200 dark:border-dark-border">
-                    <div 
-                        className={\`h-full transition-all duration-1000 ease-out rounded-full \${isSuccess ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500'}\`}
-                        style={{ width: \`\${progressPercent}%\` }}
-                    />
+                    <div className={barClass} style={{ width: progressPercent + '%' }} />
                 </div>
             </div>
-            
-            <p className={\`mt-6 text-xs font-medium text-center leading-relaxed \${isSuccess ? 'text-emerald-600/80 dark:text-emerald-400/80' : 'text-slate-400 dark:text-dark-muted'}\`}>
-                {isSuccess ? 'Loading preview...' : <><span className="block">Please wait while the AI parses your catalog.</span><span className="block">This usually takes 5-15 seconds.</span></>}
+
+            <p className={pClass}>
+                {isSuccess
+                    ? 'Loading preview...'
+                    : 'Please wait while the AI parses your catalog. This usually takes 5-15 seconds.'}
             </p>
         </div>
     );
