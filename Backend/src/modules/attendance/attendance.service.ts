@@ -77,11 +77,14 @@ export class AttendanceService {
       .lean()
       .exec();
 
-    // 2. Get today's attendance logs
-    const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
+    // 2. Get today's attendance logs using local start/end of day bounds
+    const parts = date.split('-');
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+
+    const startOfDay = new Date(year, month, day, 0, 0, 0, 0);
+    const endOfDay = new Date(year, month, day, 23, 59, 59, 999);
 
     const logs = await Attendance.find({
       timestamp: { $gte: startOfDay, $lte: endOfDay }

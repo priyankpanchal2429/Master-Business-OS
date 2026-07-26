@@ -5,6 +5,7 @@ import {
   StatusBar, Dimensions, Platform
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { manipulateAsync, FlipType, SaveFormat } from 'expo-image-manipulator';
 import axios from 'axios';
 import { Feather, Ionicons } from '@expo/vector-icons';
 
@@ -146,8 +147,18 @@ export default function App() {
 
   const handleCapture = async () => {
     if (!cameraRef.current) return;
-    try { const photo = await cameraRef.current.takePictureAsync({ quality: 0.5, mirror: false }); setCapturedPhoto(photo); }
-    catch { Alert.alert('Error', 'Failed to capture photo'); }
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.6 });
+      const flipped = await manipulateAsync(
+        photo.uri,
+        [{ flip: FlipType.Horizontal }],
+        { compress: 0.6, format: SaveFormat.JPEG }
+      );
+      setCapturedPhoto(flipped);
+    } catch (e) {
+      console.error('Capture error:', e);
+      Alert.alert('Error', 'Failed to capture photo');
+    }
   };
 
   const submitPunch = async () => {
