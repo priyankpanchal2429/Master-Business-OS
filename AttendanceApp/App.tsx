@@ -1,13 +1,18 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, SafeAreaView,
-  ActivityIndicator, Alert, Modal, FlatList, Image, ScrollView
+  ActivityIndicator, Alert, Modal, FlatList, Image, ScrollView,
+  Platform, StatusBar, Dimensions
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
-// IMPORTANT: Change this to your backend server's local IP address when running on a real device
 const API_URL = 'https://master-business-os.onrender.com/api';
+const PRIMARY_COLOR = '#1C47C5';
+const BG_COLOR = '#F6F8FC';
+const SCREEN_WIDTH = Dimensions.get('window').width;
 
 type Employee = {
   _id: string;
@@ -17,6 +22,8 @@ type Employee = {
 };
 
 type DashboardEmployee = Employee & {
+  inId?: string | null;
+  outId?: string | null;
   inTime?: string | null;
   outTime?: string | null;
   inPhoto?: string | null;
@@ -36,19 +43,31 @@ export default function App() {
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Camera State
   const [showCamera, setShowCamera] = useState(false);
   const [punchType, setPunchType] = useState<'IN' | 'OUT' | null>(null);
+  const [capturedPhoto, setCapturedPhoto] = useState<any>(null);
   const cameraRef = useRef<CameraView>(null);
+
+  // Edit Time State
+  const [showTimePicker, setShowTimePicker] = useState(false);
+  const [editPunchId, setEditPunchId] = useState<string | null>(null);
+  const [editPunchTime, setEditPunchTime] = useState<Date>(new Date());
+  const [editPunchType, setEditPunchType] = useState<'IN' | 'OUT' | null>(null);
+  const [editEmployeeName, setEditEmployeeName] = useState<string>('');
 
   useEffect(() => {
     fetchEmployees();
     fetchDashboard();
 
-    // Auto-refresh dashboard every 30 seconds
-    const interval = setInterval(fetchDashboard, 30000);
-    return () => clearInterval(interval);
+    const timeInterval = setInterval(() => setCurrentTime(new Date()), 1000);
+    const dashInterval = setInterval(fetchDashboard, 30000);
+    return () => {
+      clearInterval(timeInterval);
+      clearInterval(dashInterval);
+    };
   }, []);
 
   const fetchEmployees = async () => {
@@ -57,7 +76,6 @@ export default function App() {
       setEmployees(response.data);
     } catch (error) {
       console.error('Failed to fetch employees', error);
-      Alert.alert('Error', 'Could not load employee list.');
     }
   };
 
@@ -71,58 +89,50 @@ export default function App() {
     }
   };
 
-  if (!permission) return <View />;
-
+  if (!permission) return <View style={styles.container} />;
   if (!permission.granted) {
     return (
-      <View style={styles.container}>
-        <Text style={{ textAlign: 'center', marginBottom: 20, color: '#555' }}>
-          We need your permission to show the camera
+      <View style={[styles.container, { justifyContent: 'center', padding: 24 }]}>
+        <Feather name="camera-off" size={48} color="#94A3B8" style={{ alignSelf: 'center', marginBottom: 24 }} />
+        <Text style={{ textAlign: 'center', marginBottom: 32, color: '#475569', fontSize: 16 }}>
+          Camera access is required for Kiosk Attendance.
         </Text>
         <TouchableOpacity style={styles.btnPrimary} onPress={requestPermission}>
-          <Text style={styles.btnText}>Grant Permission</Text>
+          <Text style={styles.btnPrimaryText}>Allow Camera Access</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  // Confirmation dialog before opening camera
+  // ---- ATTENDANCE LOGIC ----
+
   const handlePunchRequest = (type: 'IN' | 'OUT') => {
-    if (!selectedEmployee) {
-      Alert.alert('Selection Required', 'Please select your name first.');
-      return;
-    }
-    const name = `${selectedEmployee.first_name} ${selectedEmployee.last_name}`;
-    Alert.alert(
-      `Confirm Clock ${type}`,
-      `Are you sure you want to Clock ${type} as ${name}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: () => {
-            setPunchType(type);
-            setShowCamera(true);
-          }
-        }
-      ]
-    );
+    if (!selectedEmployee) return;
+    setPunchType(type);
+    setShowCamera(true);
+    setCapturedPhoto(null);
   };
 
-  const takePhotoAndSubmit = async () => {
-    if (!cameraRef.current || !selectedEmployee || !punchType) return;
-
-    setIsLoading(true);
+  const handleCapture = async () => {
+    if (!cameraRef.current) return;
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.5 });
-      if (!photo) throw new Error('Failed to take photo');
+      setCapturedPhoto(photo);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to capture photo');
+    }
+  };
 
+  const submitPunch = async () => {
+    if (!capturedPhoto || !selectedEmployee || !punchType) return;
+    setIsLoading(true);
+    try {
       const formData = new FormData();
       formData.append('employeeId', selectedEmployee._id);
       formData.append('type', punchType);
       formData.append('timestamp', new Date().toISOString());
       formData.append('photo', {
-        uri: photo.uri,
+        uri: capturedPhoto.uri,
         name: `photo.jpg`,
         type: 'image/jpeg'
       } as any);
@@ -131,41 +141,73 @@ export default function App() {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      Alert.alert('Success', `Clocked ${punchType} successfully!`);
-
-      // Refresh dashboard after punch
       fetchDashboard();
-
       setShowCamera(false);
       setPunchType(null);
+      setCapturedPhoto(null);
+      setSelectedEmployee(null); // Reset after successful punch
     } catch (error) {
-      console.error(error);
       Alert.alert('Error', 'Failed to save attendance record.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Format timestamp to readable time
-  const formatTime = (timestamp: string) => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  const handleDeletePunch = (punchId: string) => {
+    Alert.alert('Delete Punch', 'Are you sure you want to remove this attendance record?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            await axios.delete(`${API_URL}/attendance/punch/${punchId}`);
+            fetchDashboard();
+          } catch (e) {
+            Alert.alert('Error', 'Could not delete punch');
+          }
+        }
+      }
+    ]);
   };
 
-  // Build photo URL from backend path
+  const handleEditTime = (punchId: string, currentTimeStr: string, empName: string, type: 'IN'|'OUT') => {
+    setEditPunchId(punchId);
+    setEditPunchTime(new Date(currentTimeStr));
+    setEditEmployeeName(empName);
+    setEditPunchType(type);
+    setShowTimePicker(true);
+  };
+
+  const saveEditedTime = async () => {
+    if (!editPunchId) return;
+    try {
+      await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, {
+        timestamp: editPunchTime.toISOString()
+      });
+      fetchDashboard();
+      setShowTimePicker(false);
+      setEditPunchId(null);
+    } catch (e) {
+      Alert.alert('Error', 'Could not update time');
+    }
+  };
+
+  // ---- HELPERS ----
+
+  const formatTime = (timestamp: string) => {
+    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  };
+
   const getPhotoUrl = (photoPath: string | null | undefined) => {
     if (!photoPath) return null;
     if (photoPath.startsWith('http')) return photoPath;
     return `${API_URL.replace('/api', '')}${photoPath}`;
   };
 
-  // Render employee avatar (profile picture or initials fallback)
-  const renderAvatar = (employee: Employee, size: number = 40) => {
+  const renderAvatar = (employee: Employee, size: number = 48) => {
     if (employee.profile_picture) {
       return (
         <Image
           source={{ uri: employee.profile_picture }}
-          style={{ width: size, height: size, borderRadius: size / 2 }}
+          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E2E8F0' }}
         />
       );
     }
@@ -177,186 +219,344 @@ export default function App() {
     );
   };
 
-  // ---------------- CAMERA VIEW ----------------
+  // ---- VIEWS ----
+
   if (showCamera) {
     return (
-      <View style={styles.container}>
-        <CameraView style={styles.camera} facing="front" ref={cameraRef}>
-          <View style={styles.cameraOverlay}>
-            {isLoading ? (
-              <ActivityIndicator size="large" color="#ffffff" />
-            ) : (
-              <TouchableOpacity style={styles.captureBtn} onPress={takePhotoAndSubmit}>
-                <Text style={styles.captureBtnText}>📸 Capture & {punchType}</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={styles.cancelBtn}
-              onPress={() => setShowCamera(false)}
-              disabled={isLoading}
-            >
-              <Text style={styles.btnText}>Cancel</Text>
-            </TouchableOpacity>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <StatusBar barStyle="light-content" />
+        
+        {capturedPhoto ? (
+          // PREVIEW MODE
+          <View style={{ flex: 1 }}>
+            <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1 }} />
+            <SafeAreaView style={styles.cameraOverlay}>
+               <View style={styles.previewHeader}>
+                 <Text style={styles.previewHeaderText}>Preview Photo</Text>
+               </View>
+               <View style={styles.previewFooter}>
+                 <TouchableOpacity 
+                   style={styles.retakeBtn} 
+                   onPress={() => setCapturedPhoto(null)}
+                   disabled={isLoading}
+                 >
+                   <Feather name="refresh-ccw" size={20} color="#FFF" />
+                   <Text style={styles.retakeBtnText}>Retake Photo</Text>
+                 </TouchableOpacity>
+
+                 <TouchableOpacity 
+                   style={styles.usePhotoBtn} 
+                   onPress={submitPunch}
+                   disabled={isLoading}
+                 >
+                   {isLoading ? (
+                     <ActivityIndicator color="#FFF" />
+                   ) : (
+                     <>
+                       <Ionicons name="checkmark-circle" size={24} color="#FFF" />
+                       <Text style={styles.usePhotoBtnText}>Use Photo</Text>
+                     </>
+                   )}
+                 </TouchableOpacity>
+               </View>
+            </SafeAreaView>
           </View>
-        </CameraView>
+        ) : (
+          // LIVE CAMERA
+          <CameraView style={{ flex: 1 }} facing="front" ref={cameraRef}>
+            <SafeAreaView style={styles.cameraOverlay}>
+              <View style={styles.cameraHeader}>
+                 <TouchableOpacity onPress={() => setShowCamera(false)} style={styles.closeCameraBtn}>
+                   <Feather name="x" size={28} color="#FFF" />
+                 </TouchableOpacity>
+                 <Text style={styles.cameraHeaderText}>
+                   Clocking {punchType} for {selectedEmployee?.first_name}
+                 </Text>
+                 <View style={{ width: 44 }} />
+              </View>
+
+              <View style={styles.cameraFooter}>
+                <TouchableOpacity style={styles.captureBtn} onPress={handleCapture}>
+                  <View style={styles.captureBtnInner} />
+                </TouchableOpacity>
+              </View>
+            </SafeAreaView>
+          </CameraView>
+        )}
       </View>
     );
   }
 
-  // ---------------- MAIN VIEW ----------------
+  // GET CURRENT STATUS FOR SELECTED EMPLOYEE
+  let selectedEmpDash: DashboardEmployee | undefined;
+  if (selectedEmployee && dashboard) {
+    selectedEmpDash = dashboard.clockedIn.find(e => e._id === selectedEmployee._id);
+  }
+  const isClockedIn = selectedEmpDash && selectedEmpDash.inTime && !selectedEmpDash.outTime;
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-
-        {/* Header */}
+      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        
+        {/* HEADER */}
         <View style={styles.header}>
-          <Text style={styles.title}>Attendance Kiosk</Text>
-          <Text style={styles.subtitle}>
-            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          <Text style={styles.headerTitle}>Kiosk</Text>
+          <Text style={styles.headerDate}>
+            {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+          </Text>
+          <Text style={styles.headerTime}>
+            {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
           </Text>
         </View>
 
-        {/* Punch Card */}
-        <View style={styles.card}>
-          <Text style={styles.label}>Who are you?</Text>
-          <TouchableOpacity style={styles.dropdownBtn} onPress={() => setShowEmployeeModal(true)}>
-            <View style={styles.dropdownInner}>
-              {selectedEmployee && renderAvatar(selectedEmployee, 32)}
-              <Text style={styles.dropdownText}>
-                {selectedEmployee ? `${selectedEmployee.first_name} ${selectedEmployee.last_name}` : 'Select Employee...'}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={[styles.actionBtn, styles.btnIn]}
-              onPress={() => handlePunchRequest('IN')}
-            >
-              <Text style={styles.btnText}>⏰ Clock IN</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.actionBtn, styles.btnOut]}
-              onPress={() => handlePunchRequest('OUT')}
-            >
-              <Text style={styles.btnText}>🚪 Clock OUT</Text>
-            </TouchableOpacity>
+        {/* IDENTITY SELECTION */}
+        <TouchableOpacity style={styles.identityCard} onPress={() => setShowEmployeeModal(true)} activeOpacity={0.8}>
+          <Text style={styles.sectionLabel}>Select Identity</Text>
+          <View style={styles.identityContent}>
+            {selectedEmployee ? (
+              <>
+                {renderAvatar(selectedEmployee, 56)}
+                <View style={styles.identityTextGroup}>
+                  <Text style={styles.identityName}>{selectedEmployee.first_name} {selectedEmployee.last_name}</Text>
+                  <Text style={styles.identitySub}>Tap to change</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={[styles.avatarFallback, { width: 56, height: 56, borderRadius: 28 }]}>
+                  <Feather name="user" size={24} color="#94A3B8" />
+                </View>
+                <View style={styles.identityTextGroup}>
+                  <Text style={styles.identityPlaceholder}>Tap to select your name</Text>
+                </View>
+              </>
+            )}
+            <Feather name="chevron-down" size={24} color="#CBD5E1" />
           </View>
-        </View>
+        </TouchableOpacity>
 
-        {/* ==================== DASHBOARD ==================== */}
-        {dashboard && (
-          <View style={styles.dashboardContainer}>
-
-            {/* Clocked In Section */}
-            <View style={styles.dashSection}>
-              <View style={styles.dashSectionHeader}>
-                <Text style={styles.dashSectionTitle}>✅ Clocked In</Text>
-                <View style={styles.countBadge}>
-                  <Text style={styles.countBadgeText}>{dashboard.clockedIn.length}</Text>
+        {/* NOT ARRIVED SECTION (Sleek Horizontal Scroll) */}
+        {!selectedEmployee && dashboard && dashboard.notClockedIn.length > 0 && (
+          <View style={styles.notArrivedSection}>
+            <Text style={styles.sectionLabel}>Not Arrived Today</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 4 }}>
+              {dashboard.notClockedIn.map(emp => (
+                <View key={emp._id} style={styles.notArrivedItem}>
+                  {renderAvatar(emp, 48)}
+                  <Text style={styles.notArrivedName} numberOfLines={1}>{emp.first_name}</Text>
                 </View>
-              </View>
-
-              {dashboard.clockedIn.length === 0 ? (
-                <Text style={styles.emptyText}>No one has clocked in yet.</Text>
-              ) : (
-                dashboard.clockedIn.map((emp) => (
-                  <View key={emp._id} style={styles.dashCard}>
-                    <View style={styles.dashCardHeader}>
-                      {renderAvatar(emp, 36)}
-                      <View style={styles.dashCardInfo}>
-                        <Text style={styles.dashCardName}>{emp.first_name} {emp.last_name}</Text>
-                        <View style={styles.dashCardTimes}>
-                          <Text style={styles.timeIn}>IN: {emp.inTime ? formatTime(emp.inTime) : '—'}</Text>
-                          {emp.outTime && <Text style={styles.timeOut}>OUT: {formatTime(emp.outTime)}</Text>}
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Selfie Photos */}
-                    <View style={styles.photoRow}>
-                      {emp.inPhoto && (
-                        <View style={styles.photoContainer}>
-                          <Text style={styles.photoLabel}>Clock In</Text>
-                          <Image
-                            source={{ uri: getPhotoUrl(emp.inPhoto)! }}
-                            style={styles.selfiePhoto}
-                          />
-                        </View>
-                      )}
-                      {emp.outPhoto && (
-                        <View style={styles.photoContainer}>
-                          <Text style={styles.photoLabel}>Clock Out</Text>
-                          <Image
-                            source={{ uri: getPhotoUrl(emp.outPhoto)! }}
-                            style={styles.selfiePhoto}
-                          />
-                        </View>
-                      )}
-                    </View>
-                  </View>
-                ))
-              )}
-            </View>
-
-            {/* Not Clocked In Section */}
-            <View style={styles.dashSection}>
-              <View style={styles.dashSectionHeader}>
-                <Text style={[styles.dashSectionTitle, { color: '#999' }]}>⏳ Not Clocked In</Text>
-                <View style={[styles.countBadge, { backgroundColor: '#f0f0f0' }]}>
-                  <Text style={[styles.countBadgeText, { color: '#999' }]}>{dashboard.notClockedIn.length}</Text>
-                </View>
-              </View>
-
-              {dashboard.notClockedIn.length === 0 ? (
-                <Text style={styles.emptyText}>Everyone has clocked in! 🎉</Text>
-              ) : (
-                <View style={styles.notClockedGrid}>
-                  {dashboard.notClockedIn.map((emp) => (
-                    <View key={emp._id} style={styles.notClockedItem}>
-                      <View style={{ opacity: 0.4 }}>
-                        {renderAvatar(emp, 32)}
-                      </View>
-                      <Text style={styles.notClockedName}>{emp.first_name}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
+              ))}
+            </ScrollView>
           </View>
         )}
 
+        {/* SELECTED EMPLOYEE STATUS CARD */}
+        {selectedEmployee && (
+          <View style={styles.statusCard}>
+             <Text style={styles.sectionLabel}>Today's Status</Text>
+             {selectedEmpDash && selectedEmpDash.inTime ? (
+               <View style={styles.statusDetails}>
+                 <View style={styles.statusRow}>
+                   <View style={styles.statusTimeCol}>
+                     <Text style={styles.statusTimeLabel}>Clock In</Text>
+                     <Text style={styles.statusTimeValue}>{formatTime(selectedEmpDash.inTime)}</Text>
+                   </View>
+                   <View style={[styles.statusBadge, { backgroundColor: selectedEmpDash.outTime ? '#F1F5F9' : '#ECFDF5' }]}>
+                     <Text style={[styles.statusBadgeText, { color: selectedEmpDash.outTime ? '#64748B' : '#059669' }]}>
+                       {selectedEmpDash.outTime ? 'Shift Completed' : 'Currently Working'}
+                     </Text>
+                   </View>
+                 </View>
+                 {selectedEmpDash.outTime && (
+                   <View style={[styles.statusRow, { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F1F5F9' }]}>
+                     <View style={styles.statusTimeCol}>
+                       <Text style={styles.statusTimeLabel}>Clock Out</Text>
+                       <Text style={styles.statusTimeValue}>{formatTime(selectedEmpDash.outTime)}</Text>
+                     </View>
+                   </View>
+                 )}
+               </View>
+             ) : (
+               <View style={styles.emptyStatus}>
+                 <Feather name="coffee" size={24} color="#94A3B8" />
+                 <Text style={styles.emptyStatusText}>You haven't clocked in yet today.</Text>
+               </View>
+             )}
+          </View>
+        )}
+
+        {/* PRESENT TODAY (COMPACT ACTIVITY) */}
+        {!selectedEmployee && dashboard && (
+          <View style={styles.activitySection}>
+            <View style={styles.activityHeader}>
+              <Text style={styles.sectionLabel}>Recent Activity</Text>
+              <View style={styles.compactStatsRow}>
+                <View style={styles.compactStat}>
+                  <Text style={styles.compactStatVal}>{dashboard.clockedIn.length}</Text>
+                  <Text style={styles.compactStatLabel}>Present</Text>
+                </View>
+                <View style={styles.compactStat}>
+                  <Text style={styles.compactStatVal}>{dashboard.notClockedIn.length}</Text>
+                  <Text style={styles.compactStatLabel}>Pending</Text>
+                </View>
+              </View>
+            </View>
+
+            {dashboard.clockedIn.slice(0).reverse().slice(0, 5).map(emp => (
+              <View key={emp._id} style={styles.activityRow}>
+                {renderAvatar(emp, 40)}
+                <View style={styles.activityInfo}>
+                  <Text style={styles.activityName}>{emp.first_name} {emp.last_name}</Text>
+                  <View style={styles.activityTimes}>
+                    
+                    {/* IN TIME BLOCK */}
+                    <View style={styles.timePill}>
+                      <Text style={styles.timePillLabel}>IN</Text>
+                      <Text style={styles.timePillValue}>{emp.inTime ? formatTime(emp.inTime) : '--'}</Text>
+                      {emp.inId && (
+                        <TouchableOpacity 
+                          style={styles.editIconBtn}
+                          onPress={() => handleEditTime(emp.inId!, emp.inTime!, emp.first_name, 'IN')}
+                        >
+                          <Feather name="edit-2" size={14} color="#94A3B8" />
+                        </TouchableOpacity>
+                      )}
+                      {emp.inId && (
+                        <TouchableOpacity 
+                          style={styles.deleteIconBtn}
+                          onPress={() => handleDeletePunch(emp.inId!)}
+                        >
+                          <Feather name="trash-2" size={14} color="#EF4444" />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    {/* OUT TIME BLOCK */}
+                    {emp.outTime && (
+                      <View style={[styles.timePill, { backgroundColor: '#FFF1F2', borderColor: '#FFE4E6' }]}>
+                        <Text style={[styles.timePillLabel, { color: '#BE123C' }]}>OUT</Text>
+                        <Text style={styles.timePillValue}>{formatTime(emp.outTime)}</Text>
+                        {emp.outId && (
+                          <TouchableOpacity 
+                            style={styles.editIconBtn}
+                            onPress={() => handleEditTime(emp.outId!, emp.outTime!, emp.first_name, 'OUT')}
+                          >
+                            <Feather name="edit-2" size={14} color="#94A3B8" />
+                          </TouchableOpacity>
+                        )}
+                        {emp.outId && (
+                          <TouchableOpacity 
+                            style={styles.deleteIconBtn}
+                            onPress={() => handleDeletePunch(emp.outId!)}
+                          >
+                            <Feather name="trash-2" size={14} color="#EF4444" />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+        
+        {/* Extra padding for bottom button */}
+        <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Employee Selection Modal */}
-      <Modal visible={showEmployeeModal} animationType="slide">
-        <SafeAreaView style={styles.container}>
-          <Text style={[styles.title, { padding: 20 }]}>Select Employee</Text>
+      {/* STICKY BOTTOM ACTION (Only visible if employee is selected) */}
+      {selectedEmployee && (
+        <View style={styles.stickyBottom}>
+          {isClockedIn ? (
+            <TouchableOpacity 
+              style={[styles.mainActionBtn, { backgroundColor: '#F43F5E' }]} 
+              activeOpacity={0.8}
+              onPress={() => handlePunchRequest('OUT')}
+            >
+              <Text style={styles.mainActionText}>Clock Out</Text>
+              <Feather name="log-out" size={20} color="#FFF" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity 
+              style={[styles.mainActionBtn, { backgroundColor: PRIMARY_COLOR }]} 
+              activeOpacity={0.8}
+              onPress={() => handlePunchRequest('IN')}
+            >
+              <Text style={styles.mainActionText}>Clock In</Text>
+              <Feather name="log-in" size={20} color="#FFF" />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* EMPLOYEE SELECTION MODAL */}
+      <Modal visible={showEmployeeModal} animationType="slide" presentationStyle="formSheet">
+        <SafeAreaView style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Select Identity</Text>
+            <TouchableOpacity onPress={() => setShowEmployeeModal(false)} style={styles.modalCloseBtn}>
+              <Feather name="x" size={24} color="#0F172A" />
+            </TouchableOpacity>
+          </View>
+          
           <FlatList
             data={employees}
             keyExtractor={(item) => item._id}
+            contentContainerStyle={styles.modalList}
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={styles.employeeListItem}
+                activeOpacity={0.7}
                 onPress={() => {
                   setSelectedEmployee(item);
                   setShowEmployeeModal(false);
                 }}
               >
-                <View style={styles.employeeRow}>
-                  {renderAvatar(item, 44)}
-                  <Text style={styles.employeeListText}>{item.first_name} {item.last_name}</Text>
-                </View>
+                {renderAvatar(item, 48)}
+                <Text style={styles.employeeListText}>{item.first_name} {item.last_name}</Text>
+                <Feather name="chevron-right" size={20} color="#CBD5E1" style={{ marginLeft: 'auto' }} />
               </TouchableOpacity>
             )}
-            ListEmptyComponent={<Text style={{ padding: 20, textAlign: 'center' }}>No employees found.</Text>}
           />
-          <TouchableOpacity style={styles.cancelModalBtn} onPress={() => setShowEmployeeModal(false)}>
-            <Text style={styles.btnText}>Close</Text>
-          </TouchableOpacity>
         </SafeAreaView>
       </Modal>
+
+      {/* TIME EDIT MODAL / BOTTOM SHEET SIMULATION */}
+      <Modal visible={showTimePicker} transparent animationType="fade">
+        <View style={styles.bottomSheetOverlay}>
+          <View style={styles.bottomSheet}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Edit {editPunchType} Time</Text>
+              <Text style={styles.sheetSub}>{editEmployeeName}</Text>
+            </View>
+            
+            <View style={styles.pickerContainer}>
+              <DateTimePicker
+                value={editPunchTime}
+                mode="time"
+                display="spinner"
+                onChange={(event, date) => {
+                  if (date) setEditPunchTime(date);
+                }}
+                style={{ height: 200 }}
+              />
+            </View>
+
+            <View style={styles.sheetActions}>
+              <TouchableOpacity style={styles.sheetCancelBtn} onPress={() => setShowTimePicker(false)}>
+                <Text style={styles.sheetCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sheetSaveBtn} onPress={saveEditedTime}>
+                <Text style={styles.sheetSaveText}>Save Time</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -364,256 +564,459 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: BG_COLOR,
   },
   scrollContent: {
-    paddingVertical: 40,
+    paddingHorizontal: 20,
+    paddingTop: 40, // Header pushed down from safe area
   },
+  
+  // Header
   header: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 40,
   },
-  title: {
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: PRIMARY_COLOR,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    marginBottom: 8,
+  },
+  headerDate: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#333',
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 4,
   },
-  subtitle: {
-    fontSize: 15,
-    color: '#666',
-    marginTop: 4,
+  headerTime: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#64748B',
   },
-  card: {
-    backgroundColor: 'white',
-    marginHorizontal: 20,
-    padding: 24,
-    borderRadius: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#94A3B8',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 12,
+  },
+
+  // Identity Card
+  identityCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 32,
+    shadowColor: '#64748B',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
     elevation: 4,
   },
-  label: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#333',
-  },
-  dropdownBtn: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 24,
-  },
-  dropdownInner: {
+  identityContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
-  dropdownText: {
-    fontSize: 17,
-    color: '#333',
+  identityTextGroup: {
+    flex: 1,
   },
-  actionRow: {
+  identityName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 2,
+  },
+  identitySub: {
+    fontSize: 14,
+    color: PRIMARY_COLOR,
+    fontWeight: '500',
+  },
+  identityPlaceholder: {
+    fontSize: 16,
+    color: '#94A3B8',
+    fontWeight: '500',
+  },
+
+  // Not Arrived Section
+  notArrivedSection: {
+    marginBottom: 32,
+  },
+  notArrivedItem: {
+    alignItems: 'center',
+    width: 64,
+  },
+  notArrivedName: {
+    marginTop: 8,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#475569',
+    textAlign: 'center',
+  },
+
+  // Status Card
+  statusCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 32,
+  },
+  statusDetails: {
+    marginTop: 8,
+  },
+  statusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
-  },
-  actionBtn: {
-    flex: 1,
-    padding: 18,
-    borderRadius: 10,
     alignItems: 'center',
   },
-  btnIn: {
-    backgroundColor: '#4CAF50',
+  statusTimeCol: {},
+  statusTimeLabel: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 4,
   },
-  btnOut: {
-    backgroundColor: '#F44336',
+  statusTimeValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#0F172A',
   },
-  btnPrimary: {
-    backgroundColor: '#2196F3',
-    padding: 15,
-    borderRadius: 8,
-    marginHorizontal: 20,
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 100,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  emptyStatus: {
     alignItems: 'center',
+    paddingVertical: 24,
   },
-  btnText: {
-    color: 'white',
-    fontSize: 17,
-    fontWeight: 'bold',
+  emptyStatusText: {
+    marginTop: 12,
+    fontSize: 15,
+    color: '#64748B',
   },
-  camera: {
-    flex: 1,
+
+  // Activity Section (Compact)
+  activitySection: {
+    marginBottom: 40,
   },
-  cameraOverlay: {
-    flex: 1,
-    backgroundColor: 'transparent',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingBottom: 40,
+  activityHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: 16,
   },
-  captureBtn: {
-    backgroundColor: '#2196F3',
-    paddingVertical: 15,
-    paddingHorizontal: 40,
-    borderRadius: 30,
-    marginBottom: 20,
+  compactStatsRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 8,
   },
-  captureBtnText: {
-    color: 'white',
-    fontSize: 20,
-    fontWeight: 'bold',
+  compactStat: {
+    alignItems: 'flex-end',
   },
-  cancelBtn: {
-    backgroundColor: '#333',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+  compactStatVal: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  compactStatLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
     borderRadius: 20,
+    marginBottom: 12,
+    gap: 14,
   },
-  // Avatar
+  activityInfo: {
+    flex: 1,
+  },
+  activityName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#0F172A',
+    marginBottom: 10,
+  },
+  activityTimes: {
+    gap: 8,
+  },
+  timePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    gap: 8,
+  },
+  timePillLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748B',
+    width: 28,
+  },
+  timePillValue: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  editIconBtn: {
+    padding: 4,
+  },
+  deleteIconBtn: {
+    padding: 4,
+  },
+
+  // Sticky Bottom Action
+  stickyBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    backgroundColor: 'rgba(246, 248, 252, 0.9)',
+  },
+  mainActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    borderRadius: 100,
+    gap: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  mainActionText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+
+  // Avatar Utils
   avatarFallback: {
-    backgroundColor: '#e0e0e0',
+    backgroundColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarInitials: {
-    fontWeight: 'bold',
-    color: '#555',
+    fontWeight: '700',
+    color: '#475569',
   },
-  // Employee list modal
-  employeeListItem: {
-    padding: 16,
+
+  // Modals
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#F1F5F9',
   },
-  employeeRow: {
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  modalCloseBtn: {
+    padding: 8,
+    marginRight: -8,
+  },
+  modalList: {
+    padding: 16,
+  },
+  employeeListItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+    gap: 16,
   },
   employeeListText: {
-    fontSize: 18,
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#1E293B',
   },
-  cancelModalBtn: {
-    backgroundColor: '#F44336',
-    padding: 18,
-    alignItems: 'center',
-    margin: 20,
-    borderRadius: 10,
-  },
-  // Dashboard
-  dashboardContainer: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  dashSection: {
-    marginBottom: 20,
-  },
-  dashSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  dashSectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  countBadge: {
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  countBadgeText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: '#4CAF50',
-  },
-  emptyText: {
-    color: '#aaa',
-    fontStyle: 'italic',
-    fontSize: 14,
-    paddingVertical: 8,
-  },
-  dashCard: {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  dashCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  dashCardInfo: {
+
+  // Bottom Sheet (Edit Time)
+  bottomSheetOverlay: {
     flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
   },
-  dashCardName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 2,
+  bottomSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    padding: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
   },
-  dashCardTimes: {
+  sheetHeader: {
+    marginBottom: 24,
+    alignItems: 'center',
+  },
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  sheetSub: {
+    fontSize: 15,
+    color: '#64748B',
+    marginTop: 4,
+  },
+  pickerContainer: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  sheetActions: {
     flexDirection: 'row',
     gap: 16,
   },
-  timeIn: {
-    fontSize: 13,
-    color: '#4CAF50',
-    fontWeight: '600',
-  },
-  timeOut: {
-    fontSize: 13,
-    color: '#F44336',
-    fontWeight: '600',
-  },
-  photoRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 10,
-  },
-  photoContainer: {
+  sheetCancelBtn: {
+    flex: 1,
+    paddingVertical: 16,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 16,
     alignItems: 'center',
   },
-  photoLabel: {
-    fontSize: 10,
-    color: '#999',
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    marginBottom: 4,
+  sheetCancelText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#475569',
   },
-  selfiePhoto: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    backgroundColor: '#f0f0f0',
-  },
-  // Not Clocked In
-  notClockedGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  notClockedItem: {
+  sheetSaveBtn: {
+    flex: 1,
+    paddingVertical: 16,
+    backgroundColor: PRIMARY_COLOR,
+    borderRadius: 16,
     alignItems: 'center',
-    gap: 4,
-    width: 70,
   },
-  notClockedName: {
-    fontSize: 11,
-    color: '#999',
-    textAlign: 'center',
+  sheetSaveText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+
+  // Camera Overlay
+  cameraOverlay: {
+    flex: 1,
+    justifyContent: 'space-between',
+    backgroundColor: 'transparent',
+  },
+  cameraHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 24,
+  },
+  closeCameraBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cameraHeaderText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0,0,0,0.8)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  cameraFooter: {
+    paddingBottom: 60,
+    alignItems: 'center',
+  },
+  captureBtn: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  captureBtnInner: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFF',
+  },
+
+  // Photo Preview
+  previewHeader: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  previewHeaderText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0,0,0,0.8)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  previewFooter: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    paddingBottom: 60,
+    gap: 16,
+  },
+  retakeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingVertical: 18,
+    borderRadius: 16,
+  },
+  retakeBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  usePhotoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#10B981', // Success Green
+    paddingVertical: 18,
+    borderRadius: 16,
+  },
+  usePhotoBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
