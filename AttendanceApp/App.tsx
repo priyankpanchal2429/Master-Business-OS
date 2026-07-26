@@ -7,7 +7,7 @@ import {
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+
 
 const API_URL = 'https://master-business-os.onrender.com/api';
 const PRIMARY_COLOR = '#1C47C5';
@@ -57,6 +57,11 @@ export default function App() {
   const [editPunchTime, setEditPunchTime] = useState<Date>(new Date());
   const [editPunchType, setEditPunchType] = useState<'IN' | 'OUT' | null>(null);
   const [editEmployeeName, setEditEmployeeName] = useState<string>('');
+  
+  // Custom JS Time Picker State
+  const [editHour, setEditHour] = useState('12');
+  const [editMinute, setEditMinute] = useState('00');
+  const [editAmPm, setEditAmPm] = useState<'AM' | 'PM'>('AM');
 
   useEffect(() => {
     fetchEmployees();
@@ -169,24 +174,59 @@ export default function App() {
   };
 
   const handleEditTime = (punchId: string, currentTimeStr: string, empName: string, type: 'IN'|'OUT') => {
+    const date = new Date(currentTimeStr);
+    let h = date.getHours();
+    const m = date.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+
     setEditPunchId(punchId);
-    setEditPunchTime(new Date(currentTimeStr));
+    setEditPunchTime(date); // keep original date reference
     setEditEmployeeName(empName);
     setEditPunchType(type);
+    
+    setEditHour(h.toString());
+    setEditMinute(m.toString().padStart(2, '0'));
+    setEditAmPm(ampm);
+    
     setShowTimePicker(true);
   };
 
   const saveEditedTime = async () => {
     if (!editPunchId) return;
     try {
+      // Reconstruct date from custom inputs
+      let h = parseInt(editHour, 10) || 12;
+      const m = parseInt(editMinute, 10) || 0;
+      if (editAmPm === 'PM' && h !== 12) h += 12;
+      if (editAmPm === 'AM' && h === 12) h = 0;
+      
+      const newDate = new Date(editPunchTime);
+      newDate.setHours(h, m, 0, 0);
+
       await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, {
-        timestamp: editPunchTime.toISOString()
+        timestamp: newDate.toISOString()
       });
       fetchDashboard();
       setShowTimePicker(false);
       setEditPunchId(null);
     } catch (e) {
       Alert.alert('Error', 'Could not update time');
+    }
+  };
+
+  const adjustTime = (field: 'hour' | 'minute', direction: 1 | -1) => {
+    if (field === 'hour') {
+      let h = parseInt(editHour, 10) + direction;
+      if (h > 12) h = 1;
+      if (h < 1) h = 12;
+      setEditHour(h.toString());
+    } else {
+      let m = parseInt(editMinute, 10) + direction;
+      if (m > 59) m = 0;
+      if (m < 0) m = 59;
+      setEditMinute(m.toString().padStart(2, '0'));
     }
   };
 
@@ -534,15 +574,53 @@ export default function App() {
             </View>
             
             <View style={styles.pickerContainer}>
-              <DateTimePicker
-                value={editPunchTime}
-                mode="time"
-                display="spinner"
-                onChange={(event, date) => {
-                  if (date) setEditPunchTime(date);
-                }}
-                style={{ height: 200 }}
-              />
+              <View style={styles.customTimePicker}>
+                
+                {/* HOUR */}
+                <View style={styles.timeColumn}>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', 1)}>
+                    <Feather name="chevron-up" size={24} color="#64748B" />
+                  </TouchableOpacity>
+                  <View style={styles.timeValueBox}>
+                    <Text style={styles.timeValueText}>{editHour.padStart(2, '0')}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', -1)}>
+                    <Feather name="chevron-down" size={24} color="#64748B" />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.timeSeparator}>:</Text>
+
+                {/* MINUTE */}
+                <View style={styles.timeColumn}>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', 1)}>
+                    <Feather name="chevron-up" size={24} color="#64748B" />
+                  </TouchableOpacity>
+                  <View style={styles.timeValueBox}>
+                    <Text style={styles.timeValueText}>{editMinute}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', -1)}>
+                    <Feather name="chevron-down" size={24} color="#64748B" />
+                  </TouchableOpacity>
+                </View>
+
+                {/* AM / PM */}
+                <View style={styles.ampmColumn}>
+                  <TouchableOpacity 
+                    style={[styles.ampmBtn, editAmPm === 'AM' && styles.ampmBtnActive]}
+                    onPress={() => setEditAmPm('AM')}
+                  >
+                    <Text style={[styles.ampmText, editAmPm === 'AM' && styles.ampmTextActive]}>AM</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity 
+                    style={[styles.ampmBtn, editAmPm === 'PM' && styles.ampmBtnActive]}
+                    onPress={() => setEditAmPm('PM')}
+                  >
+                    <Text style={[styles.ampmText, editAmPm === 'PM' && styles.ampmTextActive]}>PM</Text>
+                  </TouchableOpacity>
+                </View>
+                
+              </View>
             </View>
 
             <View style={styles.sheetActions}>
@@ -893,6 +971,61 @@ const styles = StyleSheet.create({
   pickerContainer: {
     alignItems: 'center',
     marginBottom: 32,
+  },
+  customTimePicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  timeColumn: {
+    alignItems: 'center',
+  },
+  timeAdjustBtn: {
+    padding: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+  },
+  timeValueBox: {
+    marginVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 16,
+    minWidth: 70,
+    alignItems: 'center',
+  },
+  timeValueText: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  timeSeparator: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#94A3B8',
+    marginBottom: 8,
+  },
+  ampmColumn: {
+    gap: 12,
+    marginLeft: 8,
+  },
+  ampmBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  ampmBtnActive: {
+    backgroundColor: PRIMARY_COLOR,
+  },
+  ampmText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  ampmTextActive: {
+    color: '#FFFFFF',
   },
   sheetActions: {
     flexDirection: 'row',
