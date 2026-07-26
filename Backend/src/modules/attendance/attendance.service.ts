@@ -42,8 +42,8 @@ export class AttendanceService {
   }
 
   async getKioskEmployees(): Promise<any[]> {
-    // Return only ACTIVE, non-deleted employees (matches web app filtering)
-    return await Employee.find({ status: 'ACTIVE', deleted_at: null })
+    // Match web app's "Active" tab: all non-resigned, non-deleted employees
+    return await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
       .select('first_name last_name profile_picture _id')
       .sort({ first_name: 1 })
       .exec();
