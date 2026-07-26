@@ -69,7 +69,7 @@ export class AttendanceService {
       .exec();
   }
 
-  async getKioskDashboard(date: string): Promise<{ date: string; clockedIn: any[]; notClockedIn: any[] }> {
+  async getKioskDashboard(date: string, timezoneOffsetMins: number = -330): Promise<{ date: string; clockedIn: any[]; notClockedIn: any[] }> {
     // 1. Get all active employees (no profile_picture for speed)
     const allEmployees = await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
       .select('first_name last_name _id')
@@ -77,14 +77,15 @@ export class AttendanceService {
       .lean()
       .exec();
 
-    // 2. Get today's attendance logs using local start/end of day bounds
+    // 2. Get today's attendance logs using timezone-aware bounds
     const parts = date.split('-');
     const year = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10) - 1;
     const day = parseInt(parts[2], 10);
 
-    const startOfDay = new Date(year, month, day, 0, 0, 0, 0);
-    const endOfDay = new Date(year, month, day, 23, 59, 59, 999);
+    // getTimezoneOffset() returns minutes to subtract from UTC to get local time (e.g. -330 for IST +5:30)
+    const startOfDay = new Date(Date.UTC(year, month, day, 0, 0, 0, 0) + (timezoneOffsetMins * 60 * 1000));
+    const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
 
     const logs = await Attendance.find({
       timestamp: { $gte: startOfDay, $lte: endOfDay }

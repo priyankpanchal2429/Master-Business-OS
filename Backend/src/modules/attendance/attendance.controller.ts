@@ -76,12 +76,13 @@ export class AttendanceController {
 
   async getKioskDashboard(req: Request, res: Response): Promise<void> {
     try {
-      const { date } = req.query;
+      const { date, offset } = req.query;
       if (!date) {
         res.status(400).json({ message: 'Missing required query param: date' });
         return;
       }
-      const dashboard = await attendanceService.getKioskDashboard(date as string);
+      const tzOffset = offset ? parseInt(offset as string, 10) : -330;
+      const dashboard = await attendanceService.getKioskDashboard(date as string, tzOffset);
       res.status(200).json(dashboard);
     } catch (error: any) {
       console.error('Error fetching kiosk dashboard:', error);

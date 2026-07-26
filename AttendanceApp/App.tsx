@@ -115,14 +115,16 @@ export default function App() {
 
   const fetchTodayDashboard = async () => {
     try {
-      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(new Date())}`);
+      const offset = new Date().getTimezoneOffset();
+      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(new Date())}&offset=${offset}`);
       setTodayDashboard(res.data);
     } catch (e) { console.error('Failed to fetch today dashboard', e); }
   };
 
   const fetchHistoryDashboard = async (date: Date) => {
     try {
-      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(date)}`);
+      const offset = new Date().getTimezoneOffset();
+      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(date)}&offset=${offset}`);
       setHistoryDashboard(res.data);
     } catch (e) { console.error('Failed to fetch history dashboard', e); }
   };
@@ -302,64 +304,68 @@ export default function App() {
     const badge = getStatusBadge(emp);
     return (
       <View key={emp._id} style={styles.logRow}>
-        {renderAvatar(emp, 40)}
-        <View style={styles.logInfo}>
-          <View style={styles.logTopRow}>
+        <View style={styles.logHeader}>
+          {renderAvatar(emp, 44)}
+          <View style={styles.logNameGroup}>
             <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
             <View style={[styles.logBadge, { backgroundColor: badge.bg }]}>
               <Text style={[styles.logBadgeText, { color: badge.color }]}>{badge.label}</Text>
             </View>
           </View>
+        </View>
 
-          {/* Selfie Photos */}
-          {(emp.inPhoto || emp.outPhoto) && (
-            <View style={styles.selfieRow}>
-              {emp.inPhoto && (
-                <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.inPhoto))} style={styles.selfieContainer}>
-                  <Image source={{ uri: getPhotoUrl(emp.inPhoto)! }} style={styles.selfieLarge} />
-                  <View style={[styles.selfieLabel, { backgroundColor: 'rgba(16,185,129,0.85)' }]}>
-                    <Text style={styles.selfieLabelText}>IN</Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-              {emp.outPhoto && (
-                <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.outPhoto))} style={styles.selfieContainer}>
-                  <Image source={{ uri: getPhotoUrl(emp.outPhoto)! }} style={styles.selfieLarge} />
-                  <View style={[styles.selfieLabel, { backgroundColor: 'rgba(244,63,94,0.85)' }]}>
-                    <Text style={styles.selfieLabelText}>OUT</Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-
-          <View style={styles.logTimesRow}>
-            <View style={styles.logTimeBlock}>
-              <Text style={styles.logTimeLabel}>IN</Text>
-              <Text style={styles.logTimeVal}>{emp.inTime ? formatTime(emp.inTime) : '—'}</Text>
+        {/* Punch Cards Row (IN & OUT) */}
+        <View style={styles.punchCardsRow}>
+          {/* IN PUNCH CARD */}
+          <View style={styles.punchCard}>
+            <Text style={[styles.punchCardTitle, { color: '#059669' }]}>CLOCK IN</Text>
+            {emp.inPhoto ? (
+              <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.inPhoto))}>
+                <Image source={{ uri: getPhotoUrl(emp.inPhoto)! }} style={styles.punchSelfie} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.punchSelfiePlaceholder}>
+                <Feather name="camera" size={24} color="#94A3B8" />
+              </View>
+            )}
+            <View style={styles.punchTimeRow}>
+              <Text style={styles.punchTimeText}>{emp.inTime ? formatTime(emp.inTime) : 'Not In'}</Text>
               {allowEdit && emp.inId && (
-                <>
-                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleEditTime(emp.inId!, emp.inTime!, emp.first_name, 'IN')}>
-                    <Feather name="edit-2" size={12} color="#94A3B8" />
+                <View style={styles.actionBtnGroup}>
+                  <TouchableOpacity onPress={() => handleEditTime(emp.inId!, emp.inTime!, emp.first_name, 'IN')} style={{ padding: 4 }}>
+                    <Feather name="edit-2" size={13} color="#64748B" />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.inId!)}>
-                    <Feather name="trash-2" size={12} color="#EF4444" />
+                  <TouchableOpacity onPress={() => handleDeletePunch(emp.inId!)} style={{ padding: 4 }}>
+                    <Feather name="trash-2" size={13} color="#EF4444" />
                   </TouchableOpacity>
-                </>
+                </View>
               )}
             </View>
-            <View style={styles.logTimeBlock}>
-              <Text style={[styles.logTimeLabel, { color: '#BE123C' }]}>OUT</Text>
-              <Text style={styles.logTimeVal}>{emp.outTime ? formatTime(emp.outTime) : '—'}</Text>
+          </View>
+
+          {/* OUT PUNCH CARD */}
+          <View style={styles.punchCard}>
+            <Text style={[styles.punchCardTitle, { color: '#DC2626' }]}>CLOCK OUT</Text>
+            {emp.outPhoto ? (
+              <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.outPhoto))}>
+                <Image source={{ uri: getPhotoUrl(emp.outPhoto)! }} style={styles.punchSelfie} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.punchSelfiePlaceholder}>
+                <Feather name="camera" size={24} color="#94A3B8" />
+              </View>
+            )}
+            <View style={styles.punchTimeRow}>
+              <Text style={styles.punchTimeText}>{emp.outTime ? formatTime(emp.outTime) : 'Not Out'}</Text>
               {allowEdit && emp.outId && (
-                <>
-                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleEditTime(emp.outId!, emp.outTime!, emp.first_name, 'OUT')}>
-                    <Feather name="edit-2" size={12} color="#94A3B8" />
+                <View style={styles.actionBtnGroup}>
+                  <TouchableOpacity onPress={() => handleEditTime(emp.outId!, emp.outTime!, emp.first_name, 'OUT')} style={{ padding: 4 }}>
+                    <Feather name="edit-2" size={13} color="#64748B" />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.outId!)}>
-                    <Feather name="trash-2" size={12} color="#EF4444" />
+                  <TouchableOpacity onPress={() => handleDeletePunch(emp.outId!)} style={{ padding: 4 }}>
+                    <Feather name="trash-2" size={13} color="#EF4444" />
                   </TouchableOpacity>
-                </>
+                </View>
               )}
             </View>
           </View>
@@ -648,23 +654,21 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 12, fontWeight: '500', color: '#64748B', marginTop: 2 },
   statDivider: { width: 1, height: 32, backgroundColor: '#F1F5F9' },
 
-  // Log Rows
-  logRow: { flexDirection: 'row', backgroundColor: '#FFF', padding: 14, borderRadius: 16, marginBottom: 10, gap: 12, alignItems: 'flex-start' },
-  logInfo: { flex: 1 },
-  logTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  logName: { fontSize: 15, fontWeight: '600', color: '#0F172A', flex: 1 },
-  logBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 100 },
+  // Log Rows & Punch Cards
+  logRow: { backgroundColor: '#FFF', padding: 16, borderRadius: 20, marginBottom: 14 },
+  logHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  logNameGroup: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  logName: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  logBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100 },
   logBadgeText: { fontSize: 11, fontWeight: '700' },
-  logTimesRow: { flexDirection: 'row', gap: 10 },
-  logTimeBlock: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 8, gap: 5, flex: 1 },
-  logTimeLabel: { fontSize: 10, fontWeight: '800', color: '#64748B' },
-  logTimeVal: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  logIconBtn: { padding: 3 },
-  selfieRow: { flexDirection: 'row', gap: 12, marginBottom: 10 },
-  selfieContainer: { position: 'relative', borderRadius: 12, overflow: 'hidden' },
-  selfieLarge: { width: 72, height: 72, backgroundColor: '#E2E8F0' },
-  selfieLabel: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingVertical: 2, alignItems: 'center' },
-  selfieLabelText: { color: '#FFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  punchCardsRow: { flexDirection: 'row', gap: 12 },
+  punchCard: { flex: 1, backgroundColor: '#F8FAFC', borderRadius: 14, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: '#F1F5F9' },
+  punchCardTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 8 },
+  punchSelfie: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#E2E8F0', transform: [{ scaleX: -1 }] },
+  punchSelfiePlaceholder: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center' },
+  punchTimeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E2E8F0' },
+  punchTimeText: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
+  actionBtnGroup: { flexDirection: 'row', gap: 4 },
   emptyState: { alignItems: 'center', paddingVertical: 32, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: '#F1F5F9', borderStyle: 'dashed' },
   emptyText: { color: '#94A3B8', fontSize: 14, fontWeight: '500', marginTop: 8 },
 
