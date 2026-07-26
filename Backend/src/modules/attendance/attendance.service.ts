@@ -42,8 +42,8 @@ export class AttendanceService {
   }
 
   async getKioskEmployees(): Promise<any[]> {
-    // Return only non-sensitive data required for the Kiosk dropdown (includes profile_picture for avatar)
-    return await Employee.find({ status: { $ne: 'RESIGNED' } })
+    // Return only ACTIVE, non-deleted employees (matches web app filtering)
+    return await Employee.find({ status: 'ACTIVE', deleted_at: null })
       .select('first_name last_name profile_picture _id')
       .sort({ first_name: 1 })
       .exec();

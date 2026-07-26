@@ -160,12 +160,11 @@ export default function App() {
   // Render employee avatar (photo or initials fallback)
   const renderAvatar = (employee: Employee, size: number = 40) => {
     if (employee.profile_picture) {
-      const photoUrl = employee.profile_picture.startsWith('http')
-        ? employee.profile_picture
-        : `${API_URL.replace('/api', '')}${employee.profile_picture}`;
+      // profile_picture is stored as a base64 data URI (data:image/jpeg;base64,...)
+      // React Native Image handles data URIs directly
       return (
         <Image
-          source={{ uri: photoUrl }}
+          source={{ uri: employee.profile_picture }}
           style={{ width: size, height: size, borderRadius: size / 2 }}
         />
       );
