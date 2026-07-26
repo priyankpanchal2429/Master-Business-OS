@@ -100,6 +100,14 @@ export const getAttendanceLogs = async (periodId: string) => {
     return response.data;
 };
 
+export const fetchKioskAttendanceLogs = async (employeeId: string, startDate: string, endDate: string) => {
+    // We already have GET /api/attendance/logs which takes ?startDate & endDate
+    // We can filter by employee on the frontend or backend
+    const response = await api.get(`/attendance/logs?startDate=${startDate}&endDate=${endDate}`);
+    // We will filter by employeeId in the UI since the current endpoint returns all logs for the date range
+    return response.data.filter((log: any) => log.employeeId?._id === employeeId || log.employeeId === employeeId);
+};
+
 export const getEmployeeAvatarUrl = (id: string) => `/employees/${id}/avatar`; // Direct API call for fetching
 
 // getUnpaidObligations removed as per cleanup task

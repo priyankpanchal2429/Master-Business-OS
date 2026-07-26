@@ -26,14 +26,17 @@ export class AttendanceService {
   async getLogs(startDate?: string, endDate?: string): Promise<IAttendance[]> {
     const query: any = {};
     if (startDate && endDate) {
+      // Set endDate to end-of-day to include all records on the last day
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
       query.timestamp = {
         $gte: new Date(startDate),
-        $lte: new Date(endDate)
+        $lte: endOfDay
       };
     }
 
     return await Attendance.find(query)
-      .populate('employeeId', 'firstName lastName employeeId profilePicture')
+      .populate('employeeId', 'first_name last_name _id')
       .sort({ timestamp: -1 })
       .exec();
   }

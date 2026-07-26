@@ -4,8 +4,9 @@ import { Icons } from '../../components/Icons';
 import { AttendanceRow } from './AttendanceRow';
 import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { format, getISOWeek } from 'date-fns';
+import { format, getISOWeek, parseISO } from 'date-fns';
 import api from '../../services/api';
+import { fetchKioskAttendanceLogs } from './payroll.service';
 
 interface ILoanLedger {
     _id: string;
@@ -98,6 +99,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [newAdvanceReason, setNewAdvanceReason] = useState('');
     const [newAdvanceDate, setNewAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
     const [isSaving, setIsSaving] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
 
     // Period calculation
     const startDate = dailyRecords.length > 0 ? new Date(dailyRecords[0].date) : new Date();
@@ -183,6 +185,57 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         }
     };
 
+    const handleSyncKiosk = async () => {
+        if (!dailyRecords.length) return;
+        try {
+            setIsSyncing(true);
+            const startDateStr = dailyRecords[0].date;
+            const endDateStr = dailyRecords[dailyRecords.length - 1].date;
+            
+            const logs = await fetchKioskAttendanceLogs(employee.id, startDateStr, endDateStr);
+            
+            // Map logs to days
+            // Logs are sorted descending, so we might have multiple per day.
+            // Typically, first IN of the day is start, last OUT of the day is end.
+            const logsByDate: { [key: string]: { in?: string, out?: string } } = {};
+            
+            logs.forEach((log: any) => {
+                const logDate = new Date(log.timestamp);
+                const dateStr = format(logDate, 'yyyy-MM-dd');
+                const timeStr = format(logDate, 'HH:mm');
+                
+                if (!logsByDate[dateStr]) logsByDate[dateStr] = {};
+                
+                if (log.type === 'IN') {
+                    // Keep the earliest IN
+                    if (!logsByDate[dateStr].in || timeStr < logsByDate[dateStr].in) {
+                        logsByDate[dateStr].in = timeStr;
+                    }
+                } else if (log.type === 'OUT') {
+                    // Keep the latest OUT
+                    if (!logsByDate[dateStr].out || timeStr > logsByDate[dateStr].out) {
+                        logsByDate[dateStr].out = timeStr;
+                    }
+                }
+            });
+
+            // Update records
+            dailyRecords.forEach((record, index) => {
+                const dayLogs = logsByDate[record.date];
+                if (dayLogs) {
+                    if (dayLogs.in) updateRecord(index, 'startTime', dayLogs.in);
+                    if (dayLogs.out) updateRecord(index, 'endTime', dayLogs.out);
+                }
+            });
+            
+        } catch (error) {
+            console.error('Failed to sync kiosk logs', error);
+            alert('Failed to sync kiosk logs');
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
     // Loan internal state REMOVED
 
     return (
@@ -246,6 +299,16 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                         <div className="h-10 w-px bg-slate-200"></div>
 
                         <div className="flex items-center gap-3">
+                            {!isFinalized && (
+                                <button
+                                    onClick={handleSyncKiosk}
+                                    disabled={isSyncing}
+                                    className="px-4 py-3 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/40 rounded-xl font-bold flex items-center gap-2 transition-colors border border-blue-200 dark:border-blue-800/30"
+                                >
+                                    <Icons.RefreshCw width={18} className={isSyncing ? 'animate-spin' : ''} />
+                                    {isSyncing ? 'Syncing...' : 'Sync Kiosk'}
+                                </button>
+                            )}
                             {onSave && !isFinalized && (
                                 <button
                                     onClick={async () => {
