@@ -163,15 +163,33 @@ export default function App() {
       fd.append('employeeId', selectedEmployee._id);
       fd.append('type', punchType);
       fd.append('timestamp', new Date().toISOString());
-      fd.append('photo', { uri: capturedPhoto.uri, name: 'photo.jpg', type: 'image/jpeg' } as any);
-      await axios.post(`${API_URL}/attendance/punch`, fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 });
+      
+      const fileUri = Platform.OS === 'android' ? capturedPhoto.uri : capturedPhoto.uri.replace('file://', '');
+      fd.append('photo', {
+        uri: fileUri,
+        name: `punch_${Date.now()}.jpg`,
+        type: 'image/jpeg'
+      } as any);
+
+      // Do NOT explicitly set 'Content-Type': 'multipart/form-data' header in Axios React Native,
+      // as it overrides the auto-generated multipart boundary string causing upload failures.
+      await axios.post(`${API_URL}/attendance/punch`, fd, {
+        timeout: 30000
+      });
+
       Alert.alert('Success', `Clocked ${punchType} successfully!`);
       fetchTodayDashboard();
-      setShowCamera(false); setPunchType(null); setCapturedPhoto(null); setSelectedEmployee(null);
+      setShowCamera(false); 
+      setPunchType(null); 
+      setCapturedPhoto(null); 
+      setSelectedEmployee(null);
     } catch (e: any) {
-      console.error('Punch error:', e?.response?.data || e.message || e);
-      Alert.alert('Error', 'Failed to save attendance record.');
-    } finally { setIsLoading(false); }
+      console.error('Punch error:', e?.response?.data || e?.message || e);
+      const errMsg = e?.response?.data?.message || 'Failed to save attendance record.';
+      Alert.alert('Error', errMsg);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleDeletePunch = (punchId: string) => {
