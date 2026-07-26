@@ -88,6 +88,20 @@ export class AttendanceController {
       res.status(500).json({ message: 'Server Error' });
     }
   }
+
+  async getKioskAvatar(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const avatar = await attendanceService.getKioskAvatar(id);
+      // Return as JSON with long cache header since avatars rarely change
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.status(200).json({ avatar });
+    } catch (error: any) {
+      console.error('Error fetching avatar:', error);
+      res.status(500).json({ message: 'Server Error' });
+    }
+  }
+
   async editPunch(req: Request, res: Response): Promise<void> {
     try {
       const { id } = req.params;

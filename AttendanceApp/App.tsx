@@ -41,6 +41,8 @@ export default function App() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLoading, setIsLoading] = useState(false);
+  // Lazy avatar cache: { employeeId: base64DataUri }
+  const [avatarCache, setAvatarCache] = useState<Record<string, string>>({});
 
   // Kiosk Flow State
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -83,8 +85,24 @@ export default function App() {
     try {
       const response = await axios.get(`${API_URL}/attendance/kiosk-employees`);
       setEmployees(response.data);
+      // Lazy-load avatars in background after list renders
+      loadAvatars(response.data);
     } catch (error) {
       console.error('Failed to fetch employees', error);
+    }
+  };
+
+  // Load avatars one-by-one in background (non-blocking)
+  const loadAvatars = async (empList: Employee[]) => {
+    for (const emp of empList) {
+      try {
+        const res = await axios.get(`${API_URL}/attendance/kiosk-avatar/${emp._id}`);
+        if (res.data?.avatar) {
+          setAvatarCache(prev => ({ ...prev, [emp._id]: res.data.avatar }));
+        }
+      } catch {
+        // Silently skip failed avatars — initials will show
+      }
     }
   };
 
@@ -250,10 +268,12 @@ export default function App() {
   };
 
   const renderAvatar = (employee: Employee, size: number = 48) => {
-    if (employee.profile_picture) {
+    // Check lazy-loaded avatar cache first, then fallback to profile_picture field
+    const avatarUri = avatarCache[employee._id] || employee.profile_picture;
+    if (avatarUri) {
       return (
         <Image
-          source={{ uri: employee.profile_picture }}
+          source={{ uri: avatarUri }}
           style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E2E8F0' }}
         />
       );
@@ -369,16 +389,16 @@ export default function App() {
                   onPress={() => handleEmployeeTap(emp)}
                 >
                   <View style={styles.gridAvatarWrapper}>
-                    {renderAvatar(emp, 80)}
-                    {isWorking && (
-                      <View style={styles.statusDotWorking} />
-                    )}
-                    {isDone && (
-                      <View style={styles.statusDotDone} />
-                    )}
+                    {renderAvatar(emp, 56)}
+                    {isWorking && <View style={styles.statusDotWorking} />}
+                    {isDone && <View style={styles.statusDotDone} />}
                   </View>
                   <Text style={styles.gridName} numberOfLines={1}>{emp.first_name}</Text>
-                  <Text style={styles.gridLastName} numberOfLines={1}>{emp.last_name}</Text>
+                  {isWorking && status?.inTime && (
+                    <Text style={styles.gridStatusIn}>{formatTime(status.inTime)}</Text>
+                  )}
+                  {isDone && <Text style={styles.gridStatusDone}>Done</Text>}
+                  {!isWorking && !isDone && <Text style={styles.gridStatusOut}>Absent</Text>}
                 </TouchableOpacity>
               );
             })}
@@ -664,55 +684,66 @@ const styles = StyleSheet.create({
 
   // Grid Section
   gridSection: {
-    marginBottom: 40,
+    marginBottom: 32,
   },
   employeeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 16,
+    gap: 12,
   },
   gridItem: {
-    width: (SCREEN_WIDTH - 40 - 16 - 16) / 3, // 3 columns
+    width: (SCREEN_WIDTH - 40 - 36) / 4, // 4 columns with gaps
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 8,
   },
   gridAvatarWrapper: {
     position: 'relative',
-    marginBottom: 12,
+    marginBottom: 6,
   },
   statusDotWorking: {
     position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    bottom: 0,
+    right: 0,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     backgroundColor: '#10B981',
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: BG_COLOR,
   },
   statusDotDone: {
     position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    bottom: 0,
+    right: 0,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     backgroundColor: '#64748B',
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: BG_COLOR,
   },
   gridName: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
     color: '#0F172A',
     textAlign: 'center',
   },
-  gridLastName: {
-    fontSize: 13,
-    fontWeight: '500',
+  gridStatusIn: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#059669',
+    textAlign: 'center',
+  },
+  gridStatusDone: {
+    fontSize: 11,
+    fontWeight: '600',
     color: '#64748B',
+    textAlign: 'center',
+  },
+  gridStatusOut: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#CBD5E1',
     textAlign: 'center',
   },
 

@@ -42,11 +42,16 @@ export class AttendanceService {
   }
 
   async getKioskEmployees(): Promise<any[]> {
-    // Match web app's "Active" tab: all non-resigned, non-deleted employees
+    // Exclude profile_picture (huge base64 blobs) for fast loading; avatars loaded lazily
     return await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
-      .select('first_name last_name profile_picture _id')
+      .select('first_name last_name _id')
       .sort({ first_name: 1 })
       .exec();
+  }
+
+  async getKioskAvatar(employeeId: string): Promise<string | null> {
+    const emp = await Employee.findById(employeeId).select('profile_picture').lean().exec();
+    return emp?.profile_picture || null;
   }
 
   async getKioskLogs(employeeId: string, date: string): Promise<IAttendance[]> {
@@ -65,9 +70,9 @@ export class AttendanceService {
   }
 
   async getKioskDashboard(date: string): Promise<{ date: string; clockedIn: any[]; notClockedIn: any[] }> {
-    // 1. Get all active employees
+    // 1. Get all active employees (no profile_picture for speed)
     const allEmployees = await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
-      .select('first_name last_name profile_picture _id')
+      .select('first_name last_name _id')
       .sort({ first_name: 1 })
       .lean()
       .exec();
