@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, SafeAreaView,
   ActivityIndicator, Alert, Modal, Image, ScrollView,
@@ -12,51 +12,25 @@ const API_URL = 'https://master-business-os.onrender.com/api';
 const PRIMARY_COLOR = '#1C47C5';
 const BG_COLOR = '#F6F8FC';
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const LATE_THRESHOLD_HOUR = 9; // 9:00 AM
+const LATE_THRESHOLD_HOUR = 9;
 
-type Employee = {
-  _id: string;
-  first_name: string;
-  last_name: string;
-  profile_picture?: string;
-};
-
+type Employee = { _id: string; first_name: string; last_name: string; profile_picture?: string };
 type DashboardEmployee = Employee & {
-  inId?: string | null;
-  outId?: string | null;
-  inTime?: string | null;
-  outTime?: string | null;
-  inPhoto?: string | null;
-  outPhoto?: string | null;
+  inId?: string | null; outId?: string | null;
+  inTime?: string | null; outTime?: string | null;
+  inPhoto?: string | null; outPhoto?: string | null;
 };
-
-type DashboardData = {
-  date: string;
-  clockedIn: DashboardEmployee[];
-  notClockedIn: Employee[];
-};
+type DashboardData = { date: string; clockedIn: DashboardEmployee[]; notClockedIn: Employee[] };
+type TabName = 'home' | 'history';
 
 // ---- DATE HELPERS ----
 const getMonday = (d: Date): Date => {
-  const date = new Date(d);
-  const day = date.getDay();
+  const date = new Date(d); const day = date.getDay();
   const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-  date.setDate(diff);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  date.setDate(diff); date.setHours(0, 0, 0, 0); return date;
 };
-
-const addDays = (d: Date, n: number): Date => {
-  const date = new Date(d);
-  date.setDate(date.getDate() + n);
-  return date;
-};
-
-const isSameDay = (a: Date, b: Date): boolean =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
+const addDays = (d: Date, n: number): Date => { const date = new Date(d); date.setDate(date.getDate() + n); return date; };
+const isSameDay = (a: Date, b: Date): boolean => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const getWeekNumber = (d: Date): number => {
   const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = date.getUTCDay() || 7;
@@ -64,47 +38,41 @@ const getWeekNumber = (d: Date): number => {
   const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
   return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 };
-
-const formatDateShort = (d: Date): string =>
-  d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
+const formatDateShort = (d: Date): string => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const toDateStr = (d: Date): string => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
+const toDateStr = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export default function App() {
   const [permission, requestPermission] = useCameraPermissions();
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [todayDashboard, setTodayDashboard] = useState<DashboardData | null>(null);
+  const [historyDashboard, setHistoryDashboard] = useState<DashboardData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLoading, setIsLoading] = useState(false);
   const [avatarCache, setAvatarCache] = useState<Record<string, string>>({});
 
-  // Date navigation
+  // Navigation
+  const [activeTab, setActiveTab] = useState<TabName>('home');
+
+  // History date navigation
   const today = new Date();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [weekStart, setWeekStart] = useState<Date>(getMonday(new Date()));
-  const isToday = isSameDay(selectedDate, today);
 
-  // Kiosk Flow State
+  // Kiosk Flow
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showActionSheet, setShowActionSheet] = useState(false);
 
-  // Camera State
+  // Camera
   const [showCamera, setShowCamera] = useState(false);
   const [punchType, setPunchType] = useState<'IN' | 'OUT' | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<any>(null);
   const cameraRef = useRef<CameraView>(null);
 
-  // ImageViewer State
+  // Image Viewer
   const [viewImageUrl, setViewImageUrl] = useState<string | null>(null);
 
-  // Edit Time State
+  // Edit Time
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [editPunchId, setEditPunchId] = useState<string | null>(null);
   const [editPunchTime, setEditPunchTime] = useState<Date>(new Date());
@@ -114,66 +82,57 @@ export default function App() {
   const [editMinute, setEditMinute] = useState('00');
   const [editAmPm, setEditAmPm] = useState<'AM' | 'PM'>('AM');
 
+  // ---- EFFECTS ----
   useEffect(() => {
     fetchEmployees();
-    const timeInterval = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timeInterval);
+    fetchTodayDashboard();
+    const t1 = setInterval(() => setCurrentTime(new Date()), 1000);
+    const t2 = setInterval(fetchTodayDashboard, 30000);
+    return () => { clearInterval(t1); clearInterval(t2); };
   }, []);
 
-  // Refetch dashboard whenever selectedDate changes
   useEffect(() => {
-    fetchDashboardForDate(selectedDate);
-  }, [selectedDate]);
+    if (activeTab === 'history') fetchHistoryDashboard(selectedDate);
+  }, [selectedDate, activeTab]);
 
-  // Auto-refresh today's dashboard every 30s
-  useEffect(() => {
-    if (!isToday) return;
-    const interval = setInterval(() => fetchDashboardForDate(selectedDate), 30000);
-    return () => clearInterval(interval);
-  }, [isToday]);
-
+  // ---- DATA ----
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get(`${API_URL}/attendance/kiosk-employees`);
-      setEmployees(response.data);
-      loadAvatars(response.data);
-    } catch (error) {
-      console.error('Failed to fetch employees', error);
-    }
+      const res = await axios.get(`${API_URL}/attendance/kiosk-employees`);
+      setEmployees(res.data);
+      loadAvatars(res.data);
+    } catch (e) { console.error('Failed to fetch employees', e); }
   };
 
-  const loadAvatars = async (empList: Employee[]) => {
-    for (const emp of empList) {
+  const loadAvatars = async (list: Employee[]) => {
+    for (const emp of list) {
       try {
         const res = await axios.get(`${API_URL}/attendance/kiosk-avatar/${emp._id}`);
-        if (res.data?.avatar) {
-          setAvatarCache(prev => ({ ...prev, [emp._id]: res.data.avatar }));
-        }
+        if (res.data?.avatar) setAvatarCache(prev => ({ ...prev, [emp._id]: res.data.avatar }));
       } catch { /* skip */ }
     }
   };
 
-  const fetchDashboardForDate = async (date: Date) => {
+  const fetchTodayDashboard = async () => {
     try {
-      const dateStr = toDateStr(date);
-      const response = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${dateStr}`);
-      setDashboard(response.data);
-    } catch (error) {
-      console.error('Failed to fetch dashboard', error);
-    }
+      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(new Date())}`);
+      setTodayDashboard(res.data);
+    } catch (e) { console.error('Failed to fetch today dashboard', e); }
   };
 
-  // Alias for punch success refresh
-  const fetchDashboard = () => fetchDashboardForDate(selectedDate);
+  const fetchHistoryDashboard = async (date: Date) => {
+    try {
+      const res = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${toDateStr(date)}`);
+      setHistoryDashboard(res.data);
+    } catch (e) { console.error('Failed to fetch history dashboard', e); }
+  };
 
   if (!permission) return <View style={styles.container} />;
   if (!permission.granted) {
     return (
       <View style={[styles.container, { justifyContent: 'center', padding: 24 }]}>
         <Feather name="camera-off" size={48} color="#94A3B8" style={{ alignSelf: 'center', marginBottom: 24 }} />
-        <Text style={{ textAlign: 'center', marginBottom: 32, color: '#475569', fontSize: 16 }}>
-          Camera access is required for Kiosk Attendance.
-        </Text>
+        <Text style={{ textAlign: 'center', marginBottom: 32, color: '#475569', fontSize: 16 }}>Camera access is required.</Text>
         <TouchableOpacity style={styles.btnPrimary} onPress={requestPermission}>
           <Text style={styles.btnPrimaryText}>Allow Camera Access</Text>
         </TouchableOpacity>
@@ -181,202 +140,101 @@ export default function App() {
     );
   }
 
-  // ---- DATE NAVIGATION ----
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekNum = getWeekNumber(selectedDate);
-  const weekEnd = addDays(weekStart, 6);
-
-  const navigateWeek = (dir: -1 | 1) => {
-    const newStart = addDays(weekStart, dir * 7);
-    setWeekStart(newStart);
-    setSelectedDate(newStart);
-  };
-
-  const selectDate = (d: Date) => {
-    setSelectedDate(d);
-    // If the selected date is in a different week, update weekStart
-    const newMonday = getMonday(d);
-    if (!isSameDay(newMonday, weekStart)) {
-      setWeekStart(newMonday);
-    }
-  };
-
-  const quickFilter = (type: 'today' | 'yesterday' | 'thisWeek' | 'lastWeek') => {
-    const now = new Date();
-    switch (type) {
-      case 'today':
-        selectDate(now);
-        break;
-      case 'yesterday':
-        selectDate(addDays(now, -1));
-        break;
-      case 'thisWeek':
-        selectDate(getMonday(now));
-        break;
-      case 'lastWeek':
-        selectDate(addDays(getMonday(now), -7));
-        break;
-    }
-  };
-
-  // ---- ATTENDANCE LOGIC ----
-  const handleEmployeeTap = (employee: Employee) => {
-    if (!isToday) return; // Only allow punching on today
-    setSelectedEmployee(employee);
-    setShowActionSheet(true);
-  };
-
-  const initiatePunch = (type: 'IN' | 'OUT') => {
-    setShowActionSheet(false);
-    setPunchType(type);
-    setShowCamera(true);
-    setCapturedPhoto(null);
-  };
+  // ---- ATTENDANCE ACTIONS ----
+  const handleEmployeeTap = (employee: Employee) => { setSelectedEmployee(employee); setShowActionSheet(true); };
+  const initiatePunch = (type: 'IN' | 'OUT') => { setShowActionSheet(false); setPunchType(type); setShowCamera(true); setCapturedPhoto(null); };
 
   const handleCapture = async () => {
     if (!cameraRef.current) return;
-    try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.5, mirror: false });
-      setCapturedPhoto(photo);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to capture photo');
-    }
+    try { const photo = await cameraRef.current.takePictureAsync({ quality: 0.5, mirror: false }); setCapturedPhoto(photo); }
+    catch { Alert.alert('Error', 'Failed to capture photo'); }
   };
 
   const submitPunch = async () => {
     if (!capturedPhoto || !selectedEmployee || !punchType) return;
     setIsLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('employeeId', selectedEmployee._id);
-      formData.append('type', punchType);
-      formData.append('timestamp', new Date().toISOString());
-      formData.append('photo', {
-        uri: capturedPhoto.uri, name: `photo.jpg`, type: 'image/jpeg'
-      } as any);
-
-      await axios.post(`${API_URL}/attendance/punch`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 30000
-      });
-
+      const fd = new FormData();
+      fd.append('employeeId', selectedEmployee._id);
+      fd.append('type', punchType);
+      fd.append('timestamp', new Date().toISOString());
+      fd.append('photo', { uri: capturedPhoto.uri, name: 'photo.jpg', type: 'image/jpeg' } as any);
+      await axios.post(`${API_URL}/attendance/punch`, fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 });
       Alert.alert('Success', `Clocked ${punchType} successfully!`);
-      fetchDashboard();
-      setShowCamera(false);
-      setPunchType(null);
-      setCapturedPhoto(null);
-      setSelectedEmployee(null);
-    } catch (error: any) {
-      console.error('Punch error:', error?.response?.data || error.message || error);
+      fetchTodayDashboard();
+      setShowCamera(false); setPunchType(null); setCapturedPhoto(null); setSelectedEmployee(null);
+    } catch (e: any) {
+      console.error('Punch error:', e?.response?.data || e.message || e);
       Alert.alert('Error', 'Failed to save attendance record.');
-    } finally {
-      setIsLoading(false);
-    }
+    } finally { setIsLoading(false); }
   };
 
   const handleDeletePunch = (punchId: string) => {
-    Alert.alert('Delete Punch', 'Are you sure you want to remove this attendance record?', [
+    Alert.alert('Delete Punch', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
-          try {
-            await axios.delete(`${API_URL}/attendance/punch/${punchId}`);
-            fetchDashboard();
-          } catch (e) { Alert.alert('Error', 'Could not delete punch'); }
+          try { await axios.delete(`${API_URL}/attendance/punch/${punchId}`); fetchTodayDashboard(); }
+          catch { Alert.alert('Error', 'Could not delete punch'); }
         }
       }
     ]);
   };
 
-  const handleEditTime = (punchId: string, currentTimeStr: string, empName: string, type: 'IN'|'OUT') => {
-    const date = new Date(currentTimeStr);
-    let h = date.getHours();
-    const m = date.getMinutes();
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12;
-    if (h === 0) h = 12;
-    setEditPunchId(punchId);
-    setEditPunchTime(date);
-    setEditEmployeeName(empName);
-    setEditPunchType(type);
-    setEditHour(h.toString());
-    setEditMinute(m.toString().padStart(2, '0'));
-    setEditAmPm(ampm);
+  const handleEditTime = (punchId: string, timeStr: string, empName: string, type: 'IN'|'OUT') => {
+    const d = new Date(timeStr); let h = d.getHours(); const m = d.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12; if (h === 0) h = 12;
+    setEditPunchId(punchId); setEditPunchTime(d); setEditEmployeeName(empName); setEditPunchType(type);
+    setEditHour(h.toString()); setEditMinute(m.toString().padStart(2, '0')); setEditAmPm(ampm);
     setShowTimePicker(true);
   };
 
   const saveEditedTime = async () => {
     if (!editPunchId) return;
     try {
-      let h = parseInt(editHour, 10) || 12;
-      const m = parseInt(editMinute, 10) || 0;
-      if (editAmPm === 'PM' && h !== 12) h += 12;
-      if (editAmPm === 'AM' && h === 12) h = 0;
-      const newDate = new Date(editPunchTime);
-      newDate.setHours(h, m, 0, 0);
-      await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, { timestamp: newDate.toISOString() });
-      fetchDashboard();
-      setShowTimePicker(false);
-      setEditPunchId(null);
-    } catch (e) { Alert.alert('Error', 'Could not update time'); }
+      let h = parseInt(editHour, 10) || 12; const m = parseInt(editMinute, 10) || 0;
+      if (editAmPm === 'PM' && h !== 12) h += 12; if (editAmPm === 'AM' && h === 12) h = 0;
+      const nd = new Date(editPunchTime); nd.setHours(h, m, 0, 0);
+      await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, { timestamp: nd.toISOString() });
+      fetchTodayDashboard(); if (activeTab === 'history') fetchHistoryDashboard(selectedDate);
+      setShowTimePicker(false); setEditPunchId(null);
+    } catch { Alert.alert('Error', 'Could not update time'); }
   };
 
-  const adjustTime = (field: 'hour' | 'minute', direction: 1 | -1) => {
-    if (field === 'hour') {
-      let h = parseInt(editHour, 10) + direction;
-      if (h > 12) h = 1; if (h < 1) h = 12;
-      setEditHour(h.toString());
-    } else {
-      let m = parseInt(editMinute, 10) + direction;
-      if (m > 59) m = 0; if (m < 0) m = 59;
-      setEditMinute(m.toString().padStart(2, '0'));
-    }
+  const adjustTime = (field: 'hour' | 'minute', dir: 1 | -1) => {
+    if (field === 'hour') { let h = parseInt(editHour, 10) + dir; if (h > 12) h = 1; if (h < 1) h = 12; setEditHour(h.toString()); }
+    else { let m = parseInt(editMinute, 10) + dir; if (m > 59) m = 0; if (m < 0) m = 59; setEditMinute(m.toString().padStart(2, '0')); }
   };
 
   // ---- HELPERS ----
-  const formatTime = (timestamp: string) =>
-    new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-
-  const getPhotoUrl = (photoPath: string | null | undefined) => {
-    if (!photoPath) return null;
-    if (photoPath.startsWith('http')) return photoPath;
-    return `${API_URL.replace('/api', '')}${photoPath}`;
-  };
-
-  const calcTotalHours = (inTime: string | null | undefined, outTime: string | null | undefined): string => {
-    if (!inTime || !outTime) return '—';
-    const diff = new Date(outTime).getTime() - new Date(inTime).getTime();
-    if (diff < 0) return '—';
-    const hrs = Math.floor(diff / 3600000);
-    const mins = Math.floor((diff % 3600000) / 60000);
-    return `${hrs}h ${mins}m`;
-  };
-
-  const getStatusBadge = (emp: DashboardEmployee): { label: string; color: string; bg: string } => {
+  const formatTime = (ts: string) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  const getPhotoUrl = (p: string | null | undefined) => { if (!p) return null; if (p.startsWith('http')) return p; return `${API_URL.replace('/api', '')}${p}`; };
+  const getStatusBadge = (emp: DashboardEmployee) => {
     if (!emp.inTime) return { label: 'Absent', color: '#64748B', bg: '#F1F5F9' };
-    const inHour = new Date(emp.inTime).getHours();
-    if (inHour >= LATE_THRESHOLD_HOUR) return { label: 'Late', color: '#D97706', bg: '#FFFBEB' };
+    if (new Date(emp.inTime).getHours() >= LATE_THRESHOLD_HOUR) return { label: 'Late', color: '#D97706', bg: '#FFFBEB' };
     return { label: 'Present', color: '#059669', bg: '#ECFDF5' };
   };
-
-  const renderAvatar = (employee: Employee, size: number = 48) => {
-    const avatarUri = avatarCache[employee._id] || employee.profile_picture;
-    if (avatarUri) {
-      return (
-        <Image source={{ uri: avatarUri }}
-          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E2E8F0' }}
-        />
-      );
-    }
-    const initials = `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase();
-    return (
-      <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={[styles.avatarInitials, { fontSize: size * 0.4 }]}>{initials}</Text>
-      </View>
-    );
+  const renderAvatar = (emp: Employee, size: number = 48) => {
+    const uri = avatarCache[emp._id] || emp.profile_picture;
+    if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E2E8F0' }} />;
+    const initials = `${emp.first_name?.[0] || ''}${emp.last_name?.[0] || ''}`.toUpperCase();
+    return <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}><Text style={[styles.avatarInitials, { fontSize: size * 0.4 }]}>{initials}</Text></View>;
   };
+  const getEmployeeStatus = (empId: string): DashboardEmployee | undefined => todayDashboard?.clockedIn.find(e => e._id === empId);
 
-  const getEmployeeStatus = (empId: string): DashboardEmployee | undefined =>
-    dashboard?.clockedIn.find(e => e._id === empId);
+  // ---- HISTORY DATE NAV ----
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekNum = getWeekNumber(selectedDate);
+  const weekEnd = addDays(weekStart, 6);
+  const navigateWeek = (dir: -1 | 1) => { const ns = addDays(weekStart, dir * 7); setWeekStart(ns); setSelectedDate(ns); };
+  const selectDate = (d: Date) => { setSelectedDate(d); const nm = getMonday(d); if (!isSameDay(nm, weekStart)) setWeekStart(nm); };
+  const quickFilter = (type: 'today' | 'yesterday' | 'thisWeek' | 'lastWeek') => {
+    const now = new Date();
+    if (type === 'today') selectDate(now);
+    else if (type === 'yesterday') selectDate(addDays(now, -1));
+    else if (type === 'thisWeek') selectDate(getMonday(now));
+    else selectDate(addDays(getMonday(now), -7));
+  };
+  const isHistoryToday = isSameDay(selectedDate, today);
 
   // ---- CAMERA VIEW ----
   if (showCamera) {
@@ -387,18 +245,13 @@ export default function App() {
           <View style={{ flex: 1 }}>
             <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1 }} />
             <SafeAreaView style={styles.cameraOverlay}>
-              <View style={styles.previewHeader}>
-                <Text style={styles.previewHeaderText}>Preview Photo</Text>
-              </View>
+              <View style={styles.previewHeader}><Text style={styles.previewHeaderText}>Preview Photo</Text></View>
               <View style={styles.previewFooter}>
                 <TouchableOpacity style={styles.retakeBtn} onPress={() => setCapturedPhoto(null)} disabled={isLoading}>
-                  <Feather name="refresh-ccw" size={20} color="#FFF" />
-                  <Text style={styles.retakeBtnText}>Retake</Text>
+                  <Feather name="refresh-ccw" size={20} color="#FFF" /><Text style={styles.retakeBtnText}>Retake</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.usePhotoBtn} onPress={submitPunch} disabled={isLoading}>
-                  {isLoading ? <ActivityIndicator color="#FFF" /> : (
-                    <><Ionicons name="checkmark-circle" size={24} color="#FFF" /><Text style={styles.usePhotoBtnText}>Use Photo</Text></>
-                  )}
+                  {isLoading ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="checkmark-circle" size={24} color="#FFF" /><Text style={styles.usePhotoBtnText}>Use Photo</Text></>}
                 </TouchableOpacity>
               </View>
             </SafeAreaView>
@@ -407,16 +260,12 @@ export default function App() {
           <CameraView style={{ flex: 1 }} facing="front" ref={cameraRef}>
             <SafeAreaView style={styles.cameraOverlay}>
               <View style={styles.cameraHeader}>
-                <TouchableOpacity onPress={() => setShowCamera(false)} style={styles.closeCameraBtn}>
-                  <Feather name="x" size={28} color="#FFF" />
-                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setShowCamera(false)} style={styles.closeCameraBtn}><Feather name="x" size={28} color="#FFF" /></TouchableOpacity>
                 <Text style={styles.cameraHeaderText}>Clock {punchType} — {selectedEmployee?.first_name}</Text>
                 <View style={{ width: 44 }} />
               </View>
               <View style={styles.cameraFooter}>
-                <TouchableOpacity style={styles.captureBtn} onPress={handleCapture}>
-                  <View style={styles.captureBtnInner} />
-                </TouchableOpacity>
+                <TouchableOpacity style={styles.captureBtn} onPress={handleCapture}><View style={styles.captureBtnInner} /></TouchableOpacity>
               </View>
             </SafeAreaView>
           </CameraView>
@@ -425,214 +274,233 @@ export default function App() {
     );
   }
 
-  // ---- MAIN VIEW ----
-  // Build full attendance list for the selected date (clocked in + absent)
-  const allForDate = dashboard ? [
-    ...dashboard.clockedIn,
-    ...dashboard.notClockedIn.map(e => ({ ...e, inTime: null, outTime: null, inId: null, outId: null, inPhoto: null, outPhoto: null } as DashboardEmployee))
+  // ---- RENDER LOG ROW (shared between home & history) ----
+  const renderLogRow = (emp: DashboardEmployee, allowEdit: boolean) => {
+    const badge = getStatusBadge(emp);
+    return (
+      <View key={emp._id} style={styles.logRow}>
+        {renderAvatar(emp, 40)}
+        <View style={styles.logInfo}>
+          <View style={styles.logTopRow}>
+            <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
+            <View style={[styles.logBadge, { backgroundColor: badge.bg }]}>
+              <Text style={[styles.logBadgeText, { color: badge.color }]}>{badge.label}</Text>
+            </View>
+          </View>
+
+          {/* Selfie Photos */}
+          {(emp.inPhoto || emp.outPhoto) && (
+            <View style={styles.selfieRow}>
+              {emp.inPhoto && (
+                <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.inPhoto))} style={styles.selfieContainer}>
+                  <Image source={{ uri: getPhotoUrl(emp.inPhoto)! }} style={styles.selfieLarge} />
+                  <View style={[styles.selfieLabel, { backgroundColor: 'rgba(16,185,129,0.85)' }]}>
+                    <Text style={styles.selfieLabelText}>IN</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+              {emp.outPhoto && (
+                <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.outPhoto))} style={styles.selfieContainer}>
+                  <Image source={{ uri: getPhotoUrl(emp.outPhoto)! }} style={styles.selfieLarge} />
+                  <View style={[styles.selfieLabel, { backgroundColor: 'rgba(244,63,94,0.85)' }]}>
+                    <Text style={styles.selfieLabelText}>OUT</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          <View style={styles.logTimesRow}>
+            <View style={styles.logTimeBlock}>
+              <Text style={styles.logTimeLabel}>IN</Text>
+              <Text style={styles.logTimeVal}>{emp.inTime ? formatTime(emp.inTime) : '—'}</Text>
+              {allowEdit && emp.inId && (
+                <>
+                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleEditTime(emp.inId!, emp.inTime!, emp.first_name, 'IN')}>
+                    <Feather name="edit-2" size={12} color="#94A3B8" />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.inId!)}>
+                    <Feather name="trash-2" size={12} color="#EF4444" />
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+            <View style={styles.logTimeBlock}>
+              <Text style={[styles.logTimeLabel, { color: '#BE123C' }]}>OUT</Text>
+              <Text style={styles.logTimeVal}>{emp.outTime ? formatTime(emp.outTime) : '—'}</Text>
+              {allowEdit && emp.outId && (
+                <>
+                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleEditTime(emp.outId!, emp.outTime!, emp.first_name, 'OUT')}>
+                    <Feather name="edit-2" size={12} color="#94A3B8" />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.outId!)}>
+                    <Feather name="trash-2" size={12} color="#EF4444" />
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  // ---- HOME TAB ----
+  const renderHome = () => (
+    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Kiosk</Text>
+        <Text style={styles.headerDate}>
+          {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+        </Text>
+        <Text style={styles.headerTime}>
+          {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+        </Text>
+      </View>
+
+      {/* Employee Grid */}
+      <View style={styles.gridSection}>
+        <Text style={styles.sectionLabel}>Select Identity</Text>
+        <View style={styles.employeeGrid}>
+          {employees.map(emp => {
+            const status = getEmployeeStatus(emp._id);
+            const isWorking = status && status.inTime && !status.outTime;
+            const isDone = status && status.outTime;
+            return (
+              <TouchableOpacity key={emp._id} style={styles.gridItem} activeOpacity={0.7} onPress={() => handleEmployeeTap(emp)}>
+                <View style={styles.gridAvatarWrapper}>
+                  {renderAvatar(emp, 56)}
+                  {isWorking && <View style={styles.statusDotWorking} />}
+                  {isDone && <View style={styles.statusDotDone} />}
+                </View>
+                <Text style={styles.gridName} numberOfLines={1}>{emp.first_name}</Text>
+                {isWorking && status?.inTime && <Text style={styles.gridStatusIn}>{formatTime(status.inTime)}</Text>}
+                {isDone && <Text style={styles.gridStatusDone}>Done</Text>}
+                {!isWorking && !isDone && <Text style={styles.gridStatusOut}>Absent</Text>}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Stats */}
+      {todayDashboard && (
+        <View style={styles.statsBar}>
+          <View style={styles.statItem}><Text style={styles.statNum}>{todayDashboard.clockedIn.length}</Text><Text style={styles.statLabel}>Present</Text></View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}><Text style={styles.statNum}>{todayDashboard.notClockedIn.length}</Text><Text style={styles.statLabel}>Absent</Text></View>
+        </View>
+      )}
+
+      {/* Attendance Log — Present Only */}
+      <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Present Today</Text>
+      {todayDashboard && todayDashboard.clockedIn.length > 0 ? (
+        todayDashboard.clockedIn.map(emp => renderLogRow(emp, true))
+      ) : (
+        <View style={styles.emptyState}>
+          <Feather name="users" size={24} color="#CBD5E1" />
+          <Text style={styles.emptyText}>No one has clocked in yet.</Text>
+        </View>
+      )}
+
+      <View style={{ height: 100 }} />
+    </ScrollView>
+  );
+
+  // ---- HISTORY TAB ----
+  const histData = historyDashboard;
+  const allForDate = histData ? [
+    ...histData.clockedIn,
+    ...histData.notClockedIn.map(e => ({ ...e, inTime: null, outTime: null, inId: null, outId: null, inPhoto: null, outPhoto: null } as DashboardEmployee))
   ] : [];
+
+  const renderHistory = () => (
+    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* Week Info */}
+      <Text style={styles.weekInfoText}>Week {weekNum} • {formatDateShort(weekStart)} – {formatDateShort(weekEnd)}</Text>
+
+      {/* Date Picker */}
+      <View style={styles.datePickerRow}>
+        <TouchableOpacity onPress={() => navigateWeek(-1)} style={styles.weekNavBtn}><Feather name="chevron-left" size={22} color="#475569" /></TouchableOpacity>
+        {weekDays.map((day, i) => {
+          const isSelected = isSameDay(day, selectedDate);
+          const isDayToday = isSameDay(day, today);
+          return (
+            <TouchableOpacity key={i} style={[styles.dayCell, isSelected && styles.dayCellSelected]} onPress={() => selectDate(day)} activeOpacity={0.7}>
+              <Text style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}>{DAY_LABELS[i]}</Text>
+              <Text style={[styles.dayNum, isSelected && styles.dayNumSelected]}>{day.getDate()}</Text>
+              {isDayToday && !isSelected && <View style={styles.todayDot} />}
+            </TouchableOpacity>
+          );
+        })}
+        <TouchableOpacity onPress={() => navigateWeek(1)} style={styles.weekNavBtn}><Feather name="chevron-right" size={22} color="#475569" /></TouchableOpacity>
+      </View>
+
+      {/* Quick Filters */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFilters}>
+        {[
+          { label: 'Today', key: 'today' as const },
+          { label: 'Yesterday', key: 'yesterday' as const },
+          { label: 'This Week', key: 'thisWeek' as const },
+          { label: 'Last Week', key: 'lastWeek' as const },
+        ].map(f => (
+          <TouchableOpacity key={f.key} style={[styles.filterChip, f.key === 'today' && isHistoryToday && styles.filterChipActive]}
+            onPress={() => quickFilter(f.key)}>
+            <Text style={[styles.filterChipText, f.key === 'today' && isHistoryToday && styles.filterChipTextActive]}>{f.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Stats */}
+      {histData && (
+        <View style={styles.statsBar}>
+          <View style={styles.statItem}><Text style={styles.statNum}>{histData.clockedIn.length}</Text><Text style={styles.statLabel}>Present</Text></View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}><Text style={styles.statNum}>{histData.notClockedIn.length}</Text><Text style={styles.statLabel}>Absent</Text></View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statNum}>{histData.clockedIn.filter(e => e.inTime && new Date(e.inTime).getHours() >= LATE_THRESHOLD_HOUR).length}</Text>
+            <Text style={styles.statLabel}>Late</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Log */}
+      <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
+        Attendance Log — {selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+      </Text>
+
+      {allForDate.length === 0 ? (
+        <View style={styles.emptyState}><Feather name="calendar" size={24} color="#CBD5E1" /><Text style={styles.emptyText}>No records for this date.</Text></View>
+      ) : (
+        allForDate.map(emp => renderLogRow(emp, isHistoryToday))
+      )}
+
+      <View style={{ height: 100 }} />
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        {/* HEADER */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Kiosk</Text>
-          <Text style={styles.headerDate}>
-            {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-          </Text>
-          <Text style={styles.headerTime}>
-            {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
-          </Text>
-        </View>
+      {/* ACTIVE TAB CONTENT */}
+      {activeTab === 'home' ? renderHome() : renderHistory()}
 
-        {/* WEEK INFO & DATE NAVIGATION (ALWAYS ON TOP) */}
-        <View style={styles.historySection}>
-          <Text style={styles.weekInfoText}>Week {weekNum} • {formatDateShort(weekStart)} – {formatDateShort(weekEnd)}</Text>
+      {/* BOTTOM TAB BAR */}
+      <View style={styles.tabBar}>
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('home')} activeOpacity={0.7}>
+          <Feather name="home" size={22} color={activeTab === 'home' ? PRIMARY_COLOR : '#94A3B8'} />
+          <Text style={[styles.tabLabel, activeTab === 'home' && styles.tabLabelActive]}>Home</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('history')} activeOpacity={0.7}>
+          <Feather name="clock" size={22} color={activeTab === 'history' ? PRIMARY_COLOR : '#94A3B8'} />
+          <Text style={[styles.tabLabel, activeTab === 'history' && styles.tabLabelActive]}>History</Text>
+        </TouchableOpacity>
+      </View>
 
-          <View style={styles.datePickerRow}>
-            <TouchableOpacity onPress={() => navigateWeek(-1)} style={styles.weekNavBtn}>
-              <Feather name="chevron-left" size={22} color="#475569" />
-            </TouchableOpacity>
-            {weekDays.map((day, i) => {
-              const isSelected = isSameDay(day, selectedDate);
-              const isDayToday = isSameDay(day, today);
-              return (
-                <TouchableOpacity key={i} style={[styles.dayCell, isSelected && styles.dayCellSelected]}
-                  onPress={() => selectDate(day)} activeOpacity={0.7}>
-                  <Text style={[styles.dayLabel, isSelected && styles.dayLabelSelected]}>{DAY_LABELS[i]}</Text>
-                  <Text style={[styles.dayNum, isSelected && styles.dayNumSelected]}>{day.getDate()}</Text>
-                  {isDayToday && !isSelected && <View style={styles.todayDot} />}
-                </TouchableOpacity>
-              );
-            })}
-            <TouchableOpacity onPress={() => navigateWeek(1)} style={styles.weekNavBtn}>
-              <Feather name="chevron-right" size={22} color="#475569" />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFilters}>
-            {[
-              { label: 'Today', key: 'today' as const },
-              { label: 'Yesterday', key: 'yesterday' as const },
-              { label: 'This Week', key: 'thisWeek' as const },
-              { label: 'Last Week', key: 'lastWeek' as const },
-            ].map(f => (
-              <TouchableOpacity key={f.key} style={[styles.filterChip,
-                f.key === 'today' && isToday && styles.filterChipActive
-              ]} onPress={() => quickFilter(f.key)}>
-                <Text style={[styles.filterChipText,
-                  f.key === 'today' && isToday && styles.filterChipTextActive
-                ]}>{f.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* EMPLOYEE GRID (only on Today) */}
-        {isToday && (
-          <View style={styles.gridSection}>
-            <Text style={styles.sectionLabel}>Select Identity</Text>
-            <View style={styles.employeeGrid}>
-              {employees.map(emp => {
-                const status = getEmployeeStatus(emp._id);
-                const isWorking = status && status.inTime && !status.outTime;
-                const isDone = status && status.outTime;
-                return (
-                  <TouchableOpacity key={emp._id} style={styles.gridItem} activeOpacity={0.7}
-                    onPress={() => handleEmployeeTap(emp)}>
-                    <View style={styles.gridAvatarWrapper}>
-                      {renderAvatar(emp, 56)}
-                      {isWorking && <View style={styles.statusDotWorking} />}
-                      {isDone && <View style={styles.statusDotDone} />}
-                    </View>
-                    <Text style={styles.gridName} numberOfLines={1}>{emp.first_name}</Text>
-                    {isWorking && status?.inTime && <Text style={styles.gridStatusIn}>{formatTime(status.inTime)}</Text>}
-                    {isDone && <Text style={styles.gridStatusDone}>Done</Text>}
-                    {!isWorking && !isDone && <Text style={styles.gridStatusOut}>Absent</Text>}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* STATS BAR */}
-        {dashboard && (
-          <View style={styles.statsBar}>
-            <View style={styles.statItem}>
-              <Text style={styles.statNum}>{dashboard.clockedIn.length}</Text>
-              <Text style={styles.statLabel}>Present</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNum}>{dashboard.notClockedIn.length}</Text>
-              <Text style={styles.statLabel}>Absent</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNum}>
-                {dashboard.clockedIn.filter(e => {
-                  if (!e.inTime) return false;
-                  return new Date(e.inTime).getHours() >= LATE_THRESHOLD_HOUR;
-                }).length}
-              </Text>
-              <Text style={styles.statLabel}>Late</Text>
-            </View>
-          </View>
-        )}
-
-        {/* ATTENDANCE LOG */}
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
-          Attendance Log — {selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-        </Text>
-
-        {allForDate.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Feather name="calendar" size={24} color="#CBD5E1" />
-            <Text style={styles.emptyText}>No records for this date.</Text>
-          </View>
-        ) : (
-          allForDate.map(emp => {
-            const badge = getStatusBadge(emp);
-            return (
-              <View key={emp._id} style={styles.logRow}>
-                {renderAvatar(emp, 40)}
-                <View style={styles.logInfo}>
-                  <View style={styles.logTopRow}>
-                    <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
-                    <View style={[styles.logBadge, { backgroundColor: badge.bg }]}>
-                      <Text style={[styles.logBadgeText, { color: badge.color }]}>{badge.label}</Text>
-                    </View>
-                  </View>
-
-                  {/* Selfie Photos Row */}
-                  {(emp.inPhoto || emp.outPhoto) && (
-                    <View style={styles.selfieRow}>
-                      {emp.inPhoto && (
-                        <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.inPhoto))} style={styles.selfieContainer}>
-                          <Image source={{ uri: getPhotoUrl(emp.inPhoto)! }} style={styles.selfieLarge} />
-                          <View style={[styles.selfieLabel, { backgroundColor: 'rgba(16,185,129,0.85)' }]}>
-                            <Text style={styles.selfieLabelText}>IN</Text>
-                          </View>
-                        </TouchableOpacity>
-                      )}
-                      {emp.outPhoto && (
-                        <TouchableOpacity onPress={() => setViewImageUrl(getPhotoUrl(emp.outPhoto))} style={styles.selfieContainer}>
-                          <Image source={{ uri: getPhotoUrl(emp.outPhoto)! }} style={styles.selfieLarge} />
-                          <View style={[styles.selfieLabel, { backgroundColor: 'rgba(244,63,94,0.85)' }]}>
-                            <Text style={styles.selfieLabelText}>OUT</Text>
-                          </View>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  )}
-
-                  <View style={styles.logTimesRow}>
-                    {/* IN */}
-                    <View style={styles.logTimeBlock}>
-                      <Text style={styles.logTimeLabel}>IN</Text>
-                      <Text style={styles.logTimeVal}>{emp.inTime ? formatTime(emp.inTime) : '—'}</Text>
-                      {isToday && emp.inId && (
-                        <>
-                          <TouchableOpacity style={styles.logIconBtn}
-                            onPress={() => handleEditTime(emp.inId!, emp.inTime!, emp.first_name, 'IN')}>
-                            <Feather name="edit-2" size={12} color="#94A3B8" />
-                          </TouchableOpacity>
-                          <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.inId!)}>
-                            <Feather name="trash-2" size={12} color="#EF4444" />
-                          </TouchableOpacity>
-                        </>
-                      )}
-                    </View>
-
-                    {/* OUT */}
-                    <View style={styles.logTimeBlock}>
-                      <Text style={[styles.logTimeLabel, { color: '#BE123C' }]}>OUT</Text>
-                      <Text style={styles.logTimeVal}>{emp.outTime ? formatTime(emp.outTime) : '—'}</Text>
-                      {isToday && emp.outId && (
-                        <>
-                          <TouchableOpacity style={styles.logIconBtn}
-                            onPress={() => handleEditTime(emp.outId!, emp.outTime!, emp.first_name, 'OUT')}>
-                            <Feather name="edit-2" size={12} color="#94A3B8" />
-                          </TouchableOpacity>
-                          <TouchableOpacity style={styles.logIconBtn} onPress={() => handleDeletePunch(emp.outId!)}>
-                            <Feather name="trash-2" size={12} color="#EF4444" />
-                          </TouchableOpacity>
-                        </>
-                      )}
-                    </View>
-                  </View>
-                </View>
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
-
-      {/* ACTION SHEET FOR SELECTED EMPLOYEE */}
+      {/* ACTION SHEET */}
       <Modal visible={showActionSheet} transparent animationType="fade">
         <View style={styles.bottomSheetOverlay}>
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setShowActionSheet(false)} activeOpacity={1} />
@@ -654,16 +522,14 @@ export default function App() {
                 <View style={styles.sheetActionsStack}>
                   {(() => {
                     const st = getEmployeeStatus(selectedEmployee._id);
-                    const isWorking = st && st.inTime && !st.outTime;
-                    return isWorking ? (
+                    const working = st && st.inTime && !st.outTime;
+                    return working ? (
                       <TouchableOpacity style={[styles.mainActionBtn, { backgroundColor: '#F43F5E' }]} onPress={() => initiatePunch('OUT')}>
-                        <Text style={styles.mainActionText}>Clock Out</Text>
-                        <Feather name="log-out" size={20} color="#FFF" />
+                        <Text style={styles.mainActionText}>Clock Out</Text><Feather name="log-out" size={20} color="#FFF" />
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity style={[styles.mainActionBtn, { backgroundColor: PRIMARY_COLOR }]} onPress={() => initiatePunch('IN')}>
-                        <Text style={styles.mainActionText}>Clock In</Text>
-                        <Feather name="log-in" size={20} color="#FFF" />
+                        <Text style={styles.mainActionText}>Clock In</Text><Feather name="log-in" size={20} color="#FFF" />
                       </TouchableOpacity>
                     );
                   })()}
@@ -680,9 +546,7 @@ export default function App() {
       {/* IMAGE VIEWER */}
       <Modal visible={!!viewImageUrl} transparent animationType="fade">
         <View style={styles.imageViewerOverlay}>
-          <TouchableOpacity style={styles.closeViewerBtn} onPress={() => setViewImageUrl(null)}>
-            <Feather name="x" size={32} color="#FFF" />
-          </TouchableOpacity>
+          <TouchableOpacity style={styles.closeViewerBtn} onPress={() => setViewImageUrl(null)}><Feather name="x" size={32} color="#FFF" /></TouchableOpacity>
           {viewImageUrl && <Image source={{ uri: viewImageUrl }} style={styles.fullScreenImage} resizeMode="contain" />}
         </View>
       </Modal>
@@ -698,27 +562,15 @@ export default function App() {
             <View style={styles.pickerContainer}>
               <View style={styles.customTimePicker}>
                 <View style={styles.timeColumn}>
-                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', 1)}>
-                    <Feather name="chevron-up" size={24} color="#64748B" />
-                  </TouchableOpacity>
-                  <View style={styles.timeValueBox}>
-                    <Text style={styles.timeValueText}>{editHour.padStart(2, '0')}</Text>
-                  </View>
-                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', -1)}>
-                    <Feather name="chevron-down" size={24} color="#64748B" />
-                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', 1)}><Feather name="chevron-up" size={24} color="#64748B" /></TouchableOpacity>
+                  <View style={styles.timeValueBox}><Text style={styles.timeValueText}>{editHour.padStart(2, '0')}</Text></View>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('hour', -1)}><Feather name="chevron-down" size={24} color="#64748B" /></TouchableOpacity>
                 </View>
                 <Text style={styles.timeSeparator}>:</Text>
                 <View style={styles.timeColumn}>
-                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', 1)}>
-                    <Feather name="chevron-up" size={24} color="#64748B" />
-                  </TouchableOpacity>
-                  <View style={styles.timeValueBox}>
-                    <Text style={styles.timeValueText}>{editMinute}</Text>
-                  </View>
-                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', -1)}>
-                    <Feather name="chevron-down" size={24} color="#64748B" />
-                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', 1)}><Feather name="chevron-up" size={24} color="#64748B" /></TouchableOpacity>
+                  <View style={styles.timeValueBox}><Text style={styles.timeValueText}>{editMinute}</Text></View>
+                  <TouchableOpacity style={styles.timeAdjustBtn} onPress={() => adjustTime('minute', -1)}><Feather name="chevron-down" size={24} color="#64748B" /></TouchableOpacity>
                 </View>
                 <View style={styles.ampmColumn}>
                   <TouchableOpacity style={[styles.ampmBtn, editAmPm === 'AM' && styles.ampmBtnActive]} onPress={() => setEditAmPm('AM')}>
@@ -731,24 +583,19 @@ export default function App() {
               </View>
             </View>
             <View style={styles.sheetActions}>
-              <TouchableOpacity style={styles.sheetCancelBtn} onPress={() => setShowTimePicker(false)}>
-                <Text style={styles.sheetCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.sheetSaveBtn} onPress={saveEditedTime}>
-                <Text style={styles.sheetSaveText}>Save Time</Text>
-              </TouchableOpacity>
+              <TouchableOpacity style={styles.sheetCancelBtn} onPress={() => setShowTimePicker(false)}><Text style={styles.sheetCancelText}>Cancel</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.sheetSaveBtn} onPress={saveEditedTime}><Text style={styles.sheetSaveText}>Save Time</Text></TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
-
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG_COLOR },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 60 },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
   btnPrimary: { backgroundColor: PRIMARY_COLOR, padding: 16, borderRadius: 12, alignItems: 'center' },
   btnPrimaryText: { color: '#FFF', fontSize: 16, fontWeight: '600' },
 
@@ -757,11 +604,10 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '700', color: PRIMARY_COLOR, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 8 },
   headerDate: { fontSize: 26, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
   headerTime: { fontSize: 16, fontWeight: '500', color: '#64748B' },
-
   sectionLabel: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
 
   // Grid
-  gridSection: { marginBottom: 32 },
+  gridSection: { marginBottom: 24 },
   employeeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridItem: { width: (SCREEN_WIDTH - 40 - 36) / 4, alignItems: 'center', marginBottom: 8 },
   gridAvatarWrapper: { position: 'relative', marginBottom: 6 },
@@ -772,37 +618,15 @@ const styles = StyleSheet.create({
   gridStatusDone: { fontSize: 11, fontWeight: '600', color: '#64748B', textAlign: 'center' },
   gridStatusOut: { fontSize: 11, fontWeight: '600', color: '#CBD5E1', textAlign: 'center' },
 
-  // Attendance History
-  historySection: { marginBottom: 40 },
-  weekInfoText: { fontSize: 14, fontWeight: '600', color: '#475569', textAlign: 'center', marginBottom: 16 },
-
-  // Date Picker
-  datePickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, gap: 4 },
-  weekNavBtn: { padding: 8 },
-  dayCell: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 6, borderRadius: 14, minWidth: 40 },
-  dayCellSelected: { backgroundColor: PRIMARY_COLOR },
-  dayLabel: { fontSize: 11, fontWeight: '600', color: '#64748B', marginBottom: 4 },
-  dayLabelSelected: { color: 'rgba(255,255,255,0.8)' },
-  dayNum: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
-  dayNumSelected: { color: '#FFFFFF' },
-  todayDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: PRIMARY_COLOR, marginTop: 4 },
-
-  // Quick Filters
-  quickFilters: { gap: 10, marginBottom: 20, paddingHorizontal: 4 },
-  filterChip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 100, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
-  filterChipActive: { backgroundColor: PRIMARY_COLOR, borderColor: PRIMARY_COLOR },
-  filterChipText: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  filterChipTextActive: { color: '#FFFFFF' },
-
-  // Stats Bar
-  statsBar: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, alignItems: 'center', justifyContent: 'space-around' },
+  // Stats
+  statsBar: { flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 20, padding: 16, alignItems: 'center', justifyContent: 'space-around' },
   statItem: { alignItems: 'center' },
   statNum: { fontSize: 22, fontWeight: '800', color: '#0F172A' },
   statLabel: { fontSize: 12, fontWeight: '500', color: '#64748B', marginTop: 2 },
   statDivider: { width: 1, height: 32, backgroundColor: '#F1F5F9' },
 
-  // Attendance Log Rows
-  logRow: { flexDirection: 'row', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 16, marginBottom: 10, gap: 12, alignItems: 'flex-start' },
+  // Log Rows
+  logRow: { flexDirection: 'row', backgroundColor: '#FFF', padding: 14, borderRadius: 16, marginBottom: 10, gap: 12, alignItems: 'flex-start' },
   logInfo: { flex: 1 },
   logTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   logName: { fontSize: 15, fontWeight: '600', color: '#0F172A', flex: 1 },
@@ -818,19 +642,43 @@ const styles = StyleSheet.create({
   selfieLarge: { width: 72, height: 72, backgroundColor: '#E2E8F0' },
   selfieLabel: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingVertical: 2, alignItems: 'center' },
   selfieLabelText: { color: '#FFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-
   emptyState: { alignItems: 'center', paddingVertical: 32, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: '#F1F5F9', borderStyle: 'dashed' },
   emptyText: { color: '#94A3B8', fontSize: 14, fontWeight: '500', marginTop: 8 },
+
+  // History date nav
+  weekInfoText: { fontSize: 14, fontWeight: '600', color: '#475569', textAlign: 'center', marginBottom: 16 },
+  datePickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, gap: 4 },
+  weekNavBtn: { padding: 8 },
+  dayCell: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 6, borderRadius: 14, minWidth: 40 },
+  dayCellSelected: { backgroundColor: PRIMARY_COLOR },
+  dayLabel: { fontSize: 11, fontWeight: '600', color: '#64748B', marginBottom: 4 },
+  dayLabelSelected: { color: 'rgba(255,255,255,0.8)' },
+  dayNum: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  dayNumSelected: { color: '#FFF' },
+  todayDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: PRIMARY_COLOR, marginTop: 4 },
+  quickFilters: { gap: 10, marginBottom: 20, paddingHorizontal: 4 },
+  filterChip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 100, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E2E8F0' },
+  filterChipActive: { backgroundColor: PRIMARY_COLOR, borderColor: PRIMARY_COLOR },
+  filterChipText: { fontSize: 13, fontWeight: '600', color: '#475569' },
+  filterChipTextActive: { color: '#FFF' },
 
   // Avatars
   avatarFallback: { backgroundColor: '#E2E8F0', justifyContent: 'center', alignItems: 'center' },
   avatarInitials: { fontWeight: '700', color: '#475569' },
 
-  // Main Action
+  // Tab Bar
+  tabBar: {
+    flexDirection: 'row', backgroundColor: '#FFF',
+    borderTopWidth: 1, borderTopColor: '#F1F5F9',
+    paddingBottom: Platform.OS === 'ios' ? 24 : 12, paddingTop: 12,
+  },
+  tabItem: { flex: 1, alignItems: 'center', gap: 4 },
+  tabLabel: { fontSize: 12, fontWeight: '600', color: '#94A3B8' },
+  tabLabelActive: { color: PRIMARY_COLOR },
+
+  // Bottom Sheet / Action Sheet
   mainActionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, borderRadius: 100, gap: 12, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 16, elevation: 8 },
   mainActionText: { fontSize: 18, fontWeight: '700', color: '#FFF' },
-
-  // Bottom Sheet
   bottomSheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   bottomSheet: { backgroundColor: '#FFF', borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24 },
   sheetProfileRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 32 },
