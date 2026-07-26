@@ -454,6 +454,9 @@ export default function App() {
                     {/* IN TIME BLOCK */}
                     <View style={styles.timePill}>
                       <Text style={styles.timePillLabel}>IN</Text>
+                      {emp.inPhoto && (
+                        <Image source={{ uri: getPhotoUrl(emp.inPhoto)! }} style={styles.tinySelfie} />
+                      )}
                       <Text style={styles.timePillValue}>{emp.inTime ? formatTime(emp.inTime) : '--'}</Text>
                       {emp.inId && (
                         <TouchableOpacity 
@@ -477,6 +480,9 @@ export default function App() {
                     {emp.outTime && (
                       <View style={[styles.timePill, { backgroundColor: '#FFF1F2', borderColor: '#FFE4E6' }]}>
                         <Text style={[styles.timePillLabel, { color: '#BE123C' }]}>OUT</Text>
+                        {emp.outPhoto && (
+                          <Image source={{ uri: getPhotoUrl(emp.outPhoto)! }} style={styles.tinySelfie} />
+                        )}
                         <Text style={styles.timePillValue}>{formatTime(emp.outTime)}</Text>
                         {emp.outId && (
                           <TouchableOpacity 
@@ -847,6 +853,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#64748B',
     width: 28,
+  },
+  tinySelfie: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   timePillValue: {
     flex: 1,
