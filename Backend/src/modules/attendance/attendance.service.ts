@@ -63,6 +63,82 @@ export class AttendanceService {
       .sort({ timestamp: -1 })
       .exec();
   }
+
+  async getKioskDashboard(date: string): Promise<{ date: string; clockedIn: any[]; notClockedIn: any[] }> {
+    // 1. Get all active employees
+    const allEmployees = await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
+      .select('first_name last_name profile_picture _id')
+      .sort({ first_name: 1 })
+      .lean()
+      .exec();
+
+    // 2. Get today's attendance logs
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const logs = await Attendance.find({
+      timestamp: { $gte: startOfDay, $lte: endOfDay }
+    })
+      .sort({ timestamp: 1 }) // ascending to get earliest IN first
+      .lean()
+      .exec();
+
+    // 3. Group logs by employee: earliest IN, latest OUT
+    const employeeLogMap = new Map<string, { inTime: string | null; outTime: string | null; inPhoto: string | null; outPhoto: string | null }>();
+
+    logs.forEach((log: any) => {
+      const empId = log.employeeId.toString();
+      if (!employeeLogMap.has(empId)) {
+        employeeLogMap.set(empId, { inTime: null, outTime: null, inPhoto: null, outPhoto: null });
+      }
+      const entry = employeeLogMap.get(empId)!;
+
+      if (log.type === 'IN') {
+        // Keep earliest IN
+        if (!entry.inTime) {
+          entry.inTime = log.timestamp.toISOString();
+          entry.inPhoto = log.photoUrl;
+        }
+      } else if (log.type === 'OUT') {
+        // Keep latest OUT (overwrite)
+        entry.outTime = log.timestamp.toISOString();
+        entry.outPhoto = log.photoUrl;
+      }
+    });
+
+    // 4. Split into clockedIn and notClockedIn
+    const clockedIn: any[] = [];
+    const notClockedIn: any[] = [];
+
+    allEmployees.forEach((emp: any) => {
+      const empId = emp._id.toString();
+      const logEntry = employeeLogMap.get(empId);
+
+      if (logEntry) {
+        clockedIn.push({
+          _id: emp._id,
+          first_name: emp.first_name,
+          last_name: emp.last_name,
+          profile_picture: emp.profile_picture,
+          inTime: logEntry.inTime,
+          outTime: logEntry.outTime,
+          inPhoto: logEntry.inPhoto,
+          outPhoto: logEntry.outPhoto
+        });
+      } else {
+        notClockedIn.push({
+          _id: emp._id,
+          first_name: emp.first_name,
+          last_name: emp.last_name,
+          profile_picture: emp.profile_picture
+        });
+      }
+    });
+
+    return { date, clockedIn, notClockedIn };
+  }
 }
 
 export const attendanceService = new AttendanceService();

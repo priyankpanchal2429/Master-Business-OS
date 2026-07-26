@@ -1,13 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, SafeAreaView,
-  ActivityIndicator, Alert, Modal, FlatList, Image
+  ActivityIndicator, Alert, Modal, FlatList, Image, ScrollView
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
 
 // IMPORTANT: Change this to your backend server's local IP address when running on a real device
-// e.g., 'http://192.168.1.100:5001/api'
 const API_URL = 'https://master-business-os.onrender.com/api';
 
 type Employee = {
@@ -17,10 +16,17 @@ type Employee = {
   profile_picture?: string;
 };
 
-type AttendanceLog = {
-  _id: string;
-  type: 'IN' | 'OUT';
-  timestamp: string;
+type DashboardEmployee = Employee & {
+  inTime?: string | null;
+  outTime?: string | null;
+  inPhoto?: string | null;
+  outPhoto?: string | null;
+};
+
+type DashboardData = {
+  date: string;
+  clockedIn: DashboardEmployee[];
+  notClockedIn: Employee[];
 };
 
 export default function App() {
@@ -29,7 +35,7 @@ export default function App() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [todayLogs, setTodayLogs] = useState<AttendanceLog[]>([]);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
 
   // Camera State
   const [showCamera, setShowCamera] = useState(false);
@@ -38,16 +44,12 @@ export default function App() {
 
   useEffect(() => {
     fetchEmployees();
-  }, []);
+    fetchDashboard();
 
-  // Fetch today's logs whenever selected employee changes
-  useEffect(() => {
-    if (selectedEmployee) {
-      fetchTodayLogs(selectedEmployee._id);
-    } else {
-      setTodayLogs([]);
-    }
-  }, [selectedEmployee]);
+    // Auto-refresh dashboard every 30 seconds
+    const interval = setInterval(fetchDashboard, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const fetchEmployees = async () => {
     try {
@@ -55,23 +57,21 @@ export default function App() {
       setEmployees(response.data);
     } catch (error) {
       console.error('Failed to fetch employees', error);
-      Alert.alert('Error', 'Could not load employee list. Make sure backend is running and API_URL is correct.');
+      Alert.alert('Error', 'Could not load employee list.');
     }
   };
 
-  const fetchTodayLogs = async (employeeId: string) => {
+  const fetchDashboard = async () => {
     try {
       const today = new Date().toISOString().split('T')[0];
-      const response = await axios.get(`${API_URL}/attendance/kiosk-logs?employeeId=${employeeId}&date=${today}`);
-      setTodayLogs(response.data);
+      const response = await axios.get(`${API_URL}/attendance/kiosk-dashboard?date=${today}`);
+      setDashboard(response.data);
     } catch (error) {
-      console.error('Failed to fetch today logs', error);
+      console.error('Failed to fetch dashboard', error);
     }
   };
 
-  if (!permission) {
-    return <View />;
-  }
+  if (!permission) return <View />;
 
   if (!permission.granted) {
     return (
@@ -117,30 +117,25 @@ export default function App() {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.5 });
       if (!photo) throw new Error('Failed to take photo');
 
-      // Prepare form data
       const formData = new FormData();
       formData.append('employeeId', selectedEmployee._id);
       formData.append('type', punchType);
       formData.append('timestamp', new Date().toISOString());
-
-      // Append the image file
       formData.append('photo', {
         uri: photo.uri,
         name: `photo.jpg`,
         type: 'image/jpeg'
       } as any);
 
-      // Send to Backend
       await axios.post(`${API_URL}/attendance/punch`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
       Alert.alert('Success', `Clocked ${punchType} successfully!`);
 
-      // Refresh today's logs after successful punch
-      fetchTodayLogs(selectedEmployee._id);
+      // Refresh dashboard after punch
+      fetchDashboard();
 
-      // Reset camera state (keep employee selected so logs are visible)
       setShowCamera(false);
       setPunchType(null);
     } catch (error) {
@@ -157,11 +152,16 @@ export default function App() {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
   };
 
-  // Render employee avatar (photo or initials fallback)
+  // Build photo URL from backend path
+  const getPhotoUrl = (photoPath: string | null | undefined) => {
+    if (!photoPath) return null;
+    if (photoPath.startsWith('http')) return photoPath;
+    return `${API_URL.replace('/api', '')}${photoPath}`;
+  };
+
+  // Render employee avatar (profile picture or initials fallback)
   const renderAvatar = (employee: Employee, size: number = 40) => {
     if (employee.profile_picture) {
-      // profile_picture is stored as a base64 data URI (data:image/jpeg;base64,...)
-      // React Native Image handles data URIs directly
       return (
         <Image
           source={{ uri: employee.profile_picture }}
@@ -169,7 +169,6 @@ export default function App() {
         />
       );
     }
-    // Fallback: initials
     const initials = `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase();
     return (
       <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}>
@@ -191,7 +190,6 @@ export default function App() {
                 <Text style={styles.captureBtnText}>📸 Capture & {punchType}</Text>
               </TouchableOpacity>
             )}
-
             <TouchableOpacity
               style={styles.cancelBtn}
               onPress={() => setShowCamera(false)}
@@ -205,60 +203,131 @@ export default function App() {
     );
   }
 
-  // ---------------- KIOSK IDLE VIEW ----------------
+  // ---------------- MAIN VIEW ----------------
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Company Attendance Kiosk</Text>
-        <Text style={styles.subtitle}>{new Date().toLocaleDateString()}</Text>
-      </View>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Who are you?</Text>
-        <TouchableOpacity style={styles.dropdownBtn} onPress={() => setShowEmployeeModal(true)}>
-          <View style={styles.dropdownInner}>
-            {selectedEmployee && renderAvatar(selectedEmployee, 32)}
-            <Text style={styles.dropdownText}>
-              {selectedEmployee ? `${selectedEmployee.first_name} ${selectedEmployee.last_name}` : 'Select Employee...'}
-            </Text>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Attendance Kiosk</Text>
+          <Text style={styles.subtitle}>
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </Text>
+        </View>
+
+        {/* Punch Card */}
+        <View style={styles.card}>
+          <Text style={styles.label}>Who are you?</Text>
+          <TouchableOpacity style={styles.dropdownBtn} onPress={() => setShowEmployeeModal(true)}>
+            <View style={styles.dropdownInner}>
+              {selectedEmployee && renderAvatar(selectedEmployee, 32)}
+              <Text style={styles.dropdownText}>
+                {selectedEmployee ? `${selectedEmployee.first_name} ${selectedEmployee.last_name}` : 'Select Employee...'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.btnIn]}
+              onPress={() => handlePunchRequest('IN')}
+            >
+              <Text style={styles.btnText}>⏰ Clock IN</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.btnOut]}
+              onPress={() => handlePunchRequest('OUT')}
+            >
+              <Text style={styles.btnText}>🚪 Clock OUT</Text>
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-
-        <View style={styles.actionRow}>
-          <TouchableOpacity
-            style={[styles.actionBtn, styles.btnIn]}
-            onPress={() => handlePunchRequest('IN')}
-          >
-            <Text style={styles.btnText}>⏰ Clock IN</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.actionBtn, styles.btnOut]}
-            onPress={() => handlePunchRequest('OUT')}
-          >
-            <Text style={styles.btnText}>🚪 Clock OUT</Text>
-          </TouchableOpacity>
         </View>
-      </View>
 
-      {/* Today's Attendance Log */}
-      {selectedEmployee && (
-        <View style={styles.logCard}>
-          <Text style={styles.logTitle}>Today's Log — {selectedEmployee.first_name}</Text>
-          {todayLogs.length === 0 ? (
-            <Text style={styles.logEmpty}>No punches recorded today.</Text>
-          ) : (
-            todayLogs.map((log) => (
-              <View key={log._id} style={styles.logRow}>
-                <View style={[styles.logBadge, log.type === 'IN' ? styles.logBadgeIn : styles.logBadgeOut]}>
-                  <Text style={styles.logBadgeText}>{log.type}</Text>
+        {/* ==================== DASHBOARD ==================== */}
+        {dashboard && (
+          <View style={styles.dashboardContainer}>
+
+            {/* Clocked In Section */}
+            <View style={styles.dashSection}>
+              <View style={styles.dashSectionHeader}>
+                <Text style={styles.dashSectionTitle}>✅ Clocked In</Text>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{dashboard.clockedIn.length}</Text>
                 </View>
-                <Text style={styles.logTime}>{formatTime(log.timestamp)}</Text>
               </View>
-            ))
-          )}
-        </View>
-      )}
+
+              {dashboard.clockedIn.length === 0 ? (
+                <Text style={styles.emptyText}>No one has clocked in yet.</Text>
+              ) : (
+                dashboard.clockedIn.map((emp) => (
+                  <View key={emp._id} style={styles.dashCard}>
+                    <View style={styles.dashCardHeader}>
+                      {renderAvatar(emp, 36)}
+                      <View style={styles.dashCardInfo}>
+                        <Text style={styles.dashCardName}>{emp.first_name} {emp.last_name}</Text>
+                        <View style={styles.dashCardTimes}>
+                          <Text style={styles.timeIn}>IN: {emp.inTime ? formatTime(emp.inTime) : '—'}</Text>
+                          {emp.outTime && <Text style={styles.timeOut}>OUT: {formatTime(emp.outTime)}</Text>}
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Selfie Photos */}
+                    <View style={styles.photoRow}>
+                      {emp.inPhoto && (
+                        <View style={styles.photoContainer}>
+                          <Text style={styles.photoLabel}>Clock In</Text>
+                          <Image
+                            source={{ uri: getPhotoUrl(emp.inPhoto)! }}
+                            style={styles.selfiePhoto}
+                          />
+                        </View>
+                      )}
+                      {emp.outPhoto && (
+                        <View style={styles.photoContainer}>
+                          <Text style={styles.photoLabel}>Clock Out</Text>
+                          <Image
+                            source={{ uri: getPhotoUrl(emp.outPhoto)! }}
+                            style={styles.selfiePhoto}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                ))
+              )}
+            </View>
+
+            {/* Not Clocked In Section */}
+            <View style={styles.dashSection}>
+              <View style={styles.dashSectionHeader}>
+                <Text style={[styles.dashSectionTitle, { color: '#999' }]}>⏳ Not Clocked In</Text>
+                <View style={[styles.countBadge, { backgroundColor: '#f0f0f0' }]}>
+                  <Text style={[styles.countBadgeText, { color: '#999' }]}>{dashboard.notClockedIn.length}</Text>
+                </View>
+              </View>
+
+              {dashboard.notClockedIn.length === 0 ? (
+                <Text style={styles.emptyText}>Everyone has clocked in! 🎉</Text>
+              ) : (
+                <View style={styles.notClockedGrid}>
+                  {dashboard.notClockedIn.map((emp) => (
+                    <View key={emp._id} style={styles.notClockedItem}>
+                      <View style={{ opacity: 0.4 }}>
+                        {renderAvatar(emp, 32)}
+                      </View>
+                      <Text style={styles.notClockedName}>{emp.first_name}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+
+      </ScrollView>
 
       {/* Employee Selection Modal */}
       <Modal visible={showEmployeeModal} animationType="slide">
@@ -296,11 +365,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
+  },
+  scrollContent: {
+    paddingVertical: 40,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 24,
   },
   title: {
     fontSize: 28,
@@ -308,20 +379,20 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   subtitle: {
-    fontSize: 18,
+    fontSize: 15,
     color: '#666',
-    marginTop: 5,
+    marginTop: 4,
   },
   card: {
     backgroundColor: 'white',
     marginHorizontal: 20,
-    padding: 30,
+    padding: 24,
     borderRadius: 15,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 10,
-    elevation: 5,
+    elevation: 4,
   },
   label: {
     fontSize: 16,
@@ -331,10 +402,10 @@ const styles = StyleSheet.create({
   },
   dropdownBtn: {
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: '#ddd',
     padding: 12,
-    borderRadius: 8,
-    marginBottom: 30,
+    borderRadius: 10,
+    marginBottom: 24,
   },
   dropdownInner: {
     flexDirection: 'row',
@@ -342,26 +413,25 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   dropdownText: {
-    fontSize: 18,
+    fontSize: 17,
     color: '#333',
   },
   actionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
   },
   actionBtn: {
     flex: 1,
-    padding: 20,
-    borderRadius: 8,
+    padding: 18,
+    borderRadius: 10,
     alignItems: 'center',
   },
   btnIn: {
     backgroundColor: '#4CAF50',
-    marginRight: 10,
   },
   btnOut: {
     backgroundColor: '#F44336',
-    marginLeft: 10,
   },
   btnPrimary: {
     backgroundColor: '#2196F3',
@@ -372,7 +442,7 @@ const styles = StyleSheet.create({
   },
   btnText: {
     color: 'white',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
   },
   camera: {
@@ -413,7 +483,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#555',
   },
-  // Employee list
+  // Employee list modal
   employeeListItem: {
     padding: 16,
     borderBottomWidth: 1,
@@ -429,63 +499,121 @@ const styles = StyleSheet.create({
   },
   cancelModalBtn: {
     backgroundColor: '#F44336',
-    padding: 20,
+    padding: 18,
     alignItems: 'center',
     margin: 20,
-    borderRadius: 8,
+    borderRadius: 10,
   },
-  // Today's Log
-  logCard: {
-    backgroundColor: 'white',
-    marginHorizontal: 20,
-    marginTop: 20,
-    padding: 20,
-    borderRadius: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+  // Dashboard
+  dashboardContainer: {
+    marginTop: 24,
+    paddingHorizontal: 20,
   },
-  logTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
+  dashSection: {
+    marginBottom: 20,
+  },
+  dashSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 12,
   },
-  logEmpty: {
-    color: '#999',
+  dashSectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  countBadge: {
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  countBadgeText: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#4CAF50',
+  },
+  emptyText: {
+    color: '#aaa',
     fontStyle: 'italic',
     fontSize: 14,
+    paddingVertical: 8,
   },
-  logRow: {
+  dashCard: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  dashCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
   },
-  logBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 6,
-    minWidth: 50,
+  dashCardInfo: {
+    flex: 1,
+  },
+  dashCardName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 2,
+  },
+  dashCardTimes: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  timeIn: {
+    fontSize: 13,
+    color: '#4CAF50',
+    fontWeight: '600',
+  },
+  timeOut: {
+    fontSize: 13,
+    color: '#F44336',
+    fontWeight: '600',
+  },
+  photoRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  photoContainer: {
     alignItems: 'center',
   },
-  logBadgeIn: {
-    backgroundColor: '#E8F5E9',
-  },
-  logBadgeOut: {
-    backgroundColor: '#FFEBEE',
-  },
-  logBadgeText: {
+  photoLabel: {
+    fontSize: 10,
+    color: '#999',
     fontWeight: 'bold',
-    fontSize: 13,
+    textTransform: 'uppercase',
+    marginBottom: 4,
   },
-  logTime: {
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '500',
+  selfiePhoto: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: '#f0f0f0',
+  },
+  // Not Clocked In
+  notClockedGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  notClockedItem: {
+    alignItems: 'center',
+    gap: 4,
+    width: 70,
+  },
+  notClockedName: {
+    fontSize: 11,
+    color: '#999',
+    textAlign: 'center',
   },
 });

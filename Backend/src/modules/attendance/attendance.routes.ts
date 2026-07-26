@@ -35,6 +35,7 @@ const upload = multer({
 // Depending on auth strategy, Kiosk might have a specific token or just use requireAuth
 router.get('/kiosk-employees', attendanceController.getKioskEmployees);
 router.get('/kiosk-logs', attendanceController.getKioskLogs);
+router.get('/kiosk-dashboard', attendanceController.getKioskDashboard);
 router.post('/punch', upload.single('photo'), attendanceController.clockPunch);
 router.get('/logs', protect, attendanceController.getLogs);
 

@@ -185,11 +185,9 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         }
     };
 
-    // Auto-sync kiosk attendance logs when the modal opens
-    const syncKioskRef = React.useRef(false);
+    // Auto-sync kiosk attendance logs — polls every 30 seconds for live updates
     React.useEffect(() => {
-        if (syncKioskRef.current || !dailyRecords.length || isFinalized) return;
-        syncKioskRef.current = true;
+        if (!dailyRecords.length || isFinalized) return;
 
         const syncKiosk = async () => {
             try {
@@ -235,8 +233,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
             }
         };
 
+        // Run immediately on mount, then every 30 seconds
         syncKiosk();
-    }, [employee.id, dailyRecords, isFinalized]);
+        const intervalId = setInterval(syncKiosk, 30000);
+
+        return () => clearInterval(intervalId);
+    }, [employee.id, dailyRecords.length, isFinalized]);
 
     // Loan internal state REMOVED
 
