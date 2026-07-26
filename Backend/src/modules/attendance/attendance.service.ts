@@ -41,8 +41,8 @@ export class AttendanceService {
   async getKioskEmployees(): Promise<any[]> {
     // Return only non-sensitive data required for the Kiosk dropdown
     return await Employee.find({ status: { $ne: 'RESIGNED' } })
-      .select('firstName lastName employeeId _id')
-      .sort({ firstName: 1 })
+      .select('first_name last_name _id')
+      .sort({ first_name: 1 })
       .exec();
   }
 }

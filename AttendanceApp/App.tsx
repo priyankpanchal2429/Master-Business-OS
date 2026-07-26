@@ -9,9 +9,8 @@ const API_URL = 'https://master-business-os.onrender.com/api';
 
 type Employee = {
   _id: string;
-  firstName: string;
-  lastName: string;
-  employeeId: string;
+  first_name: string;
+  last_name: string;
 };
 
 export default function App() {
@@ -143,7 +142,7 @@ export default function App() {
         <Text style={styles.label}>Who are you?</Text>
         <TouchableOpacity style={styles.dropdownBtn} onPress={() => setShowEmployeeModal(true)}>
           <Text style={styles.dropdownText}>
-            {selectedEmployee ? `${selectedEmployee.firstName} ${selectedEmployee.lastName}` : 'Select Employee...'}
+            {selectedEmployee ? `${selectedEmployee.first_name} ${selectedEmployee.last_name}` : 'Select Employee...'}
           </Text>
         </TouchableOpacity>
 
@@ -179,7 +178,7 @@ export default function App() {
                   setShowEmployeeModal(false);
                 }}
               >
-                <Text style={styles.employeeListText}>{item.firstName} {item.lastName} ({item.employeeId})</Text>
+                <Text style={styles.employeeListText}>{item.first_name} {item.last_name}</Text>
               </TouchableOpacity>
             )}
             ListEmptyComponent={<Text style={{ padding: 20, textAlign: 'center' }}>No employees found. Check API_URL.</Text>}
