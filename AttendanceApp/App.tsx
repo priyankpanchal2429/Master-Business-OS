@@ -5,7 +5,7 @@ import axios from 'axios';
 
 // IMPORTANT: Change this to your backend server's local IP address when running on a real device
 // e.g., 'http://192.168.1.100:5001/api'
-const API_URL = 'http://localhost:5001/api';
+const API_URL = 'https://master-business-os.onrender.com/api';
 
 type Employee = {
   _id: string;
