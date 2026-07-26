@@ -5,7 +5,6 @@ import {
   StatusBar, Dimensions, Platform
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { manipulateAsync, FlipType, SaveFormat } from 'expo-image-manipulator';
 import axios from 'axios';
 import { Feather, Ionicons } from '@expo/vector-icons';
 
@@ -149,12 +148,7 @@ export default function App() {
     if (!cameraRef.current) return;
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.6 });
-      const flipped = await manipulateAsync(
-        photo.uri,
-        [{ flip: FlipType.Horizontal }],
-        { compress: 0.6, format: SaveFormat.JPEG }
-      );
-      setCapturedPhoto(flipped);
+      setCapturedPhoto(photo);
     } catch (e) {
       console.error('Capture error:', e);
       Alert.alert('Error', 'Failed to capture photo');
@@ -254,7 +248,7 @@ export default function App() {
         <StatusBar barStyle="light-content" />
         {capturedPhoto ? (
           <View style={{ flex: 1 }}>
-            <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1 }} />
+            <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1, transform: [{ scaleX: -1 }] }} />
             <SafeAreaView style={styles.cameraOverlay}>
               <View style={styles.previewHeader}><Text style={styles.previewHeaderText}>Preview Photo</Text></View>
               <View style={styles.previewFooter}>
@@ -738,5 +732,6 @@ const styles = StyleSheet.create({
   // Image Viewer
   imageViewerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center', alignItems: 'center' },
   closeViewerBtn: { position: 'absolute', top: 40, right: 20, padding: 12, zIndex: 10 },
-  fullScreenImage: { width: '100%', height: '80%' },
+  fullScreenImage: { width: '100%', height: '80%', transform: [{ scaleX: -1 }] },
+  selfieLarge: { width: 72, height: 72, backgroundColor: '#E2E8F0', transform: [{ scaleX: -1 }] },
 });
