@@ -37,6 +37,8 @@ router.get('/kiosk-employees', attendanceController.getKioskEmployees);
 router.get('/kiosk-logs', attendanceController.getKioskLogs);
 router.get('/kiosk-dashboard', attendanceController.getKioskDashboard);
 router.post('/punch', upload.single('photo'), attendanceController.clockPunch);
+router.put('/punch/:id', attendanceController.editPunch);
+router.delete('/punch/:id', attendanceController.deletePunch);
 router.get('/logs', protect, attendanceController.getLogs);
 
 export default router;

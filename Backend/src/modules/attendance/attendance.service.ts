@@ -86,23 +86,25 @@ export class AttendanceService {
       .exec();
 
     // 3. Group logs by employee: earliest IN, latest OUT
-    const employeeLogMap = new Map<string, { inTime: string | null; outTime: string | null; inPhoto: string | null; outPhoto: string | null }>();
+    const employeeLogMap = new Map<string, { inId: string | null; outId: string | null; inTime: string | null; outTime: string | null; inPhoto: string | null; outPhoto: string | null }>();
 
     logs.forEach((log: any) => {
       const empId = log.employeeId.toString();
       if (!employeeLogMap.has(empId)) {
-        employeeLogMap.set(empId, { inTime: null, outTime: null, inPhoto: null, outPhoto: null });
+        employeeLogMap.set(empId, { inId: null, outId: null, inTime: null, outTime: null, inPhoto: null, outPhoto: null });
       }
       const entry = employeeLogMap.get(empId)!;
 
       if (log.type === 'IN') {
         // Keep earliest IN
         if (!entry.inTime) {
+          entry.inId = log._id.toString();
           entry.inTime = log.timestamp.toISOString();
           entry.inPhoto = log.photoUrl;
         }
       } else if (log.type === 'OUT') {
         // Keep latest OUT (overwrite)
+        entry.outId = log._id.toString();
         entry.outTime = log.timestamp.toISOString();
         entry.outPhoto = log.photoUrl;
       }
@@ -122,6 +124,8 @@ export class AttendanceService {
           first_name: emp.first_name,
           last_name: emp.last_name,
           profile_picture: emp.profile_picture,
+          inId: logEntry.inId,
+          outId: logEntry.outId,
           inTime: logEntry.inTime,
           outTime: logEntry.outTime,
           inPhoto: logEntry.inPhoto,
@@ -138,6 +142,20 @@ export class AttendanceService {
     });
 
     return { date, clockedIn, notClockedIn };
+  }
+
+  async editPunch(id: string, newTimestamp: Date): Promise<IAttendance | null> {
+    const attendance = await Attendance.findById(id);
+    if (!attendance) {
+      throw new Error('Punch not found');
+    }
+    attendance.timestamp = newTimestamp;
+    return await attendance.save();
+  }
+
+  async deletePunch(id: string): Promise<boolean> {
+    const result = await Attendance.findByIdAndDelete(id);
+    return !!result;
   }
 }
 

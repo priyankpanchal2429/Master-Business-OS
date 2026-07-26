@@ -88,6 +88,36 @@ export class AttendanceController {
       res.status(500).json({ message: 'Server Error' });
     }
   }
+  async editPunch(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { timestamp } = req.body;
+      if (!timestamp) {
+        res.status(400).json({ message: 'Missing required field: timestamp' });
+        return;
+      }
+      const updated = await attendanceService.editPunch(id, new Date(timestamp));
+      res.status(200).json({ message: 'Punch updated successfully', attendance: updated });
+    } catch (error: any) {
+      console.error('Error editing punch:', error);
+      res.status(500).json({ message: error.message || 'Server Error' });
+    }
+  }
+
+  async deletePunch(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const success = await attendanceService.deletePunch(id);
+      if (success) {
+        res.status(200).json({ message: 'Punch deleted successfully' });
+      } else {
+        res.status(404).json({ message: 'Punch not found' });
+      }
+    } catch (error: any) {
+      console.error('Error deleting punch:', error);
+      res.status(500).json({ message: error.message || 'Server Error' });
+    }
+  }
 }
 
 export const attendanceController = new AttendanceController();
