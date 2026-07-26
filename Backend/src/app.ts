@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
+import path from 'path';
 import { config } from './config/env';
 import authRoutes from './modules/auth/auth.routes';
 import employeeRoutes from './modules/employees/employee.routes';
@@ -16,6 +17,7 @@ import customerPartsRoutes from './modules/customerParts/customerParts.routes';
 import stickerBatchRoutes from './modules/stickerBatches/stickerBatch.routes';
 import priceListRoutes from './modules/priceLists/priceList.routes';
 import aiAuditorRoutes from './modules/aiAuditor/aiAuditor.routes';
+import attendanceRoutes from './modules/attendance/attendance.routes';
 
 const app: Application = express();
 
@@ -35,6 +37,9 @@ const limiter = rateLimit({
 app.use(limiter);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Serve static files (like attendance photos)
+app.use('/public', express.static(path.join(__dirname, '../public')));
 
 // Helper for Network Range (must be defined before CORS middleware uses it)
 const isLocalNetworkOrigin = (origin: string): boolean => {
@@ -99,6 +104,7 @@ app.use('/api/customer-parts', customerPartsRoutes);
 app.use('/api/sticker-batches', stickerBatchRoutes);
 app.use('/api/price-lists', priceListRoutes);
 app.use('/api/ai-auditor', aiAuditorRoutes);
+app.use('/api/attendance', attendanceRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
     res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });

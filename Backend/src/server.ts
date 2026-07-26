@@ -3,6 +3,7 @@ import app from './app';
 import { config } from './config/env';
 import connectDB from './db';
 import { initKeepAliveCron } from './cron/keepAlive';
+import { startAttendanceCron } from './cron/attendanceCron';
 
 const server = http.createServer(app);
 
@@ -16,6 +17,9 @@ const startServer = async () => {
 
             // Start keep-alive cron (only runs in production)
             initKeepAliveCron();
+
+            // Start attendance photo cleanup cron
+            startAttendanceCron();
         });
     } catch (error) {
         console.error('Failed to start server:', error);

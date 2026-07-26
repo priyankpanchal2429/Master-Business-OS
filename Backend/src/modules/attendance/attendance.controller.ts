@@ -1,0 +1,61 @@
+import { Request, Response } from 'express';
+import { attendanceService } from './attendance.service';
+
+export class AttendanceController {
+  async clockPunch(req: Request, res: Response): Promise<void> {
+    try {
+      const { employeeId, type, timestamp } = req.body;
+      
+      let photoUrl = null;
+      if (req.file) {
+        // Construct the URL path for the saved file
+        // req.file.path is typically something like "public/uploads/attendance/filename.jpg"
+        // We want to serve it as "/public/uploads/attendance/filename.jpg"
+        photoUrl = `/public/uploads/attendance/${req.file.filename}`;
+      }
+
+      if (!employeeId || !type || !timestamp) {
+        res.status(400).json({ message: 'Missing required fields: employeeId, type, or timestamp' });
+        return;
+      }
+
+      const attendance = await attendanceService.clockPunch(
+        employeeId,
+        type,
+        new Date(timestamp),
+        photoUrl
+      );
+
+      res.status(201).json({ message: 'Punch logged successfully', attendance });
+    } catch (error: any) {
+      console.error('Error logging punch:', error);
+      res.status(500).json({ message: error.message || 'Server Error' });
+    }
+  }
+
+  async getLogs(req: Request, res: Response): Promise<void> {
+    try {
+      const { startDate, endDate } = req.query;
+      const logs = await attendanceService.getLogs(
+        startDate as string | undefined,
+        endDate as string | undefined
+      );
+      res.status(200).json(logs);
+    } catch (error: any) {
+      console.error('Error fetching logs:', error);
+      res.status(500).json({ message: 'Server Error' });
+    }
+  }
+
+  async getKioskEmployees(req: Request, res: Response): Promise<void> {
+    try {
+      const employees = await attendanceService.getKioskEmployees();
+      res.status(200).json(employees);
+    } catch (error: any) {
+      console.error('Error fetching kiosk employees:', error);
+      res.status(500).json({ message: 'Server Error' });
+    }
+  }
+}
+
+export const attendanceController = new AttendanceController();
