@@ -76,7 +76,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     const handleReset = () => {
         updateRecord(idx, 'startTime', '');
         updateRecord(idx, 'endTime', '');
-        updateRecord(idx, 'breakMinutes', 60);
+        updateRecord(idx, 'breakMinutes', 0);
 
         // Also clear and close sections
         updateRecord(idx, 'travelStartTime', '');

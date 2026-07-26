@@ -56,6 +56,23 @@ export class AttendanceController {
       res.status(500).json({ message: 'Server Error' });
     }
   }
+  async getKioskLogs(req: Request, res: Response): Promise<void> {
+    try {
+      const { employeeId, date } = req.query;
+      if (!employeeId || !date) {
+        res.status(400).json({ message: 'Missing required query params: employeeId, date' });
+        return;
+      }
+      const logs = await attendanceService.getKioskLogs(
+        employeeId as string,
+        date as string
+      );
+      res.status(200).json(logs);
+    } catch (error: any) {
+      console.error('Error fetching kiosk logs:', error);
+      res.status(500).json({ message: 'Server Error' });
+    }
+  }
 }
 
 export const attendanceController = new AttendanceController();

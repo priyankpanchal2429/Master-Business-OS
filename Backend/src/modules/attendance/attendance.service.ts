@@ -42,10 +42,25 @@ export class AttendanceService {
   }
 
   async getKioskEmployees(): Promise<any[]> {
-    // Return only non-sensitive data required for the Kiosk dropdown
+    // Return only non-sensitive data required for the Kiosk dropdown (includes profile_picture for avatar)
     return await Employee.find({ status: { $ne: 'RESIGNED' } })
-      .select('first_name last_name _id')
+      .select('first_name last_name profile_picture _id')
       .sort({ first_name: 1 })
+      .exec();
+  }
+
+  async getKioskLogs(employeeId: string, date: string): Promise<IAttendance[]> {
+    // Returns logs for a specific employee on a specific date (no auth required, used by Kiosk app)
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    return await Attendance.find({
+      employeeId,
+      timestamp: { $gte: startOfDay, $lte: endOfDay }
+    })
+      .sort({ timestamp: -1 })
       .exec();
   }
 }
