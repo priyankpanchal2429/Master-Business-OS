@@ -7,8 +7,8 @@ import { protect } from '../../middlewares/auth.middleware';
 
 const router = Router();
 
-// Configure Multer for local storage
-const uploadDir = path.join(__dirname, '../../../../public/uploads/attendance');
+// Configure Multer for local storage inside Backend/public
+const uploadDir = path.join(process.cwd(), 'public/uploads/attendance');
 
 // Ensure directory exists
 if (!fs.existsSync(uploadDir)) {

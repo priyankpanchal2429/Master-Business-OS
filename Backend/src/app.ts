@@ -39,7 +39,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Serve static files (like attendance photos)
-app.use('/public', express.static(path.join(__dirname, '../public')));
+app.use('/public', express.static(path.join(process.cwd(), 'public')));
 
 // Helper for Network Range (must be defined before CORS middleware uses it)
 const isLocalNetworkOrigin = (origin: string): boolean => {
