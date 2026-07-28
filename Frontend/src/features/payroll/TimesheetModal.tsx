@@ -218,12 +218,12 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                     }
                 });
 
-                // Auto-fill timesheet rows
+                // Auto-fill timesheet rows on initial sync (only if fields are empty)
                 dailyRecords.forEach((record, index) => {
                     const dayLogs = logsByDate[record.date];
                     if (dayLogs) {
-                        if (dayLogs.in) updateRecord(index, 'startTime', dayLogs.in);
-                        if (dayLogs.out) updateRecord(index, 'endTime', dayLogs.out);
+                        if (dayLogs.in && !record.startTime) updateRecord(index, 'startTime', dayLogs.in);
+                        if (dayLogs.out && !record.endTime) updateRecord(index, 'endTime', dayLogs.out);
                     }
                 });
             } catch (error) {
@@ -233,12 +233,9 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
             }
         };
 
-        // Run immediately on mount, then every 30 seconds
+        // Run once on mount to populate kiosk punches
         syncKiosk();
-        const intervalId = setInterval(syncKiosk, 30000);
-
-        return () => clearInterval(intervalId);
-    }, [employee.id, dailyRecords.length, isFinalized]);
+    }, [employee.id, isFinalized]);
 
     // Loan internal state REMOVED
 

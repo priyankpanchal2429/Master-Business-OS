@@ -1,5 +1,6 @@
 import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
 import Employee from '../../models/Employee';
+import Attendance from '../../models/Attendance';
 import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
 import { LoanService } from '../loans/loan.service';
@@ -283,8 +284,23 @@ export class PayrollService {
             let normalEarnings = 0;
             let otEarnings = 0;
 
-            const processedTimesheet = data.timesheet.map((day: any) => {
+            const processedTimesheet = await Promise.all(data.timesheet.map(async (day: any) => {
                 const stats = this.calculateDailyEarnings(emp, day, hourlyRate);
+
+                // If user reset/cleared all times for this day, delete raw attendance records for this date
+                if (!day.startTime && !day.endTime && !day.travelStartTime && !day.otStartTime) {
+                    try {
+                        const [y, m, d] = day.date.split('-').map(Number);
+                        const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+                        const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
+                        await Attendance.deleteMany({
+                            employeeId: record.employee_id,
+                            timestamp: { $gte: startOfDay, $lte: endOfDay }
+                        });
+                    } catch (e) {
+                        console.error('Failed to delete raw attendance logs for reset date:', e);
+                    }
+                }
 
                 // Update day record with server-calculated values
                 const newDay = {
@@ -298,7 +314,7 @@ export class PayrollService {
                 baseParams += stats.earnings; // Total Daily Earnings (Base + OT) for this day
 
                 return newDay;
-            });
+            }));
 
             // Note: In this system, "base_salary" in record usually tracks the ACCUMULATED earnings from daily shifts if per-day/hourly.
             // Or if Fixed Monthly, it might differ. But User requested "Per-Day Salary ... must be calculated strictly".
