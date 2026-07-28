@@ -39,9 +39,13 @@ export class BiometricService {
       const punchDate = new Date(Date.UTC(year, month - 1, day, hour, minute, second) - (5.5 * 3600 * 1000));
       if (isNaN(punchDate.getTime())) continue;
 
-      // Find employee by biometric_id
+      // Find employee by biometric_id or sequence ID fallback
+      const bioIdNum = parseInt(bioUserId, 10);
       const employee = await Employee.findOne({
-        biometric_id: bioUserId,
+        $or: [
+          { biometric_id: bioUserId },
+          ...(!isNaN(bioIdNum) ? [{ sequence: bioIdNum }] : [])
+        ],
         status: { $ne: 'RESIGNED' },
         deleted_at: null
       });

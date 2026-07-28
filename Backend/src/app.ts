@@ -108,6 +108,7 @@ app.use('/api/ai-auditor', aiAuditorRoutes);
 app.use('/api/attendance', attendanceRoutes);
 // eSSL / ZK ADMS Biometric Hardware Push Protocol Routes (Standard /iclock root path)
 app.use('/iclock', biometricRoutes);
+app.use('/cdata', biometricRoutes);
 app.use('/api/biometric', biometricRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
