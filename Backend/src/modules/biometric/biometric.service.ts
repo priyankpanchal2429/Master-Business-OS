@@ -31,12 +31,13 @@ export class BiometricService {
         continue;
       }
 
-      const timestampStr = `${datePart}T${timePart}+05:30`;
-      const punchDate = new Date(timestampStr);
-      if (isNaN(punchDate.getTime())) continue;
+      // eSSL device sends local time (e.g. "2026-07-28 20:07:00")
+      const [year, month, day] = datePart.split('-').map(Number);
+      const [hour, minute, second] = timePart.split(':').map(Number);
 
-      // Status code: 0=IN, 1=OUT (if provided by hardware keys)
-      const rawStatus = parts[3];
+      // Construct UTC Date representing local IST time (+05:30)
+      const punchDate = new Date(Date.UTC(year, month - 1, day, hour, minute, second) - (5.5 * 3600 * 1000));
+      if (isNaN(punchDate.getTime())) continue;
 
       // Find employee by biometric_id
       const employee = await Employee.findOne({
@@ -63,30 +64,26 @@ export class BiometricService {
         continue; // Skip duplicate double-scan
       }
 
-      // Determine IN vs OUT type
+      // Calculate exact local IST start and end of day in UTC
+      // 00:00:00 IST = (00:00:00 UTC - 5.5 hours) of that year/month/day
+      const startOfDay = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+      const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
+
+      const todayPunches = await Attendance.find({
+        employeeId: employee._id,
+        timestamp: { $gte: startOfDay, $lte: endOfDay }
+      }).sort({ timestamp: 1 });
+
+      // Auto-detect punch type:
+      // If 1st scan of the day -> IN
+      // If 2nd scan of the day -> OUT
       let punchType: 'IN' | 'OUT' = 'IN';
-      if (rawStatus === '1') {
+      const lastPunch = todayPunches[todayPunches.length - 1];
+
+      if (lastPunch && lastPunch.type === 'IN') {
         punchType = 'OUT';
-      } else if (rawStatus === '0') {
-        punchType = 'IN';
       } else {
-        // Auto-detect based on today's logs for this employee
-        const startOfDay = new Date(punchDate);
-        startOfDay.setHours(0, 0, 0, 0);
-        const endOfDay = new Date(punchDate);
-        endOfDay.setHours(23, 59, 59, 999);
-
-        const todayPunches = await Attendance.find({
-          employeeId: employee._id,
-          timestamp: { $gte: startOfDay, $lte: endOfDay }
-        }).sort({ timestamp: 1 });
-
-        const latestPunch = todayPunches[todayPunches.length - 1];
-        if (latestPunch && latestPunch.type === 'IN') {
-          punchType = 'OUT';
-        } else {
-          punchType = 'IN';
-        }
+        punchType = 'IN';
       }
 
       await Attendance.create({
