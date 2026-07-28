@@ -84,16 +84,11 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
             }
 
             const newRecords = dates.map(date => {
-                // Default Shifts
-                const defaultStart = employee.shift_start_time || '08:15';
-                const defaultEnd = employee.shift_end_time || '18:00';
-                const defaultBreak = employee.break_time || 60; // minutes
-
                 return calculateDailyStats(
                     date,
-                    defaultStart,
-                    defaultEnd,
-                    defaultBreak,
+                    '',
+                    '',
+                    0,
                     false, // isTravel
                     rate,
                     employee.shift_end_time
