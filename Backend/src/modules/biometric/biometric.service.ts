@@ -31,7 +31,7 @@ export class BiometricService {
         continue;
       }
 
-      const timestampStr = `${datePart} ${timePart}`;
+      const timestampStr = `${datePart}T${timePart}+05:30`;
       const punchDate = new Date(timestampStr);
       if (isNaN(punchDate.getTime())) continue;
 
