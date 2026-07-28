@@ -50,17 +50,17 @@ export class BiometricService {
         continue;
       }
 
-      // De-duplication: check if identical punch exists within 2 minutes
-      const twoMinsBefore = new Date(punchDate.getTime() - 2 * 60 * 1000);
-      const twoMinsAfter = new Date(punchDate.getTime() + 2 * 60 * 1000);
+      // De-duplication: skip accidental double-scans within 30 seconds
+      const thirtySecsBefore = new Date(punchDate.getTime() - 30 * 1000);
+      const thirtySecsAfter = new Date(punchDate.getTime() + 30 * 1000);
 
       const existingDuplicate = await Attendance.findOne({
         employeeId: employee._id,
-        timestamp: { $gte: twoMinsBefore, $lte: twoMinsAfter }
+        timestamp: { $gte: thirtySecsBefore, $lte: thirtySecsAfter }
       });
 
       if (existingDuplicate) {
-        continue; // Skip duplicate punch
+        continue; // Skip duplicate double-scan
       }
 
       // Determine IN vs OUT type
