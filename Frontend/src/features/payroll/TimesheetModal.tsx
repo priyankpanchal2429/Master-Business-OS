@@ -185,56 +185,56 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         }
     };
 
-    // Auto-sync kiosk attendance logs — polls every 30 seconds for live updates
-    React.useEffect(() => {
+    // Sync kiosk attendance logs
+    const handleSyncKiosk = useCallback(async (force = false) => {
         if (!dailyRecords.length || isFinalized) return;
 
-        const syncKiosk = async () => {
-            try {
-                setIsSyncing(true);
-                const startDateStr = dailyRecords[0].date;
-                const endDateStr = dailyRecords[dailyRecords.length - 1].date;
+        try {
+            setIsSyncing(true);
+            const startDateStr = dailyRecords[0].date;
+            const endDateStr = dailyRecords[dailyRecords.length - 1].date;
 
-                const logs = await fetchKioskAttendanceLogs(employee.id, startDateStr, endDateStr);
+            const logs = await fetchKioskAttendanceLogs(employee.id, startDateStr, endDateStr);
 
-                // Group logs by date: earliest IN, latest OUT per day
-                const logsByDate: { [key: string]: { in?: string; out?: string } } = {};
+            // Group logs by date: earliest IN, latest OUT per day
+            const logsByDate: { [key: string]: { in?: string; out?: string } } = {};
 
-                logs.forEach((log: any) => {
-                    const logDate = new Date(log.timestamp);
-                    const dateStr = format(logDate, 'yyyy-MM-dd');
-                    const timeStr = format(logDate, 'HH:mm');
+            logs.forEach((log: any) => {
+                const logDate = new Date(log.timestamp);
+                const dateStr = format(logDate, 'yyyy-MM-dd');
+                const timeStr = format(logDate, 'HH:mm');
 
-                    if (!logsByDate[dateStr]) logsByDate[dateStr] = {};
+                if (!logsByDate[dateStr]) logsByDate[dateStr] = {};
 
-                    if (log.type === 'IN') {
-                        if (!logsByDate[dateStr].in || timeStr < logsByDate[dateStr].in!) {
-                            logsByDate[dateStr].in = timeStr;
-                        }
-                    } else if (log.type === 'OUT') {
-                        if (!logsByDate[dateStr].out || timeStr > logsByDate[dateStr].out!) {
-                            logsByDate[dateStr].out = timeStr;
-                        }
+                if (log.type === 'IN') {
+                    if (!logsByDate[dateStr].in || timeStr < logsByDate[dateStr].in!) {
+                        logsByDate[dateStr].in = timeStr;
                     }
-                });
-
-                // Auto-fill timesheet rows on initial sync (only if fields are empty)
-                dailyRecords.forEach((record, index) => {
-                    const dayLogs = logsByDate[record.date];
-                    if (dayLogs) {
-                        if (dayLogs.in && !record.startTime) updateRecord(index, 'startTime', dayLogs.in);
-                        if (dayLogs.out && !record.endTime) updateRecord(index, 'endTime', dayLogs.out);
+                } else if (log.type === 'OUT') {
+                    if (!logsByDate[dateStr].out || timeStr > logsByDate[dateStr].out!) {
+                        logsByDate[dateStr].out = timeStr;
                     }
-                });
-            } catch (error) {
-                console.error('Auto-sync kiosk logs failed (non-blocking):', error);
-            } finally {
-                setIsSyncing(false);
-            }
-        };
+                }
+            });
 
-        // Run once on mount to populate kiosk punches
-        syncKiosk();
+            // Fill timesheet rows from kiosk logs (on force/button click overwrite, on auto-sync fill empty fields)
+            dailyRecords.forEach((record, index) => {
+                const dayLogs = logsByDate[record.date];
+                if (dayLogs) {
+                    if (dayLogs.in && (force || !record.startTime)) updateRecord(index, 'startTime', dayLogs.in);
+                    if (dayLogs.out && (force || !record.endTime)) updateRecord(index, 'endTime', dayLogs.out);
+                }
+            });
+        } catch (error) {
+            console.error('Sync kiosk logs failed:', error);
+        } finally {
+            setIsSyncing(false);
+        }
+    }, [dailyRecords, isFinalized, employee.id, updateRecord]);
+
+    // Auto-sync kiosk attendance logs on mount
+    React.useEffect(() => {
+        handleSyncKiosk(false);
     }, [employee.id, isFinalized]);
 
     // Loan internal state REMOVED
@@ -300,6 +300,17 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                         <div className="h-10 w-px bg-slate-200"></div>
 
                         <div className="flex items-center gap-3">
+                            {!isFinalized && (
+                                <button
+                                    onClick={() => handleSyncKiosk(true)}
+                                    disabled={isSyncing}
+                                    title="Sync kiosk attendance logs"
+                                    className={`h-11 px-5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 dark:bg-dark-hover dark:hover:bg-slate-700 text-slate-700 dark:text-dark-text rounded-xl font-bold flex items-center gap-2 transition-all border border-slate-200 dark:border-dark-border ${isSyncing ? 'opacity-70 cursor-wait' : ''}`}
+                                >
+                                    <Icons.RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                                    <span>{isSyncing ? 'Syncing...' : 'Sync Kiosk'}</span>
+                                </button>
+                            )}
                             {onSave && !isFinalized && (
                                 <button
                                     onClick={async () => {
