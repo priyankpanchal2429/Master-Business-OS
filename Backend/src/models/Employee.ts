@@ -19,6 +19,7 @@ export interface IEmployee extends Document {
     // Carry Forward Balance REMOVED
     // New Fields
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string;
     address?: string;
     emergency_contact?: {
@@ -75,6 +76,7 @@ const EmployeeSchema: Schema = new Schema({
 
     // New Fields
     profile_picture: { type: String },
+    biometric_id: { type: String, index: true, sparse: true },
     mobile_number: { type: String },
     address: { type: String },
     emergency_contact: {

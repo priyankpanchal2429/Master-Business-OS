@@ -16,6 +16,7 @@ export interface Employee {
     sequence?: number;
     // Extended properties
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string;
     address?: string;
     emergency_contact?: {

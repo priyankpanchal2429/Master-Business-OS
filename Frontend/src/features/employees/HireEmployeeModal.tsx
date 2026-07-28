@@ -23,6 +23,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
     // Personal Information
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
+    const [biometricId, setBiometricId] = useState('');
     const [mobile, setMobile] = useState('');
     const [birthday, setBirthday] = useState('');
     const [age, setAge] = useState(0);
@@ -102,6 +103,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
         if (isOpen && initialData) {
             setFirstName(initialData.first_name || '');
             setLastName(initialData.last_name || '');
+            setBiometricId(initialData.biometric_id || '');
             setMobile(initialData.mobile_number || '');
             // FIX: Extract YYYY-MM-DD from ISO date (handles formats like "2000-01-15T00:00:00.000Z")
             setBirthday(initialData.date_of_birth ? initialData.date_of_birth?.split('T')[0] : '');
@@ -129,6 +131,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             // Reset for new hire
             setFirstName('');
             setLastName('');
+            setBiometricId('');
             setMobile('');
             setBirthday('');
             setAddress('');
@@ -204,6 +207,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
         const payload = {
             first_name: firstName,
             last_name: lastName,
+            biometric_id: biometricId || undefined,
             mobile_number: mobile,
 
             // Personal - only send if filled
@@ -364,8 +368,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     </div>
                                 </div>
 
-                                {/* Contact, Birthday, Age */}
-                                <div className="grid grid-cols-3 gap-4">
+                                {/* Contact, Birthday, Biometric ID, Age */}
+                                <div className="grid grid-cols-4 gap-4">
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
                                             Phone <span className="text-red-400">*</span>
@@ -377,6 +381,18 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                             value={mobile}
                                             onChange={e => setMobile(e.target.value.replace(/\D/g, ''))}
                                             maxLength={10}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
+                                            Biometric ID / Device ID
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400 transition-all"
+                                            placeholder="101"
+                                            value={biometricId}
+                                            onChange={e => setBiometricId(e.target.value)}
                                         />
                                     </div>
                                     <div>
