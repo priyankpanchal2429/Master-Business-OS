@@ -6,7 +6,8 @@ export class AttendanceService {
     employeeId: string,
     type: 'IN' | 'OUT',
     timestamp: Date,
-    photoUrl: string | null
+    photoUrl: string | null,
+    source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'MOBILE'
   ): Promise<IAttendance> {
     const employee = await Employee.findById(employeeId);
     if (!employee) {
@@ -17,7 +18,8 @@ export class AttendanceService {
       employeeId,
       type,
       timestamp,
-      photoUrl
+      photoUrl,
+      source
     });
 
     return await attendance.save();
@@ -153,12 +155,15 @@ export class AttendanceService {
     return { date, clockedIn, notClockedIn };
   }
 
-  async editPunch(id: string, newTimestamp: Date): Promise<IAttendance | null> {
+  async editPunch(id: string, newTimestamp: Date, source?: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL'): Promise<IAttendance | null> {
     const attendance = await Attendance.findById(id);
     if (!attendance) {
       throw new Error('Punch not found');
     }
     attendance.timestamp = newTimestamp;
+    if (source) {
+      attendance.source = source;
+    }
     return await attendance.save();
   }
 

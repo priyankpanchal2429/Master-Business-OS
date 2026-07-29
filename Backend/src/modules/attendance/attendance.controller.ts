@@ -4,7 +4,7 @@ import { attendanceService } from './attendance.service';
 export class AttendanceController {
   async clockPunch(req: Request, res: Response): Promise<void> {
     try {
-      const { employeeId, type, timestamp } = req.body;
+      const { employeeId, type, timestamp, source } = req.body;
       
       let photoUrl = null;
       if (req.file) {
@@ -23,7 +23,8 @@ export class AttendanceController {
         employeeId,
         type,
         new Date(timestamp),
-        photoUrl
+        photoUrl,
+        source || 'MOBILE'
       );
 
       res.status(201).json({ message: 'Punch logged successfully', attendance });
@@ -106,12 +107,12 @@ export class AttendanceController {
   async editPunch(req: Request, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const { timestamp } = req.body;
+      const { timestamp, source } = req.body;
       if (!timestamp) {
         res.status(400).json({ message: 'Missing required field: timestamp' });
         return;
       }
-      const updated = await attendanceService.editPunch(id, new Date(timestamp));
+      const updated = await attendanceService.editPunch(id, new Date(timestamp), source);
       res.status(200).json({ message: 'Punch updated successfully', attendance: updated });
     } catch (error: any) {
       console.error('Error editing punch:', error);

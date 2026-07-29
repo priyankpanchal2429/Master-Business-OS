@@ -165,6 +165,7 @@ export default function App() {
       fd.append('employeeId', selectedEmployee._id);
       fd.append('type', punchType);
       fd.append('timestamp', new Date().toISOString());
+      fd.append('source', 'MOBILE');
       
       const fileUri = Platform.OS === 'android' ? capturedPhoto.uri : capturedPhoto.uri.replace('file://', '');
       fd.append('photo', {
@@ -219,7 +220,7 @@ export default function App() {
       let h = parseInt(editHour, 10) || 12; const m = parseInt(editMinute, 10) || 0;
       if (editAmPm === 'PM' && h !== 12) h += 12; if (editAmPm === 'AM' && h === 12) h = 0;
       const nd = new Date(editPunchTime); nd.setHours(h, m, 0, 0);
-      await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, { timestamp: nd.toISOString() });
+      await axios.put(`${API_URL}/attendance/punch/${editPunchId}`, { timestamp: nd.toISOString(), source: 'MOBILE' });
       fetchTodayDashboard(); if (activeTab === 'history') fetchHistoryDashboard(selectedDate);
       setShowTimePicker(false); setEditPunchId(null);
     } catch { Alert.alert('Error', 'Could not update time'); }
