@@ -24,9 +24,24 @@ export class BiometricController {
    */
   async handleLogPush(req: Request, res: Response): Promise<void> {
     try {
-      const deviceSn = req.query.SN as string || 'UNKNOWN';
-      const rawText = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      const deviceSn = (req.query.SN || req.query.sn) as string || 'UNKNOWN';
+      let rawText = '';
 
+      if (typeof req.body === 'string') {
+        rawText = req.body;
+      } else if (Buffer.isBuffer(req.body)) {
+        rawText = req.body.toString('utf-8');
+      } else if (req.body && typeof req.body === 'object') {
+        // If express.urlencoded parsed first line as object key
+        const keys = Object.keys(req.body);
+        if (keys.length > 0 && keys[0].includes('\t')) {
+          rawText = keys[0];
+        } else {
+          rawText = JSON.stringify(req.body);
+        }
+      }
+
+      console.log(`[Biometric Push] Device SN: ${deviceSn}, Received ${rawText.length} bytes`);
       const count = await biometricService.processAdmsLogPush(rawText, deviceSn);
 
       res.setHeader('Content-Type', 'text/plain');

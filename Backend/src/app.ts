@@ -36,6 +36,7 @@ const limiter = rateLimit({
 
 // Middleware
 app.use(limiter);
+app.use(express.text({ limit: '10mb', type: ['text/*', 'plain/*', 'application/octet-stream'] }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
