@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, SafeAreaView,
   ActivityIndicator, Alert, Modal, Image, ScrollView,
-  StatusBar, Dimensions, Platform, RefreshControl
+  StatusBar, Dimensions, Platform, RefreshControl, AppState
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
@@ -14,7 +14,7 @@ const BG_COLOR = '#F6F8FC';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const LATE_THRESHOLD_HOUR = 9;
 
-type Employee = { _id: string; first_name: string; last_name: string; biometric_id?: string; sequence?: number; profile_picture?: string };
+type Employee = { _id: string; first_name: string; last_name: string; biometric_id?: string; employee_no?: string; sequence?: number; profile_picture?: string };
 type DashboardEmployee = Employee & {
   inId?: string | null; outId?: string | null;
   inTime?: string | null; outTime?: string | null;
@@ -86,12 +86,25 @@ export default function App() {
 
   // ---- EFFECTS ----
   useEffect(() => {
+    console.warn("!!! ATTENDANCE APP UPDATED - VERSION 2.1 !!!");
     fetchEmployees();
     fetchTodayDashboard();
     const t1 = setInterval(() => setCurrentTime(new Date()), 1000);
-    const t2 = setInterval(fetchTodayDashboard, 30000);
+    const t2 = setInterval(() => {
+      fetchTodayDashboard();
+      fetchEmployees();
+    }, 30000);
     return () => { clearInterval(t1); clearInterval(t2); };
   }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (nextAppState === 'active') {
+        onRefresh();
+      }
+    });
+    return () => subscription.remove();
+  }, [onRefresh]);
 
   useEffect(() => {
     if (activeTab === 'history') fetchHistoryDashboard(selectedDate);
@@ -309,7 +322,11 @@ export default function App() {
                 </TouchableOpacity>
               </View>
               <View style={styles.cameraFooter}>
+                <View style={{ width: 44 }} />
                 <TouchableOpacity style={styles.captureBtn} onPress={handleCapture}><View style={styles.captureBtnInner} /></TouchableOpacity>
+                <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')} style={styles.closeCameraBtn}>
+                  <Ionicons name="camera-reverse" size={26} color="#FFF" />
+                </TouchableOpacity>
               </View>
             </SafeAreaView>
           </CameraView>
@@ -321,7 +338,7 @@ export default function App() {
   // ---- RENDER LOG ROW (shared between home & history) ----
   const renderLogRow = (emp: DashboardEmployee, allowEdit: boolean) => {
     const badge = getStatusBadge(emp);
-    const bioId = emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
+    const bioId = emp.employee_no || emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
     return (
       <View key={emp._id} style={styles.logRow}>
         <View style={styles.logHeader}>
@@ -329,7 +346,7 @@ export default function App() {
           <View style={styles.logNameGroup}>
             <View>
               <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
-              {bioId && <Text style={styles.idBadgeText}>ID: {bioId}</Text>}
+              {bioId && <Text style={styles.idBadgeText}>Employee No: {bioId}</Text>}
             </View>
             <View style={[styles.logBadge, { backgroundColor: badge.bg }]}>
               <Text style={[styles.logBadgeText, { color: badge.color }]}>{badge.label}</Text>
@@ -406,7 +423,7 @@ export default function App() {
     >
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Kiosk</Text>
+        <Text style={styles.headerTitle}>Rajesh Engineering | Kiosk</Text>
         <Text style={styles.headerDate}>
           {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         </Text>
@@ -423,7 +440,7 @@ export default function App() {
             const status = getEmployeeStatus(emp._id);
             const isWorking = status && status.inTime && !status.outTime;
             const isDone = status && status.outTime;
-            const bioId = emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
+            const bioId = emp.employee_no || emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
             return (
               <TouchableOpacity key={emp._id} style={styles.gridItem} activeOpacity={0.7} onPress={() => handleEmployeeTap(emp)}>
                 <View style={styles.gridAvatarWrapper}>
@@ -432,7 +449,7 @@ export default function App() {
                   {isDone && <View style={styles.statusDotDone} />}
                 </View>
                 <Text style={styles.gridName} numberOfLines={1}>{emp.first_name}</Text>
-                {bioId && <Text style={styles.gridBioId}>ID: {bioId}</Text>}
+                {bioId && <Text style={styles.gridBioId}>Employee No: {bioId}</Text>}
                 {isWorking && status?.inTime && <Text style={styles.gridStatusIn}>{formatTime(status.inTime)}</Text>}
                 {isDone && <Text style={styles.gridStatusDone}>Done</Text>}
                 {!isWorking && !isDone && <Text style={styles.gridStatusOut}>Absent</Text>}
@@ -573,8 +590,8 @@ export default function App() {
                   {renderAvatar(selectedEmployee, 64)}
                   <View style={styles.sheetProfileInfo}>
                     <Text style={styles.sheetName}>{selectedEmployee.first_name} {selectedEmployee.last_name}</Text>
-                    {(selectedEmployee.biometric_id || selectedEmployee.sequence) && (
-                      <Text style={styles.sheetBioIdText}>Biometric ID: {selectedEmployee.biometric_id || selectedEmployee.sequence}</Text>
+                    {(selectedEmployee.employee_no || selectedEmployee.biometric_id || selectedEmployee.sequence) && (
+                      <Text style={styles.sheetBioIdText}>Employee No: {selectedEmployee.employee_no || selectedEmployee.biometric_id || selectedEmployee.sequence}</Text>
                     )}
                     {(() => {
                       const st = getEmployeeStatus(selectedEmployee._id);
@@ -679,7 +696,7 @@ const styles = StyleSheet.create({
   statusDotWorking: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#10B981', borderWidth: 2, borderColor: BG_COLOR },
   statusDotDone: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#64748B', borderWidth: 2, borderColor: BG_COLOR },
   gridName: { fontSize: 13, fontWeight: '700', color: '#0F172A', textAlign: 'center' },
-  gridBioId: { fontSize: 10, fontWeight: '700', color: PRIMARY_COLOR, textAlign: 'center', marginTop: 1 },
+  gridBioId: { fontSize: 11, fontWeight: '800', color: PRIMARY_COLOR, textAlign: 'center', marginTop: 1 },
   idBadgeText: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 1 },
   sheetBioIdText: { fontSize: 13, fontWeight: '700', color: PRIMARY_COLOR, marginBottom: 2 },
   gridStatusIn: { fontSize: 11, fontWeight: '600', color: '#059669', textAlign: 'center' },
@@ -779,7 +796,7 @@ const styles = StyleSheet.create({
   cameraHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 24 },
   closeCameraBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   cameraHeaderText: { color: '#FFF', fontSize: 16, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
-  cameraFooter: { paddingBottom: 60, alignItems: 'center' },
+  cameraFooter: { paddingBottom: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
   captureBtn: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.4)', justifyContent: 'center', alignItems: 'center' },
   captureBtnInner: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFF' },
   previewHeader: { padding: 24, alignItems: 'center' },
