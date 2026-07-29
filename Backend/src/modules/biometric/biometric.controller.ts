@@ -8,7 +8,8 @@ export class BiometricController {
    */
   async handleHandshake(req: Request, res: Response): Promise<void> {
     try {
-      const deviceSn = req.query.SN as string || 'UNKNOWN';
+      const deviceSn = (req.query.SN || req.query.sn) as string || 'UNKNOWN';
+      console.log(`[Biometric Handshake] Device SN: ${deviceSn}, URL: ${req.originalUrl}`);
       res.setHeader('Content-Type', 'text/plain');
       // Response required by ZK/eSSL ADMS protocol
       res.status(200).send(`OK`);
