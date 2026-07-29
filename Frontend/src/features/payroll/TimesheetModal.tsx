@@ -217,12 +217,16 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                 }
             });
 
-            // Fill timesheet rows from kiosk logs (on force/button click overwrite, on auto-sync fill empty fields)
+            // Fill/Sync timesheet rows from kiosk logs (on force Sync Kiosk click, mirror attendance collection exactly)
             dailyRecords.forEach((record, index) => {
                 const dayLogs = logsByDate[record.date];
-                if (dayLogs) {
-                    if (dayLogs.in && (force || !record.startTime)) updateRecord(index, 'startTime', dayLogs.in);
-                    if (dayLogs.out && (force || !record.endTime)) updateRecord(index, 'endTime', dayLogs.out);
+                if (force) {
+                    // Full overwrite sync from Attendance collection single source of truth
+                    updateRecord(index, 'startTime', dayLogs?.in || '');
+                    updateRecord(index, 'endTime', dayLogs?.out || '');
+                } else if (dayLogs) {
+                    if (dayLogs.in && !record.startTime) updateRecord(index, 'startTime', dayLogs.in);
+                    if (dayLogs.out && !record.endTime) updateRecord(index, 'endTime', dayLogs.out);
                 }
             });
         } catch (error) {
