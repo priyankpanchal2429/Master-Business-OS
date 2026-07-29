@@ -368,8 +368,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     </div>
                                 </div>
 
-                                {/* Contact, Birthday, Biometric ID, Age */}
-                                <div className="grid grid-cols-4 gap-4">
+                                {/* Phone & Biometric ID Row */}
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
                                             Phone <span className="text-red-400">*</span>
@@ -395,6 +395,10 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                             onChange={e => setBiometricId(e.target.value)}
                                         />
                                     </div>
+                                </div>
+
+                                {/* Birthday & Age Row */}
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">Birthday</label>
                                         <input
@@ -407,8 +411,13 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                     </div>
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">Age</label>
-                                        <div className="w-full bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border/60 rounded-xl px-4 py-3 text-slate-600 dark:text-slate-300 font-bold">
-                                            {age ? `${age} yrs` : '-'}
+                                        <div className="w-full h-[50px] bg-slate-100/70 dark:bg-dark-hover/70 border border-slate-200 dark:border-dark-border/60 rounded-xl px-4 flex items-center justify-between text-slate-700 dark:text-slate-200 font-medium">
+                                            <span>{age ? `${age} years old` : 'Not specified'}</span>
+                                            {age ? (
+                                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/40 dark:text-blue-400">
+                                                    {age} yrs
+                                                </span>
+                                            ) : null}
                                         </div>
                                     </div>
                                 </div>

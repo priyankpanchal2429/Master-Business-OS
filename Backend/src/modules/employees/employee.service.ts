@@ -65,6 +65,7 @@ export class EmployeeService {
                 existingEmployee.department = data.department;
                 existingEmployee.base_salary = data.base_salary;
                 existingEmployee.profile_picture = data.profile_picture;
+                existingEmployee.biometric_id = data.biometric_id;
                 existingEmployee.mobile_number = data.mobile_number;
                 existingEmployee.address = data.address;
                 existingEmployee.emergency_contact = data.emergency_contact;
@@ -98,6 +99,7 @@ export class EmployeeService {
                     base_salary: data.base_salary,
                     // Extended Fields
                     profile_picture: data.profile_picture,
+                    biometric_id: data.biometric_id,
                     mobile_number: data.mobile_number,
                     address: data.address,
                     emergency_contact: data.emergency_contact,

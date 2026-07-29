@@ -28,6 +28,7 @@ export interface CreateEmployeeDTO {
     base_salary: number;
     // New Fields
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string; // Required by User, but mapped here
     address?: string;
     emergency_contact?: {
@@ -59,6 +60,7 @@ export interface UpdateEmployeeDTO {
 
     // Extended Fields
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string;
     address?: string;
     emergency_contact?: {
