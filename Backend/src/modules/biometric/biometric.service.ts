@@ -40,11 +40,13 @@ export class BiometricService {
       if (isNaN(punchDate.getTime())) continue;
 
       // Find employee by biometric_id or sequence ID fallback
-      const bioIdNum = parseInt(bioUserId, 10);
+      const cleanBioId = bioUserId.trim();
+      const bioIdNum = parseInt(cleanBioId, 10);
       const employee = await Employee.findOne({
         $or: [
+          { biometric_id: cleanBioId },
           { biometric_id: bioUserId },
-          ...(!isNaN(bioIdNum) ? [{ sequence: bioIdNum }] : [])
+          ...(!isNaN(bioIdNum) ? [{ biometric_id: String(bioIdNum) }, { sequence: bioIdNum }] : [])
         ],
         status: { $ne: 'RESIGNED' },
         deleted_at: null
