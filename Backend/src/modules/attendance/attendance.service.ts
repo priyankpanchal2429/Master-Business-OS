@@ -1,5 +1,6 @@
 import Attendance, { IAttendance } from '../../models/Attendance';
 import Employee from '../../models/Employee';
+import { PayrollRecord } from '../../models/Payroll';
 
 export class AttendanceService {
   async clockPunch(
@@ -74,7 +75,7 @@ export class AttendanceService {
   async getKioskDashboard(date: string, timezoneOffsetMins: number = -330): Promise<{ date: string; clockedIn: any[]; notClockedIn: any[] }> {
     // 1. Get all active employees (no profile_picture for speed)
     const allEmployees = await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
-      .select('first_name last_name _id')
+      .select('first_name last_name biometric_id sequence _id')
       .sort({ first_name: 1 })
       .lean()
       .exec();
@@ -134,6 +135,8 @@ export class AttendanceService {
           _id: emp._id,
           first_name: emp.first_name,
           last_name: emp.last_name,
+          biometric_id: emp.biometric_id,
+          sequence: emp.sequence,
           profile_picture: emp.profile_picture,
           inId: logEntry.inId,
           outId: logEntry.outId,
@@ -147,6 +150,8 @@ export class AttendanceService {
           _id: emp._id,
           first_name: emp.first_name,
           last_name: emp.last_name,
+          biometric_id: emp.biometric_id,
+          sequence: emp.sequence,
           profile_picture: emp.profile_picture
         });
       }
@@ -164,11 +169,82 @@ export class AttendanceService {
     if (source) {
       attendance.source = source;
     }
-    return await attendance.save();
+    const saved = await attendance.save();
+
+    // Sync edit with any PayrollRecord.timesheet rows for this employee
+    try {
+      const istTime = new Date(newTimestamp.getTime() + (5.5 * 3600 * 1000));
+      const dateStr = istTime.toISOString().split('T')[0];
+      const hours = String(istTime.getUTCHours()).padStart(2, '0');
+      const mins = String(istTime.getUTCMinutes()).padStart(2, '0');
+      const timeStr = `${hours}:${mins}`;
+
+      const records = await PayrollRecord.find({ employee_id: attendance.employeeId });
+      for (const rec of records) {
+        if (rec.timesheet && rec.timesheet.length > 0) {
+          let updated = false;
+          rec.timesheet = rec.timesheet.map((day: any) => {
+            if (day.date === dateStr) {
+              updated = true;
+              if (attendance.type === 'IN') {
+                return { ...day, startTime: timeStr };
+              } else if (attendance.type === 'OUT') {
+                return { ...day, endTime: timeStr };
+              }
+            }
+            return day;
+          });
+          if (updated) {
+            rec.markModified('timesheet');
+            await rec.save();
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to sync editPunch with PayrollRecord timesheet:', e);
+    }
+
+    return saved;
   }
 
   async deletePunch(id: string): Promise<boolean> {
+    const attendance = await Attendance.findById(id);
+    if (!attendance) return false;
+
+    const empId = attendance.employeeId;
+    const punchType = attendance.type;
+    const istTime = new Date(attendance.timestamp.getTime() + (5.5 * 3600 * 1000));
+    const dateStr = istTime.toISOString().split('T')[0];
+
     const result = await Attendance.findByIdAndDelete(id);
+
+    // Sync deletion with any PayrollRecord.timesheet rows for this employee
+    try {
+      const records = await PayrollRecord.find({ employee_id: empId });
+      for (const rec of records) {
+        if (rec.timesheet && rec.timesheet.length > 0) {
+          let updated = false;
+          rec.timesheet = rec.timesheet.map((day: any) => {
+            if (day.date === dateStr) {
+              updated = true;
+              if (punchType === 'IN') {
+                return { ...day, startTime: '' };
+              } else if (punchType === 'OUT') {
+                return { ...day, endTime: '' };
+              }
+            }
+            return day;
+          });
+          if (updated) {
+            rec.markModified('timesheet');
+            await rec.save();
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to sync deletePunch with PayrollRecord timesheet:', e);
+    }
+
     return !!result;
   }
 }
