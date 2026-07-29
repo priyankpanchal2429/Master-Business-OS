@@ -1,5 +1,6 @@
 import Attendance, { IAttendance } from '../../models/Attendance';
 import Employee from '../../models/Employee';
+import { PayrollRecord } from '../../models/Payroll';
 
 export class BiometricService {
   /**
@@ -99,6 +100,39 @@ export class BiometricService {
         photoUrl: null,
         source: 'BIOMETRIC'
       });
+
+      // Sync punch to PayrollRecord timesheet for Single Source of Truth on Web & Mobile
+      try {
+        const istTime = new Date(punchDate.getTime() + (5.5 * 3600 * 1000));
+        const dateStr = istTime.toISOString().split('T')[0];
+        const hours = String(istTime.getUTCHours()).padStart(2, '0');
+        const mins = String(istTime.getUTCMinutes()).padStart(2, '0');
+        const timeStr = `${hours}:${mins}`;
+
+        const records = await PayrollRecord.find({ employee_id: employee._id });
+        for (const rec of records) {
+          if (rec.timesheet && rec.timesheet.length > 0) {
+            let updated = false;
+            rec.timesheet = rec.timesheet.map((day: any) => {
+              if (day.date === dateStr) {
+                updated = true;
+                if (punchType === 'IN') {
+                  return { ...day, startTime: timeStr };
+                } else if (punchType === 'OUT') {
+                  return { ...day, endTime: timeStr };
+                }
+              }
+              return day;
+            });
+            if (updated) {
+              rec.markModified('timesheet');
+              await rec.save();
+            }
+          }
+        }
+      } catch (e) {
+        console.error('[Biometric Sync] Failed to sync punch to PayrollRecord timesheet:', e);
+      }
 
       processedCount++;
     }
