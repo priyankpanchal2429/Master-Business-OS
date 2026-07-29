@@ -7,11 +7,11 @@ const router = Router();
 router.use(text({ type: '*/*', limit: '10mb' }));
 
 // eSSL / ZK ADMS HTTP Push Protocol Standard Endpoints
-const cdataPaths = ['/cdata', '/cdata.aspx', '/cdata.php'];
-const getrequestPaths = ['/getrequest', '/getrequest.aspx', '/getrequest.php'];
-const devicecmdPaths = ['/devicecmd', '/devicecmd.aspx', '/devicecmd.php'];
-const fdataPaths = ['/fdata', '/fdata.aspx', '/fdata.php'];
-const pushPaths = ['/push', '/push.aspx', '/push.php'];
+const cdataPaths = ['/', '/cdata', '/cdata.aspx', '/cdata.php'];
+const getrequestPaths = ['/', '/getrequest', '/getrequest.aspx', '/getrequest.php'];
+const devicecmdPaths = ['/', '/devicecmd', '/devicecmd.aspx', '/devicecmd.php'];
+const fdataPaths = ['/', '/fdata', '/fdata.aspx', '/fdata.php'];
+const pushPaths = ['/', '/push', '/push.aspx', '/push.php'];
 
 router.get(cdataPaths, biometricController.handleHandshake);
 router.get(getrequestPaths, biometricController.handleHandshake);
