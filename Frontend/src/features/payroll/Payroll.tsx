@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 
@@ -281,164 +281,163 @@ export const Payroll: React.FC = () => {
     };
 
     // Load Initial Data (Optimized Parallel Loading)
-    useEffect(() => {
-        const loadInitialData = async () => {
-            setLoading(true);
+    // Load Initial & Live Polling Data
+    const loadInitialData = useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
 
-            try {
-                // 1. Fetch Periods FIRST (to get periodStartDate for effective salary)
-                const periodsRes = await getPayrollPeriods();
-                const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
+        try {
+            // 1. Fetch Periods FIRST
+            const periodsRes = await getPayrollPeriods();
+            const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
-                // 2. Now fetch employees WITH period start date (for effective salary)
-                const periodStartDate = match?.start_date?.split('T')[0] || period.startStr;
-                const empRes = await getPayrollEmployees(periodStartDate);
+            // 2. Fetch employees WITH period start date
+            const periodStartDate = match?.start_date?.split('T')[0] || period.startStr;
+            const empRes = await getPayrollEmployees(periodStartDate);
 
-                // 3. Process Employees (Fast Render)
-                const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const mapped = list.map((e: any) => ({
-                    id: String(e.id || e._id),
-                    name: e.name, // Pre-formatted in backend now
-                    first_name: e.first_name,
-                    last_name: e.last_name,
-                    role: e.job_title,
-                    status: e.status,
-                    department: e.department,
-                    // profile_picture: REMOVED (Lazy Loaded)
-                    per_day_salary: e.per_day_salary, // NOW this is the EFFECTIVE salary for the period!
-                    base_salary: e.base_salary,
-                    shift_start_time: e.shift_start_time,
-                    shift_end_time: e.shift_end_time,
-                    break_time: e.break_time,
-                    loan_weekly_deduction: e.loan_weekly_deduction || 0,
-                    loan_balance_amount: e.loan_balance_amount || 0,
-                    loan_total_amount: e.loan_total_amount || 0,
-                    mobile_number: e.mobile_number,
-                })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
+            // 3. Process Employees
+            const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const mapped = list.map((e: any) => ({
+                id: String(e.id || e._id),
+                name: e.name,
+                first_name: e.first_name,
+                last_name: e.last_name,
+                role: e.job_title,
+                status: e.status,
+                department: e.department,
+                per_day_salary: e.per_day_salary,
+                base_salary: e.base_salary,
+                shift_start_time: e.shift_start_time,
+                shift_end_time: e.shift_end_time,
+                break_time: e.break_time,
+                loan_weekly_deduction: e.loan_weekly_deduction || 0,
+                loan_balance_amount: e.loan_balance_amount || 0,
+                loan_total_amount: e.loan_total_amount || 0,
+                mobile_number: e.mobile_number,
+            })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
 
-                setEmployees(mapped);
+            setEmployees(mapped);
 
-                // 4. Determine Period (reusing match from step 1)
-                let currentPeriodId = null;
-                if (match) {
-                    currentPeriodId = match._id;
-                    setBackendPeriodId(match._id);
+            // 4. Determine Period
+            let currentPeriodId = null;
+            if (match) {
+                currentPeriodId = match._id;
+                setBackendPeriodId(match._id);
 
-                    // 4. Fetch Attendance Logs (Heavy Data) - Secondary Call
-                    const logsRes = await getAttendanceLogs(currentPeriodId);
-                    const logs = logsRes.data || logsRes || {};
+                // Fetch Attendance Logs
+                const logsRes = await getAttendanceLogs(currentPeriodId);
+                const logs = logsRes.data || logsRes || {};
 
-                    const nextRecordMap: Record<string, string> = {};
-                    const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; loanOpeningBalance?: number; manualAdditions?: number; manualDeductions?: number; manualReason?: string; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
-                    const dates = generateDateRange(period.startStr, period.endStr);
-                    const loadedPaidIds = new Set<string>();
+                const nextRecordMap: Record<string, string> = {};
+                const nextData: Record<string, { records: DailyWorkRecord[]; advanceEntries: AdvanceEntry[]; loanEmiAmount?: number; loanOpeningBalance?: number; manualAdditions?: number; manualDeductions?: number; manualReason?: string; accumulatedBonus?: number; pastBonusStats?: { days: number; paid: number }; total_present_days_till_date?: number; bonus_amount_till_date?: number }> = {};
+                const dates = generateDateRange(period.startStr, period.endStr);
+                const loadedPaidIds = new Set<string>();
 
-                    mapped.forEach((emp: UIEmployee) => {
-                        const empLog = logs[emp.id];
-                        if (empLog) {
-                            nextRecordMap[emp.id] = empLog.recordId;
+                mapped.forEach((emp: UIEmployee) => {
+                    const empLog = logs[emp.id];
+                    if (empLog) {
+                        nextRecordMap[emp.id] = empLog.recordId;
 
-                            // Load Paid Status
-                            if (empLog.totals?.status === 'PAID' || empLog.status === 'PAID') {
-                                loadedPaidIds.add(emp.id);
-                            }
-
-                            // Reconstruct Daily Records from Log
-                            const rate = getHourlyRate(emp);
-                            const savedTimesheet = empLog.timesheet || [];
-
-                            const records = dates.map(date => {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const saved = savedTimesheet.find((t: any) => t.date === date);
-                                if (saved) {
-                                    return calculateDailyStats(
-                                        saved.date,
-                                        saved.startTime || '',
-                                        saved.endTime || '',
-                                        saved.breakMinutes ?? 0,
-                                        saved.isTravel || false,
-                                        rate,
-                                        emp.shift_end_time,
-                                        saved.travelStartTime,
-                                        saved.travelEndTime,
-                                        saved.otStartTime,
-                                        saved.otEndTime
-                                    );
-                                }
-                                return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time);
-                            });
-
-                            nextData[emp.id] = {
-                                records,
-                                advanceEntries: empLog.advanceEntries || [],
-                                loanEmiAmount: empLog.loanEmiAmount || 0,
-                                loanOpeningBalance: empLog.loanOpeningBalance,
-                                accumulatedBonus: empLog.accumulatedBonus || 0,
-                                pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
-                                total_present_days_till_date: empLog.total_present_days_till_date || 0,
-                                bonus_amount_till_date: empLog.bonus_amount_till_date || 0,
-                                manualAdditions: empLog.manualAdditions || 0,
-                                manualDeductions: empLog.manualDeductions || 0,
-                                manualReason: empLog.manualReason || '',
-                            };
-                        } else {
-                            // Initialize Empty
-                            const rate = getHourlyRate(emp);
-                            const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
-                            nextData[emp.id] = { records, advanceEntries: [] };
+                        if (empLog.totals?.status === 'PAID' || empLog.status === 'PAID') {
+                            loadedPaidIds.add(emp.id);
                         }
-                    });
 
-                    setEmpRecordMap(nextRecordMap);
-                    setPayrollData(nextData);
-                    setPaidEmployeeIds(loadedPaidIds); // Set the loaded paid IDs
+                        const rate = getHourlyRate(emp);
+                        const savedTimesheet = empLog.timesheet || [];
 
-                    // Update Cache
-                    try {
-                        localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
-                        localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
-                        localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
-                        localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(loadedPaidIds))); // Store paid IDs
-                    } catch { /* Ignore */ }
+                        const records = dates.map(date => {
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            const saved = savedTimesheet.find((t: any) => t.date === date);
+                            if (saved) {
+                                return calculateDailyStats(
+                                    saved.date,
+                                    saved.startTime || '',
+                                    saved.endTime || '',
+                                    saved.breakMinutes ?? 0,
+                                    saved.isTravel || false,
+                                    rate,
+                                    emp.shift_end_time,
+                                    saved.travelStartTime,
+                                    saved.travelEndTime,
+                                    saved.otStartTime,
+                                    saved.otEndTime
+                                );
+                            }
+                            return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time);
+                        });
 
-                } else {
-                    // New/Uncreated Period
-                    setBackendPeriodId(null);
-                    setEmpRecordMap({});
-                    const dates = generateDateRange(period.startStr, period.endStr);
-                    const nextData: Record<string, {
-                        records: DailyWorkRecord[];
-                        advanceEntries: AdvanceEntry[];
-                        loanEmiAmount?: number;
-                        manualAdditions?: number;
-                        manualDeductions?: number;
-                        manualReason?: string;
-                        accumulatedBonus?: number;
-                        pastBonusStats?: { days: number; paid: number };
-                        total_present_days_till_date?: number;
-                        bonus_amount_till_date?: number;
-                    }> = {};
-                    mapped.forEach((emp: UIEmployee) => {
+                        nextData[emp.id] = {
+                            records,
+                            advanceEntries: empLog.advanceEntries || [],
+                            loanEmiAmount: empLog.loanEmiAmount || 0,
+                            loanOpeningBalance: empLog.loanOpeningBalance,
+                            accumulatedBonus: empLog.accumulatedBonus || 0,
+                            pastBonusStats: empLog.pastBonusStats || { days: 0, paid: 0 },
+                            total_present_days_till_date: empLog.total_present_days_till_date || 0,
+                            bonus_amount_till_date: empLog.bonus_amount_till_date || 0,
+                            manualAdditions: empLog.manualAdditions || 0,
+                            manualDeductions: empLog.manualDeductions || 0,
+                            manualReason: empLog.manualReason || '',
+                        };
+                    } else {
                         const rate = getHourlyRate(emp);
                         const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
                         nextData[emp.id] = { records, advanceEntries: [] };
-                    });
-                    setPayrollData(nextData);
-                }
+                    }
+                });
 
-            } catch (err) {
-                console.error("Failed to load payroll data", err);
-                showToast('Failed to load data', 'error');
-            } finally {
-                setLoading(false);
+                setEmpRecordMap(nextRecordMap);
+                setPayrollData(nextData);
+                setPaidEmployeeIds(loadedPaidIds);
+
+                try {
+                    localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                    localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
+                    localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
+                    localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(loadedPaidIds)));
+                } catch { /* Ignore */ }
+
+            } else {
+                setBackendPeriodId(null);
+                setEmpRecordMap({});
+                const dates = generateDateRange(period.startStr, period.endStr);
+                const nextData: Record<string, {
+                    records: DailyWorkRecord[];
+                    advanceEntries: AdvanceEntry[];
+                    loanEmiAmount?: number;
+                    manualAdditions?: number;
+                    manualDeductions?: number;
+                    manualReason?: string;
+                    accumulatedBonus?: number;
+                    pastBonusStats?: { days: number; paid: number };
+                    total_present_days_till_date?: number;
+                    bonus_amount_till_date?: number;
+                }> = {};
+                mapped.forEach((emp: UIEmployee) => {
+                    const rate = getHourlyRate(emp);
+                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
+                    nextData[emp.id] = { records, advanceEntries: [] };
+                });
+                setPayrollData(nextData);
             }
-        };
-        loadInitialData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [period.startStr, showToast]); // Only run when period changes (or mount)
+
+        } catch (err) {
+            console.error("Failed to load payroll data", err);
+            if (!silent) showToast('Failed to load data', 'error');
+        } finally {
+            if (!silent) setLoading(false);
+        }
+    }, [period.startStr, period.endStr, showToast]);
+
+    useEffect(() => {
+        loadInitialData(false);
+        const interval = setInterval(() => {
+            loadInitialData(true);
+        }, 10000);
+        return () => clearInterval(interval);
+    }, [loadInitialData]); // Only run when period changes (or mount)
 
 
 
@@ -1309,7 +1308,10 @@ export const Payroll: React.FC = () => {
                         }}
                         totals={editingEmployeeTotals}
                         isFinalized={isFinalized}
-                        onClose={() => setEditingEmployeeId(null)}
+                        onClose={() => {
+                            setEditingEmployeeId(null);
+                            loadInitialData(true);
+                        }}
                         onSave={() => handleSaveTimesheet(editingEmployee.id)}
                         onLoanDeductionChange={(amount, openingBalance) => {
                                                         // console.log cleared
