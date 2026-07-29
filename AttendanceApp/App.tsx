@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, SafeAreaView,
   ActivityIndicator, Alert, Modal, Image, ScrollView,
-  StatusBar, Dimensions, Platform
+  StatusBar, Dimensions, Platform, RefreshControl
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
@@ -14,7 +14,7 @@ const BG_COLOR = '#F6F8FC';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const LATE_THRESHOLD_HOUR = 9;
 
-type Employee = { _id: string; first_name: string; last_name: string; profile_picture?: string };
+type Employee = { _id: string; first_name: string; last_name: string; biometric_id?: string; sequence?: number; profile_picture?: string };
 type DashboardEmployee = Employee & {
   inId?: string | null; outId?: string | null;
   inTime?: string | null; outTime?: string | null;
@@ -49,6 +49,7 @@ export default function App() {
   const [historyDashboard, setHistoryDashboard] = useState<DashboardData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLoading, setIsLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [avatarCache, setAvatarCache] = useState<Record<string, string>>({});
 
   // Navigation
@@ -65,6 +66,7 @@ export default function App() {
 
   // Camera
   const [showCamera, setShowCamera] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'front' | 'back'>('front');
   const [punchType, setPunchType] = useState<'IN' | 'OUT' | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<any>(null);
   const cameraRef = useRef<CameraView>(null);
@@ -128,6 +130,20 @@ export default function App() {
       setHistoryDashboard(res.data);
     } catch (e) { console.error('Failed to fetch history dashboard', e); }
   };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        fetchEmployees(),
+        activeTab === 'home' ? fetchTodayDashboard() : fetchHistoryDashboard(selectedDate)
+      ]);
+    } catch (e) {
+      console.error('Refresh error:', e);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [activeTab, selectedDate]);
 
   if (!permission) return <View style={styles.container} />;
   if (!permission.granted) {
@@ -269,7 +285,7 @@ export default function App() {
         <StatusBar barStyle="light-content" />
         {capturedPhoto ? (
           <View style={{ flex: 1 }}>
-            <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1, transform: [{ scaleX: -1 }] }} />
+            <Image source={{ uri: capturedPhoto.uri }} style={{ flex: 1, transform: [{ scaleX: cameraFacing === 'front' ? -1 : 1 }] }} />
             <SafeAreaView style={styles.cameraOverlay}>
               <View style={styles.previewHeader}><Text style={styles.previewHeaderText}>Preview Photo</Text></View>
               <View style={styles.previewFooter}>
@@ -283,12 +299,14 @@ export default function App() {
             </SafeAreaView>
           </View>
         ) : (
-          <CameraView style={{ flex: 1 }} facing="front" ref={cameraRef}>
+          <CameraView style={{ flex: 1 }} facing={cameraFacing} ref={cameraRef}>
             <SafeAreaView style={styles.cameraOverlay}>
               <View style={styles.cameraHeader}>
                 <TouchableOpacity onPress={() => setShowCamera(false)} style={styles.closeCameraBtn}><Feather name="x" size={28} color="#FFF" /></TouchableOpacity>
                 <Text style={styles.cameraHeaderText}>Clock {punchType} — {selectedEmployee?.first_name}</Text>
-                <View style={{ width: 44 }} />
+                <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')} style={styles.closeCameraBtn}>
+                  <Ionicons name="camera-reverse-outline" size={24} color="#FFF" />
+                </TouchableOpacity>
               </View>
               <View style={styles.cameraFooter}>
                 <TouchableOpacity style={styles.captureBtn} onPress={handleCapture}><View style={styles.captureBtnInner} /></TouchableOpacity>
@@ -303,12 +321,16 @@ export default function App() {
   // ---- RENDER LOG ROW (shared between home & history) ----
   const renderLogRow = (emp: DashboardEmployee, allowEdit: boolean) => {
     const badge = getStatusBadge(emp);
+    const bioId = emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
     return (
       <View key={emp._id} style={styles.logRow}>
         <View style={styles.logHeader}>
           {renderAvatar(emp, 44)}
           <View style={styles.logNameGroup}>
-            <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
+            <View>
+              <Text style={styles.logName} numberOfLines={1}>{emp.first_name} {emp.last_name}</Text>
+              {bioId && <Text style={styles.idBadgeText}>ID: {bioId}</Text>}
+            </View>
             <View style={[styles.logBadge, { backgroundColor: badge.bg }]}>
               <Text style={[styles.logBadgeText, { color: badge.color }]}>{badge.label}</Text>
             </View>
@@ -377,7 +399,11 @@ export default function App() {
 
   // ---- HOME TAB ----
   const renderHome = () => (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PRIMARY_COLOR]} tintColor={PRIMARY_COLOR} />}
+    >
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Kiosk</Text>
@@ -397,6 +423,7 @@ export default function App() {
             const status = getEmployeeStatus(emp._id);
             const isWorking = status && status.inTime && !status.outTime;
             const isDone = status && status.outTime;
+            const bioId = emp.biometric_id || (emp.sequence ? String(emp.sequence) : null);
             return (
               <TouchableOpacity key={emp._id} style={styles.gridItem} activeOpacity={0.7} onPress={() => handleEmployeeTap(emp)}>
                 <View style={styles.gridAvatarWrapper}>
@@ -405,6 +432,7 @@ export default function App() {
                   {isDone && <View style={styles.statusDotDone} />}
                 </View>
                 <Text style={styles.gridName} numberOfLines={1}>{emp.first_name}</Text>
+                {bioId && <Text style={styles.gridBioId}>ID: {bioId}</Text>}
                 {isWorking && status?.inTime && <Text style={styles.gridStatusIn}>{formatTime(status.inTime)}</Text>}
                 {isDone && <Text style={styles.gridStatusDone}>Done</Text>}
                 {!isWorking && !isDone && <Text style={styles.gridStatusOut}>Absent</Text>}
@@ -446,7 +474,11 @@ export default function App() {
   ] : [];
 
   const renderHistory = () => (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PRIMARY_COLOR]} tintColor={PRIMARY_COLOR} />}
+    >
       {/* Week Info */}
       <Text style={styles.weekInfoText}>Week {weekNum} • {formatDateShort(weekStart)} – {formatDateShort(weekEnd)}</Text>
 
@@ -541,11 +573,14 @@ export default function App() {
                   {renderAvatar(selectedEmployee, 64)}
                   <View style={styles.sheetProfileInfo}>
                     <Text style={styles.sheetName}>{selectedEmployee.first_name} {selectedEmployee.last_name}</Text>
+                    {(selectedEmployee.biometric_id || selectedEmployee.sequence) && (
+                      <Text style={styles.sheetBioIdText}>Biometric ID: {selectedEmployee.biometric_id || selectedEmployee.sequence}</Text>
+                    )}
                     {(() => {
                       const st = getEmployeeStatus(selectedEmployee._id);
-                      if (st && st.inTime && !st.outTime) return <Text style={{color:'#059669',fontWeight:'600'}}>Currently Working</Text>;
-                      if (st && st.outTime) return <Text style={{color:'#64748B',fontWeight:'600'}}>Shift Completed</Text>;
-                      return <Text style={{color:'#64748B',fontWeight:'600'}}>Not Arrived</Text>;
+                      if (st && st.inTime && !st.outTime) return <Text style={{color:'#059669',fontWeight:'600',marginTop:2}}>Currently Working</Text>;
+                      if (st && st.outTime) return <Text style={{color:'#64748B',fontWeight:'600',marginTop:2}}>Shift Completed</Text>;
+                      return <Text style={{color:'#64748B',fontWeight:'600',marginTop:2}}>Not Arrived</Text>;
                     })()}
                   </View>
                 </View>
@@ -644,6 +679,9 @@ const styles = StyleSheet.create({
   statusDotWorking: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#10B981', borderWidth: 2, borderColor: BG_COLOR },
   statusDotDone: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#64748B', borderWidth: 2, borderColor: BG_COLOR },
   gridName: { fontSize: 13, fontWeight: '700', color: '#0F172A', textAlign: 'center' },
+  gridBioId: { fontSize: 10, fontWeight: '700', color: PRIMARY_COLOR, textAlign: 'center', marginTop: 1 },
+  idBadgeText: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 1 },
+  sheetBioIdText: { fontSize: 13, fontWeight: '700', color: PRIMARY_COLOR, marginBottom: 2 },
   gridStatusIn: { fontSize: 11, fontWeight: '600', color: '#059669', textAlign: 'center' },
   gridStatusDone: { fontSize: 11, fontWeight: '600', color: '#64748B', textAlign: 'center' },
   gridStatusOut: { fontSize: 11, fontWeight: '600', color: '#CBD5E1', textAlign: 'center' },

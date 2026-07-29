@@ -46,7 +46,7 @@ export class AttendanceService {
   async getKioskEmployees(): Promise<any[]> {
     // Exclude profile_picture (huge base64 blobs) for fast loading; avatars loaded lazily
     return await Employee.find({ status: { $ne: 'RESIGNED' }, deleted_at: null })
-      .select('first_name last_name _id')
+      .select('first_name last_name biometric_id sequence _id')
       .sort({ first_name: 1 })
       .exec();
   }
