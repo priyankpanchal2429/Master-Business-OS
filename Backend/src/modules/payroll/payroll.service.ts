@@ -287,19 +287,82 @@ export class PayrollService {
             const processedTimesheet = await Promise.all(data.timesheet.map(async (day: any) => {
                 const stats = this.calculateDailyEarnings(emp, day, hourlyRate);
 
-                // If user reset/cleared all times for this day, delete raw attendance records for this date
-                if (!day.startTime && !day.endTime && !day.travelStartTime && !day.otStartTime) {
-                    try {
-                        const [y, m, d] = day.date.split('-').map(Number);
-                        const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
-                        const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
+                // Sync Attendance collection for Single Source of Truth across Web & Mobile
+                try {
+                    const [y, m, d] = day.date.split('-').map(Number);
+                    const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+                    const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
+
+                    if (!day.startTime && !day.endTime && !day.travelStartTime && !day.otStartTime) {
                         await Attendance.deleteMany({
                             employeeId: record.employee_id,
                             timestamp: { $gte: startOfDay, $lte: endOfDay }
                         });
-                    } catch (e) {
-                        console.error('Failed to delete raw attendance logs for reset date:', e);
+                    } else {
+                        // Sync IN punch
+                        if (day.startTime) {
+                            const [inH, inM] = day.startTime.split(':').map(Number);
+                            const inTimestamp = new Date(Date.UTC(y, m - 1, d, inH, inM, 0) - (5.5 * 3600 * 1000));
+
+                            const existingIn = await Attendance.findOne({
+                                employeeId: record.employee_id,
+                                type: 'IN',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+
+                            if (existingIn) {
+                                existingIn.timestamp = inTimestamp;
+                                existingIn.source = 'WEB';
+                                await existingIn.save();
+                            } else {
+                                await Attendance.create({
+                                    employeeId: record.employee_id,
+                                    type: 'IN',
+                                    timestamp: inTimestamp,
+                                    source: 'WEB'
+                                });
+                            }
+                        } else {
+                            await Attendance.deleteMany({
+                                employeeId: record.employee_id,
+                                type: 'IN',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+                        }
+
+                        // Sync OUT punch
+                        if (day.endTime) {
+                            const [outH, outM] = day.endTime.split(':').map(Number);
+                            const outTimestamp = new Date(Date.UTC(y, m - 1, d, outH, outM, 0) - (5.5 * 3600 * 1000));
+
+                            const existingOut = await Attendance.findOne({
+                                employeeId: record.employee_id,
+                                type: 'OUT',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+
+                            if (existingOut) {
+                                existingOut.timestamp = outTimestamp;
+                                existingOut.source = 'WEB';
+                                await existingOut.save();
+                            } else {
+                                await Attendance.create({
+                                    employeeId: record.employee_id,
+                                    type: 'OUT',
+                                    timestamp: outTimestamp,
+                                    source: 'WEB'
+                                });
+                            }
+                        } else {
+                            await Attendance.deleteMany({
+                                employeeId: record.employee_id,
+                                type: 'OUT',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+                        }
                     }
+                } catch (e) {
+                    console.error('Failed to sync Attendance collection from timesheet:', e);
                 }
 
                 // Update day record with server-calculated values
