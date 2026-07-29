@@ -31,6 +31,7 @@ interface UIEmployee {
     department: string;
     email: string;
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string;
     address?: string;
     date_of_birth?: string;
@@ -59,6 +60,7 @@ interface BackendEmployee {
     department?: string;
     email: string;
     profile_picture?: string;
+    biometric_id?: string;
     mobile_number?: string;
     address?: string;
     date_of_birth?: string;
@@ -92,6 +94,7 @@ const mapEmployees = (data: BackendEmployee[] | { data: BackendEmployee[] }): UI
         department: e.department || 'General',
         email: e.email || '',
         profile_picture: e.profile_picture,
+        biometric_id: e.biometric_id,
         mobile_number: e.mobile_number,
         address: e.address,
         date_of_birth: e.date_of_birth,
@@ -186,6 +189,7 @@ export const EmployeeList: React.FC = () => {
             department: emp.department,
             email: emp.email,
             profile_picture: emp.profile_picture,
+            biometric_id: emp.biometric_id,
             mobile_number: emp.mobile_number,
             address: emp.address,
             date_of_birth: emp.date_of_birth,

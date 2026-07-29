@@ -688,29 +688,29 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                     </div>
 
                     {/* Footer */}
-                    <div className="sticky bottom-0 p-5 border-t border-slate-150 bg-slate-50 dark:bg-dark-bg flex justify-end gap-3 z-10">
+                    <div className="sticky bottom-0 p-5 border-t border-slate-200 dark:border-dark-border bg-slate-50/95 dark:bg-dark-bg/95 backdrop-blur-md flex items-center justify-end gap-3 z-10 shrink-0">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="px-6 py-3 rounded-xl font-bold text-slate-500 dark:text-dark-muted hover:bg-slate-200/50 transition-all disabled:opacity-50"
+                            className="px-6 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover active:bg-slate-200 transition-all disabled:opacity-50 shadow-sm"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-8 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+                            className="px-8 py-3 rounded-xl font-bold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] shadow-md"
                         >
                             {isSubmitting ? (
                                 <>
                                     <Icons.Refresh className="w-4 h-4 animate-spin" />
-                                    Saving...
+                                    <span>Saving...</span>
                                 </>
                             ) : (
                                 <>
                                     <Icons.Check className="w-5 h-5" />
-                                    {initialData ? 'Save Changes' : 'Hire Employee'}
+                                    <span>{initialData ? 'Save Changes' : 'Hire Employee'}</span>
                                 </>
                             )}
                         </button>
