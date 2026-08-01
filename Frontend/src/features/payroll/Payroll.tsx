@@ -431,10 +431,18 @@ export const Payroll: React.FC = () => {
         }
     }, [period.startStr, period.endStr, showToast]);
 
+    const editingEmployeeIdRef = React.useRef(editingEmployeeId);
+    useEffect(() => {
+        editingEmployeeIdRef.current = editingEmployeeId;
+    }, [editingEmployeeId]);
+
     useEffect(() => {
         loadInitialData(false);
         const interval = setInterval(() => {
-            loadInitialData(true);
+            // Do not poll if the user is currently editing a timesheet
+            if (!editingEmployeeIdRef.current) {
+                loadInitialData(true);
+            }
         }, 10000);
         return () => clearInterval(interval);
     }, [loadInitialData]); // Only run when period changes (or mount)
