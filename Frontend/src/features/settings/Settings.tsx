@@ -29,7 +29,6 @@ export const Settings: React.FC = () => {
     const [newPass, setNewPass] = useState('');
     const [confirmPass, setConfirmPass] = useState('');
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleSave = (e: any) => {
         e.preventDefault();
 

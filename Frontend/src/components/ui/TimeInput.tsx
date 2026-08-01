@@ -88,7 +88,7 @@ export const TimeInput: React.FC<TimeInputProps> = ({
     // Sync from prop
     useEffect(() => {
         if (document.activeElement !== inputRef.current) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
+             
             setInputValue(to12h(value));
         }
     }, [value]);

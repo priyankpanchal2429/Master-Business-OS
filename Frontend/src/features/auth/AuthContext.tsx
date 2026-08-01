@@ -74,7 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsLoading(false);
         };
         initAuth();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, []); // Run once on mount
 
     // Sync token with localStorage and API headers

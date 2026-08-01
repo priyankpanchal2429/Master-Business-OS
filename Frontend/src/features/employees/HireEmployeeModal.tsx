@@ -46,7 +46,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
 
     // Salary History State
     const [effectiveDate, setEffectiveDate] = useState('');
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [salaryHistory, setSalaryHistory] = useState<any[]>([]);
 
     // Emergency Contact
@@ -120,7 +119,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
             setEmergencyPhone(initialData.emergency_contact?.phone || '');
 
             // Allow managing full history
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             setSalaryHistory((initialData as any).salary_history || []);
 
             // Default effective date to today for convenience
@@ -554,7 +552,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 {initialData && (
                                     <div className="pt-2 border-t border-slate-200 dark:border-dark-border/60">
                                         <SalaryHistory
-                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                             history={(initialData as any).salary_history}
                                             currentSalary={Number(perDayAmount)}
                                             onUpdateHistory={setSalaryHistory}

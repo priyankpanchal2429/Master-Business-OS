@@ -39,7 +39,6 @@ interface UIEmployee {
     shift_end_time?: string;
     break_time?: string;
     per_day_salary?: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     salary_history?: any[];
     emergency_contact_name?: string;
     emergency_contact_phone?: string;
@@ -68,7 +67,6 @@ interface BackendEmployee {
     shift_end_time?: string;
     break_time?: number;
     per_day_salary?: number;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     salary_history?: any[];
     emergency_contact?: {
         name: string;
@@ -164,7 +162,7 @@ export const EmployeeList: React.FC = () => {
     const [isDeleting, setIsDeleting] = useState(false);
 
     // --- NEW HANDLER: Simple Success Callback ---
-    const handleSaveSuccess = (_savedEmployee: Employee | Partial<Employee>) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+    const handleSaveSuccess = (_savedEmployee: Employee | Partial<Employee>) => {  
         // We reload data from server to ensure fresh state and proper type mapping
         loadData();
     };

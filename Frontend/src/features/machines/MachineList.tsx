@@ -38,7 +38,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
         zIndex: isDragging ? 50 : 1,
     };
 
-    const MachineIcon = getMachineIcon(machine.name || '');
+    const IconComponent = getMachineIcon(machine.name || '');
     const isActive = selectedMachine?._id === machine._id;
 
     return (
@@ -66,7 +66,9 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
             </div>
 
             <div className="flex items-center gap-2 px-2 flex-1">
-                <MachineIcon className={`w-4.5 h-4.5 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 transition-colors ${isActive ? 'bg-white/20' : 'bg-slate-100 group-hover:bg-slate-200'}`}>
+                    {React.createElement(IconComponent, { className: `w-4.5 h-4.5 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}` })}
+                </div>
                 <span className={`text-sm truncate max-w-[150px] font-bold`}>
                     {machine.name}
                 </span>

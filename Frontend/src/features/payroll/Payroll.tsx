@@ -289,7 +289,6 @@ export const Payroll: React.FC = () => {
             // 1. Fetch Periods FIRST
             const periodsRes = await getPayrollPeriods();
             const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
             // 2. Fetch employees WITH period start date
@@ -298,7 +297,6 @@ export const Payroll: React.FC = () => {
 
             // 3. Process Employees
             const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const mapped = list.map((e: any) => ({
                 id: String(e.id || e._id),
                 name: e.name,
@@ -348,7 +346,6 @@ export const Payroll: React.FC = () => {
                         const savedTimesheet = empLog.timesheet || [];
 
                         const records = dates.map(date => {
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
                             const saved = savedTimesheet.find((t: any) => t.date === date);
                             if (saved) {
                                 return calculateDailyStats(
@@ -477,7 +474,6 @@ export const Payroll: React.FC = () => {
     const tableRows = useMemo(() => {
         return employees.map(emp => {
             const data = payrollData[emp.id];
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             if (!data) return { emp, totals: null, isPaid: false } as any;
 
             try {
@@ -494,7 +490,6 @@ export const Payroll: React.FC = () => {
                 return { emp, totals, isPaid: isFinalized || paidEmployeeIds.has(emp.id) };
             } catch (error) {
                 console.error("Error calculating row for emp:", emp.id, error);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 return { emp, totals: null, isPaid: false } as any;
             }
         });
@@ -581,17 +576,14 @@ export const Payroll: React.FC = () => {
                     // Try create
                     const newPeriod = await createPayrollPeriod(period.startStr, period.endStr);
                                         // console.log cleared
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     currentPeriodId = (newPeriod as any).data?._id || (newPeriod as any)._id;
                     setBackendPeriodId(currentPeriodId);
                 } catch (e: unknown) {
                     console.error("Create Period Failed:", e);
                     // If conflict (409), try fetching periods again to find the match
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     if ((e as any).response?.status === 409 || (e as any).message?.includes('duplicate')) {
                                                 // console.log cleared
                         const periodsRes = await getPayrollPeriods();
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const match = (periodsRes.data || []).find((p: any) => p.start_date.split('T')[0] === period.startStr);
                         if (match) {
                             currentPeriodId = match._id;
@@ -613,7 +605,6 @@ export const Payroll: React.FC = () => {
             if (!currentRecordId) {
                                 // console.log cleared
                 // Call optimized backend endpoint
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const recordRes: any = await ensurePayrollRecord(currentPeriodId, empId);
                 const record = recordRes.data || recordRes;
 
@@ -670,7 +661,6 @@ export const Payroll: React.FC = () => {
 
         } catch (error) {
             console.error("Save transaction failed:", error);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             showToast("Failed to save: " + ((error as any).message || "Unknown error"), "error");
         }
     };

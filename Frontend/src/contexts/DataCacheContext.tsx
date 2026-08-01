@@ -150,7 +150,7 @@ export function useCachedFetch<T>(
         return () => {
             isMounted.current = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [key, ...deps]);
 
     const setData = useCallback((data: T) => {

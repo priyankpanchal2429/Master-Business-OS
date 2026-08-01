@@ -40,7 +40,6 @@ export const Login: React.FC = () => {
         try {
             await login(email, password);
             navigate('/dashboard');
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
             setError(err.response?.data?.error || err.response?.data?.message || 'Login failed. Please check your credentials.');
         } finally {

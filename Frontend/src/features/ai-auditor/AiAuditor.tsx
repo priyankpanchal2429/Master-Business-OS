@@ -53,7 +53,7 @@ export const AiAuditor: React.FC = () => {
     // Both :root (light) and .dark override blocks define --chart-* tokens.
     // isDarkMode state is kept to trigger re-render when the theme class toggles,
     // ensuring getCssVar() is re-evaluated and charts update immediately.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const _themeKey = isDarkMode; // consumed to trigger re-render on theme change
     const chartColors = {
         grid:       getCssVar('--chart-grid'),

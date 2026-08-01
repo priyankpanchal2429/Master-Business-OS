@@ -16,6 +16,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
     const [manualSize, setManualSize] = useState(p.manual_size || '');
 
     useEffect(() => {
+         
         setQty(p.quantity_required);
         setManualSize(p.manual_size || '');
     }, [p.quantity_required, p.manual_size]);
