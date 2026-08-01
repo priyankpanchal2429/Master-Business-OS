@@ -141,19 +141,7 @@ export const calculateDailyStats = (
 ): DailyWorkRecord => {
     const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
 
-    // Defensive default
-    if (!startTime && !travelStartTime && !otStartTime) {
-        return {
-            date,
-            dayName,
-            startTime: '', endTime: '',
-            travelStartTime: '', travelEndTime: '',
-            otStartTime: '', otEndTime: '',
-            breakMinutes,
-            isTravel,
-            normalHours: 0, otHours: 0, dailyEarnings: 0, hasLightNightBreak: false
-        };
-    }
+    // Remove aggressive reset. If time fields are empty, regular calculations will naturally handle them.
 
     // --- 1. Calculate REGULAR Hours (1x Rate) ---
     // Inputs: startTime, endTime, breakMinutes
