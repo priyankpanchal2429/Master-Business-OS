@@ -66,6 +66,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             await fetchLoans();
             setAmount(0);
             setShowAddForm(false);
+        } catch (error: any) {
             showToast(`Failed to add loan: ${error.response?.data?.message || error.message}`, 'error');
         } finally {
             setSubmitting(false);
