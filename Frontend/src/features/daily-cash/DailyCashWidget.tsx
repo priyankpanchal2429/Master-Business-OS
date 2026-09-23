@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useToast } from '../../components/ui/Toast';
 import {
     Banknote,
@@ -242,6 +242,9 @@ export const DailyCashWidget: React.FC = () => {
     const actual = register?.closingCash;
     const discrepancy = register?.discrepancy || 0;
     const transactions = register?.transactions || [];
+    const sortedTransactions = useMemo(() => {
+        return [...transactions].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+    }, [transactions]);
     // Denomination chip helper
     const renderDenomChips = (denoms?: IDenominations | null) => {
         if (!denoms) return null;
@@ -614,7 +617,7 @@ export const DailyCashWidget: React.FC = () => {
                             </p>
                         </div>
                     ) : (
-                        transactions.map(tx => {
+                        sortedTransactions.map(tx => {
                             const isIncome = tx.type === 'INCOME';
                             const CatIcon = CATEGORY_ICONS[tx.category] || Banknote;
                             const catCfg = getCategoryConfig(tx.category);

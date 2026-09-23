@@ -355,14 +355,18 @@ export const DailyCashPage: React.FC = () => {
     const discrepancy = register?.discrepancy || 0;
     const transactions = register?.transactions || [];
 
-    // Filtered diary entries
-    const filteredTransactions = transactions.filter(t => {
-        const matchSearch =
-            t.title.toLowerCase().includes(searchDiary.toLowerCase()) ||
-            (t.paidTo || '').toLowerCase().includes(searchDiary.toLowerCase());
-        const matchCat = filterCat === 'ALL' || t.category === filterCat;
-        return matchSearch && matchCat;
-    });
+    // Filtered diary entries (sorted newest first)
+    const filteredTransactions = useMemo(() => {
+        return transactions
+            .filter(t => {
+                const matchSearch =
+                    t.title.toLowerCase().includes(searchDiary.toLowerCase()) ||
+                    (t.paidTo || '').toLowerCase().includes(searchDiary.toLowerCase());
+                const matchCat = filterCat === 'ALL' || t.category === filterCat;
+                return matchSearch && matchCat;
+            })
+            .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+    }, [transactions, searchDiary, filterCat]);
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
