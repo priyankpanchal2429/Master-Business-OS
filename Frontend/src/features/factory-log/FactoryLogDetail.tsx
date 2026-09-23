@@ -4,11 +4,29 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Icons } from '../../components/Icons';
 import {
+    CheckSquare,
+    Bell,
+    Users,
+    HardHat,
+    Calendar,
+    AlertTriangle,
+    Play,
+    Check,
+} from 'lucide-react';
+import {
     FactoryLogEntry,
     FactoryLogCategory,
     FactoryLogPriority,
     FactoryLogStatus,
 } from './factoryLog.service';
+
+const CATEGORY_ICONS: Record<FactoryLogCategory, React.ComponentType<{ className?: string }>> = {
+    TASK: CheckSquare,
+    REMINDER: Bell,
+    VISITOR: Users,
+    LABOUR: HardHat,
+    EVENT: Calendar,
+};
 
 /**
  * FactoryLogDetail
@@ -108,8 +126,19 @@ export const FactoryLogDetail: React.FC<FactoryLogDetailProps> = ({
             <Modal.Body className="space-y-4">
                 {/* Badges row */}
                 <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={catBadge.variant} dot>{catBadge.label}</Badge>
-                    <Badge variant={prioBadge.variant}>{prioBadge.label} Priority</Badge>
+                    {(() => {
+                        const CatIcon = CATEGORY_ICONS[entry.category] || CheckSquare;
+                        return (
+                            <Badge variant={catBadge.variant}>
+                                <CatIcon className="w-3 h-3 inline mr-1" />
+                                {catBadge.label}
+                            </Badge>
+                        );
+                    })()}
+                    <Badge variant={prioBadge.variant}>
+                        {entry.priority === 'URGENT' && <AlertTriangle className="w-3 h-3 inline mr-1 text-red-500" />}
+                        {prioBadge.label} Priority
+                    </Badge>
                     <Badge variant={statusBadge.variant} dot>{statusBadge.label}</Badge>
                     {overdue && (
                         <Badge variant="danger" dot>Overdue</Badge>
@@ -121,8 +150,8 @@ export const FactoryLogDetail: React.FC<FactoryLogDetailProps> = ({
                                 entry.paymentStatus === 'PARTIAL' ? 'warning' : 'danger'
                             }
                         >
-                            {entry.paymentStatus === 'PAID' ? '₹ Paid' :
-                             entry.paymentStatus === 'PARTIAL' ? '₹ Partial' : '₹ Unpaid'}
+                            {entry.paymentStatus === 'PAID' ? 'Paid' :
+                             entry.paymentStatus === 'PARTIAL' ? 'Partial' : 'Unpaid'}
                         </Badge>
                     )}
                 </div>
@@ -131,9 +160,19 @@ export const FactoryLogDetail: React.FC<FactoryLogDetailProps> = ({
                 {nextStatus[entry.status] && (
                     <button
                         onClick={() => onStatusChange(entry._id, nextStatus[entry.status])}
-                        className="w-full py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                        className="w-full py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors inline-flex items-center justify-center gap-2"
                     >
-                        {entry.status === 'PENDING' ? '▶ Mark In Progress' : '✓ Mark Completed'}
+                        {entry.status === 'PENDING' ? (
+                            <>
+                                <Play className="w-4 h-4 fill-current" />
+                                <span>Mark In Progress</span>
+                            </>
+                        ) : (
+                            <>
+                                <Check className="w-4 h-4 stroke-[2.5]" />
+                                <span>Mark Completed</span>
+                            </>
+                        )}
                     </button>
                 )}
 

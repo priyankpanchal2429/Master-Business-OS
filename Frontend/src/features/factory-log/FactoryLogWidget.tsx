@@ -3,6 +3,15 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
+import {
+    CheckSquare,
+    Bell,
+    Users,
+    HardHat,
+    Calendar,
+    AlertTriangle,
+    CornerDownLeft,
+} from 'lucide-react';
 
 import {
     FactoryLogEntry,
@@ -24,6 +33,14 @@ import { FactoryLogDetail } from './FactoryLogDetail';
  * Supercharged, lightning-fast 2-second task & log entry directly on the Dashboard.
  * Paper & Pen Aesthetic: Dark charcoal textured paper with vivid yellow ink.
  */
+
+const CATEGORY_ICONS: Record<FactoryLogCategory, React.ComponentType<{ className?: string }>> = {
+    TASK: CheckSquare,
+    REMINDER: Bell,
+    VISITOR: Users,
+    LABOUR: HardHat,
+    EVENT: Calendar,
+};
 
 // Category badge styles tailored for the yellow-on-dark-paper palette
 const CATEGORY_TAG: Record<FactoryLogCategory, { label: string; bg: string; text: string; border: string }> = {
@@ -229,7 +246,7 @@ export const FactoryLogWidget: React.FC = () => {
             const updated = await updateStatus(id, status);
             setEntries(entryList.map(e => (e._id === updated._id ? updated : e)));
             if (detailEntry?._id === id) setDetailEntry(updated);
-            showToast(status === 'COMPLETED' ? 'Marked done ✓' : `Status: ${status.replace('_', ' ')}`, 'success');
+            showToast(status === 'COMPLETED' ? 'Marked completed' : `Status: ${status.replace('_', ' ')}`, 'success');
         } catch (err: any) {
             showToast(err.message || 'Failed to update', 'error');
         }
@@ -383,9 +400,16 @@ export const FactoryLogWidget: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={quickAdding || !quickAddValue.trim()}
-                                className="px-4 py-1.5 text-xs font-black bg-[#facc15] hover:bg-[#eab308] text-zinc-950 rounded-xl shadow-xs transition-colors shrink-0 disabled:opacity-30"
+                                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-black bg-[#facc15] hover:bg-[#eab308] text-zinc-950 rounded-xl shadow-xs transition-colors shrink-0 disabled:opacity-30"
                             >
-                                {quickAdding ? 'Saving...' : 'Add ↵'}
+                                {quickAdding ? (
+                                    'Saving...'
+                                ) : (
+                                    <>
+                                        Add
+                                        <CornerDownLeft className="w-3 h-3 stroke-[2.5]" />
+                                    </>
+                                )}
                             </button>
                         </div>
 
@@ -500,6 +524,7 @@ export const FactoryLogWidget: React.FC = () => {
                     {CATEGORIES.map(cat => {
                         const count = entryList.filter(e => e.category === cat.value).length;
                         const isActive = activeCategory === cat.value;
+                        const CatIcon = CATEGORY_ICONS[cat.value];
                         return (
                             <button
                                 key={cat.value}
@@ -510,7 +535,8 @@ export const FactoryLogWidget: React.FC = () => {
                                         : 'text-yellow-300/80 hover:text-yellow-200 hover:bg-yellow-400/10'
                                 }`}
                             >
-                                {cat.label}
+                                <CatIcon className="w-3.5 h-3.5" />
+                                <span>{cat.label}</span>
                                 {count > 0 && (
                                     <span className={`text-[10px] ${isActive ? 'opacity-90' : 'text-yellow-400/60'}`}>
                                         {count}
@@ -608,9 +634,15 @@ export const FactoryLogWidget: React.FC = () => {
                                         {/* Right side: Category badge + urgency + date */}
                                         <div className="flex items-center gap-2 shrink-0">
                                             {/* Category Badge */}
-                                            <span className={`text-[10.5px] font-black px-2.5 py-0.5 rounded-full border ${catTag.bg} ${catTag.text} ${catTag.border}`}>
-                                                {catTag.label}
-                                            </span>
+                                            {(() => {
+                                                const ItemCatIcon = CATEGORY_ICONS[entry.category] || CheckSquare;
+                                                return (
+                                                    <span className={`inline-flex items-center gap-1 text-[10.5px] font-black px-2.5 py-0.5 rounded-full border ${catTag.bg} ${catTag.text} ${catTag.border}`}>
+                                                        <ItemCatIcon className="w-2.5 h-2.5" />
+                                                        {catTag.label}
+                                                    </span>
+                                                );
+                                            })()}
 
                                             {/* Overdue / Due Today Badge */}
                                             {overdue && (
@@ -626,7 +658,8 @@ export const FactoryLogWidget: React.FC = () => {
 
                                             {/* Priority tags (for active items) */}
                                             {!isDone && entry.priority === 'URGENT' && (
-                                                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/40">
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/40">
+                                                    <AlertTriangle className="w-2.5 h-2.5" />
                                                     Urgent
                                                 </span>
                                             )}

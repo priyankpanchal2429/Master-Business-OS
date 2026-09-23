@@ -2,6 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import {
+    AlertTriangle,
+    CheckSquare,
+    Bell,
+    Users,
+    HardHat,
+    Calendar,
+} from 'lucide-react';
+import {
     FactoryLogEntry,
     FactoryLogCategory,
     FactoryLogPriority,
@@ -22,6 +30,14 @@ interface FactoryLogFormProps {
     onSave: (data: Partial<FactoryLogEntry>) => Promise<void>;
     editingEntry?: FactoryLogEntry | null;
 }
+
+const CATEGORY_ICONS: Record<FactoryLogCategory, React.ComponentType<{ className?: string }>> = {
+    TASK: CheckSquare,
+    REMINDER: Bell,
+    VISITOR: Users,
+    LABOUR: HardHat,
+    EVENT: Calendar,
+};
 
 const CATEGORY_COLORS: Record<FactoryLogCategory, { bg: string; active: string; text: string }> = {
     TASK: {
@@ -142,18 +158,20 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
                             {CATEGORIES.map(cat => {
                                 const isActive = category === cat.value;
                                 const colors = CATEGORY_COLORS[cat.value];
+                                const CatIcon = CATEGORY_ICONS[cat.value];
                                 return (
                                     <button
                                         key={cat.value}
                                         type="button"
                                         onClick={() => updateField('category', cat.value)}
-                                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
                                             isActive
                                                 ? `${colors.active} border-transparent shadow-xs`
                                                 : `${colors.bg} ${colors.text} hover:opacity-80`
                                         }`}
                                     >
-                                        {cat.label}
+                                        <CatIcon className="w-3.5 h-3.5" />
+                                        <span>{cat.label}</span>
                                     </button>
                                 );
                             })}
@@ -305,13 +323,14 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
                             <button
                                 type="button"
                                 onClick={() => updateField('priority', 'URGENT')}
-                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${
                                     formData.priority === 'URGENT'
                                         ? 'bg-red-500 text-white shadow-xs'
                                         : 'text-slate-400 hover:text-red-500'
                                 }`}
                             >
-                                🔥 Urgent
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                Urgent
                             </button>
                         </div>
                     </div>
