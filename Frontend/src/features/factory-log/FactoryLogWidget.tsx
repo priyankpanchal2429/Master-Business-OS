@@ -298,7 +298,7 @@ export const FactoryLogWidget: React.FC = () => {
     return (
         <>
             {/* Main Widget Card: Dark Charcoal Gray Paper Texture */}
-            <div className="relative bg-[#1a1d24] text-white rounded-3xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.2)] border border-zinc-700/60 flex flex-col overflow-hidden shrink-0">
+            <div className="relative bg-[#1a1d24] text-white rounded-3xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.2)] border border-zinc-700/60 flex flex-col justify-between h-full overflow-hidden">
                 {/* Embedded SVG Paper Fiber Texture Overlay */}
                 <div
                     className="absolute inset-0 pointer-events-none opacity-25 mix-blend-screen rounded-3xl"
@@ -548,7 +548,7 @@ export const FactoryLogWidget: React.FC = () => {
                 </div>
 
                 {/* Entry Items List */}
-                <div className="relative z-10 space-y-1.5 px-2">
+                <div className="relative z-10 space-y-1.5 px-2 flex-1">
                     {isLoading && entryList.length === 0 ? (
                         <div className="flex items-center justify-center py-12">
                             <div className="w-6 h-6 border-2 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin" />

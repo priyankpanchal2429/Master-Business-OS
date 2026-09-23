@@ -225,8 +225,8 @@ export const DailyCashWidget: React.FC = () => {
     const transactions = register?.transactions || [];
 
     return (
-        <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-3xl p-5 shadow-xs transition-all flex flex-col justify-between">
-            <div>
+        <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-3xl p-6 shadow-xs transition-all flex flex-col justify-between h-full">
+            <div className="flex-1 flex flex-col">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100 dark:border-dark-border">
                     <div className="flex items-center gap-3">
@@ -460,7 +460,7 @@ export const DailyCashWidget: React.FC = () => {
                 )}
 
                 {/* Expense Diary List */}
-                <div className="space-y-1.5 mb-4 max-h-[260px] overflow-y-auto hide-scrollbar pr-0.5">
+                <div className="space-y-1.5 mb-4 flex-1 overflow-y-auto max-h-[340px] hide-scrollbar pr-0.5">
                     {loading ? (
                         <div className="flex items-center justify-center py-8">
                             <div className="w-5 h-5 border-2 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin" />
