@@ -4,6 +4,7 @@ import {
     getRegisterByDate,
     setOpeningBalance,
     addTransaction,
+    updateTransaction,
     deleteTransaction,
     setClosingBalance,
     reopenDay,
@@ -21,6 +22,7 @@ router.get('/summary', getMonthlySummary);
 router.get('/date/:date', getRegisterByDate);
 router.post('/opening', setOpeningBalance);
 router.post('/transaction', addTransaction);
+router.put('/transaction/:transactionId', updateTransaction);
 router.delete('/transaction/:transactionId', deleteTransaction);
 router.post('/closing', setClosingBalance);
 router.post('/reopen', reopenDay);

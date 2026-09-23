@@ -10,6 +10,7 @@ export const CASH_EXPENSE_CATEGORIES = [
     'TRAVEL_FUEL',
     'FREIGHT_COURIER',
     'LABOUR_ADVANCE',
+    'EMPLOYEE_PAY',
     'REPAIR_MAINTENANCE',
     'MISC',
 ] as const;

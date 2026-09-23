@@ -20,7 +20,6 @@ const ForgotPassword = React.lazy(() => import('../features/auth/ForgotPassword'
 const ResetPassword = React.lazy(() => import('../features/auth/ResetPassword').then(m => ({ default: m.ResetPassword })));
 
 const Dashboard = React.lazy(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
-const DailyCashPage = React.lazy(() => import('../features/daily-cash/DailyCashPage').then(m => ({ default: m.DailyCashPage })));
 const Vendors = React.lazy(() => import('../features/vendors/Vendors').then(m => ({ default: m.Vendors })));
 const EmployeeList = React.lazy(() => import('../features/employees/EmployeeList').then(m => ({ default: m.EmployeeList })));
 const Payroll = React.lazy(() => import('../features/payroll/Payroll').then(m => ({ default: m.Payroll })));
@@ -49,7 +48,7 @@ export const AppRoutes: React.FC = () => {
                     <Route element={<MainLayout />}>
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/dashboard" element={<Dashboard />} />
-                        <Route path="/daily-cash" element={<DailyCashPage />} />
+                        <Route path="/daily-cash" element={<Navigate to="/dashboard" replace />} />
 
                         {/* Admin Routes */}
                         <Route path="/employees" element={<EmployeeList />} />

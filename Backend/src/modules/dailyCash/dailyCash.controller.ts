@@ -186,6 +186,61 @@ export const addTransaction = async (req: Request, res: Response) => {
     }
 };
 
+// --- PUT /transaction/:transactionId  —  Update expense entry ---
+export const updateTransaction = async (req: Request, res: Response) => {
+    try {
+        const { transactionId } = req.params;
+        const {
+            date,
+            type,
+            title,
+            category,
+            amount,
+            paidTo,
+            voucherNo,
+        } = req.body;
+
+        const targetDate = date || formatDateKey();
+        const register = await DailyCash.findOne({ date: targetDate });
+
+        if (!register) {
+            return res.status(404).json({ success: false, error: 'Register not found for this date' });
+        }
+
+        const tx = register.transactions.find(t => t._id.toString() === transactionId);
+        if (!tx) {
+            return res.status(404).json({ success: false, error: 'Transaction not found' });
+        }
+
+        if (title && !title.trim()) {
+            return res.status(400).json({ success: false, error: 'Expense description cannot be empty' });
+        }
+
+        const numAmount = amount !== undefined ? Number(amount) : tx.amount;
+        if (isNaN(numAmount) || numAmount <= 0) {
+            return res.status(400).json({ success: false, error: 'Amount must be greater than zero' });
+        }
+
+        if (type) tx.type = type as CashTransactionType;
+        if (title) tx.title = title.trim();
+        if (category) tx.category = category as CashExpenseCategory;
+        tx.amount = numAmount;
+        if (paidTo !== undefined) tx.paidTo = paidTo.trim() || undefined;
+        if (voucherNo !== undefined) tx.voucherNo = voucherNo.trim() || undefined;
+
+        await register.save();
+
+        res.status(200).json({
+            success: true,
+            data: register,
+            message: 'Transaction updated successfully',
+        });
+    } catch (err: any) {
+        console.error('DailyCash updateTransaction error:', err);
+        res.status(500).json({ success: false, error: err.message || 'Failed to update transaction' });
+    }
+};
+
 // --- DELETE /transaction/:transactionId  —  Remove expense entry ---
 export const deleteTransaction = async (req: Request, res: Response) => {
     try {

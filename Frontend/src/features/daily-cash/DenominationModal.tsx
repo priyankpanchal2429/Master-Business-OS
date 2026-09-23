@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import {
     Banknote,
     Coins,
     RotateCcw,
-    Calculator,
     Check,
 } from 'lucide-react';
 import {
@@ -14,6 +13,7 @@ import {
     COIN_DENOMS,
     getBlankDenominations,
 } from './dailyCash.service';
+import { DenominationDrawer } from './DenominationDrawer';
 
 interface DenominationModalProps {
     isOpen: boolean;
@@ -23,6 +23,21 @@ interface DenominationModalProps {
     initialDenominations?: IDenominations | null;
     onSave: (denominations: IDenominations, total: number) => Promise<void>;
 }
+
+// Ordered keys for sequential Tab & Enter navigation across the cash drawer
+const ORDERED_KEYS = [
+    'notes-500',
+    'notes-200',
+    'notes-100',
+    'notes-50',
+    'notes-20',
+    'notes-10',
+    'coins-20',
+    'coins-10',
+    'coins-5',
+    'coins-2',
+    'coins-1',
+] as const;
 
 export const DenominationModal: React.FC<DenominationModalProps> = ({
     isOpen,
@@ -34,6 +49,10 @@ export const DenominationModal: React.FC<DenominationModalProps> = ({
 }) => {
     const [denoms, setDenoms] = useState<IDenominations>(getBlankDenominations());
     const [saving, setSaving] = useState(false);
+
+    // References for instant keyboard navigation
+    const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+    const saveButtonRef = useRef<HTMLButtonElement | null>(null);
 
     // Populate when opening
     useEffect(() => {
@@ -59,10 +78,20 @@ export const DenominationModal: React.FC<DenominationModalProps> = ({
             } else {
                 setDenoms(getBlankDenominations());
             }
+
+            // Auto-focus ₹500 note input on modal open
+            const timer = setTimeout(() => {
+                const firstInput = inputRefs.current['notes-500'];
+                if (firstInput) {
+                    firstInput.focus();
+                    firstInput.select();
+                }
+            }, 80);
+            return () => clearTimeout(timer);
         }
     }, [isOpen, initialDenominations]);
 
-    // Update single note quantity
+    // Quantity update handlers
     const updateNoteQty = (denom: keyof IDenominations['notes'], val: number) => {
         const qty = Math.max(0, Math.floor(val || 0));
         setDenoms(prev => ({
@@ -74,7 +103,6 @@ export const DenominationModal: React.FC<DenominationModalProps> = ({
         }));
     };
 
-    // Update single coin quantity
     const updateCoinQty = (denom: keyof IDenominations['coins'], val: number) => {
         const qty = Math.max(0, Math.floor(val || 0));
         setDenoms(prev => ({
@@ -86,36 +114,91 @@ export const DenominationModal: React.FC<DenominationModalProps> = ({
         }));
     };
 
-    // Calculate sub-totals
-    const notesTotal = useMemo(() => {
-        return NOTE_DENOMS.reduce((sum, item) => {
-            const count = denoms.notes[item.value] || 0;
-            return sum + item.num * count;
-        }, 0);
+    // Calculate live totals & piece counts
+    const { notesTotal, notesCount } = useMemo(() => {
+        let total = 0;
+        let count = 0;
+        for (const item of NOTE_DENOMS) {
+            const qty = denoms.notes[item.value] || 0;
+            total += item.num * qty;
+            count += qty;
+        }
+        return { notesTotal: total, notesCount: count };
     }, [denoms.notes]);
 
-    const coinsTotal = useMemo(() => {
-        return COIN_DENOMS.reduce((sum, item) => {
-            const count = denoms.coins[item.value] || 0;
-            return sum + item.num * count;
-        }, 0);
+    const { coinsTotal, coinsCount } = useMemo(() => {
+        let total = 0;
+        let count = 0;
+        for (const item of COIN_DENOMS) {
+            const qty = denoms.coins[item.value] || 0;
+            total += item.num * qty;
+            count += qty;
+        }
+        return { coinsTotal: total, coinsCount: count };
     }, [denoms.coins]);
 
     const grandTotal = notesTotal + coinsTotal;
 
+    // Reset handler
     const handleClear = () => {
         setDenoms(getBlankDenominations());
+        inputRefs.current['notes-500']?.focus();
     };
 
+    // Save handler
     const handleSave = async () => {
         setSaving(true);
         try {
             await onSave(denoms, grandTotal);
             onClose();
         } catch {
-            // Error handled by parent
+            // Handled by parent
         } finally {
             setSaving(false);
+        }
+    };
+
+    // Keyboard navigation helper
+    const handleKeyDown = (
+        e: React.KeyboardEvent<HTMLInputElement>,
+        key: string,
+        isNote: boolean,
+        denomKey: string
+    ) => {
+        const currentIdx = ORDERED_KEYS.indexOf(key as any);
+
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (currentIdx !== -1 && currentIdx < ORDERED_KEYS.length - 1) {
+                const nextKey = ORDERED_KEYS[currentIdx + 1];
+                const nextInput = inputRefs.current[nextKey];
+                if (nextInput) {
+                    nextInput.focus();
+                    nextInput.select();
+                }
+            } else {
+                saveButtonRef.current?.focus();
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const step = e.shiftKey ? 5 : 1;
+            if (isNote) {
+                const curr = denoms.notes[denomKey as keyof IDenominations['notes']] || 0;
+                updateNoteQty(denomKey as any, curr + step);
+            } else {
+                const curr = denoms.coins[denomKey as keyof IDenominations['coins']] || 0;
+                updateCoinQty(denomKey as any, curr + step);
+            }
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const step = e.shiftKey ? 5 : 1;
+            if (isNote) {
+                const curr = denoms.notes[denomKey as keyof IDenominations['notes']] || 0;
+                updateNoteQty(denomKey as any, Math.max(0, curr - step));
+            } else {
+                const curr = denoms.coins[denomKey as keyof IDenominations['coins']] || 0;
+                updateCoinQty(denomKey as any, Math.max(0, curr - step));
+            }
         }
     };
 
@@ -127,215 +210,99 @@ export const DenominationModal: React.FC<DenominationModalProps> = ({
             subtitle={subtitle || 'Count individual currency notes and coins in the cash bag'}
             size="xl"
         >
-            <div className="space-y-5">
-                {/* Live Grand Total Banner */}
-                <div className="bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-500/20 dark:border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
-                            <Calculator className="w-6 h-6 stroke-[2.2]" />
+            <Modal.Body className="space-y-5">
+                {/* 1. Hero Grand Total & POS Summary Panel */}
+                <div className="bg-slate-50 dark:bg-dark-bg/80 border border-slate-200/90 dark:border-dark-border rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    {/* Left: Prominent Grand Total */}
+                    <div>
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted block">
+                            Total Cash in Bag
+                        </span>
+                        <div className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-none mt-1">
+                            ₹{grandTotal.toLocaleString('en-IN')}
                         </div>
-                        <div>
-                            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider block">
-                                Total Cash in Bag
-                            </span>
-                            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                                ₹{grandTotal.toLocaleString('en-IN')}
-                            </span>
-                        </div>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted mt-2">
+                            {notesCount} notes &middot; {coinsCount} coins counted
+                        </p>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs font-bold shrink-0">
-                        <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-dark-text shadow-2xs">
-                            Notes: <strong className="text-emerald-600 dark:text-emerald-400">₹{notesTotal.toLocaleString('en-IN')}</strong>
-                        </span>
-                        <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-dark-text shadow-2xs">
-                            Coins: <strong className="text-amber-600 dark:text-amber-400">₹{coinsTotal.toLocaleString('en-IN')}</strong>
-                        </span>
+                    {/* Right: Notes & Coins Summary Tiles */}
+                    <div className="flex items-center gap-3 shrink-0">
+                        {/* Notes Subtotal Tile */}
+                        <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-xl p-3 min-w-[130px] shadow-2xs">
+                            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted block">
+                                Notes Total
+                            </span>
+                            <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 block mt-0.5">
+                                ₹{notesTotal.toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 block mt-0.5">
+                                {notesCount} pcs
+                            </span>
+                        </div>
+
+                        {/* Coins Subtotal Tile */}
+                        <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-xl p-3 min-w-[130px] shadow-2xs">
+                            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted block">
+                                Coins Total
+                            </span>
+                            <span className="text-lg sm:text-xl font-black text-amber-600 dark:text-amber-400 block mt-0.5">
+                                ₹{coinsTotal.toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 block mt-0.5">
+                                {coinsCount} pcs
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {/* Currency Notes Section */}
-                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 flex flex-col justify-between">
-                        <div>
-                            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-dark-border">
-                                <div className="flex items-center gap-2">
-                                    <Banknote className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-                                        Currency Notes
-                                    </h4>
-                                </div>
-                                <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                                    ₹{notesTotal.toLocaleString('en-IN')}
-                                </span>
-                            </div>
+                {/* 2. Denomination Grid (Clean, Flat, Unified POS Rows via Reusable Drawer) */}
+                <DenominationDrawer
+                    denominations={denoms}
+                    onUpdateNote={(val, qty) => updateNoteQty(val as any, qty)}
+                    onUpdateCoin={(val, qty) => updateCoinQty(val as any, qty)}
+                    disabled={saving}
+                    inputRefs={inputRefs}
+                    onKeyDown={handleKeyDown}
+                />
+            </Modal.Body>
 
-                            <div className="space-y-2.5">
-                                {NOTE_DENOMS.map(item => {
-                                    const count = denoms.notes[item.value] || 0;
-                                    const rowTotal = item.num * count;
-                                    return (
-                                        <div
-                                            key={item.value}
-                                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border shadow-2xs"
-                                        >
-                                            <div className="w-16 shrink-0">
-                                                <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 block text-center">
-                                                    {item.label}
-                                                </span>
-                                            </div>
-
-                                            {/* Stepper & input */}
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateNoteQty(item.value, count - 1)}
-                                                    disabled={count <= 0}
-                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-white flex items-center justify-center font-bold text-xs disabled:opacity-30 hover:bg-slate-200 transition-colors"
-                                                >
-                                                    -
-                                                </button>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={count === 0 ? '' : count}
-                                                    onChange={e => updateNoteQty(item.value, parseInt(e.target.value, 10) || 0)}
-                                                    placeholder="0"
-                                                    className="w-12 text-center py-1 text-xs font-extrabold bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-slate-900 dark:text-white outline-none focus:ring-1 focus:ring-emerald-500"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateNoteQty(item.value, count + 1)}
-                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-white flex items-center justify-center font-bold text-xs hover:bg-slate-200 transition-colors"
-                                                >
-                                                    +
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateNoteQty(item.value, count + 5)}
-                                                    className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 font-bold text-[10px] hover:bg-emerald-100 transition-colors"
-                                                >
-                                                    +5
-                                                </button>
-                                            </div>
-
-                                            {/* Row Total */}
-                                            <div className="w-20 text-right shrink-0">
-                                                <span className="text-xs font-black text-slate-800 dark:text-dark-text whitespace-nowrap">
-                                                    ₹{rowTotal.toLocaleString('en-IN')}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Coins Section */}
-                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 flex flex-col justify-between">
-                        <div>
-                            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-dark-border">
-                                <div className="flex items-center gap-2">
-                                    <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-                                        Coins
-                                    </h4>
-                                </div>
-                                <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
-                                    ₹{coinsTotal.toLocaleString('en-IN')}
-                                </span>
-                            </div>
-
-                            <div className="space-y-2.5">
-                                {COIN_DENOMS.map(item => {
-                                    const count = denoms.coins[item.value] || 0;
-                                    const rowTotal = item.num * count;
-                                    return (
-                                        <div
-                                            key={item.value}
-                                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border shadow-2xs"
-                                        >
-                                            <div className="w-16 shrink-0">
-                                                <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/40 block text-center">
-                                                    {item.label}
-                                                </span>
-                                            </div>
-
-                                            {/* Stepper & input */}
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateCoinQty(item.value, count - 1)}
-                                                    disabled={count <= 0}
-                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-white flex items-center justify-center font-bold text-xs disabled:opacity-30 hover:bg-slate-200 transition-colors"
-                                                >
-                                                    -
-                                                </button>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={count === 0 ? '' : count}
-                                                    onChange={e => updateCoinQty(item.value, parseInt(e.target.value, 10) || 0)}
-                                                    placeholder="0"
-                                                    className="w-12 text-center py-1 text-xs font-extrabold bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-slate-900 dark:text-white outline-none focus:ring-1 focus:ring-amber-500"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateCoinQty(item.value, count + 1)}
-                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-white flex items-center justify-center font-bold text-xs hover:bg-slate-200 transition-colors"
-                                                >
-                                                    +
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateCoinQty(item.value, count + 5)}
-                                                    className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 font-bold text-[10px] hover:bg-amber-100 transition-colors"
-                                                >
-                                                    +5
-                                                </button>
-                                            </div>
-
-                                            {/* Row Total */}
-                                            <div className="w-20 text-right shrink-0">
-                                                <span className="text-xs font-black text-slate-800 dark:text-dark-text whitespace-nowrap">
-                                                    ₹{rowTotal.toLocaleString('en-IN')}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            {/* 3. Action Footer (Proper POS Layout & Visual Weight) */}
             <Modal.Footer>
                 <div className="flex items-center justify-between w-full">
+                    {/* Left: Reset */}
                     <button
                         type="button"
                         onClick={handleClear}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-dark-muted hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-dark-muted hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                     >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Reset All to 0
                     </button>
 
-                    <div className="flex items-center gap-2">
-                        <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>
+                    {/* Right: Cancel & Save Count */}
+                    <div className="flex items-center gap-2.5">
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={onClose}
+                            disabled={saving}
+                            className="text-xs font-bold"
+                        >
                             Cancel
                         </Button>
-                        <Button
-                            variant="primary"
-                            size="sm"
+                        <button
+                            ref={saveButtonRef}
+                            type="button"
                             onClick={handleSave}
-                            loading={saving}
-                            className="inline-flex items-center gap-1.5"
+                            disabled={saving}
+                            className="px-5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all inline-flex items-center gap-2 disabled:opacity-40"
                         >
-                            <Check className="w-4 h-4 stroke-[2.5]" />
-                            Save Count (₹{grandTotal.toLocaleString('en-IN')})
-                        </Button>
+                            <Check className="w-4 h-4 stroke-[3]" />
+                            {saving
+                                ? 'Saving...'
+                                : `Save Opening Count (₹${grandTotal.toLocaleString('en-IN')})`}
+                        </button>
                     </div>
                 </div>
             </Modal.Footer>

@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/ui/Toast';
 import {
     Banknote,
     Coins,
-    ExternalLink,
     ArrowDownRight,
     ArrowUpRight,
     Plus,
@@ -25,6 +23,8 @@ import {
     Clock,
     Sparkles,
     Receipt,
+    Edit2,
+    X,
 } from 'lucide-react';
 import {
     DailyCashRegister,
@@ -38,6 +38,7 @@ import {
     getRegisterByDate,
     setOpeningBalance,
     addTransaction,
+    editTransaction,
     deleteTransaction,
     setClosingBalance,
     reopenDay,
@@ -51,6 +52,7 @@ const CATEGORY_ICONS: Record<CashExpenseCategory, React.ComponentType<{ classNam
     TRAVEL_FUEL: Fuel,
     FREIGHT_COURIER: Truck,
     LABOUR_ADVANCE: UserCheck,
+    EMPLOYEE_PAY: UserCheck,
     REPAIR_MAINTENANCE: Wrench,
     MISC: Banknote,
 };
@@ -64,7 +66,6 @@ const formatDateKey = (d: Date = new Date()): string => {
 };
 
 export const DailyCashWidget: React.FC = () => {
-    const navigate = useNavigate();
     const { showToast } = useToast();
 
     // Date navigation state
@@ -84,6 +85,7 @@ export const DailyCashWidget: React.FC = () => {
     const [quickAmount, setQuickAmount] = useState('');
     const [quickPaidTo, setQuickPaidTo] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [editingTxId, setEditingTxId] = useState<string | null>(null);
 
     // Modal state for notes & coins counter
     const [denominationModalMode, setDenominationModalMode] = useState<'OPENING' | 'CLOSING' | null>(null);
@@ -127,22 +129,36 @@ export const DailyCashWidget: React.FC = () => {
 
         setSubmitting(true);
         try {
-            const updated = await addTransaction({
-                date: selectedDate,
-                type: quickType,
-                title: quickTitle.trim(),
-                category: quickCategory,
-                amount: amt,
-                paidTo: quickPaidTo.trim() || undefined,
-            });
+            let updated;
+            if (editingTxId) {
+                updated = await editTransaction(editingTxId, {
+                    date: selectedDate,
+                    type: quickType,
+                    title: quickTitle.trim(),
+                    category: quickCategory,
+                    amount: amt,
+                    paidTo: quickPaidTo.trim() || undefined,
+                });
+                showToast('Transaction updated successfully', 'success');
+                setEditingTxId(null);
+            } else {
+                updated = await addTransaction({
+                    date: selectedDate,
+                    type: quickType,
+                    title: quickTitle.trim(),
+                    category: quickCategory,
+                    amount: amt,
+                    paidTo: quickPaidTo.trim() || undefined,
+                });
+                showToast(
+                    quickType === 'INCOME' ? `Added ₹${amt.toLocaleString('en-IN')} to cash bag` : `Recorded ₹${amt.toLocaleString('en-IN')} expense`,
+                    'success'
+                );
+            }
             setRegister(updated.data);
             setQuickTitle('');
             setQuickAmount('');
             setQuickPaidTo('');
-            showToast(
-                quickType === 'INCOME' ? `Added ₹${amt.toLocaleString('en-IN')} to cash bag` : `Recorded ₹${amt.toLocaleString('en-IN')} expense`,
-                'success'
-            );
         } catch (err: any) {
             showToast(err.response?.data?.error || err.message || 'Failed to save', 'error');
         } finally {
@@ -257,18 +273,34 @@ export const DailyCashWidget: React.FC = () => {
         );
     };
 
+    const handleEditClick = (tx: CashTransaction) => {
+        setEditingTxId(tx._id);
+        setQuickType(tx.type);
+        setQuickCategory(tx.category);
+        setQuickTitle(tx.title);
+        setQuickAmount(tx.amount.toString());
+        setQuickPaidTo(tx.paidTo || '');
+    };
+
+    const handleCancelEdit = () => {
+        setEditingTxId(null);
+        setQuickTitle('');
+        setQuickAmount('');
+        setQuickPaidTo('');
+    };
+
     return (
-        <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-3xl p-6 shadow-xs transition-all flex flex-col justify-between h-full">
+        <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-2xl p-4 shadow-xs transition-all flex flex-col justify-between h-full">
             <div className="flex-1 flex flex-col">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100 dark:border-dark-border">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-dark-border">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                            <Wallet className="w-5 h-5 stroke-[2.2]" />
+                        <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <Wallet className="w-4 h-4 stroke-[2.2]" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                                <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                                     Daily Cash Bag & Expense
                                 </h3>
                                 {isClosed ? (
@@ -327,14 +359,6 @@ export const DailyCashWidget: React.FC = () => {
                                 <ChevronRight className="w-4 h-4" />
                             </button>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/daily-cash')}
-                            className="w-9 h-9 rounded-2xl bg-slate-50 dark:bg-dark-bg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-600 dark:text-dark-text hover:text-emerald-600 dark:hover:text-emerald-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-colors shadow-2xs"
-                            title="Open Full Daily Cash Page & Ledger"
-                        >
-                            <ExternalLink className="w-4 h-4" />
-                        </button>
                     </div>
                 </div>
 
@@ -385,9 +409,9 @@ export const DailyCashWidget: React.FC = () => {
                 )}
 
                 {/* 3 Top Stat Cards */}
-                <div className="grid grid-cols-3 gap-2.5 mb-3">
+                <div className="grid grid-cols-3 gap-2 mb-3">
                     {/* Opening Cash */}
-                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-2xl p-3 flex flex-col justify-between">
+                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-xl p-2.5 flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-1">
                             <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted">
                                 Opening Bag
@@ -417,7 +441,7 @@ export const DailyCashWidget: React.FC = () => {
                     </div>
 
                     {/* Total Expenses */}
-                    <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/30 rounded-2xl p-3 flex flex-col justify-between">
+                    <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/30 rounded-xl p-2.5 flex flex-col justify-between">
                         <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 mb-1">
                             Spent Today
                         </span>
@@ -430,7 +454,7 @@ export const DailyCashWidget: React.FC = () => {
                     </div>
 
                     {/* Remaining in Bag */}
-                    <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/30 rounded-2xl p-3 flex flex-col justify-between">
+                    <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/30 rounded-xl p-2.5 flex flex-col justify-between">
                         <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mb-1">
                             In Bag Now
                         </span>
@@ -468,10 +492,10 @@ export const DailyCashWidget: React.FC = () => {
 
                 {/* Supercharged Fast Expense Entry Bar */}
                 {!isClosed && (
-                    <div className="mb-4">
+                    <div className="mb-3">
                         <form
                             onSubmit={handleQuickAdd}
-                            className="bg-slate-50 dark:bg-dark-bg/80 border border-slate-200/90 dark:border-dark-border rounded-2xl p-3 shadow-2xs focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all"
+                            className={`border rounded-xl p-2.5 shadow-2xs focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all ${editingTxId ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/60' : 'bg-slate-50 dark:bg-dark-bg/80 border-slate-200/90 dark:border-dark-border'}`}
                         >
                             {/* Type Toggle & Category Selector */}
                             <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -518,32 +542,22 @@ export const DailyCashWidget: React.FC = () => {
                             </div>
 
                             {/* Main Input Row */}
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2">
                                 <input
                                     type="text"
                                     value={quickTitle}
                                     onChange={e => setQuickTitle(e.target.value)}
                                     placeholder={
                                         quickType === 'INCOME'
-                                            ? 'Source of cash? (e.g. Bank ATM, Customer cash payment)'
-                                            : quickCategory === 'TEA_REFRESHMENT'
-                                            ? 'Chai / Nashta note (e.g. 5 chai + biscuits for shift)'
-                                            : quickCategory === 'FACTORY_SUPPLIES'
-                                            ? 'Supplies (e.g. M10 bolts, sandpaper, cutting oil)'
-                                            : quickCategory === 'TRAVEL_FUEL'
-                                            ? 'Fuel / Travel (e.g. 3L Diesel for generator)'
-                                            : quickCategory === 'FREIGHT_COURIER'
-                                            ? 'Freight (e.g. Tempo fare for raw material)'
-                                            : quickCategory === 'LABOUR_ADVANCE'
-                                            ? 'Worker name (e.g. Cash advance to Ramesh)'
+                                            ? 'Source of cash?'
                                             : 'Expense description...'
                                     }
-                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                     disabled={submitting}
                                 />
 
-                                <div className="relative w-32 shrink-0">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-400">
+                                <div className="relative w-28 shrink-0">
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
                                         ₹
                                     </span>
                                     <input
@@ -553,26 +567,38 @@ export const DailyCashWidget: React.FC = () => {
                                         value={quickAmount}
                                         onChange={e => setQuickAmount(e.target.value)}
                                         placeholder="Amount"
-                                        className="w-full pl-7 pr-3 py-3 text-sm font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+                                        className="w-full pl-6 pr-2 py-2 text-xs font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                         disabled={submitting}
                                     />
                                 </div>
 
-                                <button
-                                    type="submit"
-                                    disabled={submitting || !quickTitle.trim() || !quickAmount}
-                                    className="px-4 py-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs transition-colors shrink-0 disabled:opacity-30 inline-flex items-center gap-1.5"
-                                >
-                                    <span>Add</span>
-                                    <CornerDownLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-                                </button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    {editingTxId && (
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEdit}
+                                            disabled={submitting}
+                                            className="px-2 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-200 dark:hover:bg-dark-hover transition-colors"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        disabled={submitting || !quickTitle.trim() || !quickAmount}
+                                        className={`px-3 py-2 rounded-lg text-xs font-black text-white shadow-2xs transition-colors disabled:opacity-30 inline-flex items-center gap-1 ${editingTxId ? 'bg-amber-600 hover:bg-amber-500' : 'bg-emerald-600 hover:bg-emerald-500'}`}
+                                    >
+                                        <span>{editingTxId ? 'Save' : 'Add'}</span>
+                                        {!editingTxId && <CornerDownLeft className="w-3 h-3 stroke-[2.5]" />}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>
                 )}
 
                 {/* Expense Diary List */}
-                <div className="space-y-1.5 mb-4 flex-1 overflow-y-auto max-h-[340px] hide-scrollbar pr-0.5">
+                <div className="space-y-1.5 mb-3 flex-1 overflow-y-auto max-h-[220px] hide-scrollbar pr-0.5">
                     {loading ? (
                         <div className="flex items-center justify-center py-8">
                             <div className="w-5 h-5 border-2 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin" />
@@ -600,7 +626,7 @@ export const DailyCashWidget: React.FC = () => {
                             return (
                                 <div
                                     key={tx._id}
-                                    className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-bg/60 border border-slate-100 dark:border-dark-border hover:border-slate-200 dark:hover:border-dark-hover transition-colors"
+                                    className="group flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-dark-bg/60 border border-slate-100 dark:border-dark-border hover:border-slate-200 dark:hover:border-dark-hover transition-colors"
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <div
@@ -642,14 +668,24 @@ export const DailyCashWidget: React.FC = () => {
                                         </span>
 
                                         {!isClosed && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteTx(tx._id)}
-                                                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 rounded-lg transition-all"
-                                                title="Delete"
-                                            >
-                                                <Trash2 className="w-3 h-3" />
-                                            </button>
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleEditClick(tx)}
+                                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-emerald-600 rounded-lg transition-all"
+                                                    title="Edit"
+                                                >
+                                                    <Edit2 className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteTx(tx._id)}
+                                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 rounded-lg transition-all"
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 className="w-3 h-3" />
+                                                </button>
+                                            </>
                                         )}
                                     </div>
                                 </div>

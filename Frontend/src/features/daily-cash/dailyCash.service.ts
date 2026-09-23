@@ -9,6 +9,7 @@ export type CashExpenseCategory =
     | 'TRAVEL_FUEL'
     | 'FREIGHT_COURIER'
     | 'LABOUR_ADVANCE'
+    | 'EMPLOYEE_PAY'
     | 'REPAIR_MAINTENANCE'
     | 'MISC';
 
@@ -179,6 +180,13 @@ export const CASH_CATEGORIES: {
         border: 'border-emerald-200 dark:border-emerald-800/40',
     },
     {
+        value: 'EMPLOYEE_PAY',
+        label: 'Employee Pay',
+        bg: 'bg-cyan-50 dark:bg-cyan-950/30',
+        text: 'text-cyan-700 dark:text-cyan-400',
+        border: 'border-cyan-200 dark:border-cyan-800/40',
+    },
+    {
         value: 'REPAIR_MAINTENANCE',
         label: 'Repairs',
         bg: 'bg-rose-50 dark:bg-rose-950/30',
@@ -246,6 +254,22 @@ export const deleteTransaction = async (
     const res = await api.delete(`/daily-cash/transaction/${transactionId}`, {
         params: { date },
     });
+    return res.data;
+};
+
+export const editTransaction = async (
+    transactionId: string,
+    payload: {
+        date?: string;
+        type?: CashTransactionType;
+        title?: string;
+        category?: CashExpenseCategory;
+        amount?: number;
+        paidTo?: string;
+        voucherNo?: string;
+    }
+): Promise<{ success: boolean; data: DailyCashRegister }> => {
+    const res = await api.put(`/daily-cash/transaction/${transactionId}`, payload);
     return res.data;
 };
 
