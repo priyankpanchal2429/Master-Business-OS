@@ -362,30 +362,30 @@ export const DailyCashWidget: React.FC = () => {
                             className="bg-slate-50 dark:bg-dark-bg/80 border border-slate-200/90 dark:border-dark-border rounded-2xl p-3 shadow-2xs focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all"
                         >
                             {/* Type Toggle & Category Selector */}
-                            <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                            <div className="flex flex-wrap items-center gap-2 mb-3">
                                 <div className="inline-flex p-0.5 rounded-xl bg-slate-200/80 dark:bg-dark-hover">
                                     <button
                                         type="button"
                                         onClick={() => setQuickType('EXPENSE')}
-                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                             quickType === 'EXPENSE'
                                                 ? 'bg-rose-500 text-white shadow-2xs'
                                                 : 'text-slate-600 dark:text-dark-text hover:text-slate-900'
                                         }`}
                                     >
-                                        <ArrowDownRight className="w-3 h-3" />
+                                        <ArrowDownRight className="w-3.5 h-3.5" />
                                         Expense Out
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setQuickType('INCOME')}
-                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                             quickType === 'INCOME'
                                                 ? 'bg-emerald-600 text-white shadow-2xs'
                                                 : 'text-slate-600 dark:text-dark-text hover:text-slate-900'
                                         }`}
                                     >
-                                        <ArrowUpRight className="w-3 h-3" />
+                                        <ArrowUpRight className="w-3.5 h-3.5" />
                                         Cash In
                                     </button>
                                 </div>
@@ -394,7 +394,7 @@ export const DailyCashWidget: React.FC = () => {
                                     <select
                                         value={quickCategory}
                                         onChange={e => setQuickCategory(e.target.value as CashExpenseCategory)}
-                                        className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-800 dark:text-white outline-none cursor-pointer"
+                                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-800 dark:text-white outline-none cursor-pointer"
                                     >
                                         {CASH_CATEGORIES.map(cat => (
                                             <option key={cat.value} value={cat.value}>
@@ -406,7 +406,7 @@ export const DailyCashWidget: React.FC = () => {
                             </div>
 
                             {/* Main Input Row */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2.5">
                                 <input
                                     type="text"
                                     value={quickTitle}
@@ -426,12 +426,12 @@ export const DailyCashWidget: React.FC = () => {
                                             ? 'Worker name (e.g. Cash advance to Ramesh)'
                                             : 'Expense description...'
                                     }
-                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-emerald-500"
+                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                     disabled={submitting}
                                 />
 
-                                <div className="relative w-28 shrink-0">
-                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
+                                <div className="relative w-32 shrink-0">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-400">
                                         ₹
                                     </span>
                                     <input
@@ -441,7 +441,7 @@ export const DailyCashWidget: React.FC = () => {
                                         value={quickAmount}
                                         onChange={e => setQuickAmount(e.target.value)}
                                         placeholder="Amount"
-                                        className="w-full pl-6 pr-2.5 py-2 text-xs font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                                        className="w-full pl-7 pr-3 py-3 text-sm font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                         disabled={submitting}
                                     />
                                 </div>
@@ -449,10 +449,10 @@ export const DailyCashWidget: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={submitting || !quickTitle.trim() || !quickAmount}
-                                    className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs transition-colors shrink-0 disabled:opacity-30 inline-flex items-center gap-1"
+                                    className="px-4 py-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs transition-colors shrink-0 disabled:opacity-30 inline-flex items-center gap-1.5"
                                 >
                                     <span>Add</span>
-                                    <CornerDownLeft className="w-3 h-3 stroke-[2.5]" />
+                                    <CornerDownLeft className="w-3.5 h-3.5 stroke-[2.5]" />
                                 </button>
                             </div>
                         </form>
