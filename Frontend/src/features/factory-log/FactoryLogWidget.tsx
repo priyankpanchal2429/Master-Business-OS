@@ -281,7 +281,7 @@ export const FactoryLogWidget: React.FC = () => {
     return (
         <>
             {/* Main Widget Card: Modern Dark Matte Card matching Reference Image */}
-            <div className="bg-[#121316] text-white rounded-3xl p-6 border border-zinc-800/80 shadow-2xl flex flex-col justify-between h-full transition-all">
+            <div className="bg-zinc-950 text-white rounded-3xl p-6 border border-zinc-800/80 shadow-2xl flex flex-col justify-between h-full transition-all">
                 {/* Top Section: Header, Add Bar & Active Tasks */}
                 <div className="flex-1 flex flex-col min-h-0">
                     {/* Header */}
@@ -292,7 +292,7 @@ export const FactoryLogWidget: React.FC = () => {
 
                         <div className="flex items-center gap-3">
                             {/* Gold Ratio Counter */}
-                            <span className="text-[#facc15] font-black text-xl sm:text-2xl tracking-tight">
+                            <span className="text-amber-400 font-black text-xl sm:text-2xl tracking-tight">
                                 {completedEntries.length}/{entryList.length}
                             </span>
 
@@ -302,7 +302,7 @@ export const FactoryLogWidget: React.FC = () => {
                                 onClick={() => setShowSearch(!showSearch)}
                                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                                     showSearch
-                                        ? 'bg-[#facc15] text-zinc-950 font-bold'
+                                        ? 'bg-amber-400 text-zinc-950 font-bold'
                                         : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-400 hover:text-white'
                                 }`}
                                 title="Search tasks"
@@ -316,7 +316,7 @@ export const FactoryLogWidget: React.FC = () => {
                                 onClick={() => setShowQuickAdd(!showQuickAdd)}
                                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-sm ${
                                     showQuickAdd
-                                        ? 'bg-[#facc15] text-zinc-950'
+                                        ? 'bg-amber-400 text-zinc-950'
                                         : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 hover:text-white'
                                 }`}
                                 title="Add task"
@@ -373,7 +373,7 @@ export const FactoryLogWidget: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={quickAdding || !quickAddValue.trim()}
-                                    className="px-4 py-1.5 bg-[#facc15] hover:bg-[#eab308] text-zinc-950 text-xs font-black rounded-xl transition-colors disabled:opacity-40 shrink-0"
+                                    className="px-4 py-1.5 bg-amber-400 hover:bg-amber-500 text-zinc-950 text-xs font-black rounded-xl transition-colors disabled:opacity-40 shrink-0"
                                 >
                                     {quickAdding ? 'Adding...' : 'Add'}
                                 </button>
@@ -435,7 +435,7 @@ export const FactoryLogWidget: React.FC = () => {
                     <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-[140px] max-h-[380px]">
                         {isLoading && entryList.length === 0 ? (
                             <div className="flex items-center justify-center py-12">
-                                <div className="w-6 h-6 border-2 border-[#facc15]/30 border-t-[#facc15] rounded-full animate-spin" />
+                                <div className="w-6 h-6 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
                             </div>
                         ) : activeEntries.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-10 text-center">
@@ -488,7 +488,7 @@ export const FactoryLogWidget: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={e => handleQuickComplete(e, entry)}
-                                            className="w-5 h-5 rounded-full border-2 border-zinc-600 hover:border-[#facc15] hover:scale-105 transition-all shrink-0 flex items-center justify-center focus:outline-none"
+                                            className="w-5 h-5 rounded-full border-2 border-zinc-600 hover:border-amber-400 hover:scale-105 transition-all shrink-0 flex items-center justify-center focus:outline-none"
                                             title="Mark as completed"
                                         />
                                     </div>
@@ -548,7 +548,7 @@ export const FactoryLogWidget: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={e => handleQuickComplete(e, entry)}
-                                            className="w-5 h-5 rounded-full border-2 border-[#facc15] bg-[#facc15]/10 text-[#facc15] hover:bg-[#facc15] hover:text-zinc-950 transition-all shrink-0 flex items-center justify-center focus:outline-none"
+                                            className="w-5 h-5 rounded-full border-2 border-amber-400 bg-amber-400/10 text-amber-400 hover:bg-amber-400 hover:text-zinc-950 transition-all shrink-0 flex items-center justify-center focus:outline-none"
                                             title="Mark as active"
                                         >
                                             <Check className="w-3 h-3 stroke-[3]" />

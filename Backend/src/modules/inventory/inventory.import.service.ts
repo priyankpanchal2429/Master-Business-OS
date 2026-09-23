@@ -1,5 +1,6 @@
 import xlsx from 'xlsx';
 import axios from 'axios';
+import logger from '../../utils/logger';
 
 const getPdfText = async (buffer: Buffer): Promise<string> => {
     let digitalText = '';
@@ -37,7 +38,7 @@ const getPdfText = async (buffer: Buffer): Promise<string> => {
     }
 
     // Automatic OCR Fallback for scanned/image PDFs
-    console.log('[getPdfText] Digital text insufficient (' + alphanumericCount + ' chars). Running Tesseract OCR on embedded PDF images...');
+    logger.info('[getPdfText] Digital text insufficient (' + alphanumericCount + ' chars). Running Tesseract OCR on embedded PDF images...');
     try {
         const Tesseract = require('tesseract.js');
         const str = buffer.toString('binary');
@@ -58,10 +59,10 @@ const getPdfText = async (buffer: Buffer): Promise<string> => {
                 } else break;
             } else break;
         }
-        console.log(`[getPdfText] Extracted ${images.length} embedded JPEG streams for OCR.`);
+        logger.info(`[getPdfText] Extracted ${images.length} embedded JPEG streams for OCR.`);
         let ocrCombined = digitalText + '\n';
         for (let i = 0; i < images.length; i++) {
-            console.log(`[getPdfText] Running OCR on image ${i + 1} of ${images.length}...`);
+            logger.info(`[getPdfText] Running OCR on image ${i + 1} of ${images.length}...`);
             const { data: { text } } = await Tesseract.recognize(images[i], 'eng');
             ocrCombined += `\n-- Page ${i + 1} --\n` + text;
         }
@@ -157,7 +158,7 @@ export class InventoryImportService {
         } else if (ext.endsWith('.pdf') || mimetype === 'application/pdf') {
             const text = await getPdfText(buffer);
             const lines = text.split(/\r?\n/);
-            console.log('[CatalogImport] PDF extracted length:', text.length, 'lines:', lines.length);
+            logger.info(`[CatalogImport] PDF extracted length: ${text.length} lines: ${lines.length}`);
 
             // Clean and normalize lines from OCR / digital text
             const normalizedLines = lines.map(l => l.replace(/[\|~_•]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -250,7 +251,7 @@ export class InventoryImportService {
                     });
                 }
             }
-            console.log('[CatalogImport] PDF parsed items count before deduplication:', items.length);
+            logger.info(`[CatalogImport] PDF parsed items count before deduplication: ${items.length}`);
         } else {
             throw new Error('Unsupported file format. Please upload an Excel (.xlsx/.csv) or PDF (.pdf) file.');
         }
@@ -455,7 +456,7 @@ export class InventoryImportService {
         // Synchronously in parallel fetch and attach working DuckDuckGo images before returning to UI
         const itemsToEnrich = processedItems.filter(p => !p.image_url || p.image_url.trim() === '');
         if (itemsToEnrich.length > 0) {
-            console.log(`[CatalogImport] Parallel fetching DuckDuckGo images for ${itemsToEnrich.length} imported items before returning...`);
+            logger.info(`[CatalogImport] Parallel fetching DuckDuckGo images for ${itemsToEnrich.length} imported items before returning...`);
             await Promise.allSettled(itemsToEnrich.map(async (p) => {
                 const url = await InventoryImportService.fetchWorkingDuckDuckGoImage(p.name);
                 if (url) {
@@ -548,7 +549,7 @@ export class InventoryImportService {
                             throw new Error('Invalid image candidate');
                         }));
                         if (typeof workingUrl === 'string' && workingUrl) {
-                            console.log(`✅ [WORKING DDG IMAGE] "${itemName}" -> ${workingUrl}`);
+                            logger.info(`✅ [WORKING DDG IMAGE] "${itemName}" -> ${workingUrl}`);
                             return workingUrl;
                         }
                     } catch (e) {

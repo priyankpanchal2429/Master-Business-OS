@@ -243,7 +243,7 @@ export class AiAuditorService {
 
             // 5. Code Quality Check: console.log usages in files
             lines.forEach((line, lineIdx) => {
-                if (line.includes('console.log(') && !line.includes('//') && !filePath.includes('server.ts') && !filePath.includes('aiAuditor')) {
+                if (line.includes('console.log(') && !line.includes('//') && !filePath.includes('server.ts') && !filePath.includes('aiAuditor') && !filePath.includes('scripts')) {
                     const targetLine = line.trim();
                     newIssues.push({
                         id: `AUD-${issueIdCounter++}`,

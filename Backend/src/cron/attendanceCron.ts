@@ -2,11 +2,12 @@ import cron from 'node-cron';
 import fs from 'fs';
 import path from 'path';
 import Attendance from '../models/Attendance';
+import logger from '../utils/logger';
 
 export const startAttendanceCron = () => {
   // Run every night at 2:00 AM
   cron.schedule('0 2 * * *', async () => {
-    console.log('[CRON] Running attendance photo cleanup...');
+    logger.info('[CRON] Running attendance photo cleanup...');
     try {
       // Calculate date 7 days ago
       const sevenDaysAgo = new Date();
@@ -18,7 +19,7 @@ export const startAttendanceCron = () => {
         photoUrl: { $ne: null }
       });
 
-      console.log(`[CRON] Found ${oldRecords.length} old attendance records to clean up.`);
+      logger.info(`[CRON] Found ${oldRecords.length} old attendance records to clean up.`);
 
       for (const record of oldRecords) {
         if (record.photoUrl) {
@@ -29,7 +30,7 @@ export const startAttendanceCron = () => {
           // Delete the physical file if it exists
           if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
-            console.log(`[CRON] Deleted photo: ${filename}`);
+            logger.info(`[CRON] Deleted photo: ${filename}`);
           }
 
           // Nullify the photoUrl in the database
@@ -38,9 +39,9 @@ export const startAttendanceCron = () => {
         }
       }
 
-      console.log('[CRON] Attendance photo cleanup finished successfully.');
+      logger.info('[CRON] Attendance photo cleanup finished successfully.');
     } catch (error) {
-      console.error('[CRON] Error during attendance photo cleanup:', error);
+      logger.error('[CRON] Error during attendance photo cleanup:', error);
     }
   });
 };

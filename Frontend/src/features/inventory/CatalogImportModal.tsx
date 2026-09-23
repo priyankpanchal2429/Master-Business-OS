@@ -85,6 +85,7 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
         : ([...SCAN_STAGE_LABELS].reverse().find(s => progress >= s.threshold)?.label || SCAN_STAGE_LABELS[0].label);
 
     const displayPct = Math.round(progress);
+    const progressBarStyle: React.CSSProperties = { width: `${displayPct}%` };
 
     const docClass = 'relative w-24 h-32 border-2 rounded-xl overflow-hidden shadow-sm flex items-center justify-center mb-8 transition-colors duration-500 '
         + (isSuccess ? 'bg-emerald-50 border-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-500/50' : 'bg-white border-slate-200 dark:bg-dark-card dark:border-dark-border');
@@ -123,7 +124,7 @@ const AnimatedScanner = ({ isSuccess }: { isSuccess?: boolean }) => {
                     <span className={pctClass}>{displayPct}%</span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-100 dark:bg-dark-bg rounded-full overflow-hidden border border-slate-200 dark:border-dark-border">
-                    <div className={barClass} style={{ width: displayPct + '%' }} />
+                    <div className={barClass} style={progressBarStyle} />
                 </div>
             </div>
 

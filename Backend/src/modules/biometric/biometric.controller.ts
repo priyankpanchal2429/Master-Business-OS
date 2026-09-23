@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { biometricService } from './biometric.service';
+import logger from '../../utils/logger';
 
 export class BiometricController {
   /**
@@ -9,12 +10,12 @@ export class BiometricController {
   async handleHandshake(req: Request, res: Response): Promise<void> {
     try {
       const deviceSn = (req.query.SN || req.query.sn) as string || 'UNKNOWN';
-      console.log(`[Biometric Handshake] Device SN: ${deviceSn}, URL: ${req.originalUrl}`);
+      logger.info(`[Biometric Handshake] Device SN: ${deviceSn}, URL: ${req.originalUrl}`);
       res.setHeader('Content-Type', 'text/plain');
       // Response required by ZK/eSSL ADMS protocol
       res.status(200).send(`OK`);
     } catch (error) {
-      console.error('Error handling biometric handshake:', error);
+      logger.error('Error handling biometric handshake:', error);
       res.status(200).send('OK');
     }
   }
@@ -42,13 +43,13 @@ export class BiometricController {
         }
       }
 
-      console.log(`[Biometric Push] Device SN: ${deviceSn}, Received ${rawText.length} bytes`);
+      logger.info(`[Biometric Push] Device SN: ${deviceSn}, Received ${rawText.length} bytes`);
       const count = await biometricService.processAdmsLogPush(rawText, deviceSn);
 
       res.setHeader('Content-Type', 'text/plain');
       res.status(200).send(`OK: ${count}`);
     } catch (error) {
-      console.error('Error handling biometric log push:', error);
+      logger.error('Error handling biometric log push:', error);
       res.setHeader('Content-Type', 'text/plain');
       res.status(200).send('OK');
     }
