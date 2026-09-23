@@ -7,26 +7,22 @@ import {
     FactoryLogPriority,
     PaymentStatus,
     CATEGORIES,
-    PRIORITIES,
-    PAYMENT_STATUSES,
 } from './factoryLog.service';
 
 /**
  * FactoryLogForm
  *
- * Dynamic form that adapts its fields based on the selected category.
- * Used for both creating and editing factory log entries.
+ * Streamlined, lightning-fast form for recording and editing factory logs.
+ * Minimal fields: Category, Title/Note, Due Date, and quick category-specific info.
  */
 
 interface FactoryLogFormProps {
     isOpen: boolean;
     onClose: () => void;
     onSave: (data: Partial<FactoryLogEntry>) => Promise<void>;
-    /** If provided, the form is in edit mode */
     editingEntry?: FactoryLogEntry | null;
 }
 
-// --- Category color map for the selector pills ---
 const CATEGORY_COLORS: Record<FactoryLogCategory, { bg: string; active: string; text: string }> = {
     TASK: {
         bg: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
@@ -55,47 +51,23 @@ const CATEGORY_COLORS: Record<FactoryLogCategory, { bg: string; active: string; 
     },
 };
 
-// --- Priority color map ---
-const PRIORITY_COLORS: Record<FactoryLogPriority, string> = {
-    LOW: 'bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-400 border-slate-200 dark:border-dark-border',
-    MEDIUM: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800',
-    HIGH: 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
-    URGENT: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800',
-};
-
-const PRIORITY_ACTIVE_COLORS: Record<FactoryLogPriority, string> = {
-    LOW: 'bg-slate-700 text-white dark:bg-slate-500',
-    MEDIUM: 'bg-blue-600 text-white dark:bg-blue-500',
-    HIGH: 'bg-amber-500 text-white dark:bg-amber-500',
-    URGENT: 'bg-red-600 text-white dark:bg-red-500',
-};
-
-// --- Default form state ---
 const getDefaultFormData = (): Partial<FactoryLogEntry> => ({
     category: 'TASK',
     title: '',
     description: '',
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toISOString(),
     dueDate: '',
     priority: 'MEDIUM',
     status: 'PENDING',
     visitorName: '',
     visitorPhone: '',
     visitorCompany: '',
-    visitPurpose: '',
-    labourName: '',
-    labourPhone: '',
-    workDescription: '',
-    labourCount: undefined,
     amount: undefined,
     paymentStatus: 'UNPAID',
-    paymentDate: '',
-    tags: [],
 });
 
-// --- Shared input styles ---
 const inputClass =
-    'w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-bg text-slate-900 dark:text-white text-sm font-medium placeholder:text-slate-400 dark:placeholder:text-dark-muted focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 transition-all';
+    'w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-bg text-slate-900 dark:text-white text-sm font-medium placeholder:text-slate-400 dark:placeholder:text-dark-muted focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all';
 
 const labelClass = 'block text-xs font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wide mb-1.5';
 
@@ -107,70 +79,66 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
 }) => {
     const [formData, setFormData] = useState<Partial<FactoryLogEntry>>(getDefaultFormData());
     const [saving, setSaving] = useState(false);
-    const [tagInput, setTagInput] = useState('');
 
     const isEditing = Boolean(editingEntry);
 
-    // Populate form when editing
+    // Populate form when opening / editing
     useEffect(() => {
         if (editingEntry) {
             setFormData({
                 ...editingEntry,
-                date: editingEntry.date ? editingEntry.date.split('T')[0] : '',
                 dueDate: editingEntry.dueDate ? editingEntry.dueDate.split('T')[0] : '',
-                paymentDate: editingEntry.paymentDate ? editingEntry.paymentDate.split('T')[0] : '',
             });
-            setTagInput(editingEntry.tags?.join(', ') || '');
         } else {
             setFormData(getDefaultFormData());
-            setTagInput('');
         }
     }, [editingEntry, isOpen]);
 
-    // --- Field updater ---
     const updateField = (field: string, value: any) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
-    // --- Submit handler ---
+    const setQuickDueDate = (type: 'today' | 'tomorrow' | 'clear') => {
+        if (type === 'clear') {
+            updateField('dueDate', '');
+            return;
+        }
+        const d = new Date();
+        if (type === 'tomorrow') d.setDate(d.getDate() + 1);
+        updateField('dueDate', d.toISOString().split('T')[0]);
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-
         if (!formData.title?.trim()) return;
 
         setSaving(true);
         try {
-            // Parse tags from comma-separated input
-            const tags = tagInput
-                .split(',')
-                .map(t => t.trim())
-                .filter(Boolean);
-
-            await onSave({ ...formData, tags });
+            await onSave(formData);
             onClose();
         } catch {
-            // Error is handled by the parent via toast
+            // Handled by parent
         } finally {
             setSaving(false);
         }
     };
 
-    const category = formData.category as FactoryLogCategory;
+    const category = (formData.category || 'TASK') as FactoryLogCategory;
 
     return (
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title={isEditing ? 'Edit Entry' : 'New Entry'}
-            subtitle="Record factory activity"
-            size="lg"
+            title={isEditing ? 'Edit Entry' : 'Quick New Entry'}
+            subtitle="Fast factory note or task"
+            size="md"
         >
             <form onSubmit={handleSubmit}>
-                <Modal.Body className="space-y-5">
-                    {/* Category Selector — Segmented pills */}
+                <Modal.Body className="space-y-4">
+                    {/* Category Selector */}
                     <div>
                         <label className={labelClass}>Category</label>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                             {CATEGORIES.map(cat => {
                                 const isActive = category === cat.value;
                                 const colors = CATEGORY_COLORS[cat.value];
@@ -179,9 +147,9 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
                                         key={cat.value}
                                         type="button"
                                         onClick={() => updateField('category', cat.value)}
-                                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all duration-200 ${
+                                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
                                             isActive
-                                                ? `${colors.active} border-transparent shadow-sm`
+                                                ? `${colors.active} border-transparent shadow-xs`
                                                 : `${colors.bg} ${colors.text} hover:opacity-80`
                                         }`}
                                     >
@@ -192,255 +160,172 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
                         </div>
                     </div>
 
-                    {/* Title */}
+                    {/* Title / Description Note */}
                     <div>
-                        <label className={labelClass}>Title *</label>
-                        <input
-                            type="text"
+                        <label className={labelClass}>Note / Task *</label>
+                        <textarea
                             value={formData.title || ''}
                             onChange={e => updateField('title', e.target.value)}
-                            placeholder="e.g. Call Rajesh for quotation, Pay labour workers..."
-                            className={inputClass}
+                            placeholder={
+                                category === 'LABOUR'
+                                    ? 'e.g. 4 labourers unloaded steel raw material'
+                                    : category === 'VISITOR'
+                                    ? 'e.g. Meeting regarding die cast mold inquiry'
+                                    : category === 'REMINDER'
+                                    ? 'e.g. Call Rajesh for quotation status'
+                                    : 'e.g. Clean machine #3 before tomorrow morning shift'
+                            }
+                            rows={2}
+                            className={`${inputClass} resize-none font-semibold`}
                             required
                             autoFocus
                         />
                     </div>
 
-                    {/* Description */}
-                    <div>
-                        <label className={labelClass}>Description</label>
-                        <textarea
-                            value={formData.description || ''}
-                            onChange={e => updateField('description', e.target.value)}
-                            placeholder="Additional details or notes..."
-                            rows={3}
-                            className={`${inputClass} resize-none`}
-                        />
-                    </div>
-
-                    {/* Date & Priority Row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className={labelClass}>Date</label>
-                            <input
-                                type="date"
-                                value={formData.date || ''}
-                                onChange={e => updateField('date', e.target.value)}
-                                className={inputClass}
-                            />
-                        </div>
-
-                        {/* Priority Pills */}
-                        <div>
-                            <label className={labelClass}>Priority</label>
-                            <div className="flex gap-2">
-                                {PRIORITIES.map(p => {
-                                    const isActive = formData.priority === p.value;
-                                    return (
-                                        <button
-                                            key={p.value}
-                                            type="button"
-                                            onClick={() => updateField('priority', p.value)}
-                                            className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all duration-200 ${
-                                                isActive
-                                                    ? `${PRIORITY_ACTIVE_COLORS[p.value]} border-transparent shadow-sm`
-                                                    : PRIORITY_COLORS[p.value]
-                                            }`}
-                                        >
-                                            {p.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Due Date — shown for TASK, REMINDER, LABOUR */}
-                    {(category === 'TASK' || category === 'REMINDER' || category === 'LABOUR') && (
-                        <div>
-                            <label className={labelClass}>Due Date</label>
-                            <input
-                                type="date"
-                                value={formData.dueDate || ''}
-                                onChange={e => updateField('dueDate', e.target.value)}
-                                className={inputClass}
-                            />
-                        </div>
-                    )}
-
-                    {/* --- VISITOR-specific fields --- */}
-                    {category === 'VISITOR' && (
-                        <div className="p-4 rounded-2xl bg-purple-50/50 dark:bg-purple-900/10 border border-purple-100 dark:border-purple-900/30 space-y-4">
-                            <p className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wide">
-                                Visitor Details
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className={labelClass}>Visitor Name</label>
-                                    <input
-                                        type="text"
-                                        value={formData.visitorName || ''}
-                                        onChange={e => updateField('visitorName', e.target.value)}
-                                        placeholder="Full name"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Phone</label>
-                                    <input
-                                        type="tel"
-                                        value={formData.visitorPhone || ''}
-                                        onChange={e => updateField('visitorPhone', e.target.value)}
-                                        placeholder="Phone number"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Company</label>
-                                    <input
-                                        type="text"
-                                        value={formData.visitorCompany || ''}
-                                        onChange={e => updateField('visitorCompany', e.target.value)}
-                                        placeholder="Company name"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Purpose of Visit</label>
-                                    <input
-                                        type="text"
-                                        value={formData.visitPurpose || ''}
-                                        onChange={e => updateField('visitPurpose', e.target.value)}
-                                        placeholder="e.g. Product demo, complaint, delivery"
-                                        className={inputClass}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* --- LABOUR-specific fields --- */}
+                    {/* Category-Specific Quick Fields */}
                     {category === 'LABOUR' && (
-                        <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 space-y-4">
-                            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                                Labour Details
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className={labelClass}>Worker Name</label>
-                                    <input
-                                        type="text"
-                                        value={formData.labourName || ''}
-                                        onChange={e => updateField('labourName', e.target.value)}
-                                        placeholder="Name or group"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Phone</label>
-                                    <input
-                                        type="tel"
-                                        value={formData.labourPhone || ''}
-                                        onChange={e => updateField('labourPhone', e.target.value)}
-                                        placeholder="Phone number"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div className="sm:col-span-2">
-                                    <label className={labelClass}>Work Description</label>
-                                    <input
-                                        type="text"
-                                        value={formData.workDescription || ''}
-                                        onChange={e => updateField('workDescription', e.target.value)}
-                                        placeholder="What work was done"
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Number of Workers</label>
-                                    <input
-                                        type="number"
-                                        value={formData.labourCount ?? ''}
-                                        onChange={e => updateField('labourCount', e.target.value ? Number(e.target.value) : undefined)}
-                                        placeholder="0"
-                                        min={0}
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Amount (₹)</label>
-                                    <input
-                                        type="number"
-                                        value={formData.amount ?? ''}
-                                        onChange={e => updateField('amount', e.target.value ? Number(e.target.value) : undefined)}
-                                        placeholder="0"
-                                        min={0}
-                                        className={inputClass}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Payment Status</label>
-                                    <div className="flex gap-2">
-                                        {PAYMENT_STATUSES.map(ps => (
-                                            <button
-                                                key={ps.value}
-                                                type="button"
-                                                onClick={() => updateField('paymentStatus', ps.value)}
-                                                className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all duration-200 ${
-                                                    formData.paymentStatus === ps.value
-                                                        ? ps.value === 'PAID'
-                                                            ? 'bg-emerald-600 text-white border-transparent'
-                                                            : ps.value === 'PARTIAL'
-                                                            ? 'bg-amber-500 text-white border-transparent'
-                                                            : 'bg-red-600 text-white border-transparent'
-                                                        : 'bg-slate-50 dark:bg-dark-hover text-slate-600 dark:text-slate-400 border-slate-200 dark:border-dark-border'
-                                                }`}
-                                            >
-                                                {ps.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Payment Date</label>
-                                    <input
-                                        type="date"
-                                        value={formData.paymentDate || ''}
-                                        onChange={e => updateField('paymentDate', e.target.value)}
-                                        className={inputClass}
-                                    />
-                                </div>
+                        <div className="grid grid-cols-2 gap-3 p-3 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200/50 dark:border-emerald-800/30">
+                            <div>
+                                <label className="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase mb-1">
+                                    Amount (₹)
+                                </label>
+                                <input
+                                    type="number"
+                                    value={formData.amount ?? ''}
+                                    onChange={e => updateField('amount', e.target.value ? Number(e.target.value) : undefined)}
+                                    placeholder="e.g. 2500"
+                                    className={inputClass}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase mb-1">
+                                    Payment
+                                </label>
+                                <select
+                                    value={formData.paymentStatus || 'UNPAID'}
+                                    onChange={e => updateField('paymentStatus', e.target.value as PaymentStatus)}
+                                    className={inputClass}
+                                >
+                                    <option value="UNPAID">Pending (Unpaid)</option>
+                                    <option value="PAID">Paid in Full</option>
+                                    <option value="PARTIAL">Partial Payment</option>
+                                </select>
                             </div>
                         </div>
                     )}
 
-                    {/* Tags */}
+                    {category === 'VISITOR' && (
+                        <div className="grid grid-cols-2 gap-3 p-3 bg-purple-50/50 dark:bg-purple-950/20 rounded-2xl border border-purple-200/50 dark:border-purple-800/30">
+                            <div>
+                                <label className="block text-[11px] font-bold text-purple-800 dark:text-purple-300 uppercase mb-1">
+                                    Visitor Name / Co.
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.visitorName || ''}
+                                    onChange={e => updateField('visitorName', e.target.value)}
+                                    placeholder="e.g. Amit (Sun Tech)"
+                                    className={inputClass}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-purple-800 dark:text-purple-300 uppercase mb-1">
+                                    Phone Number
+                                </label>
+                                <input
+                                    type="tel"
+                                    value={formData.visitorPhone || ''}
+                                    onChange={e => updateField('visitorPhone', e.target.value)}
+                                    placeholder="e.g. 9876543210"
+                                    className={inputClass}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Due Date & Reminder */}
                     <div>
-                        <label className={labelClass}>Tags</label>
+                        <div className="flex justify-between items-center mb-1.5">
+                            <label className={labelClass}>Due Date / Reminder</label>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setQuickDueDate('today')}
+                                    className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                                >
+                                    Today
+                                </button>
+                                <span className="text-slate-300">·</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setQuickDueDate('tomorrow')}
+                                    className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                                >
+                                    Tomorrow
+                                </button>
+                                {formData.dueDate && (
+                                    <>
+                                        <span className="text-slate-300">·</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuickDueDate('clear')}
+                                            className="text-[11px] font-bold text-red-500 hover:underline"
+                                        >
+                                            Clear
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
                         <input
-                            type="text"
-                            value={tagInput}
-                            onChange={e => setTagInput(e.target.value)}
-                            placeholder="Comma separated, e.g. urgent, machine-repair, customer"
+                            type="date"
+                            value={formData.dueDate || ''}
+                            onChange={e => updateField('dueDate', e.target.value)}
                             className={inputClass}
                         />
-                        <p className="text-[11px] text-slate-400 dark:text-dark-muted mt-1">
-                            Separate tags with commas for easy filtering
-                        </p>
+                    </div>
+
+                    {/* Priority Toggle: Simple Normal vs Urgent */}
+                    <div className="flex items-center justify-between pt-1">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                            Is this Urgent?
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => updateField('priority', 'MEDIUM')}
+                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                    formData.priority !== 'URGENT'
+                                        ? 'bg-slate-200 dark:bg-dark-hover text-slate-800 dark:text-white'
+                                        : 'text-slate-400 hover:text-slate-600'
+                                }`}
+                            >
+                                Normal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => updateField('priority', 'URGENT')}
+                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                    formData.priority === 'URGENT'
+                                        ? 'bg-red-500 text-white shadow-xs'
+                                        : 'text-slate-400 hover:text-red-500'
+                                }`}
+                            >
+                                🔥 Urgent
+                            </button>
+                        </div>
                     </div>
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button type="button" variant="ghost" onClick={onClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        loading={saving}
-                        disabled={!formData.title?.trim()}
-                    >
-                        {isEditing ? 'Update' : 'Save Entry'}
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                        <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" size="sm" loading={saving}>
+                            {isEditing ? 'Save Changes' : 'Add to Log'}
+                        </Button>
+                    </div>
                 </Modal.Footer>
             </form>
         </Modal>

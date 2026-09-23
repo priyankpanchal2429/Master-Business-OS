@@ -21,8 +21,8 @@ import { FactoryLogDetail } from './FactoryLogDetail';
 /**
  * FactoryLogWidget
  *
- * Paper & Pen Aesthetic:
- * Dark Charcoal Gray Paper Texture background paired with sharp, vibrant Yellow Pen ink typography.
+ * Supercharged, lightning-fast 2-second task & log entry directly on the Dashboard.
+ * Paper & Pen Aesthetic: Dark charcoal textured paper with vivid yellow ink.
  */
 
 // Category badge styles tailored for the yellow-on-dark-paper palette
@@ -89,8 +89,12 @@ export const FactoryLogWidget: React.FC = () => {
     const [searchInput, setSearchInput] = useState('');
     const [showAll, setShowAll] = useState(false);
 
-    // Quick-add state
+    // Fast Quick-add state
     const [quickAddValue, setQuickAddValue] = useState('');
+    const [quickCategory, setQuickCategory] = useState<FactoryLogCategory>('TASK');
+    const [quickDueDate, setQuickDueDate] = useState<string>(''); // '', 'today', 'tomorrow', or 'YYYY-MM-DD'
+    const [quickAmount, setQuickAmount] = useState<string>('');
+    const [quickContact, setQuickContact] = useState<string>('');
     const [quickAdding, setQuickAdding] = useState(false);
 
     // Modal state
@@ -101,6 +105,13 @@ export const FactoryLogWidget: React.FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [showSearch, setShowSearch] = useState(false);
+
+    // Sync quickCategory when category tab changes (if user selected a specific category tab)
+    useEffect(() => {
+        if (activeCategory !== 'ALL') {
+            setQuickCategory(activeCategory);
+        }
+    }, [activeCategory]);
 
     // Debounced search
     useEffect(() => {
@@ -143,7 +154,7 @@ export const FactoryLogWidget: React.FC = () => {
     const visibleEntries = showAll ? sortedEntries : sortedEntries.slice(0, INITIAL_VISIBLE);
     const hasMore = sortedEntries.length > INITIAL_VISIBLE;
 
-    // Quick-add handler
+    // Fast Quick-add handler (takes 2 seconds)
     const handleQuickAdd = async (e: React.FormEvent) => {
         e.preventDefault();
         const title = quickAddValue.trim();
@@ -151,18 +162,44 @@ export const FactoryLogWidget: React.FC = () => {
 
         setQuickAdding(true);
         try {
-            await createEntry({
-                category: 'TASK',
+            let dueDateStr: string | undefined = undefined;
+            if (quickDueDate === 'today') {
+                dueDateStr = new Date().toISOString().split('T')[0];
+            } else if (quickDueDate === 'tomorrow') {
+                const tmrw = new Date();
+                tmrw.setDate(tmrw.getDate() + 1);
+                dueDateStr = tmrw.toISOString().split('T')[0];
+            } else if (quickDueDate) {
+                dueDateStr = quickDueDate;
+            }
+
+            const payload: Partial<FactoryLogEntry> = {
+                category: quickCategory,
                 title,
                 date: new Date().toISOString(),
+                dueDate: dueDateStr,
                 priority: 'MEDIUM',
                 status: 'PENDING',
-            });
+            };
+
+            if (quickCategory === 'LABOUR' && quickAmount.trim()) {
+                payload.amount = Number(quickAmount.trim());
+                payload.paymentStatus = 'UNPAID';
+            }
+
+            if (quickCategory === 'VISITOR' && quickContact.trim()) {
+                payload.visitorName = quickContact.trim();
+            }
+
+            await createEntry(payload);
             setQuickAddValue('');
-            showToast('Task recorded in yellow ink', 'success');
+            setQuickAmount('');
+            setQuickContact('');
+            setQuickDueDate('');
+            showToast('Entry recorded in yellow ink', 'success');
             refreshEntries();
         } catch (err: any) {
-            showToast(err.message || 'Failed to add task', 'error');
+            showToast(err.message || 'Failed to add entry', 'error');
         } finally {
             setQuickAdding(false);
         }
@@ -254,7 +291,7 @@ export const FactoryLogWidget: React.FC = () => {
                 />
 
                 {/* Header */}
-                <div className="relative z-10 flex justify-between items-end mb-6 shrink-0 px-2">
+                <div className="relative z-10 flex justify-between items-end mb-5 shrink-0 px-2">
                     <div>
                         <h3 className="text-[#facc15] font-light text-[22px] tracking-tight">
                             Factory <span className="font-black text-[#fde047]">Journal & Tasks</span>
@@ -288,48 +325,143 @@ export const FactoryLogWidget: React.FC = () => {
                         >
                             <Icons.Search className="w-3.5 h-3.5" />
                         </button>
-                        {/* New Entry button */}
+                        {/* Full form popup (for detailed editing) */}
                         <button
                             onClick={() => {
                                 setEditingEntry(null);
                                 setShowForm(true);
                             }}
-                            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-black bg-[#facc15] hover:bg-[#eab308] text-zinc-950 transition-colors shadow-sm"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold text-yellow-400/80 hover:text-yellow-200 border border-yellow-500/30 hover:bg-yellow-400/10 transition-colors"
                         >
-                            <Icons.Plus className="w-3.5 h-3.5 stroke-[3]" />
-                            New Entry
+                            <Icons.Plus className="w-3.5 h-3.5" />
+                            Form
                         </button>
                     </div>
                 </div>
 
-                {/* Quick-Add Bar with Yellow Pen Styling */}
+                {/* Supercharged 2-Second Fast Add Bar */}
                 <div className="relative z-10 mb-4 px-2">
                     <form
                         onSubmit={handleQuickAdd}
-                        className="flex items-center gap-3 bg-[#13161c] border border-yellow-500/30 rounded-2xl px-4 py-2.5 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/20 transition-all shadow-inner"
+                        className="bg-[#13161c] border border-yellow-500/30 rounded-2xl p-3 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/20 transition-all shadow-inner"
                     >
-                        <Icons.Edit className="w-4 h-4 text-yellow-400 shrink-0" />
-                        <input
-                            type="text"
-                            value={quickAddValue}
-                            onChange={e => setQuickAddValue(e.target.value)}
-                            placeholder="Write a task, labour note, or reminder and press Enter..."
-                            className="flex-1 bg-transparent border-0 outline-none text-[13.5px] font-semibold text-[#facc15] placeholder:text-yellow-500/35"
-                            disabled={quickAdding}
-                        />
-                        {quickAddValue.trim() ? (
+                        {/* Main Input Line */}
+                        <div className="flex items-center gap-2.5 mb-2">
+                            {/* Inline Category Dropdown */}
+                            <select
+                                value={quickCategory}
+                                onChange={e => setQuickCategory(e.target.value as FactoryLogCategory)}
+                                className="bg-yellow-400/10 border border-yellow-500/40 text-yellow-300 font-extrabold text-xs rounded-xl px-2.5 py-1.5 outline-none focus:border-yellow-400 cursor-pointer shrink-0"
+                            >
+                                <option value="TASK" className="bg-zinc-900 text-yellow-300">Task</option>
+                                <option value="REMINDER" className="bg-zinc-900 text-amber-300">Reminder</option>
+                                <option value="LABOUR" className="bg-zinc-900 text-lime-300">Labour</option>
+                                <option value="VISITOR" className="bg-zinc-900 text-orange-300">Visitor</option>
+                                <option value="EVENT" className="bg-zinc-900 text-yellow-200">Event</option>
+                            </select>
+
+                            {/* Main Note Input */}
+                            <input
+                                type="text"
+                                value={quickAddValue}
+                                onChange={e => setQuickAddValue(e.target.value)}
+                                placeholder={
+                                    quickCategory === 'LABOUR'
+                                        ? 'What work was done? (e.g. 4 workers unloaded truck)'
+                                        : quickCategory === 'VISITOR'
+                                        ? 'Visitor inquiry / discussion...'
+                                        : quickCategory === 'REMINDER'
+                                        ? 'Reminder note (e.g. Call Rajesh for quotation)'
+                                        : 'Quick task or note... (Press Enter to save)'
+                                }
+                                className="flex-1 bg-transparent border-0 outline-none text-[13.5px] font-semibold text-[#facc15] placeholder:text-yellow-500/35"
+                                disabled={quickAdding}
+                                autoFocus
+                            />
+
+                            {/* Submit Button */}
                             <button
                                 type="submit"
-                                disabled={quickAdding}
-                                className="px-3.5 py-1 text-xs font-black bg-[#facc15] hover:bg-[#eab308] text-zinc-950 rounded-xl shadow-xs transition-colors shrink-0 disabled:opacity-50"
+                                disabled={quickAdding || !quickAddValue.trim()}
+                                className="px-4 py-1.5 text-xs font-black bg-[#facc15] hover:bg-[#eab308] text-zinc-950 rounded-xl shadow-xs transition-colors shrink-0 disabled:opacity-30"
                             >
-                                {quickAdding ? 'Writing...' : 'Write'}
+                                {quickAdding ? 'Saving...' : 'Add ↵'}
                             </button>
-                        ) : (
-                            <span className="text-[10px] font-bold text-yellow-400/70 bg-yellow-400/10 px-2 py-0.5 rounded-md border border-yellow-500/30 shrink-0 select-none">
-                                Enter ↵
+                        </div>
+
+                        {/* Quick 1-Click Chips: Due Date & Contextual Fields */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-yellow-500/15 text-xs">
+                            <span className="text-[11px] font-bold text-yellow-500/60 uppercase tracking-wider mr-1">
+                                Due:
                             </span>
-                        )}
+                            <button
+                                type="button"
+                                onClick={() => setQuickDueDate('')}
+                                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-colors ${
+                                    !quickDueDate
+                                        ? 'bg-yellow-400/20 text-[#fde047] border border-yellow-400/40'
+                                        : 'text-yellow-500/60 hover:text-yellow-300 hover:bg-yellow-400/10'
+                                }`}
+                            >
+                                None
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setQuickDueDate('today')}
+                                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-colors ${
+                                    quickDueDate === 'today'
+                                        ? 'bg-yellow-400/20 text-[#fde047] border border-yellow-400/40'
+                                        : 'text-yellow-500/60 hover:text-yellow-300 hover:bg-yellow-400/10'
+                                }`}
+                            >
+                                Today
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setQuickDueDate('tomorrow')}
+                                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-colors ${
+                                    quickDueDate === 'tomorrow'
+                                        ? 'bg-yellow-400/20 text-[#fde047] border border-yellow-400/40'
+                                        : 'text-yellow-500/60 hover:text-yellow-300 hover:bg-yellow-400/10'
+                                }`}
+                            >
+                                Tomorrow
+                            </button>
+                            <input
+                                type="date"
+                                value={quickDueDate !== 'today' && quickDueDate !== 'tomorrow' ? quickDueDate : ''}
+                                onChange={e => setQuickDueDate(e.target.value)}
+                                className="bg-transparent border border-yellow-500/20 rounded-lg px-2 py-0.5 text-[11px] text-yellow-300/80 outline-none focus:border-yellow-400 cursor-pointer"
+                                title="Pick custom date"
+                            />
+
+                            {/* Contextual Labour Amount Field */}
+                            {quickCategory === 'LABOUR' && (
+                                <div className="flex items-center gap-1.5 ml-auto">
+                                    <span className="text-[11px] font-bold text-lime-400">₹</span>
+                                    <input
+                                        type="number"
+                                        value={quickAmount}
+                                        onChange={e => setQuickAmount(e.target.value)}
+                                        placeholder="Amount"
+                                        className="w-24 bg-yellow-400/10 border border-lime-400/40 rounded-lg px-2 py-0.5 text-[11px] font-bold text-lime-300 placeholder:text-lime-500/40 outline-none focus:border-lime-400"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Contextual Visitor Field */}
+                            {quickCategory === 'VISITOR' && (
+                                <div className="flex items-center gap-1.5 ml-auto">
+                                    <input
+                                        type="text"
+                                        value={quickContact}
+                                        onChange={e => setQuickContact(e.target.value)}
+                                        placeholder="Visitor Name / Co."
+                                        className="w-36 bg-yellow-400/10 border border-orange-400/40 rounded-lg px-2 py-0.5 text-[11px] font-bold text-orange-300 placeholder:text-orange-500/40 outline-none focus:border-orange-400"
+                                    />
+                                </div>
+                            )}
+                        </div>
                     </form>
                 </div>
 
@@ -389,7 +521,7 @@ export const FactoryLogWidget: React.FC = () => {
                     })}
                 </div>
 
-                {/* Entry Items List: Yellow Pen on Charcoal Paper */}
+                {/* Entry Items List */}
                 <div className="relative z-10 space-y-1.5 px-2">
                     {isLoading && entryList.length === 0 ? (
                         <div className="flex items-center justify-center py-12">
@@ -404,7 +536,7 @@ export const FactoryLogWidget: React.FC = () => {
                             <p className="text-xs text-yellow-400/60 mt-0.5">
                                 {searchQuery || activeCategory !== 'ALL'
                                     ? 'Try adjusting your search or category filter'
-                                    : 'Write a task above or click "+ New Entry" to get started'}
+                                    : 'Write a task above to add it in 2 seconds'}
                             </p>
                         </div>
                     ) : (
