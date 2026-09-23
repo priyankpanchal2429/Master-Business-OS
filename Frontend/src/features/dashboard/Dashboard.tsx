@@ -529,9 +529,13 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Factory Log & Daily Cash Bag Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 items-stretch">
-                <FactoryLogWidget />
-                <DailyCashWidget />
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6 items-stretch">
+                <div className="lg:col-span-2">
+                    <FactoryLogWidget />
+                </div>
+                <div className="lg:col-span-3">
+                    <DailyCashWidget />
+                </div>
             </div>
         </div>
     );
