@@ -20,6 +20,7 @@ import aiAuditorRoutes from './modules/aiAuditor/aiAuditor.routes';
 import factoryLogRoutes from './modules/factoryLog/factoryLog.routes';
 import attendanceRoutes from './modules/attendance/attendance.routes';
 import biometricRoutes from './modules/biometric/biometric.routes';
+import dailyCashRoutes from './modules/dailyCash/dailyCash.routes';
 
 const app: Application = express();
 
@@ -81,14 +82,16 @@ app.use(cookieParser());
 app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
 
 // Health Check
-app.get('/api/health', (req: Request, res: Response) => {
+const healthHandler = (req: Request, res: Response) => {
     res.status(200).json({
         status: 'UP',
         timestamp: new Date().toISOString(),
         environment: config.env,
         db: config.db.validate ? 'connected' : 'skipped'
     });
-});
+};
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
 // Root Route
 app.get('/', (req: Request, res: Response) => {
@@ -108,6 +111,7 @@ app.use('/api/sticker-batches', stickerBatchRoutes);
 app.use('/api/price-lists', priceListRoutes);
 app.use('/api/ai-auditor', aiAuditorRoutes);
 app.use('/api/factory-log', factoryLogRoutes);
+app.use('/api/daily-cash', dailyCashRoutes);
 app.use('/api/attendance', attendanceRoutes);
 // eSSL / ZK ADMS Biometric Hardware Push Protocol Routes (Standard /iclock root path)
 app.use('/iclock', biometricRoutes);

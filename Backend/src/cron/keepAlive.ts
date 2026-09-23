@@ -17,7 +17,7 @@ export const initKeepAliveCron = () => {
     // Run every 5 minutes: "*/5 * * * *"
     cron.schedule('*/5 * * * *', async () => {
         try {
-            const response = await fetch(`${BACKEND_URL}/health`);
+            const response = await fetch(`${BACKEND_URL}/api/health`);
             const data = await response.json();
                         // console.log cleared.toISOString()} - Status: ${data.status}`);
         } catch (error) {
