@@ -671,24 +671,24 @@ export const DailyCashWidget: React.FC = () => {
                                         </span>
 
                                         {!isClosed && (
-                                            <>
+                                            <div className="flex items-center gap-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleEditClick(tx)}
-                                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-emerald-600 rounded-lg transition-all"
+                                                    className="p-1 text-slate-400 dark:text-dark-muted hover:text-emerald-600 dark:hover:text-emerald-400 rounded-lg transition-colors"
                                                     title="Edit"
                                                 >
-                                                    <Edit2 className="w-3 h-3" />
+                                                    <Edit2 className="w-3.5 h-3.5" />
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDeleteTx(tx._id)}
-                                                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 rounded-lg transition-all"
+                                                    className="p-1 text-slate-400 dark:text-dark-muted hover:text-rose-500 dark:hover:text-rose-400 rounded-lg transition-colors"
                                                     title="Delete"
                                                 >
-                                                    <Trash2 className="w-3 h-3" />
+                                                    <Trash2 className="w-3.5 h-3.5" />
                                                 </button>
-                                            </>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
