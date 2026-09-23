@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/ui/Toast';
 import {
     Banknote,
     Coins,
+    ExternalLink,
     ArrowDownRight,
     ArrowUpRight,
     Plus,
@@ -62,6 +64,7 @@ const formatDateKey = (d: Date = new Date()): string => {
 };
 
 export const DailyCashWidget: React.FC = () => {
+    const navigate = useNavigate();
     const { showToast } = useToast();
 
     // Date navigation state
@@ -223,6 +226,36 @@ export const DailyCashWidget: React.FC = () => {
     const actual = register?.closingCash;
     const discrepancy = register?.discrepancy || 0;
     const transactions = register?.transactions || [];
+    // Denomination chip helper
+    const renderDenomChips = (denoms?: IDenominations | null) => {
+        if (!denoms) return null;
+        const chips: string[] = [];
+        if (denoms.notes) {
+            Object.entries(denoms.notes).forEach(([d, count]) => {
+                if (count > 0) chips.push(`₹${d}×${count}`);
+            });
+        }
+        if (denoms.coins) {
+            let coinTotal = 0;
+            Object.entries(denoms.coins).forEach(([d, count]) => {
+                coinTotal += Number(d) * count;
+            });
+            if (coinTotal > 0) chips.push(`Coins ₹${coinTotal}`);
+        }
+        if (chips.length === 0) return null;
+        return (
+            <div className="flex flex-wrap items-center gap-1">
+                {chips.map((c, i) => (
+                    <span
+                        key={i}
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40"
+                    >
+                        {c}
+                    </span>
+                ))}
+            </div>
+        );
+    };
 
     return (
         <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-3xl p-6 shadow-xs transition-all flex flex-col justify-between h-full">
@@ -256,47 +289,103 @@ export const DailyCashWidget: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Date Navigation */}
-                    <div className="flex items-center gap-1.5 self-start sm:self-auto bg-slate-50 dark:bg-dark-bg p-1 rounded-2xl border border-slate-200/80 dark:border-dark-border">
+                    {/* Date Navigation & Full Page Link */}
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                        <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-dark-bg p-1 rounded-2xl border border-slate-200/80 dark:border-dark-border">
+                            <button
+                                type="button"
+                                onClick={() => changeDate(-1)}
+                                className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors"
+                                title="Previous day"
+                            >
+                                <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDate(formatDateKey())}
+                                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all ${
+                                    isToday
+                                        ? 'bg-emerald-600 text-white shadow-2xs'
+                                        : 'text-slate-600 dark:text-dark-text hover:bg-white dark:hover:bg-dark-card'
+                                }`}
+                            >
+                                Today
+                            </button>
+                            <input
+                                type="date"
+                                value={selectedDate}
+                                onChange={e => e.target.value && setSelectedDate(e.target.value)}
+                                className="bg-transparent border-0 outline-none text-xs font-bold text-slate-700 dark:text-dark-text px-1 cursor-pointer"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => changeDate(1)}
+                                disabled={isToday}
+                                className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors disabled:opacity-30"
+                                title="Next day"
+                            >
+                                <ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
                         <button
                             type="button"
-                            onClick={() => changeDate(-1)}
-                            className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors"
-                            title="Previous day"
+                            onClick={() => navigate('/daily-cash')}
+                            className="w-9 h-9 rounded-2xl bg-slate-50 dark:bg-dark-bg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-600 dark:text-dark-text hover:text-emerald-600 dark:hover:text-emerald-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-colors shadow-2xs"
+                            title="Open Full Daily Cash Page & Ledger"
                         >
-                            <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSelectedDate(formatDateKey())}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all ${
-                                isToday
-                                    ? 'bg-emerald-600 text-white shadow-2xs'
-                                    : 'text-slate-600 dark:text-dark-text hover:bg-white dark:hover:bg-dark-card'
-                            }`}
-                        >
-                            Today
-                        </button>
-                        <input
-                            type="date"
-                            value={selectedDate}
-                            onChange={e => e.target.value && setSelectedDate(e.target.value)}
-                            className="bg-transparent border-0 outline-none text-xs font-bold text-slate-700 dark:text-dark-text px-1 cursor-pointer"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => changeDate(1)}
-                            disabled={isToday}
-                            className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors disabled:opacity-30"
-                            title="Next day"
-                        >
-                            <ChevronRight className="w-4 h-4" />
+                            <ExternalLink className="w-4 h-4" />
                         </button>
                     </div>
                 </div>
 
+                {/* Step 1: Morning Opening Count Prominent Banner (When uncounted) */}
+                {opening === 0 && !isClosed && (
+                    <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border-2 border-emerald-500/40 shadow-xs">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <Coins className="w-5 h-5 stroke-[2.2]" />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded-full">
+                                            Step 1
+                                        </span>
+                                        <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                                            Morning Opening Count (Notes & Coins)
+                                        </h4>
+                                    </div>
+                                    <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
+                                        Count physical notes & coins in the cash bag before spending today
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                                {suggestedOpening > 0 && isToday && (
+                                    <button
+                                        type="button"
+                                        onClick={handleCarryForward}
+                                        className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 transition-colors inline-flex items-center gap-1.5"
+                                    >
+                                        <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                                        Take ₹{suggestedOpening.toLocaleString('en-IN')}
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setDenominationModalMode('OPENING')}
+                                    className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all inline-flex items-center gap-1.5"
+                                >
+                                    <Coins className="w-3.5 h-3.5" />
+                                    Count Notes & Coins
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* 3 Top Stat Cards */}
-                <div className="grid grid-cols-3 gap-2.5 mb-4">
+                <div className="grid grid-cols-3 gap-2.5 mb-3">
                     {/* Opening Cash */}
                     <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-2xl p-3 flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-1">
@@ -353,6 +442,29 @@ export const DailyCashWidget: React.FC = () => {
                         </span>
                     </div>
                 </div>
+
+                {/* Counted Opening Breakdown Banner (When opening > 0) */}
+                {opening > 0 && (
+                    <div className="mb-4 px-3.5 py-2 rounded-2xl bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-extrabold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
+                                <Coins className="w-3.5 h-3.5 text-emerald-500" />
+                                Morning Count:
+                                <span className="text-emerald-600 dark:text-emerald-400 font-black">
+                                    ₹{opening.toLocaleString('en-IN')}
+                                </span>
+                            </span>
+                            {renderDenomChips(register?.openingDenominations)}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDenominationModalMode('OPENING')}
+                            className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 ml-auto"
+                        >
+                            Edit Count
+                        </button>
+                    </div>
+                )}
 
                 {/* Supercharged Fast Expense Entry Bar */}
                 {!isClosed && (

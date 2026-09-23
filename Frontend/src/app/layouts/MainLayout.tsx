@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
-import { Shield } from 'lucide-react';
+import { Shield, Wallet } from 'lucide-react';
 
 // Pill Navigation Item
 const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: React.ElementType }) => (
@@ -86,6 +86,7 @@ export const MainLayout: React.FC = () => {
                         {/* Scrollable Pill Nav */}
                         <div className="flex items-center gap-1 shrink-0">
                             <NavPill to="/dashboard" label="Dashboard" icon={Icons.Dashboard} />
+                            <NavPill to="/daily-cash" label="Cash Bag & Diary" icon={Wallet} />
                             <NavPill to="/employees" label="Employees" icon={Icons.Users} />
                             <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
                             <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
