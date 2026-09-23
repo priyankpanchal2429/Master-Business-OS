@@ -10,6 +10,7 @@ import customerPartsRoutes from '../modules/customerParts/customerParts.routes';
 import stickerBatchRoutes from '../modules/stickerBatches/stickerBatch.routes';
 import priceListRoutes from '../modules/priceLists/priceList.routes';
 import aiAuditorRoutes from '../modules/aiAuditor/aiAuditor.routes';
+import factoryLogRoutes from '../modules/factoryLog/factoryLog.routes';
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.use('/customer-parts', customerPartsRoutes);
 router.use('/sticker-batches', stickerBatchRoutes);
 router.use('/price-lists', priceListRoutes);
 router.use('/ai-auditor', aiAuditorRoutes);
+router.use('/factory-log', factoryLogRoutes);
 
 export default router;
 

@@ -17,6 +17,7 @@ import customerPartsRoutes from './modules/customerParts/customerParts.routes';
 import stickerBatchRoutes from './modules/stickerBatches/stickerBatch.routes';
 import priceListRoutes from './modules/priceLists/priceList.routes';
 import aiAuditorRoutes from './modules/aiAuditor/aiAuditor.routes';
+import factoryLogRoutes from './modules/factoryLog/factoryLog.routes';
 import attendanceRoutes from './modules/attendance/attendance.routes';
 import biometricRoutes from './modules/biometric/biometric.routes';
 
@@ -106,6 +107,7 @@ app.use('/api/customer-parts', customerPartsRoutes);
 app.use('/api/sticker-batches', stickerBatchRoutes);
 app.use('/api/price-lists', priceListRoutes);
 app.use('/api/ai-auditor', aiAuditorRoutes);
+app.use('/api/factory-log', factoryLogRoutes);
 app.use('/api/attendance', attendanceRoutes);
 // eSSL / ZK ADMS Biometric Hardware Push Protocol Routes (Standard /iclock root path)
 app.use('/iclock', biometricRoutes);

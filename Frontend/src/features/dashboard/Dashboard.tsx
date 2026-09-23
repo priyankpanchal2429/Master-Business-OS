@@ -1,4 +1,5 @@
 import React from 'react';
+import { FactoryLogWidget } from '../factory-log/FactoryLogWidget';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../auth/AuthContext';
@@ -526,7 +527,10 @@ export const Dashboard: React.FC = () => {
 
             </div>
 
-
+            {/* Factory Log & Tasks Widget */}
+            <div className="mb-6">
+                <FactoryLogWidget />
+            </div>
         </div>
     );
 };
