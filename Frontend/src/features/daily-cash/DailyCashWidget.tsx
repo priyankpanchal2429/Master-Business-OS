@@ -1,0 +1,638 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useToast } from '../../components/ui/Toast';
+import {
+    Banknote,
+    Coins,
+    ArrowDownRight,
+    ArrowUpRight,
+    Plus,
+    Trash2,
+    Calendar,
+    ChevronLeft,
+    ChevronRight,
+    CheckCircle2,
+    AlertTriangle,
+    RotateCcw,
+    CornerDownLeft,
+    Wallet,
+    Coffee,
+    Wrench,
+    Fuel,
+    Truck,
+    UserCheck,
+    Clock,
+    Sparkles,
+    Receipt,
+} from 'lucide-react';
+import {
+    DailyCashRegister,
+    CashTransaction,
+    CashTransactionType,
+    CashExpenseCategory,
+    IDenominations,
+    CASH_CATEGORIES,
+    getCategoryConfig,
+    getTodayRegister,
+    getRegisterByDate,
+    setOpeningBalance,
+    addTransaction,
+    deleteTransaction,
+    setClosingBalance,
+    reopenDay,
+} from './dailyCash.service';
+import { DenominationModal } from './DenominationModal';
+
+// Category icon mapper
+const CATEGORY_ICONS: Record<CashExpenseCategory, React.ComponentType<{ className?: string }>> = {
+    TEA_REFRESHMENT: Coffee,
+    FACTORY_SUPPLIES: Wrench,
+    TRAVEL_FUEL: Fuel,
+    FREIGHT_COURIER: Truck,
+    LABOUR_ADVANCE: UserCheck,
+    REPAIR_MAINTENANCE: Wrench,
+    MISC: Banknote,
+};
+
+// Helper to format date key to YYYY-MM-DD
+const formatDateKey = (d: Date = new Date()): string => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+export const DailyCashWidget: React.FC = () => {
+    const { showToast } = useToast();
+
+    // Date navigation state
+    const [selectedDate, setSelectedDate] = useState<string>(formatDateKey());
+    const isToday = selectedDate === formatDateKey();
+
+    // Register data state
+    const [register, setRegister] = useState<DailyCashRegister | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [suggestedOpening, setSuggestedOpening] = useState<number>(0);
+    const [suggestedDenominations, setSuggestedDenominations] = useState<IDenominations | null>(null);
+
+    // Fast-Add State
+    const [quickType, setQuickType] = useState<CashTransactionType>('EXPENSE');
+    const [quickCategory, setQuickCategory] = useState<CashExpenseCategory>('TEA_REFRESHMENT');
+    const [quickTitle, setQuickTitle] = useState('');
+    const [quickAmount, setQuickAmount] = useState('');
+    const [quickPaidTo, setQuickPaidTo] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    // Modal state for notes & coins counter
+    const [denominationModalMode, setDenominationModalMode] = useState<'OPENING' | 'CLOSING' | null>(null);
+
+    // Fetch register for selected date
+    const loadRegister = useCallback(async (dateKey: string) => {
+        setLoading(true);
+        try {
+            if (dateKey === formatDateKey()) {
+                const res = await getTodayRegister();
+                setRegister(res.data);
+                if (res.suggestedOpening) setSuggestedOpening(res.suggestedOpening);
+                if (res.suggestedDenominations) setSuggestedDenominations(res.suggestedDenominations);
+            } else {
+                const res = await getRegisterByDate(dateKey);
+                setRegister(res.data);
+            }
+        } catch {
+            setRegister(null);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadRegister(selectedDate);
+    }, [selectedDate, loadRegister]);
+
+    // Fast-Add Handler
+    const handleQuickAdd = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const amt = parseFloat(quickAmount);
+        if (!quickTitle.trim()) {
+            showToast('Please enter an expense note / description', 'error');
+            return;
+        }
+        if (isNaN(amt) || amt <= 0) {
+            showToast('Please enter a valid amount greater than 0', 'error');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const updated = await addTransaction({
+                date: selectedDate,
+                type: quickType,
+                title: quickTitle.trim(),
+                category: quickCategory,
+                amount: amt,
+                paidTo: quickPaidTo.trim() || undefined,
+            });
+            setRegister(updated.data);
+            setQuickTitle('');
+            setQuickAmount('');
+            setQuickPaidTo('');
+            showToast(
+                quickType === 'INCOME' ? `Added ₹${amt.toLocaleString('en-IN')} to cash bag` : `Recorded ₹${amt.toLocaleString('en-IN')} expense`,
+                'success'
+            );
+        } catch (err: any) {
+            showToast(err.response?.data?.error || err.message || 'Failed to save', 'error');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Delete transaction
+    const handleDeleteTx = async (txId: string) => {
+        try {
+            const updated = await deleteTransaction(txId, selectedDate);
+            setRegister(updated.data);
+            showToast('Transaction removed from diary', 'success');
+        } catch (err: any) {
+            showToast(err.message || 'Failed to delete transaction', 'error');
+        }
+    };
+
+    // Save Denominations (Morning Opening or Evening Closing)
+    const handleSaveDenominations = async (denoms: IDenominations, total: number) => {
+        if (denominationModalMode === 'OPENING') {
+            const res = await setOpeningBalance({
+                date: selectedDate,
+                openingCash: total,
+                denominations: denoms,
+            });
+            setRegister(res.data);
+            showToast(`Opening cash set to ₹${total.toLocaleString('en-IN')}`, 'success');
+        } else if (denominationModalMode === 'CLOSING') {
+            const res = await setClosingBalance({
+                date: selectedDate,
+                closingCash: total,
+                denominations: denoms,
+            });
+            setRegister(res.data);
+            showToast(`Day closed with ₹${total.toLocaleString('en-IN')} in bag`, 'success');
+        }
+    };
+
+    // 1-Click Carry Forward from Yesterday
+    const handleCarryForward = async () => {
+        if (!suggestedOpening && !suggestedDenominations) return;
+        try {
+            const res = await setOpeningBalance({
+                date: selectedDate,
+                openingCash: suggestedOpening,
+                denominations: suggestedDenominations || undefined,
+            });
+            setRegister(res.data);
+            showToast(`Carried forward ₹${suggestedOpening.toLocaleString('en-IN')} from yesterday`, 'success');
+        } catch (err: any) {
+            showToast(err.message || 'Failed to carry forward', 'error');
+        }
+    };
+
+    // Reopen day
+    const handleReopen = async () => {
+        try {
+            const res = await reopenDay(selectedDate);
+            setRegister(res.data);
+            showToast('Day reopened for edits', 'success');
+        } catch (err: any) {
+            showToast(err.message || 'Failed to reopen day', 'error');
+        }
+    };
+
+    // Date offset helpers
+    const changeDate = (daysOffset: number) => {
+        const [y, m, d] = selectedDate.split('-').map(Number);
+        const curr = new Date(y, m - 1, d);
+        curr.setDate(curr.getDate() + daysOffset);
+        setSelectedDate(formatDateKey(curr));
+    };
+
+    // Computed values
+    const opening = register?.openingCash || 0;
+    const totalExp = register?.totalExpenses || 0;
+    const totalInc = register?.totalIncome || 0;
+    const expected = register?.expectedClosing || (opening + totalInc - totalExp);
+    const isClosed = register?.isClosed || false;
+    const actual = register?.closingCash;
+    const discrepancy = register?.discrepancy || 0;
+    const transactions = register?.transactions || [];
+
+    return (
+        <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-3xl p-5 shadow-xs transition-all flex flex-col justify-between">
+            <div>
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100 dark:border-dark-border">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <Wallet className="w-5 h-5 stroke-[2.2]" />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                                    Daily Cash Bag & Expense
+                                </h3>
+                                {isClosed ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
+                                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
+                                        Closed
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        Live Bag
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-dark-muted font-medium mt-0.5">
+                                Physical cash pouch register & daily tally
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Date Navigation */}
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto bg-slate-50 dark:bg-dark-bg p-1 rounded-2xl border border-slate-200/80 dark:border-dark-border">
+                        <button
+                            type="button"
+                            onClick={() => changeDate(-1)}
+                            className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors"
+                            title="Previous day"
+                        >
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setSelectedDate(formatDateKey())}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all ${
+                                isToday
+                                    ? 'bg-emerald-600 text-white shadow-2xs'
+                                    : 'text-slate-600 dark:text-dark-text hover:bg-white dark:hover:bg-dark-card'
+                            }`}
+                        >
+                            Today
+                        </button>
+                        <input
+                            type="date"
+                            value={selectedDate}
+                            onChange={e => e.target.value && setSelectedDate(e.target.value)}
+                            className="bg-transparent border-0 outline-none text-xs font-bold text-slate-700 dark:text-dark-text px-1 cursor-pointer"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => changeDate(1)}
+                            disabled={isToday}
+                            className="w-7 h-7 rounded-xl hover:bg-white dark:hover:bg-dark-card text-slate-600 dark:text-dark-text flex items-center justify-center transition-colors disabled:opacity-30"
+                            title="Next day"
+                        >
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+
+                {/* 3 Top Stat Cards */}
+                <div className="grid grid-cols-3 gap-2.5 mb-4">
+                    {/* Opening Cash */}
+                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-2xl p-3 flex flex-col justify-between">
+                        <div className="flex items-center justify-between mb-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                                Opening Bag
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setDenominationModalMode('OPENING')}
+                                className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5"
+                            >
+                                <Coins className="w-2.5 h-2.5" />
+                                {opening > 0 ? 'Edit' : 'Count'}
+                            </button>
+                        </div>
+                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                            ₹{opening.toLocaleString('en-IN')}
+                        </span>
+                        {opening === 0 && suggestedOpening > 0 && isToday && (
+                            <button
+                                type="button"
+                                onClick={handleCarryForward}
+                                className="mt-1.5 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded-md hover:bg-emerald-200 transition-colors inline-flex items-center gap-1"
+                            >
+                                <Sparkles className="w-2.5 h-2.5" />
+                                Take ₹{suggestedOpening.toLocaleString('en-IN')}
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Total Expenses */}
+                    <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/30 rounded-2xl p-3 flex flex-col justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 mb-1">
+                            Spent Today
+                        </span>
+                        <span className="text-base sm:text-lg font-black text-rose-600 dark:text-rose-400 tracking-tight">
+                            -₹{totalExp.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[10px] font-bold text-rose-700/70 dark:text-rose-400/70 mt-1">
+                            {transactions.filter(t => t.type === 'EXPENSE').length} items in diary
+                        </span>
+                    </div>
+
+                    {/* Remaining in Bag */}
+                    <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/30 rounded-2xl p-3 flex flex-col justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mb-1">
+                            In Bag Now
+                        </span>
+                        <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+                            ₹{expected.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700/70 dark:text-emerald-400/70 mt-1">
+                            Expected cash
+                        </span>
+                    </div>
+                </div>
+
+                {/* Supercharged Fast Expense Entry Bar */}
+                {!isClosed && (
+                    <div className="mb-4">
+                        <form
+                            onSubmit={handleQuickAdd}
+                            className="bg-slate-50 dark:bg-dark-bg/80 border border-slate-200/90 dark:border-dark-border rounded-2xl p-3 shadow-2xs focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all"
+                        >
+                            {/* Type Toggle & Category Selector */}
+                            <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                                <div className="inline-flex p-0.5 rounded-xl bg-slate-200/80 dark:bg-dark-hover">
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuickType('EXPENSE')}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                            quickType === 'EXPENSE'
+                                                ? 'bg-rose-500 text-white shadow-2xs'
+                                                : 'text-slate-600 dark:text-dark-text hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <ArrowDownRight className="w-3 h-3" />
+                                        Expense Out
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuickType('INCOME')}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                            quickType === 'INCOME'
+                                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                                : 'text-slate-600 dark:text-dark-text hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <ArrowUpRight className="w-3 h-3" />
+                                        Cash In
+                                    </button>
+                                </div>
+
+                                {quickType === 'EXPENSE' && (
+                                    <select
+                                        value={quickCategory}
+                                        onChange={e => setQuickCategory(e.target.value as CashExpenseCategory)}
+                                        className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-800 dark:text-white outline-none cursor-pointer"
+                                    >
+                                        {CASH_CATEGORIES.map(cat => (
+                                            <option key={cat.value} value={cat.value}>
+                                                {cat.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                            </div>
+
+                            {/* Main Input Row */}
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    value={quickTitle}
+                                    onChange={e => setQuickTitle(e.target.value)}
+                                    placeholder={
+                                        quickType === 'INCOME'
+                                            ? 'Source of cash? (e.g. Bank ATM, Customer cash payment)'
+                                            : quickCategory === 'TEA_REFRESHMENT'
+                                            ? 'Chai / Nashta note (e.g. 5 chai + biscuits for shift)'
+                                            : quickCategory === 'FACTORY_SUPPLIES'
+                                            ? 'Supplies (e.g. M10 bolts, sandpaper, cutting oil)'
+                                            : quickCategory === 'TRAVEL_FUEL'
+                                            ? 'Fuel / Travel (e.g. 3L Diesel for generator)'
+                                            : quickCategory === 'FREIGHT_COURIER'
+                                            ? 'Freight (e.g. Tempo fare for raw material)'
+                                            : quickCategory === 'LABOUR_ADVANCE'
+                                            ? 'Worker name (e.g. Cash advance to Ramesh)'
+                                            : 'Expense description...'
+                                    }
+                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-emerald-500"
+                                    disabled={submitting}
+                                />
+
+                                <div className="relative w-28 shrink-0">
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
+                                        ₹
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        step="any"
+                                        value={quickAmount}
+                                        onChange={e => setQuickAmount(e.target.value)}
+                                        placeholder="Amount"
+                                        className="w-full pl-6 pr-2.5 py-2 text-xs font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                                        disabled={submitting}
+                                    />
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={submitting || !quickTitle.trim() || !quickAmount}
+                                    className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs transition-colors shrink-0 disabled:opacity-30 inline-flex items-center gap-1"
+                                >
+                                    <span>Add</span>
+                                    <CornerDownLeft className="w-3 h-3 stroke-[2.5]" />
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
+
+                {/* Expense Diary List */}
+                <div className="space-y-1.5 mb-4 max-h-[260px] overflow-y-auto hide-scrollbar pr-0.5">
+                    {loading ? (
+                        <div className="flex items-center justify-center py-8">
+                            <div className="w-5 h-5 border-2 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin" />
+                        </div>
+                    ) : transactions.length === 0 ? (
+                        <div className="text-center py-7 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/30">
+                            <Receipt className="w-6 h-6 mx-auto text-slate-400 dark:text-dark-muted mb-2" />
+                            <p className="text-xs font-bold text-slate-700 dark:text-dark-text">
+                                No cash transactions recorded for this day
+                            </p>
+                            <p className="text-[11px] text-slate-400 dark:text-dark-muted mt-0.5">
+                                Type your chai, supplies, or cash in the box above
+                            </p>
+                        </div>
+                    ) : (
+                        transactions.map(tx => {
+                            const isIncome = tx.type === 'INCOME';
+                            const CatIcon = CATEGORY_ICONS[tx.category] || Banknote;
+                            const catCfg = getCategoryConfig(tx.category);
+                            const txTime = new Date(tx.time).toLocaleTimeString('en-IN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                            });
+
+                            return (
+                                <div
+                                    key={tx._id}
+                                    className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 dark:bg-dark-bg/60 border border-slate-100 dark:border-dark-border hover:border-slate-200 dark:hover:border-dark-hover transition-colors"
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div
+                                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                                isIncome
+                                                    ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                                                    : catCfg.bg + ' ' + catCfg.text
+                                            }`}
+                                        >
+                                            <CatIcon className="w-3.5 h-3.5" />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                                {tx.title}
+                                            </p>
+                                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
+                                                <span>{txTime}</span>
+                                                {tx.paidTo && (
+                                                    <>
+                                                        <span>·</span>
+                                                        <span className="truncate">{tx.paidTo}</span>
+                                                    </>
+                                                )}
+                                                <span>·</span>
+                                                <span className="font-semibold">{catCfg.label}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span
+                                            className={`text-xs font-black ${
+                                                isIncome
+                                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                                    : 'text-rose-600 dark:text-rose-400'
+                                            }`}
+                                        >
+                                            {isIncome ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN')}
+                                        </span>
+
+                                        {!isClosed && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteTx(tx._id)}
+                                                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 rounded-lg transition-all"
+                                                title="Delete"
+                                            >
+                                                <Trash2 className="w-3 h-3" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+            </div>
+
+            {/* Bottom: End-of-Day Tally & Reconciliation Section */}
+            <div className="pt-3 border-t border-slate-100 dark:border-dark-border">
+                {!isClosed ? (
+                    <div className="flex items-center justify-between gap-3 bg-slate-50 dark:bg-dark-bg/60 p-3 rounded-2xl border border-slate-200/80 dark:border-dark-border">
+                        <div>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-white block">
+                                End of Day Tally
+                            </span>
+                            <span className="text-xs text-slate-500 dark:text-dark-muted">
+                                Count remaining bag cash to match ₹{expected.toLocaleString('en-IN')}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDenominationModalMode('CLOSING')}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors shrink-0 inline-flex items-center gap-1.5"
+                        >
+                            <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
+                            Count & Close Day
+                        </button>
+                    </div>
+                ) : (
+                    <div className="space-y-2">
+                        <div
+                            className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                                discrepancy === 0
+                                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300'
+                                    : discrepancy < 0
+                                    ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40 text-rose-800 dark:text-rose-300'
+                                    : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2.5">
+                                {discrepancy === 0 ? (
+                                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                                ) : (
+                                    <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                                )}
+                                <div>
+                                    <span className="text-xs font-black block">
+                                        {discrepancy === 0
+                                            ? 'Perfect Tally! Exact Match (₹0 Difference)'
+                                            : discrepancy < 0
+                                            ? `Shortage: ₹${Math.abs(discrepancy).toLocaleString('en-IN')} Missing from Bag`
+                                            : `Excess: ₹${discrepancy.toLocaleString('en-IN')} Extra in Bag`}
+                                    </span>
+                                    <span className="text-[11px] opacity-80">
+                                        Expected: ₹{expected.toLocaleString('en-IN')} · Counted: ₹{(actual || 0).toLocaleString('en-IN')}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={handleReopen}
+                                className="self-end sm:self-auto text-xs font-bold underline opacity-80 hover:opacity-100 transition-opacity inline-flex items-center gap-1"
+                            >
+                                <RotateCcw className="w-3 h-3" />
+                                Reopen Day
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Notes & Coins Denomination Modal */}
+            <DenominationModal
+                isOpen={denominationModalMode !== null}
+                onClose={() => setDenominationModalMode(null)}
+                title={
+                    denominationModalMode === 'OPENING'
+                        ? 'Morning Opening Count (Notes & Coins)'
+                        : 'Evening Closing Count & Reconciliation'
+                }
+                subtitle={
+                    denominationModalMode === 'OPENING'
+                        ? 'Count physical cash in the bag at start of shift'
+                        : `Count notes and coins left in bag. Expected: ₹${expected.toLocaleString('en-IN')}`
+                }
+                initialDenominations={
+                    denominationModalMode === 'OPENING'
+                        ? register?.openingDenominations
+                        : register?.closingDenominations || register?.openingDenominations
+                }
+                onSave={handleSaveDenominations}
+            />
+        </div>
+    );
+};

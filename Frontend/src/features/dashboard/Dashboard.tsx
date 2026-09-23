@@ -1,5 +1,6 @@
 import React from 'react';
 import { FactoryLogWidget } from '../factory-log/FactoryLogWidget';
+import { DailyCashWidget } from '../daily-cash/DailyCashWidget';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../auth/AuthContext';
@@ -527,9 +528,10 @@ export const Dashboard: React.FC = () => {
 
             </div>
 
-            {/* Factory Log & Tasks Widget */}
-            <div className="mb-6">
+            {/* Factory Log & Daily Cash Bag Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 items-start">
                 <FactoryLogWidget />
+                <DailyCashWidget />
             </div>
         </div>
     );
