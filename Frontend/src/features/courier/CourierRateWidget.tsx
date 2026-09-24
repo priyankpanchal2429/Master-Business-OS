@@ -78,26 +78,13 @@ export const CourierRateWidget: React.FC = () => {
                 {/* Header */}
                 <div className="relative z-10">
                     <div className="flex items-start justify-between pb-3.5 mb-3.5 border-b border-white/20">
-                        {/* Shree Tirupati Brand Logo Badge & Headline */}
-                        <div className="flex items-center gap-3">
-                            {/* White TCS Emblem Badge matching official logo */}
-                            <div className="w-12 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-md shrink-0 border border-white/40">
-                                <span className="text-zinc-950 font-black italic text-xs tracking-tighter leading-none select-none">
-                                    TCS
-                                </span>
-                            </div>
-
-                            <div className="leading-tight">
-                                <span className="text-[11px] font-black uppercase tracking-widest text-orange-100 block">
-                                    Shree
-                                </span>
-                                <h3 className="text-2xl sm:text-[25px] font-black tracking-tight text-white uppercase leading-none drop-shadow-md">
-                                    TIRUPATI
-                                </h3>
-                                <p className="text-[11px] font-black uppercase tracking-wider text-amber-300 block mt-0.5">
-                                    Courier Rate
-                                </p>
-                            </div>
+                        {/* Official Shree Tirupati Courier Logo Banner */}
+                        <div className="flex items-center">
+                            <img
+                                src="/tirupati-courier-logo.png"
+                                alt="Shree Tirupati Courier Services Pvt. Ltd."
+                                className="h-11 sm:h-12 w-auto object-contain rounded-xl drop-shadow-sm select-none"
+                            />
                         </div>
 
                         {/* Top Action Icons */}
