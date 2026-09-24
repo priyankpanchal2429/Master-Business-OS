@@ -78,13 +78,21 @@ export const CourierRateWidget: React.FC = () => {
                 {/* Header */}
                 <div className="relative z-10">
                     <div className="flex items-start justify-between pb-3.5 mb-3.5 border-b border-white/20">
-                        {/* Official Shree Tirupati Courier Logo Banner */}
-                        <div className="flex items-center">
+                        {/* New TCS Icon & Shree Tirupati Courier Heading */}
+                        <div className="flex items-center gap-2.5">
                             <img
-                                src="/tirupati-courier-logo.png"
-                                alt="Shree Tirupati Courier Services Pvt. Ltd."
-                                className="h-11 sm:h-12 w-auto object-contain rounded-xl drop-shadow-sm select-none"
+                                src="/tirupati-courier-icon.png"
+                                alt="Shree Tirupati Courier Icon"
+                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-contain shadow-md shrink-0 border border-white/30 select-none"
                             />
+                            <div className="leading-tight">
+                                <h3 className="text-sm sm:text-base font-black tracking-tight text-white uppercase drop-shadow-xs">
+                                    Shree Tirupati Courier
+                                </h3>
+                                <p className="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-amber-300 mt-0.5">
+                                    Rate Calculator
+                                </p>
+                            </div>
                         </div>
 
                         {/* Top Action Icons */}
