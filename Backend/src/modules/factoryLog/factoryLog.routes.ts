@@ -26,6 +26,7 @@ router.get('/:id', getEntryById);
 router.post('/', createEntry);
 router.put('/:id', updateEntry);
 router.patch('/:id/status', updateStatus);
+router.put('/:id/status', updateStatus);
 router.delete('/:id', deleteEntry);
 
 export default router;
