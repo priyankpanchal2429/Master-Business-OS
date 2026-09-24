@@ -531,10 +531,10 @@ export const Dashboard: React.FC = () => {
 
             {/* Operations Section: To Do List, Daily Cash Bag & Courier Rate */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-stretch">
-                <div className="lg:col-span-4">
+                <div className="lg:col-span-3">
                     <FactoryLogWidget />
                 </div>
-                <div className="lg:col-span-5">
+                <div className="lg:col-span-6">
                     <DailyCashWidget />
                 </div>
                 <div className="lg:col-span-3">

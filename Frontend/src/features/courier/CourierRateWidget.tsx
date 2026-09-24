@@ -70,18 +70,18 @@ export const CourierRateWidget: React.FC = () => {
 
     return (
         <>
-            {/* Main Widget Card: Styled with Authentic Shree Tirupati Orange & Brand Glow */}
-            <div className="bg-zinc-950 text-white rounded-3xl p-5 border border-orange-500/40 shadow-[0_8px_30px_rgba(242,101,34,0.14)] ring-1 ring-orange-500/20 flex flex-col justify-between h-full relative overflow-hidden transition-all hover:border-orange-500/60">
-                {/* Top Brand Accent Line */}
-                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500" />
+            {/* Main Widget Card: Prime Tirupati Orange Color Theme */}
+            <div className="bg-gradient-to-br from-[#f26522] via-[#ea580c] to-[#c2410c] text-white rounded-3xl p-5 border border-orange-400/40 shadow-xl shadow-orange-500/25 flex flex-col justify-between h-full relative overflow-hidden transition-all">
+                {/* Subtle top ambient glow */}
+                <div className="absolute top-0 right-0 w-36 h-36 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
 
                 {/* Header */}
-                <div>
-                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-zinc-800/80">
+                <div className="relative z-10">
+                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-white/20">
                         {/* Shree Tirupati Brand Logo Badge */}
                         <div className="flex items-center gap-2.5">
-                            {/* White TCS Emblem Pill matching official logo */}
-                            <div className="w-10 h-8 rounded-lg bg-white p-1 flex items-center justify-center shadow-md shrink-0 border border-orange-200">
+                            {/* White TCS Emblem Badge matching official logo */}
+                            <div className="w-10 h-8 rounded-lg bg-white p-1 flex items-center justify-center shadow-md shrink-0">
                                 <span className="text-zinc-950 font-black italic text-[11px] tracking-tighter leading-none select-none">
                                     TCS
                                 </span>
@@ -89,12 +89,12 @@ export const CourierRateWidget: React.FC = () => {
 
                             <div className="leading-tight">
                                 <div className="flex items-baseline gap-1">
-                                    <span className="text-[10px] font-bold text-orange-400 tracking-wider">Shree</span>
-                                    <h3 className="text-[13px] font-black tracking-tight text-white uppercase">
+                                    <span className="text-[10px] font-bold text-orange-100 tracking-wider">Shree</span>
+                                    <h3 className="text-sm font-black tracking-tight text-white uppercase drop-shadow-xs">
                                         TIRUPATI
                                     </h3>
                                 </div>
-                                <p className="text-[10px] font-semibold text-zinc-400 tracking-wide uppercase">
+                                <p className="text-[10px] font-bold text-orange-200 uppercase tracking-wide">
                                     Courier Rate
                                 </p>
                             </div>
@@ -106,7 +106,7 @@ export const CourierRateWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={handleReset}
-                                    className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-orange-500/40 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
+                                    className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
                                     title="Reset calculator"
                                 >
                                     <RefreshCw className="w-3 h-3" />
@@ -115,7 +115,7 @@ export const CourierRateWidget: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowSettings(true)}
-                                className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-orange-500/40 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
+                                className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
                                 title="Rate Settings"
                             >
                                 <SettingsIcon className="w-3 h-3" />
@@ -127,8 +127,8 @@ export const CourierRateWidget: React.FC = () => {
                     <form onSubmit={handleCheckRate} className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="flex items-center gap-1 text-[10.5px] font-bold text-zinc-400 mb-1">
-                                    <MapPin className="w-3 h-3 text-orange-400 shrink-0" />
+                                <label className="flex items-center gap-1 text-[11px] font-bold text-white mb-1 drop-shadow-xs">
+                                    <MapPin className="w-3 h-3 text-orange-200 shrink-0" />
                                     <span>Pincode</span>
                                 </label>
                                 <input
@@ -138,14 +138,14 @@ export const CourierRateWidget: React.FC = () => {
                                     value={pincode}
                                     onChange={e => setPincode(e.target.value.replace(/\D/g, ''))}
                                     placeholder="Enter pincode"
-                                    className="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-zinc-600 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all"
+                                    className="w-full bg-white text-zinc-950 placeholder:text-zinc-400 font-bold rounded-xl px-2.5 py-1.5 text-xs shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                     disabled={loading}
                                 />
                             </div>
 
                             <div>
-                                <label className="flex items-center gap-1 text-[10.5px] font-bold text-zinc-400 mb-1">
-                                    <Scale className="w-3 h-3 text-orange-400 shrink-0" />
+                                <label className="flex items-center gap-1 text-[11px] font-bold text-white mb-1 drop-shadow-xs">
+                                    <Scale className="w-3 h-3 text-orange-200 shrink-0" />
                                     <span>Weight (kg)</span>
                                 </label>
                                 <input
@@ -155,17 +155,17 @@ export const CourierRateWidget: React.FC = () => {
                                     value={weight}
                                     onChange={e => setWeight(e.target.value)}
                                     placeholder="Enter weight"
-                                    className="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-zinc-600 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30 transition-all"
+                                    className="w-full bg-white text-zinc-950 placeholder:text-zinc-400 font-bold rounded-xl px-2.5 py-1.5 text-xs shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                     disabled={loading}
                                 />
                             </div>
                         </div>
 
-                        {/* Primary Button: Tirupati Orange */}
+                        {/* Primary Button: Solid Obsidian Black for Maximum Contrast on Orange */}
                         <button
                             type="submit"
                             disabled={loading || pincode.length !== 6 || !weight}
-                            className="w-full py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black rounded-xl text-xs uppercase tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-orange-500/20 active:scale-[0.99] flex items-center justify-center gap-2"
+                            className="w-full py-2 bg-zinc-950 hover:bg-zinc-900 text-white font-black rounded-xl text-xs uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2"
                         >
                             {loading ? (
                                 <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -177,54 +177,54 @@ export const CourierRateWidget: React.FC = () => {
                 </div>
 
                 {/* Compact Results Section */}
-                <div className="mt-3 pt-3 border-t border-zinc-800/80">
+                <div className="mt-3 pt-3 border-t border-white/20 relative z-10">
                     {!result ? (
                         <div className="py-2.5 text-center">
-                            <p className="text-[11px] text-zinc-500 font-medium leading-relaxed">
+                            <p className="text-[11px] text-orange-100 font-medium leading-relaxed drop-shadow-xs">
                                 Enter customer pincode & weight for instant Tirupati rate.
                             </p>
                         </div>
                     ) : result.serviceable ? (
-                        <div className="bg-gradient-to-br from-orange-950/30 via-zinc-900/90 to-zinc-950 border border-orange-500/30 rounded-2xl p-3 space-y-2.5">
+                        <div className="bg-black/25 backdrop-blur-md border border-white/20 rounded-2xl p-3 space-y-2 text-white shadow-inner">
                             {/* Service Status Header */}
                             <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-black text-white tracking-tight">
+                                <span className="text-[11px] font-black tracking-tight text-white">
                                     {result.courierName || 'Shree Tirupati Courier'}
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-black">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-xs">
                                     <CheckCircle2 className="w-2.5 h-2.5" /> Available
                                 </span>
                             </div>
 
                             {/* Details Specs Table */}
-                            <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] border-y border-zinc-800/80 py-1.5">
+                            <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] border-y border-white/15 py-1.5 text-orange-100">
                                 <div>
-                                    <span className="text-zinc-500">Pincode: </span>
-                                    <span className="text-zinc-200 font-bold">{result.pincode}</span>
+                                    <span className="text-orange-200/80">Pincode: </span>
+                                    <span className="text-white font-bold">{result.pincode}</span>
                                 </div>
                                 <div className="truncate">
-                                    <span className="text-zinc-500">Office: </span>
-                                    <span className="text-zinc-200 font-bold truncate" title={result.nearestOffice}>
+                                    <span className="text-orange-200/80">Office: </span>
+                                    <span className="text-white font-bold truncate" title={result.nearestOffice}>
                                         {result.nearestOffice || 'Bardoli'}
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="text-zinc-500">Weight: </span>
-                                    <span className="text-zinc-200 font-bold">{result.weightKg} kg</span>
+                                    <span className="text-orange-200/80">Weight: </span>
+                                    <span className="text-white font-bold">{result.weightKg} kg</span>
                                 </div>
                                 <div>
-                                    <span className="text-zinc-500">Rate: </span>
-                                    <span className="text-orange-400 font-bold">₹{result.rate}</span>
+                                    <span className="text-orange-200/80">Rate: </span>
+                                    <span className="text-amber-300 font-bold">₹{result.rate}</span>
                                 </div>
                             </div>
 
                             {/* Total & Action Buttons */}
                             <div className="flex items-center justify-between pt-0.5">
                                 <div>
-                                    <span className="text-[10px] text-zinc-400 block font-medium uppercase tracking-wider">
+                                    <span className="text-[10px] text-orange-200 block font-bold uppercase tracking-wider">
                                         Customer Total
                                     </span>
-                                    <span className="text-base font-black text-orange-400 tracking-tight">
+                                    <span className="text-lg font-black text-amber-300 tracking-tight drop-shadow-xs">
                                         ₹{result.total}
                                     </span>
                                 </div>
@@ -234,10 +234,10 @@ export const CourierRateWidget: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={handleCopyAmount}
-                                        className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1"
+                                        className="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1"
                                         title="Copy amount to clipboard"
                                     >
-                                        <Copy className="w-2.5 h-2.5 text-zinc-400" />
+                                        <Copy className="w-2.5 h-2.5 text-white" />
                                         <span>Copy</span>
                                     </button>
 
@@ -248,7 +248,7 @@ export const CourierRateWidget: React.FC = () => {
                                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
                                             isPaid
                                                 ? 'bg-emerald-500 text-white shadow-xs'
-                                                : 'bg-orange-500/15 text-orange-300 hover:bg-orange-500/25 border border-orange-500/30'
+                                                : 'bg-zinc-950/80 hover:bg-zinc-950 text-white border border-white/20'
                                         }`}
                                     >
                                         {isPaid ? (
@@ -264,12 +264,12 @@ export const CourierRateWidget: React.FC = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-3 space-y-1">
-                            <div className="flex items-center gap-1.5 text-red-400 font-bold text-xs">
+                        <div className="bg-black/30 border border-white/20 rounded-2xl p-3 space-y-1 text-white">
+                            <div className="flex items-center gap-1.5 text-amber-200 font-bold text-xs">
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                 <span>Service Not Available</span>
                             </div>
-                            <p className="text-[11px] text-zinc-400 pl-5">
+                            <p className="text-[11px] text-orange-100/90 pl-5">
                                 Shree Tirupati Courier does not service this pincode.
                             </p>
                         </div>
