@@ -1,16 +1,50 @@
 import api from '../../services/api';
 
+export interface CourierOfficeDetails {
+    officeName: string;
+    officePincode: string;
+    agencyName?: string;
+    address: string;
+    phone?: string;
+    mobile?: string;
+    email?: string;
+    city: string;
+    state: string;
+    zone: string;
+    regionalOffice?: {
+        name?: string;
+        address?: string;
+        email?: string;
+    };
+}
+
 export interface CourierRateResult {
     serviceable: boolean;
     courierName: string;
     pincode: string;
+    zone?: string;
     nearestOffice?: string;
+    nearestOfficePincode?: string;
+    officeDetails?: CourierOfficeDetails | null;
     city?: string;
     state?: string;
+    actualWeightKg?: number;
+    chargeableWeightKg?: number;
     weightKg?: number;
+    ratePerKg?: number;
     rate?: number;
+    gstPercent?: number;
+    gstAmount?: number;
     total?: number;
     reason?: string;
+}
+
+export interface CourierZoneRates {
+    gujarat: number;
+    saurashtra: number;
+    kutch: number;
+    mumbai: number;
+    restOfIndia: number;
 }
 
 export interface CourierSlab {
@@ -23,8 +57,10 @@ export interface CourierSettings {
     _id?: string;
     courierName: string;
     defaultOriginOffice: string;
+    zoneRates?: CourierZoneRates;
     slabs: CourierSlab[];
     extraPerKgRate: number;
+    gstPercent?: number;
 }
 
 export interface CourierPincodeItem {
@@ -33,6 +69,7 @@ export interface CourierPincodeItem {
     nearestOffice: string;
     city: string;
     state: string;
+    zone?: string;
     serviceable: boolean;
 }
 
@@ -64,3 +101,18 @@ export const saveCourierPincode = async (data: Partial<CourierPincodeItem>): Pro
     const response = await api.post('/courier/pincodes', data);
     return response.data.data;
 };
+
+export const getNearestCourierOffice = async (pincode: string): Promise<CourierOfficeDetails | null> => {
+    const response = await api.get('/courier/nearest-office', {
+        params: { pincode },
+    });
+    return response.data.data;
+};
+
+export const getCourierOffices = async (search?: string, zone?: string): Promise<CourierOfficeDetails[]> => {
+    const response = await api.get('/courier/offices', {
+        params: { search, zone },
+    });
+    return response.data.data;
+};
+

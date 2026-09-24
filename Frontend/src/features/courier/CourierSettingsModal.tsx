@@ -28,7 +28,21 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
     // Settings state
     const [courierName, setCourierName] = useState('Shree Tirupati Courier');
     const [defaultOffice, setDefaultOffice] = useState('Bardoli');
+    const [zoneRates, setZoneRates] = useState<{
+        gujarat: number;
+        saurashtra: number;
+        kutch: number;
+        mumbai: number;
+        restOfIndia: number;
+    }>({
+        gujarat: 80,
+        saurashtra: 80,
+        kutch: 80,
+        mumbai: 130,
+        restOfIndia: 180,
+    });
     const [extraPerKg, setExtraPerKg] = useState<number>(50);
+    const [gstPercent, setGstPercent] = useState<number>(18);
     const [slabs, setSlabs] = useState<CourierSlab[]>([]);
 
     // Quick add pincode state
@@ -43,7 +57,17 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
             .then(data => {
                 setCourierName(data.courierName || 'Shree Tirupati Courier');
                 setDefaultOffice(data.defaultOriginOffice || 'Bardoli');
+                if (data.zoneRates) {
+                    setZoneRates({
+                        gujarat: data.zoneRates.gujarat ?? 80,
+                        saurashtra: data.zoneRates.saurashtra ?? 80,
+                        kutch: data.zoneRates.kutch ?? 80,
+                        mumbai: data.zoneRates.mumbai ?? 130,
+                        restOfIndia: data.zoneRates.restOfIndia ?? 180,
+                    });
+                }
                 setExtraPerKg(data.extraPerKgRate || 50);
+                setGstPercent(typeof data.gstPercent === 'number' ? data.gstPercent : 18);
                 setSlabs(data.slabs || []);
             })
             .catch(() => showToast('Failed to load settings', 'error'))
@@ -74,7 +98,9 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
             await updateCourierSettings({
                 courierName,
                 defaultOriginOffice: defaultOffice,
+                zoneRates,
                 extraPerKgRate: Number(extraPerKg),
+                gstPercent: Number(gstPercent),
                 slabs,
             });
             showToast('Courier rate settings saved', 'success');
@@ -142,7 +168,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                                 : 'bg-zinc-900 text-zinc-400 hover:text-white'
                         }`}
                     >
-                        Weight Slabs & Base Rates
+                        Regional Rates & GST
                     </button>
                     <button
                         type="button"
@@ -186,69 +212,118 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                             </div>
                         </div>
 
-                        {/* Slabs List */}
-                        <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <label className="text-[11px] font-semibold text-zinc-400">Weight Slabs (kg)</label>
-                                <button
-                                    type="button"
-                                    onClick={handleAddSlab}
-                                    className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
-                                >
-                                    <Plus className="w-3.5 h-3.5" /> Add Slab
-                                </button>
+                        {/* Regional Zone Rates (Per kg) */}
+                        <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-black uppercase tracking-wider text-orange-400">
+                                    Regional Rates (₹ per kg)
+                                </label>
+                                <span className="text-[10px] text-zinc-400">0.5 kg increment billing</span>
                             </div>
-                            <div className="space-y-2">
-                                {slabs.map((slab, i) => (
-                                    <div key={i} className="flex items-center gap-2 bg-zinc-900/80 p-2.5 rounded-xl border border-zinc-800">
-                                        <div className="flex-1 flex items-center gap-1 text-xs text-zinc-400">
-                                            <input
-                                                type="number"
-                                                step="0.1"
-                                                value={slab.minKg}
-                                                onChange={e => handleSlabChange(i, 'minKg', parseFloat(e.target.value) || 0)}
-                                                className="w-14 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white text-center outline-none"
-                                            />
-                                            <span>to</span>
-                                            <input
-                                                type="number"
-                                                step="0.1"
-                                                value={slab.maxKg}
-                                                onChange={e => handleSlabChange(i, 'maxKg', parseFloat(e.target.value) || 0)}
-                                                className="w-14 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white text-center outline-none"
-                                            />
-                                            <span>kg</span>
-                                        </div>
-                                        <div className="flex items-center gap-1 text-xs">
-                                            <span className="text-zinc-500">₹</span>
-                                            <input
-                                                type="number"
-                                                value={slab.rate}
-                                                onChange={e => handleSlabChange(i, 'rate', parseInt(e.target.value) || 0)}
-                                                className="w-16 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-bold text-center outline-none"
-                                            />
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleRemoveSlab(i)}
-                                            className="text-zinc-500 hover:text-red-400 p-1 transition-colors"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">Gujarat</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">38xxxx, 39xxxx</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">₹</span>
+                                        <input
+                                            type="number"
+                                            value={zoneRates.gujarat}
+                                            onChange={e => setZoneRates({ ...zoneRates, gujarat: parseFloat(e.target.value) || 0 })}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
                                     </div>
-                                ))}
+                                </div>
+
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">Saurashtra</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">36xxxx (Rajkot, etc.)</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">₹</span>
+                                        <input
+                                            type="number"
+                                            value={zoneRates.saurashtra}
+                                            onChange={e => setZoneRates({ ...zoneRates, saurashtra: parseFloat(e.target.value) || 0 })}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">Kutch</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">37xxxx (Bhuj, etc.)</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">₹</span>
+                                        <input
+                                            type="number"
+                                            value={zoneRates.kutch}
+                                            onChange={e => setZoneRates({ ...zoneRates, kutch: parseFloat(e.target.value) || 0 })}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">Mumbai</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">400xxx (Mumbai/Thane)</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">₹</span>
+                                        <input
+                                            type="number"
+                                            value={zoneRates.mumbai}
+                                            onChange={e => setZoneRates({ ...zoneRates, mumbai: parseFloat(e.target.value) || 0 })}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">Rest of India</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">All other pincodes</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">₹</span>
+                                        <input
+                                            type="number"
+                                            value={zoneRates.restOfIndia}
+                                            onChange={e => setZoneRates({ ...zoneRates, restOfIndia: parseFloat(e.target.value) || 0 })}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-xl p-2.5">
+                                    <label className="text-[11px] font-bold text-zinc-300 block">GST Rate (%)</label>
+                                    <span className="text-[9.5px] text-zinc-500 block mb-1">Standard tax</span>
+                                    <div className="flex items-center gap-1 text-xs">
+                                        <span className="text-zinc-500 font-bold">%</span>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            value={gstPercent}
+                                            onChange={e => setGstPercent(parseFloat(e.target.value) || 0)}
+                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white font-black outline-none focus:border-orange-500"
+                                            required
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div>
-                            <label className="text-[11px] font-semibold text-zinc-400">Extra Rate Per Additional kg (₹)</label>
-                            <input
-                                type="number"
-                                value={extraPerKg}
-                                onChange={e => setExtraPerKg(parseFloat(e.target.value) || 0)}
-                                className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
-                                required
-                            />
+                        {/* Billing explanation note */}
+                        <div className="p-3 bg-zinc-900/60 border border-zinc-800 rounded-xl text-[11px] text-zinc-400 space-y-1">
+                            <p className="font-semibold text-zinc-300">
+                                ℹ️ Billing Rule: Rounded to nearest 0.5 kg increment.
+                            </p>
+                            <p>
+                                Example: 1.2 kg is billed as 1.5 kg. At ₹80/kg, base is ₹120 + 18% GST (₹21.60) = ₹141.60 total.
+                            </p>
                         </div>
 
                         <div className="pt-2 flex justify-end gap-2 border-t border-zinc-800">

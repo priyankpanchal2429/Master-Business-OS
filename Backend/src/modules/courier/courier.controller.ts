@@ -65,3 +65,33 @@ export const saveCourierPincode = async (req: Request, res: Response) => {
         return res.status(500).json({ success: false, error: 'Failed to save pincode' });
     }
 };
+
+export const getNearestOffice = async (req: Request, res: Response) => {
+    try {
+        const { pincode } = req.query;
+        if (!pincode || typeof pincode !== 'string') {
+            return res.status(400).json({ success: false, error: 'Pincode is required' });
+        }
+        const office = await CourierService.findNearestOffice(pincode);
+        return res.status(200).json({ success: true, data: office });
+    } catch (err: any) {
+        console.error('Error finding nearest courier office:', err);
+        return res.status(500).json({ success: false, error: 'Failed to find nearest office' });
+    }
+};
+
+export const getCourierOffices = async (req: Request, res: Response) => {
+    try {
+        const { search, zone, limit } = req.query;
+        const offices = await CourierService.searchOffices(
+            search as string | undefined,
+            zone as string | undefined,
+            limit ? parseInt(limit as string, 10) : 50
+        );
+        return res.status(200).json({ success: true, data: offices });
+    } catch (err: any) {
+        console.error('Error listing courier offices:', err);
+        return res.status(500).json({ success: false, error: 'Failed to list offices' });
+    }
+};
+

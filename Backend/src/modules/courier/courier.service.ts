@@ -1,4 +1,5 @@
 import { CourierSetting, CourierPincode, ICourierSlab } from '../../models/Courier';
+import { CourierOffice, ICourierOffice } from '../../models/CourierOffice';
 
 const DEFAULT_SLABS: ICourierSlab[] = [
     { minKg: 0.0, maxKg: 0.5, rate: 50 },
@@ -8,25 +9,59 @@ const DEFAULT_SLABS: ICourierSlab[] = [
 ];
 
 const DEFAULT_PINCODES = [
-    { pincode: '394601', nearestOffice: 'Bardoli', city: 'Bardoli', state: 'Gujarat', serviceable: true },
-    { pincode: '395001', nearestOffice: 'Surat Main', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '395002', nearestOffice: 'Surat Central', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '395003', nearestOffice: 'Varachha', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '395006', nearestOffice: 'Katargam', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '395007', nearestOffice: 'Vesu', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '395008', nearestOffice: 'Surat AK Road', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '394210', nearestOffice: 'Udhna', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '394221', nearestOffice: 'Palsana', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '394110', nearestOffice: 'Kim', city: 'Surat', state: 'Gujarat', serviceable: true },
-    { pincode: '396445', nearestOffice: 'Navsari', city: 'Navsari', state: 'Gujarat', serviceable: true },
-    { pincode: '396001', nearestOffice: 'Valsad', city: 'Valsad', state: 'Gujarat', serviceable: true },
-    { pincode: '390001', nearestOffice: 'Vadodara Central', city: 'Vadodara', state: 'Gujarat', serviceable: true },
-    { pincode: '380001', nearestOffice: 'Ahmedabad GPO', city: 'Ahmedabad', state: 'Gujarat', serviceable: true },
-    { pincode: '360001', nearestOffice: 'Rajkot Main', city: 'Rajkot', state: 'Gujarat', serviceable: true },
-    { pincode: '400001', nearestOffice: 'Mumbai Fort', city: 'Mumbai', state: 'Maharashtra', serviceable: true },
+    { pincode: '394601', nearestOffice: 'Bardoli', city: 'Bardoli', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395001', nearestOffice: 'Surat Main', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395002', nearestOffice: 'Surat Central', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395003', nearestOffice: 'Varachha', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395006', nearestOffice: 'Katargam', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395007', nearestOffice: 'Vesu', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '395008', nearestOffice: 'Surat AK Road', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '394210', nearestOffice: 'Udhna', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '394221', nearestOffice: 'Palsana', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '394110', nearestOffice: 'Kim', city: 'Surat', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '396445', nearestOffice: 'Navsari', city: 'Navsari', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '396001', nearestOffice: 'Valsad', city: 'Valsad', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '390001', nearestOffice: 'Vadodara Central', city: 'Vadodara', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '380001', nearestOffice: 'Ahmedabad GPO', city: 'Ahmedabad', state: 'Gujarat', zone: 'Gujarat', serviceable: true },
+    { pincode: '360001', nearestOffice: 'Rajkot Main', city: 'Rajkot', state: 'Gujarat', zone: 'Saurashtra', serviceable: true },
+    { pincode: '370001', nearestOffice: 'Bhuj Office', city: 'Bhuj', state: 'Gujarat', zone: 'Kutch', serviceable: true },
+    { pincode: '400001', nearestOffice: 'Mumbai Fort', city: 'Mumbai', state: 'Maharashtra', zone: 'Mumbai', serviceable: true },
 ];
 
 export class CourierService {
+    /**
+     * Determines regional zone for a given Indian postal pincode
+     */
+    static detectZone(pincode: string, state?: string, city?: string): { zone: string; defaultCity: string; defaultState: string } {
+        const pin = (pincode || '').trim();
+        const pinNum = parseInt(pin, 10);
+
+        // Kutch (37xxxx: Bhuj, Gandhidham, Anjar, Mandvi, etc.)
+        if (pin.startsWith('37')) {
+            return { zone: 'Kutch', defaultCity: city || 'Kutch', defaultState: 'Gujarat' };
+        }
+
+        // Saurashtra (36xxxx: Rajkot, Bhavnagar, Jamnagar, Junagadh, etc.)
+        if (pin.startsWith('36')) {
+            return { zone: 'Saurashtra', defaultCity: city || 'Rajkot', defaultState: 'Gujarat' };
+        }
+
+        // Mumbai & Thane / Navi Mumbai (400001 - 400104, 400601 - 400710)
+        const isMumbaiPin = (pinNum >= 400001 && pinNum <= 400104) || (pinNum >= 400601 && pinNum <= 400710);
+        const isMumbaiCity = city && /mumbai|thane|navi mumbai/i.test(city);
+        if (isMumbaiPin || isMumbaiCity) {
+            return { zone: 'Mumbai', defaultCity: city || 'Mumbai', defaultState: 'Maharashtra' };
+        }
+
+        // Gujarat Main (38xxxx, 39xxxx: Ahmedabad, Surat, Vadodara, Bardoli, etc.)
+        if (pin.startsWith('38') || pin.startsWith('39')) {
+            return { zone: 'Gujarat', defaultCity: city || 'Bardoli', defaultState: 'Gujarat' };
+        }
+
+        // Rest of India
+        return { zone: 'Rest of India', defaultCity: city || 'India Hub', defaultState: state || 'Rest of India' };
+    }
+
     /**
      * Retrieves courier settings or initializes default settings if none exist
      */
@@ -36,9 +71,36 @@ export class CourierService {
             settings = await CourierSetting.create({
                 courierName: 'Shree Tirupati Courier',
                 defaultOriginOffice: 'Bardoli',
+                zoneRates: {
+                    gujarat: 80,
+                    saurashtra: 80,
+                    kutch: 80,
+                    mumbai: 130,
+                    restOfIndia: 180,
+                },
                 slabs: DEFAULT_SLABS,
                 extraPerKgRate: 50,
+                gstPercent: 18,
             });
+        } else {
+            let modified = false;
+            if (!settings.zoneRates || !settings.zoneRates.gujarat) {
+                settings.zoneRates = {
+                    gujarat: 80,
+                    saurashtra: 80,
+                    kutch: 80,
+                    mumbai: 130,
+                    restOfIndia: 180,
+                };
+                modified = true;
+            }
+            if (settings.gstPercent === undefined || settings.gstPercent === null) {
+                settings.gstPercent = 18;
+                modified = true;
+            }
+            if (modified) {
+                await settings.save();
+            }
         }
         return settings;
     }
@@ -54,7 +116,94 @@ export class CourierService {
     }
 
     /**
-     * Calculates courier rate and checks pincode serviceability
+     * Resolves the nearest Shree Tirupati branch office for a given postal pincode.
+     * Searches in prioritized order:
+     * 1. Exact officePincode match in Gujarat
+     * 2. Covered pincodes mapping in CourierOffice
+     * 3. CourierPincode officeId reference
+     * 4. Postal division prefix (4-digit match e.g. 3946xx for Bardoli region)
+     * 5. Postal district prefix (3-digit match e.g. 394xxx)
+     * 6. Regional head office fallback (Surat / Ahmedabad / Rajkot / Bhuj)
+     */
+    static async findNearestOffice(pincode: string): Promise<ICourierOffice | null> {
+        const pin = (pincode || '').trim();
+        if (!/^\d{6}$/.test(pin)) return null;
+
+        // 1. Direct Office Pincode match
+        let office = await CourierOffice.findOne({ officePincode: pin, isActive: true }).lean();
+        if (office) return office as unknown as ICourierOffice;
+
+        // 2. Covered pincodes array match
+        office = await CourierOffice.findOne({ coveredPincodes: pin, isActive: true }).lean();
+        if (office) return office as unknown as ICourierOffice;
+
+        // 3. CourierPincode mapping table
+        const pincodeRecord = await CourierPincode.findOne({ pincode: pin }).populate('officeId').lean();
+        if (pincodeRecord?.officeId) {
+            return pincodeRecord.officeId as unknown as ICourierOffice;
+        }
+
+        // 4. If within Gujarat (36xxxx, 37xxxx, 38xxxx, 39xxxx), match by 4-digit postal division
+        if (/^(36|37|38|39)/.test(pin)) {
+            const prefix4 = pin.substring(0, 4);
+            office = await CourierOffice.findOne({
+                officePincode: new RegExp(`^${prefix4}`),
+                state: 'Gujarat',
+                isActive: true,
+            }).lean();
+            if (office) return office as unknown as ICourierOffice;
+
+            // 5. Match by 3-digit postal area
+            const prefix3 = pin.substring(0, 3);
+            office = await CourierOffice.findOne({
+                officePincode: new RegExp(`^${prefix3}`),
+                state: 'Gujarat',
+                isActive: true,
+            }).lean();
+            if (office) return office as unknown as ICourierOffice;
+
+            // 6. Regional city fallback
+            if (pin.startsWith('39')) {
+                office = await CourierOffice.findOne({ officeName: 'BARDOLI' }).lean() ||
+                         await CourierOffice.findOne({ officeName: 'SURAT-RING ROAD' }).lean();
+            } else if (pin.startsWith('38')) {
+                office = await CourierOffice.findOne({ officeName: 'AHMEDABAD-MANINAGAR' }).lean() ||
+                         await CourierOffice.findOne({ officeName: 'AHMEDABAD-ASHRAM ROAD' }).lean();
+            } else if (pin.startsWith('36')) {
+                office = await CourierOffice.findOne({ officeName: 'RAJKOT-MAVDI' }).lean() ||
+                         await CourierOffice.findOne({ city: 'Rajkot' }).lean();
+            } else if (pin.startsWith('37')) {
+                office = await CourierOffice.findOne({ zone: 'Kutch' }).lean();
+            }
+            if (office) return office as unknown as ICourierOffice;
+        }
+
+        return null;
+    }
+
+    /**
+     * Searches or lists Gujarat courier offices
+     */
+    static async searchOffices(search?: string, zone?: string, limit = 50) {
+        const query: Record<string, any> = { state: 'Gujarat', isActive: true };
+        if (zone && zone !== 'All') {
+            query.zone = zone;
+        }
+        if (search && search.trim()) {
+            const regex = new RegExp(search.trim(), 'i');
+            query.$or = [
+                { officeName: regex },
+                { officePincode: regex },
+                { city: regex },
+                { agencyName: regex },
+                { address: regex },
+            ];
+        }
+        return CourierOffice.find(query).sort({ officeName: 1 }).limit(limit).lean();
+    }
+
+    /**
+     * Calculates courier rate with regional zone pricing and 0.5kg increments
      */
     static async checkRate(pincode: string, weightKg: number) {
         await this.ensureDefaultPincodes();
@@ -63,9 +212,17 @@ export class CourierService {
         const cleanPincode = (pincode || '').trim();
         const cleanWeight = Math.max(0.1, Number(weightKg) || 0.1);
 
-        const pincodeRecord = await CourierPincode.findOne({ pincode: cleanPincode });
+        if (!/^\d{6}$/.test(cleanPincode)) {
+            return {
+                serviceable: false,
+                courierName: settings.courierName,
+                pincode: cleanPincode,
+                reason: 'Please enter a valid 6-digit Indian postal pincode.',
+            };
+        }
 
-        if (!pincodeRecord || !pincodeRecord.serviceable) {
+        const pincodeRecord = await CourierPincode.findOne({ pincode: cleanPincode });
+        if (pincodeRecord && pincodeRecord.serviceable === false) {
             return {
                 serviceable: false,
                 courierName: settings.courierName,
@@ -74,49 +231,98 @@ export class CourierService {
             };
         }
 
-        // Calculate rate based on configured slabs
-        let rate = 0;
-        const sortedSlabs = [...settings.slabs].sort((a, b) => a.maxKg - b.maxKg);
+        // Look up Nearest Office
+        const nearestOfficeDoc = await this.findNearestOffice(cleanPincode);
 
-        const matchedSlab = sortedSlabs.find(
-            s => cleanWeight > s.minKg && cleanWeight <= s.maxKg
+        // Determine Zone
+        const detected = this.detectZone(
+            cleanPincode,
+            nearestOfficeDoc?.state || pincodeRecord?.state,
+            nearestOfficeDoc?.city || pincodeRecord?.city
         );
+        const zone = nearestOfficeDoc?.zone || pincodeRecord?.zone || detected.zone;
+        const city = nearestOfficeDoc?.city || pincodeRecord?.city || detected.defaultCity;
+        const state = nearestOfficeDoc?.state || pincodeRecord?.state || detected.defaultState;
+        const nearestOffice = nearestOfficeDoc?.officeName || pincodeRecord?.nearestOffice || `${city} Office`;
+        const nearestOfficePincode = nearestOfficeDoc?.officePincode || pincodeRecord?.officePincode || '';
 
-        if (matchedSlab) {
-            rate = matchedSlab.rate;
-        } else if (sortedSlabs.length > 0) {
-            const highestSlab = sortedSlabs[sortedSlabs.length - 1];
-            if (cleanWeight > highestSlab.maxKg) {
-                const extraKg = Math.ceil(cleanWeight - highestSlab.maxKg);
-                rate = highestSlab.rate + extraKg * settings.extraPerKgRate;
-            } else {
-                rate = sortedSlabs[0].rate;
-            }
-        } else {
-            rate = 50; // fallback base rate
+        // Half-kg billing rule: round up to nearest 0.5 kg increment
+        const chargeableWeight = Math.ceil(cleanWeight / 0.5) * 0.5;
+
+        // Zone rate per kg
+        const zRates = settings.zoneRates || {
+            gujarat: 80,
+            saurashtra: 80,
+            kutch: 80,
+            mumbai: 130,
+            restOfIndia: 180,
+        };
+
+        let ratePerKg = zRates.restOfIndia || 180;
+        const lowerZone = zone.toLowerCase();
+        if (lowerZone.includes('saurashtra')) {
+            ratePerKg = zRates.saurashtra || 80;
+        } else if (lowerZone.includes('kutch')) {
+            ratePerKg = zRates.kutch || 80;
+        } else if (lowerZone.includes('mumbai')) {
+            ratePerKg = zRates.mumbai || 130;
+        } else if (lowerZone.includes('gujarat')) {
+            ratePerKg = zRates.gujarat || 80;
         }
+
+        const rate = Math.round(chargeableWeight * ratePerKg * 100) / 100;
+        const gstPercent = typeof settings.gstPercent === 'number' ? settings.gstPercent : 18;
+        const gstAmount = Math.round(rate * (gstPercent / 100) * 100) / 100;
+        const total = Math.round((rate + gstAmount) * 100) / 100;
 
         return {
             serviceable: true,
             courierName: settings.courierName,
             pincode: cleanPincode,
-            nearestOffice: pincodeRecord.nearestOffice || settings.defaultOriginOffice,
-            city: pincodeRecord.city,
-            state: pincodeRecord.state,
-            weightKg: cleanWeight,
+            zone,
+            nearestOffice,
+            nearestOfficePincode,
+            officeDetails: nearestOfficeDoc ? {
+                officeName: nearestOfficeDoc.officeName,
+                officePincode: nearestOfficeDoc.officePincode,
+                agencyName: nearestOfficeDoc.agencyName || '',
+                address: nearestOfficeDoc.address || '',
+                phone: nearestOfficeDoc.phone || '',
+                mobile: nearestOfficeDoc.mobile || '',
+                email: nearestOfficeDoc.email || '',
+                city: nearestOfficeDoc.city,
+                state: nearestOfficeDoc.state,
+                zone: nearestOfficeDoc.zone,
+                regionalOffice: nearestOfficeDoc.regionalOffice,
+            } : null,
+            city,
+            state,
+            actualWeightKg: cleanWeight,
+            chargeableWeightKg: chargeableWeight,
+            ratePerKg,
             rate,
-            total: rate,
+            gstPercent,
+            gstAmount,
+            total,
         };
     }
 
     /**
-     * Updates courier rate slabs and company details
+     * Updates courier rate settings, regional zone rates, and company details
      */
     static async updateSettings(data: {
         courierName?: string;
         defaultOriginOffice?: string;
+        zoneRates?: {
+            gujarat?: number;
+            saurashtra?: number;
+            kutch?: number;
+            mumbai?: number;
+            restOfIndia?: number;
+        };
         slabs?: ICourierSlab[];
         extraPerKgRate?: number;
+        gstPercent?: number;
     }) {
         let settings = await CourierSetting.findOne();
         if (!settings) {
@@ -125,8 +331,18 @@ export class CourierService {
 
         if (data.courierName) settings.courierName = data.courierName.trim();
         if (data.defaultOriginOffice) settings.defaultOriginOffice = data.defaultOriginOffice.trim();
+        if (data.zoneRates) {
+            settings.zoneRates = {
+                gujarat: data.zoneRates.gujarat ?? settings.zoneRates?.gujarat ?? 80,
+                saurashtra: data.zoneRates.saurashtra ?? settings.zoneRates?.saurashtra ?? 80,
+                kutch: data.zoneRates.kutch ?? settings.zoneRates?.kutch ?? 80,
+                mumbai: data.zoneRates.mumbai ?? settings.zoneRates?.mumbai ?? 130,
+                restOfIndia: data.zoneRates.restOfIndia ?? settings.zoneRates?.restOfIndia ?? 180,
+            };
+        }
         if (Array.isArray(data.slabs)) settings.slabs = data.slabs;
         if (typeof data.extraPerKgRate === 'number') settings.extraPerKgRate = data.extraPerKgRate;
+        if (typeof data.gstPercent === 'number') settings.gstPercent = data.gstPercent;
 
         await settings.save();
         return settings;
@@ -153,16 +369,19 @@ export class CourierService {
         nearestOffice?: string;
         city?: string;
         state?: string;
+        zone?: string;
         serviceable?: boolean;
     }) {
         const pincode = data.pincode.trim();
+        const detected = this.detectZone(pincode, data.state, data.city);
         return CourierPincode.findOneAndUpdate(
             { pincode },
             {
                 pincode,
                 nearestOffice: data.nearestOffice?.trim() || 'Bardoli',
-                city: data.city?.trim() || '',
-                state: data.state?.trim() || 'Gujarat',
+                city: data.city?.trim() || detected.defaultCity,
+                state: data.state?.trim() || detected.defaultState,
+                zone: data.zone?.trim() || detected.zone,
                 serviceable: data.serviceable !== false,
             },
             { upsert: true, new: true, runValidators: true }
