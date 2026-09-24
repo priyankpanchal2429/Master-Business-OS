@@ -124,11 +124,11 @@ export const CourierRateWidget: React.FC = () => {
                     </div>
 
                     {/* Simple Form: Pincode & Weight */}
-                    <form onSubmit={handleCheckRate} className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
+                    <form onSubmit={handleCheckRate} className="space-y-3.5">
+                        <div className="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label className="flex items-center gap-1 text-[11px] font-bold text-white mb-1 drop-shadow-xs">
-                                    <MapPin className="w-3 h-3 text-orange-200 shrink-0" />
+                                <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white mb-1.5 drop-shadow-xs">
+                                    <MapPin className="w-3.5 h-3.5 text-orange-200 shrink-0" />
                                     <span>Pincode</span>
                                 </label>
                                 <input
@@ -138,14 +138,14 @@ export const CourierRateWidget: React.FC = () => {
                                     value={pincode}
                                     onChange={e => setPincode(e.target.value.replace(/\D/g, ''))}
                                     placeholder="Enter pincode"
-                                    className="w-full bg-white text-zinc-950 placeholder:text-zinc-400 font-bold rounded-xl px-2.5 py-1.5 text-xs shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
+                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 placeholder:font-normal font-black rounded-2xl px-3.5 text-base shadow-md outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                     disabled={loading}
                                 />
                             </div>
 
                             <div>
-                                <label className="flex items-center gap-1 text-[11px] font-bold text-white mb-1 drop-shadow-xs">
-                                    <Scale className="w-3 h-3 text-orange-200 shrink-0" />
+                                <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white mb-1.5 drop-shadow-xs">
+                                    <Scale className="w-3.5 h-3.5 text-orange-200 shrink-0" />
                                     <span>Weight (kg)</span>
                                 </label>
                                 <input
@@ -154,8 +154,8 @@ export const CourierRateWidget: React.FC = () => {
                                     min="0.1"
                                     value={weight}
                                     onChange={e => setWeight(e.target.value)}
-                                    placeholder="Enter weight"
-                                    className="w-full bg-white text-zinc-950 placeholder:text-zinc-400 font-bold rounded-xl px-2.5 py-1.5 text-xs shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
+                                    placeholder="e.g. 2.5"
+                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 placeholder:font-normal font-black rounded-2xl px-3.5 text-base shadow-md outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                     disabled={loading}
                                 />
                             </div>
@@ -165,10 +165,10 @@ export const CourierRateWidget: React.FC = () => {
                         <button
                             type="submit"
                             disabled={loading || pincode.length !== 6 || !weight}
-                            className="w-full py-2 bg-zinc-950 hover:bg-zinc-900 text-white font-black rounded-xl text-xs uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2"
+                            className="w-full h-11 bg-zinc-950 hover:bg-zinc-900 text-white font-black rounded-2xl text-xs sm:text-sm uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-xl active:scale-[0.99] flex items-center justify-center gap-2"
                         >
                             {loading ? (
-                                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             ) : (
                                 'Check Rate'
                             )}
@@ -177,67 +177,67 @@ export const CourierRateWidget: React.FC = () => {
                 </div>
 
                 {/* Compact Results Section */}
-                <div className="mt-3 pt-3 border-t border-white/20 relative z-10">
+                <div className="mt-3.5 pt-3.5 border-t border-white/20 relative z-10">
                     {!result ? (
                         <div className="py-2.5 text-center">
-                            <p className="text-[11px] text-orange-100 font-medium leading-relaxed drop-shadow-xs">
+                            <p className="text-xs text-orange-100 font-bold leading-relaxed drop-shadow-xs">
                                 Enter customer pincode & weight for instant Tirupati rate.
                             </p>
                         </div>
                     ) : result.serviceable ? (
-                        <div className="bg-black/25 backdrop-blur-md border border-white/20 rounded-2xl p-3 space-y-2 text-white shadow-inner">
+                        <div className="bg-black/30 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 space-y-2.5 text-white shadow-inner">
                             {/* Service Status Header */}
                             <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-black tracking-tight text-white">
+                                <span className="text-xs font-black tracking-tight text-white uppercase">
                                     {result.courierName || 'Shree Tirupati Courier'}
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-xs">
-                                    <CheckCircle2 className="w-2.5 h-2.5" /> Available
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black shadow-xs">
+                                    <CheckCircle2 className="w-3 h-3" /> Available
                                 </span>
                             </div>
 
                             {/* Details Specs Table */}
-                            <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] border-y border-white/15 py-1.5 text-orange-100">
+                            <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs sm:text-[13px] border-y border-white/15 py-2 text-orange-100 font-bold">
                                 <div>
-                                    <span className="text-orange-200/80">Pincode: </span>
-                                    <span className="text-white font-bold">{result.pincode}</span>
+                                    <span className="text-orange-200/80 font-medium">Pincode: </span>
+                                    <span className="text-white font-black">{result.pincode}</span>
                                 </div>
                                 <div className="truncate">
-                                    <span className="text-orange-200/80">Office: </span>
-                                    <span className="text-white font-bold truncate" title={result.nearestOffice}>
+                                    <span className="text-orange-200/80 font-medium">Office: </span>
+                                    <span className="text-white font-black truncate" title={result.nearestOffice}>
                                         {result.nearestOffice || 'Bardoli'}
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="text-orange-200/80">Weight: </span>
-                                    <span className="text-white font-bold">{result.weightKg} kg</span>
+                                    <span className="text-orange-200/80 font-medium">Weight: </span>
+                                    <span className="text-white font-black">{result.weightKg} kg</span>
                                 </div>
                                 <div>
-                                    <span className="text-orange-200/80">Rate: </span>
-                                    <span className="text-amber-300 font-bold">₹{result.rate}</span>
+                                    <span className="text-orange-200/80 font-medium">Rate: </span>
+                                    <span className="text-amber-300 font-black">₹{result.rate}</span>
                                 </div>
                             </div>
 
                             {/* Total & Action Buttons */}
-                            <div className="flex items-center justify-between pt-0.5">
+                            <div className="flex items-center justify-between pt-1">
                                 <div>
-                                    <span className="text-[10px] text-orange-200 block font-bold uppercase tracking-wider">
+                                    <span className="text-[10px] sm:text-[11px] text-orange-200 block font-bold uppercase tracking-wider">
                                         Customer Total
                                     </span>
-                                    <span className="text-lg font-black text-amber-300 tracking-tight drop-shadow-xs">
+                                    <span className="text-2xl font-black text-amber-300 tracking-tight drop-shadow-sm leading-none mt-0.5 block">
                                         ₹{result.total}
                                     </span>
                                 </div>
 
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-2">
                                     {/* Copy Amount */}
                                     <button
                                         type="button"
                                         onClick={handleCopyAmount}
-                                        className="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1"
+                                        className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5"
                                         title="Copy amount to clipboard"
                                     >
-                                        <Copy className="w-2.5 h-2.5 text-white" />
+                                        <Copy className="w-3 h-3 text-white" />
                                         <span>Copy</span>
                                     </button>
 
@@ -245,7 +245,7 @@ export const CourierRateWidget: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => setIsPaid(!isPaid)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
                                             isPaid
                                                 ? 'bg-emerald-500 text-white shadow-xs'
                                                 : 'bg-zinc-950/80 hover:bg-zinc-950 text-white border border-white/20'
@@ -254,7 +254,7 @@ export const CourierRateWidget: React.FC = () => {
                                         {isPaid ? (
                                             <>
                                                 <span>Paid</span>
-                                                <Check className="w-3 h-3 stroke-[3]" />
+                                                <Check className="w-3.5 h-3.5 stroke-[3]" />
                                             </>
                                         ) : (
                                             <span>Mark Paid</span>
@@ -264,12 +264,12 @@ export const CourierRateWidget: React.FC = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-black/30 border border-white/20 rounded-2xl p-3 space-y-1 text-white">
-                            <div className="flex items-center gap-1.5 text-amber-200 font-bold text-xs">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <div className="bg-black/35 border border-white/20 rounded-2xl p-3.5 space-y-1 text-white">
+                            <div className="flex items-center gap-1.5 text-amber-200 font-black text-xs">
+                                <AlertCircle className="w-4 h-4 shrink-0" />
                                 <span>Service Not Available</span>
                             </div>
-                            <p className="text-[11px] text-orange-100/90 pl-5">
+                            <p className="text-xs text-orange-100/90 pl-5 font-medium">
                                 Shree Tirupati Courier does not service this pincode.
                             </p>
                         </div>
