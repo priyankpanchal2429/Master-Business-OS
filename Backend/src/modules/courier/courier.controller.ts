@@ -1,0 +1,67 @@
+import { Request, Response } from 'express';
+import { CourierService } from './courier.service';
+
+export const checkCourierRate = async (req: Request, res: Response) => {
+    try {
+        const { pincode, weight } = req.query;
+
+        if (!pincode || typeof pincode !== 'string') {
+            return res.status(400).json({ success: false, error: 'Pincode is required' });
+        }
+
+        const weightNum = parseFloat(weight as string);
+        if (isNaN(weightNum) || weightNum <= 0) {
+            return res.status(400).json({ success: false, error: 'Valid weight in kg is required' });
+        }
+
+        const result = await CourierService.checkRate(pincode, weightNum);
+        return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
+        console.error('Error checking courier rate:', err);
+        return res.status(500).json({ success: false, error: 'Failed to calculate courier rate' });
+    }
+};
+
+export const getCourierSettings = async (req: Request, res: Response) => {
+    try {
+        const settings = await CourierService.getOrSeedSettings();
+        return res.status(200).json({ success: true, data: settings });
+    } catch (err: any) {
+        console.error('Error fetching courier settings:', err);
+        return res.status(500).json({ success: false, error: 'Failed to fetch courier settings' });
+    }
+};
+
+export const updateCourierSettings = async (req: Request, res: Response) => {
+    try {
+        const settings = await CourierService.updateSettings(req.body);
+        return res.status(200).json({ success: true, data: settings });
+    } catch (err: any) {
+        console.error('Error updating courier settings:', err);
+        return res.status(500).json({ success: false, error: 'Failed to update courier settings' });
+    }
+};
+
+export const getCourierPincodes = async (req: Request, res: Response) => {
+    try {
+        const search = req.query.search as string | undefined;
+        const pincodes = await CourierService.getPincodes(search);
+        return res.status(200).json({ success: true, data: pincodes });
+    } catch (err: any) {
+        console.error('Error fetching courier pincodes:', err);
+        return res.status(500).json({ success: false, error: 'Failed to fetch pincodes' });
+    }
+};
+
+export const saveCourierPincode = async (req: Request, res: Response) => {
+    try {
+        if (!req.body.pincode) {
+            return res.status(400).json({ success: false, error: 'Pincode is required' });
+        }
+        const record = await CourierService.savePincode(req.body);
+        return res.status(200).json({ success: true, data: record });
+    } catch (err: any) {
+        console.error('Error saving courier pincode:', err);
+        return res.status(500).json({ success: false, error: 'Failed to save pincode' });
+    }
+};
