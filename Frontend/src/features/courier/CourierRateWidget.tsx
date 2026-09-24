@@ -77,31 +77,31 @@ export const CourierRateWidget: React.FC = () => {
 
                 {/* Header */}
                 <div className="relative z-10">
-                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-white/20">
-                        {/* Shree Tirupati Brand Logo Badge */}
-                        <div className="flex items-center gap-2.5">
+                    <div className="flex items-start justify-between pb-3.5 mb-3.5 border-b border-white/20">
+                        {/* Shree Tirupati Brand Logo Badge & Headline */}
+                        <div className="flex items-center gap-3">
                             {/* White TCS Emblem Badge matching official logo */}
-                            <div className="w-10 h-8 rounded-lg bg-white p-1 flex items-center justify-center shadow-md shrink-0">
-                                <span className="text-zinc-950 font-black italic text-[11px] tracking-tighter leading-none select-none">
+                            <div className="w-12 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-md shrink-0 border border-white/40">
+                                <span className="text-zinc-950 font-black italic text-xs tracking-tighter leading-none select-none">
                                     TCS
                                 </span>
                             </div>
 
                             <div className="leading-tight">
-                                <div className="flex items-baseline gap-1">
-                                    <span className="text-[10px] font-bold text-orange-100 tracking-wider">Shree</span>
-                                    <h3 className="text-sm font-black tracking-tight text-white uppercase drop-shadow-xs">
-                                        TIRUPATI
-                                    </h3>
-                                </div>
-                                <p className="text-[10px] font-bold text-orange-200 uppercase tracking-wide">
+                                <span className="text-[11px] font-black uppercase tracking-widest text-orange-100 block">
+                                    Shree
+                                </span>
+                                <h3 className="text-2xl sm:text-[25px] font-black tracking-tight text-white uppercase leading-none drop-shadow-md">
+                                    TIRUPATI
+                                </h3>
+                                <p className="text-[11px] font-black uppercase tracking-wider text-amber-300 block mt-0.5">
                                     Courier Rate
                                 </p>
                             </div>
                         </div>
 
                         {/* Top Action Icons */}
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5 pt-0.5">
                             {result && (
                                 <button
                                     type="button"
