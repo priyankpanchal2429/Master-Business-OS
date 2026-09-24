@@ -138,7 +138,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                         onClick={() => setActiveTab('slabs')}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                             activeTab === 'slabs'
-                                ? 'bg-amber-400 text-zinc-950'
+                                ? 'bg-orange-500 text-white'
                                 : 'bg-zinc-900 text-zinc-400 hover:text-white'
                         }`}
                     >
@@ -149,7 +149,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                         onClick={() => setActiveTab('pincode')}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                             activeTab === 'pincode'
-                                ? 'bg-amber-400 text-zinc-950'
+                                ? 'bg-orange-500 text-white'
                                 : 'bg-zinc-900 text-zinc-400 hover:text-white'
                         }`}
                     >
@@ -262,7 +262,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="px-5 py-2 bg-amber-400 hover:bg-amber-500 text-zinc-950 rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors disabled:opacity-50"
                             >
                                 <Save className="w-3.5 h-3.5" />
                                 {saving ? 'Saving...' : 'Save Settings'}
@@ -280,7 +280,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                                     placeholder="e.g. 394601"
                                     value={newPincode}
                                     onChange={e => setNewPincode(e.target.value.replace(/\D/g, ''))}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
                                     required
                                 />
                             </div>
@@ -291,7 +291,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                                     placeholder="e.g. Bardoli"
                                     value={newOffice}
                                     onChange={e => setNewOffice(e.target.value)}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
                                 />
                             </div>
                             <div>
@@ -301,7 +301,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                                     placeholder="e.g. Surat"
                                     value={newCity}
                                     onChange={e => setNewCity(e.target.value)}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
                                 />
                             </div>
                         </div>
@@ -317,7 +317,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                             <button
                                 type="submit"
                                 disabled={saving || newPincode.length !== 6}
-                                className="px-5 py-2 bg-amber-400 hover:bg-amber-500 text-zinc-950 rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors disabled:opacity-50"
                             >
                                 <MapPin className="w-3.5 h-3.5" />
                                 {saving ? 'Adding...' : 'Add Pincode'}
