@@ -116,69 +116,134 @@ export class CourierService {
     }
 
     /**
-     * Resolves the nearest Shree Tirupati branch office for a given postal pincode.
+     * Formats courier office document into clean transfer object.
+     * Single source of truth for office payload serialization.
+     */
+    static formatOfficeDetails(office: any) {
+        if (!office) return null;
+        return {
+            officeName: office.officeName,
+            officePincode: office.officePincode,
+            agencyName: office.agencyName || '',
+            address: office.address || '',
+            phone: office.phone || '',
+            mobile: office.mobile || '',
+            email: office.email || '',
+            city: office.city,
+            state: office.state,
+            zone: office.zone,
+            deliveryAreas: Array.isArray(office.deliveryAreas) ? office.deliveryAreas : [],
+            regionalOffice: office.regionalOffice,
+        };
+    }
+
+    /**
+     * Resolves all matching Shree Tirupati branch offices for a given postal pincode.
+     * Supports multi-branch pincodes (e.g. Surat 394210, 395010, Ahmedabad 380015).
      * Searches in prioritized order:
-     * 1. Exact officePincode match in Gujarat
+     * 1. Exact officePincode match in Gujarat (returns all matching branches)
      * 2. Covered pincodes mapping in CourierOffice
      * 3. CourierPincode officeId reference
      * 4. Postal division prefix (4-digit match e.g. 3946xx for Bardoli region)
      * 5. Postal district prefix (3-digit match e.g. 394xxx)
      * 6. Regional head office fallback (Surat / Ahmedabad / Rajkot / Bhuj)
      */
-    static async findNearestOffice(pincode: string): Promise<ICourierOffice | null> {
+    static async findOfficesForPincode(pincode: string): Promise<{ primaryOffice: ICourierOffice | null; offices: ICourierOffice[] }> {
         const pin = (pincode || '').trim();
-        if (!/^\d{6}$/.test(pin)) return null;
+        if (!/^\d{6}$/.test(pin)) {
+            return { primaryOffice: null, offices: [] };
+        }
 
-        // 1. Direct Office Pincode match
-        let office = await CourierOffice.findOne({ officePincode: pin, isActive: true }).lean();
-        if (office) return office as unknown as ICourierOffice;
+        // 1. Direct Office Pincode match (returns all branches servicing this pincode directly)
+        const directOffices = await CourierOffice.find({ officePincode: pin, isActive: true }).lean();
+        if (directOffices.length > 0) {
+            return {
+                primaryOffice: directOffices[0] as unknown as ICourierOffice,
+                offices: directOffices as unknown as ICourierOffice[],
+            };
+        }
 
         // 2. Covered pincodes array match
-        office = await CourierOffice.findOne({ coveredPincodes: pin, isActive: true }).lean();
-        if (office) return office as unknown as ICourierOffice;
+        const coveredOffices = await CourierOffice.find({ coveredPincodes: pin, isActive: true }).lean();
+        if (coveredOffices.length > 0) {
+            return {
+                primaryOffice: coveredOffices[0] as unknown as ICourierOffice,
+                offices: coveredOffices as unknown as ICourierOffice[],
+            };
+        }
 
         // 3. CourierPincode mapping table
         const pincodeRecord = await CourierPincode.findOne({ pincode: pin }).populate('officeId').lean();
         if (pincodeRecord?.officeId) {
-            return pincodeRecord.officeId as unknown as ICourierOffice;
+            const mappedOffice = pincodeRecord.officeId as unknown as ICourierOffice;
+            return {
+                primaryOffice: mappedOffice,
+                offices: [mappedOffice],
+            };
         }
 
         // 4. If within Gujarat (36xxxx, 37xxxx, 38xxxx, 39xxxx), match by 4-digit postal division
         if (/^(36|37|38|39)/.test(pin)) {
             const prefix4 = pin.substring(0, 4);
-            office = await CourierOffice.findOne({
+            const prefix4Offices = await CourierOffice.find({
                 officePincode: new RegExp(`^${prefix4}`),
                 state: 'Gujarat',
                 isActive: true,
-            }).lean();
-            if (office) return office as unknown as ICourierOffice;
+            }).limit(5).lean();
+            if (prefix4Offices.length > 0) {
+                return {
+                    primaryOffice: prefix4Offices[0] as unknown as ICourierOffice,
+                    offices: prefix4Offices as unknown as ICourierOffice[],
+                };
+            }
 
             // 5. Match by 3-digit postal area
             const prefix3 = pin.substring(0, 3);
-            office = await CourierOffice.findOne({
+            const prefix3Offices = await CourierOffice.find({
                 officePincode: new RegExp(`^${prefix3}`),
                 state: 'Gujarat',
                 isActive: true,
-            }).lean();
-            if (office) return office as unknown as ICourierOffice;
+            }).limit(5).lean();
+            if (prefix3Offices.length > 0) {
+                return {
+                    primaryOffice: prefix3Offices[0] as unknown as ICourierOffice,
+                    offices: prefix3Offices as unknown as ICourierOffice[],
+                };
+            }
 
             // 6. Regional city fallback
+            let fallbackOffice = null;
             if (pin.startsWith('39')) {
-                office = await CourierOffice.findOne({ officeName: 'BARDOLI' }).lean() ||
-                         await CourierOffice.findOne({ officeName: 'SURAT-RING ROAD' }).lean();
+                fallbackOffice = await CourierOffice.findOne({ officeName: 'BARDOLI' }).lean() ||
+                                 await CourierOffice.findOne({ officeName: 'SURAT-RING ROAD' }).lean();
             } else if (pin.startsWith('38')) {
-                office = await CourierOffice.findOne({ officeName: 'AHMEDABAD-MANINAGAR' }).lean() ||
-                         await CourierOffice.findOne({ officeName: 'AHMEDABAD-ASHRAM ROAD' }).lean();
+                fallbackOffice = await CourierOffice.findOne({ officeName: 'AHMEDABAD-MANINAGAR' }).lean() ||
+                                 await CourierOffice.findOne({ officeName: 'AHMEDABAD-ASHRAM ROAD' }).lean();
             } else if (pin.startsWith('36')) {
-                office = await CourierOffice.findOne({ officeName: 'RAJKOT-MAVDI' }).lean() ||
-                         await CourierOffice.findOne({ city: 'Rajkot' }).lean();
+                fallbackOffice = await CourierOffice.findOne({ officeName: 'RAJKOT-MAVDI' }).lean() ||
+                                 await CourierOffice.findOne({ city: 'Rajkot' }).lean();
             } else if (pin.startsWith('37')) {
-                office = await CourierOffice.findOne({ zone: 'Kutch' }).lean();
+                fallbackOffice = await CourierOffice.findOne({ zone: 'Kutch' }).lean();
             }
-            if (office) return office as unknown as ICourierOffice;
+            if (fallbackOffice) {
+                const fb = fallbackOffice as unknown as ICourierOffice;
+                return {
+                    primaryOffice: fb,
+                    offices: [fb],
+                };
+            }
         }
 
-        return null;
+        return { primaryOffice: null, offices: [] };
+    }
+
+    /**
+     * Resolves the nearest Shree Tirupati branch office for a given postal pincode.
+     * Preserves backward compatibility for callers expecting a single document.
+     */
+    static async findNearestOffice(pincode: string): Promise<ICourierOffice | null> {
+        const { primaryOffice } = await this.findOfficesForPincode(pincode);
+        return primaryOffice;
     }
 
     /**
@@ -231,8 +296,10 @@ export class CourierService {
             };
         }
 
-        // Look up Nearest Office
-        const nearestOfficeDoc = await this.findNearestOffice(cleanPincode);
+        // Look up all matching branch offices and primary office
+        const officeMatch = await this.findOfficesForPincode(cleanPincode);
+        const nearestOfficeDoc = officeMatch.primaryOffice;
+        const allOffices = officeMatch.offices;
 
         // Determine Zone
         const detected = this.detectZone(
@@ -282,19 +349,8 @@ export class CourierService {
             zone,
             nearestOffice,
             nearestOfficePincode,
-            officeDetails: nearestOfficeDoc ? {
-                officeName: nearestOfficeDoc.officeName,
-                officePincode: nearestOfficeDoc.officePincode,
-                agencyName: nearestOfficeDoc.agencyName || '',
-                address: nearestOfficeDoc.address || '',
-                phone: nearestOfficeDoc.phone || '',
-                mobile: nearestOfficeDoc.mobile || '',
-                email: nearestOfficeDoc.email || '',
-                city: nearestOfficeDoc.city,
-                state: nearestOfficeDoc.state,
-                zone: nearestOfficeDoc.zone,
-                regionalOffice: nearestOfficeDoc.regionalOffice,
-            } : null,
+            officeDetails: nearestOfficeDoc ? this.formatOfficeDetails(nearestOfficeDoc) : null,
+            offices: allOffices.map(o => this.formatOfficeDetails(o)),
             city,
             state,
             actualWeightKg: cleanWeight,

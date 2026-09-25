@@ -1,16 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Copy,
     Check,
-    AlertCircle,
+    RotateCcw,
     Settings as SettingsIcon,
-    CheckCircle2,
-    RefreshCw,
     MapPin,
     Scale,
     Phone,
-    Mail,
     Building2,
+    ChevronDown,
+    ChevronUp,
+    MessageCircle,
+    AlertCircle,
+    Send,
+    X,
 } from 'lucide-react';
 import {
     checkCourierRate,
@@ -18,6 +21,12 @@ import {
     CourierRateResult,
     CourierOfficeDetails,
 } from './courier.service';
+import {
+    formatWhatsAppQuote,
+    sanitizeIndianMobile,
+    buildWhatsAppUrl,
+    getBranchShortName,
+} from './courier.utils';
 import { CourierSettingsModal } from './CourierSettingsModal';
 import { useToast } from '../../components/ui/Toast';
 
@@ -27,390 +36,574 @@ export const CourierRateWidget: React.FC = () => {
     // Inputs
     const [pincode, setPincode] = useState('');
     const [weight, setWeight] = useState('');
-    const [loading, setLoading] = useState(false);
 
-    // Results & State
-    const [result, setResult] = useState<CourierRateResult | null>(null);
-    const [liveOffice, setLiveOffice] = useState<CourierOfficeDetails | null>(null);
-    const [liveOfficeLoading, setLiveOfficeLoading] = useState(false);
-    const [isPaid, setIsPaid] = useState(false);
+    // Nearest Branch State (Independent of weight)
+    const [branch, setBranch] = useState<CourierOfficeDetails | null>(null);
+    const [availableOffices, setAvailableOffices] = useState<CourierOfficeDetails[]>([]);
+    const [branchLoading, setBranchLoading] = useState(false);
+    const [branchSearched, setBranchSearched] = useState(false);
+    const [showAddress, setShowAddress] = useState(false);
+
+    // Price / Calculation State (Updates only when weight or pincode changes)
+    const [rateResult, setRateResult] = useState<CourierRateResult | null>(null);
+    const [priceLoading, setPriceLoading] = useState(false);
+
+    // WhatsApp & Action feedback states
+    const [showPhonePrompt, setShowPhonePrompt] = useState(false);
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [copiedRate, setCopiedRate] = useState(false);
+    const [copiedQuote, setCopiedQuote] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
 
-    // Quick live nearest office lookup as user types 6-digit pincode
+    // Refs
+    const priceDebounceTimer = useRef<NodeJS.Timeout | null>(null);
+    const phoneInputRef = useRef<HTMLInputElement>(null);
+
+    // Auto-focus phone input when prompt opens
+    useEffect(() => {
+        if (showPhonePrompt) {
+            setTimeout(() => {
+                phoneInputRef.current?.focus();
+            }, 50);
+        }
+    }, [showPhonePrompt]);
+
+    // 1. PINCODE EFFECT: Instant Nearest Branch Lookup (No weight needed)
     useEffect(() => {
         const cleanPin = pincode.trim();
+
         if (cleanPin.length === 6) {
-            setLiveOfficeLoading(true);
+            setBranchLoading(true);
+            setBranchSearched(true);
+
             getNearestCourierOffice(cleanPin)
-                .then(office => setLiveOffice(office))
-                .catch(() => setLiveOffice(null))
-                .finally(() => setLiveOfficeLoading(false));
+                .then(res => {
+                    const primary = res.office;
+                    const list = res.offices && res.offices.length > 0 ? res.offices : (primary ? [primary] : []);
+                    setBranch(primary);
+                    setAvailableOffices(list);
+                })
+                .catch(() => {
+                    setBranch(null);
+                    setAvailableOffices([]);
+                })
+                .finally(() => {
+                    setBranchLoading(false);
+                });
         } else {
-            setLiveOffice(null);
+            setBranch(null);
+            setAvailableOffices([]);
+            setBranchLoading(false);
+            setBranchSearched(false);
+            setRateResult(null);
+            setShowAddress(false);
+            setShowPhonePrompt(false);
         }
     }, [pincode]);
 
-    const handleCheckRate = async (e: React.FormEvent) => {
-        e.preventDefault();
+    // 2. WEIGHT EFFECT: Price Update Only (Does NOT touch or reload the branch)
+    useEffect(() => {
+        if (priceDebounceTimer.current) clearTimeout(priceDebounceTimer.current);
 
         const cleanPin = pincode.trim();
         const weightNum = parseFloat(weight.trim());
 
-        if (cleanPin.length !== 6) {
-            showToast('Please enter a valid 6-digit pincode', 'error');
-            return;
+        if (cleanPin.length === 6 && !isNaN(weightNum) && weightNum > 0) {
+            priceDebounceTimer.current = setTimeout(async () => {
+                setPriceLoading(true);
+                try {
+                    const data = await checkCourierRate(cleanPin, weightNum);
+                    setRateResult(data);
+                    // Sync available offices if not yet populated
+                    if (data.offices && data.offices.length > 0) {
+                        setAvailableOffices(prev => (prev.length > 0 ? prev : data.offices!));
+                        setBranch(prev => prev || data.officeDetails || data.offices![0]);
+                    }
+                } catch (err: any) {
+                    setRateResult(null);
+                    showToast(err.message || 'Failed to calculate rate', 'error');
+                } finally {
+                    setPriceLoading(false);
+                }
+            }, 250);
+        } else {
+            setRateResult(null);
+            setShowPhonePrompt(false);
         }
 
-        if (isNaN(weightNum) || weightNum <= 0) {
-            showToast('Please enter valid parcel weight', 'error');
-            return;
-        }
+        return () => {
+            if (priceDebounceTimer.current) clearTimeout(priceDebounceTimer.current);
+        };
+    }, [pincode, weight]);
 
-        setLoading(true);
-        setIsPaid(false);
-        try {
-            const data = await checkCourierRate(cleanPin, weightNum);
-            setResult(data);
-            if (data.officeDetails) {
-                setLiveOffice(data.officeDetails);
-            }
-        } catch (err: any) {
-            showToast(err.message || 'Failed to check rate', 'error');
-        } finally {
-            setLoading(false);
-        }
-    };
-
+    // Copy Raw Price (e.g. ₹180)
     const handleCopyAmount = () => {
-        if (!result || result.total === undefined) return;
-        const textToCopy = `₹${result.total}`;
-        navigator.clipboard.writeText(textToCopy);
-        showToast(`Copied ${textToCopy} to clipboard`, 'success');
+        if (!rateResult || rateResult.total === undefined) return;
+        const text = `₹${rateResult.total}`;
+        navigator.clipboard.writeText(text);
+        setCopiedRate(true);
+        showToast(`Copied ${text}`, 'success');
+        setTimeout(() => setCopiedRate(false), 2000);
     };
 
+    // Send WhatsApp quote (with optional specific mobile or directly to chat chooser)
+    const handleSendWhatsApp = (mobileInput?: string) => {
+        if (!rateResult) return;
+
+        const quoteText = formatWhatsAppQuote({
+            rateResult,
+            branch,
+            availableOffices,
+            weight,
+        });
+
+        let targetPhone = '';
+        if (mobileInput && mobileInput.trim()) {
+            const validation = sanitizeIndianMobile(mobileInput);
+            if (!validation.valid) {
+                showToast(validation.error || 'Please enter a valid 10-digit mobile number', 'error');
+                return;
+            }
+            targetPhone = validation.formatted;
+        }
+
+        const waUrl = buildWhatsAppUrl(targetPhone, quoteText);
+
+        // Always copy full quote text to clipboard as well so the user has it ready
+        navigator.clipboard.writeText(quoteText).catch(() => {});
+
+        // Open WhatsApp in new tab
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+        showToast(
+            targetPhone ? 'WhatsApp opened & quotation copied!' : 'WhatsApp opened with quotation!',
+            'success'
+        );
+        setShowPhonePrompt(false);
+        setCustomerPhone('');
+    };
+
+    // Copy Quote Text Only without opening WhatsApp
+    const handleCopyQuoteOnly = () => {
+        if (!rateResult) return;
+        const quoteText = formatWhatsAppQuote({
+            rateResult,
+            branch,
+            availableOffices,
+            weight,
+        });
+        navigator.clipboard.writeText(quoteText);
+        setCopiedQuote(true);
+        showToast('Quotation copied to clipboard!', 'success');
+        setTimeout(() => setCopiedQuote(false), 2000);
+        setShowPhonePrompt(false);
+    };
+
+    // Clear All
     const handleReset = () => {
         setPincode('');
         setWeight('');
-        setResult(null);
-        setLiveOffice(null);
-        setIsPaid(false);
+        setBranch(null);
+        setAvailableOffices([]);
+        setRateResult(null);
+        setShowAddress(false);
+        setShowPhonePrompt(false);
+        setCustomerPhone('');
     };
 
     return (
         <>
-            {/* Main Widget Card: Prime Tirupati Orange Color Theme */}
+            {/* Main Widget: Vibrant Tirupati Orange Card */}
             <div className="bg-gradient-to-br from-[#f26522] via-[#ea580c] to-[#c2410c] text-white rounded-3xl p-5 border border-orange-400/40 shadow-xl shadow-orange-500/25 flex flex-col justify-between h-full relative overflow-hidden transition-all">
-                {/* Subtle top ambient glow */}
-                <div className="absolute top-0 right-0 w-36 h-36 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
+                {/* Ambient glow */}
+                <div className="absolute top-0 right-0 w-44 h-44 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
 
-                {/* Header */}
-                <div className="relative z-10">
-                    <div className="flex items-start justify-between pb-3.5 mb-3.5 border-b border-white/20">
-                        {/* New TCS Icon & Shree Tirupati Courier Heading */}
+                <div className="relative z-10 flex flex-col gap-3">
+                    {/* 1. Header Bar */}
+                    <div className="flex items-center justify-between pb-3 border-b border-white/20">
                         <div className="flex items-center gap-2.5">
                             <img
                                 src="/tirupati-courier-icon.png"
-                                alt="Shree Tirupati Courier Icon"
-                                className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-contain shadow-md shrink-0 border border-white/30 select-none"
+                                alt="Tirupati Icon"
+                                className="w-9 h-9 rounded-xl object-contain shadow-md shrink-0 border border-white/30 bg-white/10 p-0.5 select-none"
                             />
-                            <div className="leading-tight">
-                                <h3 className="text-base sm:text-lg font-black tracking-tight text-white uppercase drop-shadow-xs leading-tight">
-                                    Shree Tirupati Courier
-                                </h3>
-                                <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-white mt-0.5 drop-shadow-xs">
+                            <div>
+                                <h3 className="text-xs font-black uppercase tracking-wider text-white leading-none">
                                     Rate Calculator
-                                </p>
+                                </h3>
+                                <div className="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-orange-100">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                    <span>Origin: Bardoli (Gujarat)</span>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Top Action Icons */}
-                        <div className="flex items-center gap-1.5 pt-0.5">
-                            {result && (
+                        {/* Top Actions */}
+                        <div className="flex items-center gap-1.5">
+                            {(pincode || weight || rateResult) && (
                                 <button
                                     type="button"
                                     onClick={handleReset}
-                                    className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
-                                    title="Reset calculator"
+                                    className="w-7 h-7 rounded-xl bg-black/25 hover:bg-black/45 text-white/90 hover:text-white flex items-center justify-center transition-all"
+                                    title="Reset"
                                 >
-                                    <RefreshCw className="w-3 h-3" />
+                                    <RotateCcw className="w-3.5 h-3.5" />
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={() => setShowSettings(true)}
-                                className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
-                                title="Rate Settings"
+                                className="w-7 h-7 rounded-xl bg-black/25 hover:bg-black/45 text-white/90 hover:text-white flex items-center justify-center transition-all"
+                                title="Rates & GST Settings"
                             >
-                                <SettingsIcon className="w-3 h-3" />
+                                <SettingsIcon className="w-3.5 h-3.5" />
                             </button>
                         </div>
                     </div>
 
-                    {/* Simple Form: Pincode & Weight */}
-                    <form onSubmit={handleCheckRate} className="space-y-3.5">
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white mb-1.5 drop-shadow-xs">
-                                    <MapPin className="w-3.5 h-3.5 text-orange-200 shrink-0" />
-                                    <span>Pincode</span>
-                                </label>
+                    {/* 2. Manual Inputs: Pincode & Weight */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                        {/* Pincode Field */}
+                        <div>
+                            <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-orange-100 mb-1">
+                                <MapPin className="w-3 h-3 text-amber-200" />
+                                <span>Pincode</span>
+                            </label>
+                            <div className="relative">
                                 <input
                                     type="text"
                                     inputMode="numeric"
                                     maxLength={6}
                                     value={pincode}
                                     onChange={e => setPincode(e.target.value.replace(/\D/g, ''))}
-                                    placeholder="Enter pincode"
-                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 placeholder:font-normal font-black rounded-2xl px-3.5 text-base shadow-md outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
-                                    disabled={loading}
+                                    placeholder="6 digits..."
+                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 font-black rounded-2xl px-3 text-sm shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                 />
+                                {branchLoading && (
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                        <div className="w-3.5 h-3.5 border-2 border-orange-500/40 border-t-orange-500 rounded-full animate-spin" />
+                                    </div>
+                                )}
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white mb-1.5 drop-shadow-xs">
-                                    <Scale className="w-3.5 h-3.5 text-orange-200 shrink-0" />
-                                    <span>Weight (kg)</span>
-                                </label>
+                        {/* Manual Weight Field */}
+                        <div>
+                            <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-orange-100 mb-1">
+                                <Scale className="w-3 h-3 text-amber-200" />
+                                <span>Weight (kg)</span>
+                            </label>
+                            <div className="relative">
                                 <input
                                     type="number"
-                                    step="0.1"
+                                    step="any"
                                     min="0.1"
                                     value={weight}
                                     onChange={e => setWeight(e.target.value)}
-                                    placeholder="e.g. 2.5"
-                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 placeholder:font-normal font-black rounded-2xl px-3.5 text-base shadow-md outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
-                                    disabled={loading}
+                                    placeholder="e.g. 1.5"
+                                    className="w-full h-11 bg-white text-zinc-950 placeholder:text-zinc-400 font-black rounded-2xl px-3 text-sm shadow-sm outline-none focus:ring-2 focus:ring-zinc-950 transition-all"
                                 />
-                            </div>
-                        </div>
-
-                        {/* Live Nearest Office Pill (as soon as 6 digits entered) */}
-                        {pincode.length === 6 && (
-                            <div className="pt-0.5">
-                                {liveOfficeLoading ? (
-                                    <div className="text-[11px] text-white/80 flex items-center gap-1.5 font-medium">
-                                        <div className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                                        <span>Locating nearest Tirupati branch...</span>
-                                    </div>
-                                ) : liveOffice ? (
-                                    <div className="bg-black/30 border border-white/25 rounded-xl px-3 py-1.5 text-[11px] flex items-center justify-between text-white backdrop-blur-xs">
-                                        <div className="flex items-center gap-1.5 truncate">
-                                            <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                                            <span className="font-black text-amber-200 truncate">{liveOffice.officeName}</span>
-                                            <span className="text-white/80 font-semibold">({liveOffice.officePincode})</span>
-                                        </div>
-                                        {(liveOffice.phone || liveOffice.mobile) && (
-                                            <a
-                                                href={`tel:${(liveOffice.mobile || liveOffice.phone || '').replace(/[^0-9+]/g, '')}`}
-                                                className="text-emerald-300 hover:text-emerald-200 font-bold shrink-0 ml-2 hover:underline flex items-center gap-1 text-[10.5px]"
-                                                title="Call branch"
-                                            >
-                                                <Phone className="w-2.5 h-2.5" />
-                                                <span>{(liveOffice.mobile || liveOffice.phone || '').split('/')[0].trim()}</span>
-                                            </a>
-                                        )}
-                                    </div>
-                                ) : null}
-                            </div>
-                        )}
-
-                        {/* Primary Button: Solid Obsidian Black for Maximum Contrast on Orange */}
-                        <button
-                            type="submit"
-                            disabled={loading || pincode.length !== 6 || !weight}
-                            className="w-full h-11 bg-zinc-950 hover:bg-zinc-900 text-white font-black rounded-2xl text-xs sm:text-sm uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-xl active:scale-[0.99] flex items-center justify-center gap-2"
-                        >
-                            {loading ? (
-                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            ) : (
-                                'Check Rate'
-                            )}
-                        </button>
-                    </form>
-                </div>
-
-                {/* Compact Results Section */}
-                <div className="mt-3.5 pt-3.5 border-t border-white/20 relative z-10">
-                    {!result ? (
-                        <div className="py-2.5 text-center">
-                            <p className="text-xs text-orange-100 font-bold leading-relaxed drop-shadow-xs">
-                                Enter customer pincode & weight for instant Tirupati rate.
-                            </p>
-                        </div>
-                    ) : result.serviceable ? (
-                        <div className="bg-black/30 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 space-y-2.5 text-white shadow-inner">
-                            {/* Service Status Header */}
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-black tracking-tight text-white uppercase">
-                                    {result.courierName || 'Shree Tirupati Courier'}
-                                </span>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black shadow-xs">
-                                    <CheckCircle2 className="w-3 h-3" /> Available
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400 pointer-events-none">
+                                    kg
                                 </span>
                             </div>
+                        </div>
+                    </div>
 
-                            {/* Details Specs Table */}
-                            <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs sm:text-[13px] border-y border-white/15 py-2 text-orange-100 font-bold">
-                                <div>
-                                    <span className="text-orange-200/80 font-medium">Zone: </span>
-                                    <span className="text-white font-black">{result.zone || 'Gujarat'}</span>
-                                </div>
-                                <div className="truncate">
-                                    <span className="text-orange-200/80 font-medium">City/Hub: </span>
-                                    <span className="text-white font-black truncate" title={`${result.city || result.nearestOffice} (${result.pincode})`}>
-                                        {result.city || result.nearestOffice || result.pincode}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="text-orange-200/80 font-medium">Weight: </span>
-                                    <span className="text-white font-black">
-                                        {result.actualWeightKg ?? result.weightKg} kg
-                                        {result.chargeableWeightKg !== undefined && result.chargeableWeightKg !== (result.actualWeightKg ?? result.weightKg) && (
-                                            <span className="text-[10.5px] text-amber-200 font-semibold ml-1">({result.chargeableWeightKg}kg)</span>
-                                        )}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="text-orange-200/80 font-medium">Base Rate: </span>
-                                    <span className="text-white font-black">
-                                        ₹{result.rate}
-                                        {result.ratePerKg && (
-                                            <span className="text-[10px] text-orange-200/80 font-normal ml-1">(₹{result.ratePerKg}/kg)</span>
-                                        )}
-                                    </span>
-                                </div>
-                                <div className="col-span-2 flex items-center justify-between pt-1 border-t border-white/10 text-xs">
-                                    <span className="text-orange-200/90 font-medium">GST ({result.gstPercent ?? 18}%): </span>
-                                    <span className="text-amber-300 font-black">+₹{result.gstAmount !== undefined ? result.gstAmount : Math.round((result.rate || 0) * 0.18 * 100) / 100}</span>
-                                </div>
+                    {/* 3. AMOUNT SECTION (Moved UP: Directly Below Inputs) */}
+                    <div>
+                        {priceLoading ? (
+                            <div className="bg-black/30 backdrop-blur-md rounded-2xl p-3.5 flex items-center justify-center gap-2 border border-white/15">
+                                <div className="w-4 h-4 border-2 border-white/40 border-t-amber-300 rounded-full animate-spin" />
+                                <span className="text-xs font-bold text-white">Updating price...</span>
                             </div>
-
-                            {/* Nearest Branch Office Card */}
-                            {(result.officeDetails || liveOffice) && (() => {
-                                const office = result.officeDetails || liveOffice;
-                                if (!office) return null;
-                                return (
-                                    <div className="bg-black/40 border border-white/20 rounded-xl p-2.5 space-y-1.5 text-xs text-white">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-1.5 font-black text-amber-300 uppercase tracking-wide">
-                                                <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                                                <span className="truncate">Nearest Branch: {office.officeName}</span>
-                                            </div>
-                                            <span className="bg-orange-500/80 text-white text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ml-1">
-                                                PIN {office.officePincode}
+                        ) : rateResult && rateResult.serviceable ? (
+                            <div className="bg-black/40 backdrop-blur-md rounded-2xl p-3.5 border border-white/20 space-y-2.5 shadow-xl">
+                                {/* Hero Pricing Display & Action Buttons */}
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span className="text-[10px] uppercase font-black tracking-wider text-orange-200 block">
+                                            Total Customer Fare
+                                        </span>
+                                        <div className="flex items-baseline gap-1 mt-0.5">
+                                            <span className="text-3xl font-black text-amber-300 tracking-tight leading-none">
+                                                ₹{rateResult.total ?? rateResult.rate ?? 0}
+                                            </span>
+                                            <span className="text-[10.5px] font-bold text-white/80">
+                                                (incl. {rateResult.gstPercent ?? 18}% GST)
                                             </span>
                                         </div>
+                                    </div>
 
-                                        {office.agencyName && office.agencyName !== office.officeName && (
-                                            <p className="text-[11px] text-orange-200 font-semibold leading-tight">
-                                                Agency: {office.agencyName}
-                                            </p>
-                                        )}
+                                    {/* Action Buttons: Copy ₹ & WhatsApp Quote */}
+                                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                                        <button
+                                            type="button"
+                                            onClick={handleCopyAmount}
+                                            className="h-8 px-2.5 bg-white/20 hover:bg-white/30 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1 border border-white/10"
+                                            title="Copy Price Only"
+                                        >
+                                            {copiedRate ? (
+                                                <Check className="w-3.5 h-3.5 text-emerald-300 stroke-[3]" />
+                                            ) : (
+                                                <Copy className="w-3.5 h-3.5" />
+                                            )}
+                                            <span>₹</span>
+                                        </button>
 
-                                        {office.address && (
-                                            <div className="flex items-start justify-between gap-2 pt-0.5">
-                                                <p className="text-[11px] text-white/90 leading-tight">
-                                                    {office.address}
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        const fullInfo = `${office.officeName} (${office.officePincode})\n${office.address}\nPhone: ${office.phone || office.mobile || 'N/A'}`;
-                                                        navigator.clipboard.writeText(fullInfo);
-                                                        showToast('Office address copied', 'success');
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPhonePrompt(!showPhonePrompt)}
+                                            className={`h-8 px-2.5 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1 shadow-sm ${
+                                                showPhonePrompt
+                                                    ? 'bg-emerald-600 ring-2 ring-emerald-300/50'
+                                                    : 'bg-emerald-500 hover:bg-emerald-600 active:scale-95'
+                                            }`}
+                                            title="Share Quote on WhatsApp"
+                                        >
+                                            <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                                            <span>Quote</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Inline WhatsApp Phone Prompt */}
+                                {showPhonePrompt && (
+                                    <div className="bg-black/50 rounded-xl p-2.5 border border-emerald-400/40 space-y-2 animate-in fade-in zoom-in-95 duration-150">
+                                        <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
+                                            <span className="flex items-center gap-1">
+                                                <MessageCircle className="w-3 h-3 fill-current" />
+                                                Send Quote via WhatsApp
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowPhonePrompt(false);
+                                                    setCustomerPhone('');
+                                                }}
+                                                className="text-white/60 hover:text-white p-0.5 rounded transition-colors"
+                                                title="Close prompt"
+                                            >
+                                                <X className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <div className="relative flex-1">
+                                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-zinc-400 select-none">
+                                                    +91
+                                                </span>
+                                                <input
+                                                    ref={phoneInputRef}
+                                                    type="tel"
+                                                    inputMode="numeric"
+                                                    maxLength={10}
+                                                    value={customerPhone}
+                                                    onChange={e =>
+                                                        setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                                                    }
+                                                    onKeyDown={e => {
+                                                        if (e.key === 'Enter') handleSendWhatsApp(customerPhone);
+                                                        if (e.key === 'Escape') setShowPhonePrompt(false);
                                                     }}
-                                                    className="p-1 hover:bg-white/20 rounded text-orange-200 hover:text-white shrink-0 transition-colors"
-                                                    title="Copy branch address"
-                                                >
-                                                    <Copy className="w-3 h-3" />
-                                                </button>
+                                                    placeholder="10-digit mobile..."
+                                                    className="w-full h-8 bg-white text-zinc-950 text-xs font-bold pl-9 pr-2 rounded-lg outline-none focus:ring-2 focus:ring-emerald-400 placeholder:text-zinc-400"
+                                                />
                                             </div>
-                                        )}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSendWhatsApp(customerPhone)}
+                                                disabled={customerPhone.length < 10}
+                                                className="h-8 px-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg text-xs font-black flex items-center gap-1 transition-all shrink-0 shadow-sm"
+                                                title="Send to Mobile Number"
+                                            >
+                                                <span>Send</span>
+                                                <Send className="w-3 h-3" />
+                                            </button>
+                                        </div>
 
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 border-t border-white/10 text-[11px]">
-                                            {(office.phone || office.mobile) && (
-                                                <div className="flex items-center gap-1 text-orange-200">
-                                                    <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
-                                                    <a
-                                                        href={`tel:${(office.mobile || office.phone || '').replace(/[^0-9+]/g, '')}`}
-                                                        className="text-white hover:text-amber-200 hover:underline font-bold"
-                                                    >
-                                                        {office.phone || office.mobile}
-                                                    </a>
-                                                </div>
-                                            )}
-                                            {office.email && (
-                                                <div className="flex items-center gap-1 text-orange-200">
-                                                    <Mail className="w-3 h-3 text-sky-400 shrink-0" />
-                                                    <a
-                                                        href={`mailto:${office.email}`}
-                                                        className="text-white hover:text-amber-200 hover:underline truncate max-w-[170px]"
-                                                    >
-                                                        {office.email}
-                                                    </a>
-                                                </div>
-                                            )}
+                                        {/* Direct Options: Select Contact or Copy Quote Text */}
+                                        <div className="flex items-center justify-between pt-1 border-t border-white/10 text-[10.5px]">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSendWhatsApp('')}
+                                                className="text-emerald-200 hover:text-white font-semibold transition-colors flex items-center gap-0.5"
+                                                title="Open WhatsApp directly to choose any contact"
+                                            >
+                                                <span>Pick contact in WhatsApp ↗</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleCopyQuoteOnly}
+                                                className="text-orange-200 hover:text-white font-semibold transition-colors flex items-center gap-1"
+                                                title="Copy quote text to clipboard only"
+                                            >
+                                                {copiedQuote ? (
+                                                    <Check className="w-3 h-3 text-emerald-300 stroke-[3]" />
+                                                ) : (
+                                                    <Copy className="w-3 h-3" />
+                                                )}
+                                                <span>Copy Text</span>
+                                            </button>
                                         </div>
                                     </div>
-                                );
-                            })()}
+                                )}
 
-                            {/* Total & Action Buttons */}
-                            <div className="flex items-center justify-between pt-1">
-                                <div>
-                                    <span className="text-[10px] sm:text-[11px] text-orange-200 block font-bold uppercase tracking-wider">
-                                        Customer Total (incl. GST)
-                                    </span>
-                                    <span className="text-2xl font-black text-amber-300 tracking-tight drop-shadow-sm leading-none mt-0.5 block">
-                                        ₹{result.total !== undefined ? result.total : Math.round(((result.rate || 0) + (result.gstAmount || ((result.rate || 0) * 0.18))) * 100) / 100}
-                                    </span>
+                                {/* Crisp Breakdown Pills */}
+                                <div className="grid grid-cols-3 gap-1 pt-1 border-t border-white/15 text-[10.5px]">
+                                    <div className="bg-black/30 rounded-lg p-1.5 text-center">
+                                        <span className="text-orange-200/80 block text-[9.5px]">Zone</span>
+                                        <span className="text-white font-black truncate block">{rateResult.zone || 'Gujarat'}</span>
+                                    </div>
+                                    <div className="bg-black/30 rounded-lg p-1.5 text-center">
+                                        <span className="text-orange-200/80 block text-[9.5px]">Billed Wt</span>
+                                        <span className="text-white font-black block">
+                                            {rateResult.chargeableWeightKg ?? rateResult.actualWeightKg ?? weight} kg
+                                        </span>
+                                    </div>
+                                    <div className="bg-black/30 rounded-lg p-1.5 text-center">
+                                        <span className="text-orange-200/80 block text-[9.5px]">Base</span>
+                                        <span className="text-amber-200 font-black block">₹{rateResult.rate}</span>
+                                    </div>
                                 </div>
+                            </div>
+                        ) : (
+                            <div className="bg-black/20 rounded-2xl p-2.5 border border-white/10 text-center">
+                                <p className="text-xs font-medium text-orange-100/80">
+                                    {pincode.length === 6 && (!weight || parseFloat(weight) <= 0)
+                                        ? 'Enter weight above to calculate live fare.'
+                                        : 'Enter 6-digit pincode & weight to calculate.'}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
 
-                                <div className="flex items-center gap-2">
-                                    {/* Copy Amount */}
-                                    <button
-                                        type="button"
-                                        onClick={handleCopyAmount}
-                                        className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5"
-                                        title="Copy amount to clipboard"
-                                    >
-                                        <Copy className="w-3 h-3 text-white" />
-                                        <span>Copy</span>
-                                    </button>
+                {/* 4. BRANCH DETAILS SECTION (Anchored to the BOTTOM of the card) */}
+                <div className="mt-3 relative z-10 flex-1 flex flex-col justify-end">
+                    {branchLoading ? (
+                        <div className="bg-black/25 backdrop-blur-xs rounded-2xl p-2.5 flex items-center justify-center gap-2 border border-white/10 text-xs font-semibold text-white/90">
+                            <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                            <span>Locating Tirupati delivery branches...</span>
+                        </div>
+                    ) : branch ? (
+                        <div className="space-y-2">
+                            {/* Multi-Branch Selector Chips (Shown when multiple branches service this pincode) */}
+                            {availableOffices.length > 1 && (
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-orange-100">
+                                        <span className="flex items-center gap-1">
+                                            <MapPin className="w-3 h-3 text-amber-300" />
+                                            <span>{availableOffices.length} Delivery Branches ({pincode})</span>
+                                        </span>
+                                        <span className="text-[9.5px] text-white/70 font-semibold lowercase">
+                                            tap to switch
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                                        {availableOffices.map((off) => {
+                                            const isSelected = branch.officeName === off.officeName;
+                                            const shortLabel = getBranchShortName(off.officeName, off.city);
+                                            return (
+                                                <button
+                                                    key={off.officeName}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setBranch(off);
+                                                        setShowAddress(false);
+                                                    }}
+                                                    className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 border flex items-center gap-1.5 shadow-sm ${
+                                                        isSelected
+                                                            ? 'bg-white text-orange-600 border-white shadow-md scale-[1.02] ring-2 ring-white/40'
+                                                            : 'bg-black/35 hover:bg-black/50 text-orange-100 hover:text-white border-white/15'
+                                                    }`}
+                                                    title={off.officeName}
+                                                >
+                                                    {isSelected && (
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-orange-600 animate-pulse" />
+                                                    )}
+                                                    <span>{shortLabel}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
 
-                                    {/* Mark as Paid */}
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsPaid(!isPaid)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-                                            isPaid
-                                                ? 'bg-emerald-500 text-white shadow-xs'
-                                                : 'bg-zinc-950/80 hover:bg-zinc-950 text-white border border-white/20'
-                                        }`}
-                                    >
-                                        {isPaid ? (
-                                            <>
-                                                <span>Paid</span>
-                                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                            </>
-                                        ) : (
-                                            <span>Mark Paid</span>
+                            {/* Active Branch Card */}
+                            <div className="bg-black/35 backdrop-blur-md rounded-2xl p-2.5 border border-white/20 space-y-1.5 shadow-md">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                                        <span className="font-black text-white text-xs truncate">
+                                            {branch.officeName}
+                                        </span>
+                                        <span className="text-orange-200/90 text-[10.5px] font-bold shrink-0">
+                                            ({branch.officePincode})
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                                        {(branch.mobile || branch.phone) && (
+                                            <a
+                                                href={`tel:${(branch.mobile || branch.phone || '').replace(/[^0-9+]/g, '')}`}
+                                                className="px-2 py-0.5 bg-emerald-500/90 hover:bg-emerald-500 text-white rounded-lg text-[10.5px] font-black flex items-center gap-1 transition-all"
+                                                title="Call Branch"
+                                            >
+                                                <Phone className="w-2.5 h-2.5" />
+                                                <span>Call</span>
+                                            </a>
                                         )}
-                                    </button>
+                                        {branch.address && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowAddress(!showAddress)}
+                                                className="p-1 hover:bg-white/20 text-orange-200 hover:text-white rounded-lg transition-colors"
+                                                title="View Address"
+                                            >
+                                                {showAddress ? (
+                                                    <ChevronUp className="w-3 h-3" />
+                                                ) : (
+                                                    <ChevronDown className="w-3 h-3" />
+                                                )}
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
+
+                                {/* Delivery Areas preview if available */}
+                                {branch.deliveryAreas && branch.deliveryAreas.length > 0 && (
+                                    <div className="text-[10px] text-amber-200 font-semibold truncate pt-0.5 border-t border-white/10">
+                                        Areas: {branch.deliveryAreas.join(' • ')}
+                                    </div>
+                                )}
+
+                                {/* Collapsible Address Details */}
+                                {showAddress && branch.address && (
+                                    <div className="p-2 bg-black/45 rounded-xl text-[10.5px] text-white/95 border border-white/10 space-y-1 animate-in fade-in duration-150">
+                                        <p className="leading-snug">{branch.address}</p>
+                                        {branch.agencyName && (
+                                            <p className="text-orange-200 text-[10px]">
+                                                Agency: {branch.agencyName}
+                                            </p>
+                                        )}
+                                        {(branch.mobile || branch.phone) && (
+                                            <p className="text-amber-300 font-bold pt-0.5">
+                                                Phone: {branch.mobile || branch.phone}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
-                    ) : (
-                        <div className="bg-black/35 border border-white/20 rounded-2xl p-3.5 space-y-1 text-white">
-                            <div className="flex items-center gap-1.5 text-amber-200 font-black text-xs">
-                                <AlertCircle className="w-4 h-4 shrink-0" />
-                                <span>Service Not Available</span>
-                            </div>
-                            <p className="text-xs text-orange-100/90 pl-5 font-medium">
-                                Shree Tirupati Courier does not service this pincode.
-                            </p>
+                    ) : branchSearched && !branchLoading ? (
+                        <div className="bg-black/35 rounded-2xl p-2.5 border border-red-500/40 flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                            <span className="text-[11px] font-bold text-orange-100">
+                                No direct Tirupati branch for PIN {pincode}.
+                            </span>
                         </div>
-                    )}
+                    ) : null}
                 </div>
             </div>
 
@@ -422,3 +615,4 @@ export const CourierRateWidget: React.FC = () => {
         </>
     );
 };
+

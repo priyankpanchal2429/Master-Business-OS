@@ -11,11 +11,17 @@ export interface CourierOfficeDetails {
     city: string;
     state: string;
     zone: string;
+    deliveryAreas?: string[];
     regionalOffice?: {
         name?: string;
         address?: string;
         email?: string;
     };
+}
+
+export interface NearestOfficeResponse {
+    office: CourierOfficeDetails | null;
+    offices: CourierOfficeDetails[];
 }
 
 export interface CourierRateResult {
@@ -26,6 +32,7 @@ export interface CourierRateResult {
     nearestOffice?: string;
     nearestOfficePincode?: string;
     officeDetails?: CourierOfficeDetails | null;
+    offices?: CourierOfficeDetails[];
     city?: string;
     state?: string;
     actualWeightKg?: number;
@@ -102,11 +109,24 @@ export const saveCourierPincode = async (data: Partial<CourierPincodeItem>): Pro
     return response.data.data;
 };
 
-export const getNearestCourierOffice = async (pincode: string): Promise<CourierOfficeDetails | null> => {
+export const getNearestCourierOffice = async (pincode: string): Promise<NearestOfficeResponse> => {
     const response = await api.get('/courier/nearest-office', {
         params: { pincode },
     });
-    return response.data.data;
+    const data = response.data.data;
+    if (data && typeof data === 'object') {
+        if ('offices' in data && Array.isArray(data.offices)) {
+            return {
+                office: data.office || (data.offices[0] ?? null),
+                offices: data.offices,
+            };
+        }
+        return {
+            office: data as CourierOfficeDetails,
+            offices: data ? [data as CourierOfficeDetails] : [],
+        };
+    }
+    return { office: null, offices: [] };
 };
 
 export const getCourierOffices = async (search?: string, zone?: string): Promise<CourierOfficeDetails[]> => {

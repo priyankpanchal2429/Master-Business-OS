@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Save, MapPin } from 'lucide-react';
+import { X, Plus, Trash2, Save } from 'lucide-react';
 import {
     getCourierSettings,
     updateCourierSettings,
-    saveCourierPincode,
     CourierSettings,
     CourierSlab,
 } from './courier.service';
@@ -21,7 +20,6 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
     onSaved,
 }) => {
     const { showToast } = useToast();
-    const [activeTab, setActiveTab] = useState<'slabs' | 'pincode'>('slabs');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -45,10 +43,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
     const [gstPercent, setGstPercent] = useState<number>(18);
     const [slabs, setSlabs] = useState<CourierSlab[]>([]);
 
-    // Quick add pincode state
-    const [newPincode, setNewPincode] = useState('');
-    const [newOffice, setNewOffice] = useState('');
-    const [newCity, setNewCity] = useState('');
+
 
     useEffect(() => {
         if (!isOpen) return;
@@ -113,33 +108,6 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
         }
     };
 
-    const handleAddPincode = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const pin = newPincode.trim();
-        if (pin.length !== 6) {
-            showToast('Enter valid 6-digit pincode', 'error');
-            return;
-        }
-
-        setSaving(true);
-        try {
-            await saveCourierPincode({
-                pincode: pin,
-                nearestOffice: newOffice.trim() || defaultOffice,
-                city: newCity.trim(),
-                serviceable: true,
-            });
-            showToast(`Pincode ${pin} added successfully`, 'success');
-            setNewPincode('');
-            setNewOffice('');
-            setNewCity('');
-        } catch {
-            showToast('Failed to save pincode', 'error');
-        } finally {
-            setSaving(false);
-        }
-    };
-
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
             <div className="bg-zinc-950 border border-zinc-800 text-white rounded-3xl w-full max-w-lg p-6 shadow-2xl relative max-h-[90vh] flex flex-col">
@@ -157,37 +125,11 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                     </button>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex gap-2 pt-4 pb-2">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('slabs')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                            activeTab === 'slabs'
-                                ? 'bg-orange-500 text-white'
-                                : 'bg-zinc-900 text-zinc-400 hover:text-white'
-                        }`}
-                    >
-                        Regional Rates & GST
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('pincode')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                            activeTab === 'pincode'
-                                ? 'bg-orange-500 text-white'
-                                : 'bg-zinc-900 text-zinc-400 hover:text-white'
-                        }`}
-                    >
-                        Add Serviceable Pincode
-                    </button>
-                </div>
-
                 {loading ? (
                     <div className="py-12 flex justify-center">
                         <div className="w-6 h-6 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
                     </div>
-                ) : activeTab === 'slabs' ? (
+                ) : (
                     <form onSubmit={handleSaveSettings} className="space-y-4 pt-3 overflow-y-auto flex-1 pr-1">
                         <div className="grid grid-cols-2 gap-3">
                             <div>
@@ -341,61 +283,6 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                             >
                                 <Save className="w-3.5 h-3.5" />
                                 {saving ? 'Saving...' : 'Save Settings'}
-                            </button>
-                        </div>
-                    </form>
-                ) : (
-                    <form onSubmit={handleAddPincode} className="space-y-4 pt-3 flex-1 flex flex-col justify-between">
-                        <div className="space-y-3">
-                            <div>
-                                <label className="text-[11px] font-semibold text-zinc-400">Pincode (6 digits)</label>
-                                <input
-                                    type="text"
-                                    maxLength={6}
-                                    placeholder="e.g. 394601"
-                                    value={newPincode}
-                                    onChange={e => setNewPincode(e.target.value.replace(/\D/g, ''))}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-semibold text-zinc-400">Nearest Shree Tirupati Office</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Bardoli"
-                                    value={newOffice}
-                                    onChange={e => setNewOffice(e.target.value)}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-semibold text-zinc-400">City / Area</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Surat"
-                                    value={newCity}
-                                    onChange={e => setNewCity(e.target.value)}
-                                    className="w-full mt-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-orange-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="pt-2 flex justify-end gap-2 border-t border-zinc-800">
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 rounded-xl text-xs font-bold transition-colors"
-                            >
-                                Close
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={saving || newPincode.length !== 6}
-                                className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                            >
-                                <MapPin className="w-3.5 h-3.5" />
-                                {saving ? 'Adding...' : 'Add Pincode'}
                             </button>
                         </div>
                     </form>

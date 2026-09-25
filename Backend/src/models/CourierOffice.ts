@@ -21,6 +21,7 @@ export interface ICourierOffice extends Document {
     state: string;
     zone: string;
     coveredPincodes: string[];
+    deliveryAreas?: string[];
     regionalOffice?: IRegionalOffice;
     isActive: boolean;
     createdAt: Date;
@@ -100,6 +101,10 @@ const CourierOfficeSchema = new Schema<ICourierOffice>({
         type: [String],
         default: [],
         index: true,
+    },
+    deliveryAreas: {
+        type: [String],
+        default: [],
     },
     regionalOffice: {
         type: RegionalOfficeSchema,

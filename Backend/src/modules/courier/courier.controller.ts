@@ -72,8 +72,17 @@ export const getNearestOffice = async (req: Request, res: Response) => {
         if (!pincode || typeof pincode !== 'string') {
             return res.status(400).json({ success: false, error: 'Pincode is required' });
         }
-        const office = await CourierService.findNearestOffice(pincode);
-        return res.status(200).json({ success: true, data: office });
+        const result = await CourierService.findOfficesForPincode(pincode);
+        const primaryOffice = result.primaryOffice ? CourierService.formatOfficeDetails(result.primaryOffice) : null;
+        const allOffices = result.offices.map(o => CourierService.formatOfficeDetails(o));
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                office: primaryOffice,
+                offices: allOffices,
+            },
+        });
     } catch (err: any) {
         console.error('Error finding nearest courier office:', err);
         return res.status(500).json({ success: false, error: 'Failed to find nearest office' });
