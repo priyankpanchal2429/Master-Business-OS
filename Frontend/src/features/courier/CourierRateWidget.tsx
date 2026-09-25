@@ -209,7 +209,7 @@ export const CourierRateWidget: React.FC = () => {
     return (
         <>
             {/* Main Widget: Vibrant Tirupati Orange Card */}
-            <div className="bg-gradient-to-br from-[#f26522] via-[#ea580c] to-[#c2410c] text-white rounded-3xl p-5 border border-orange-400/40 shadow-xl shadow-orange-500/25 flex flex-col justify-between h-full relative overflow-hidden transition-all">
+            <div className="bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 text-white rounded-3xl p-5 border border-orange-400/40 shadow-xl shadow-orange-500/25 flex flex-col justify-between h-full relative overflow-hidden transition-all">
                 {/* Ambient glow */}
                 <div className="absolute top-0 right-0 w-44 h-44 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
 
