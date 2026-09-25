@@ -4,9 +4,7 @@ import Attendance from '../../models/Attendance';
 import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
 import { LoanService } from '../loans/loan.service';
-
-
-
+import { BonusService, BONUS_CONSTANTS } from './bonus.service';
 
 export class PayrollService {
     /**
@@ -524,70 +522,24 @@ export class PayrollService {
             // Using 'DRAFT' as default if not PAID.
 
             // ===== CUMULATIVE YEARLY BONUS CALCULATION =====
-            // Bonus Year: 27/10/2025 to 08/11/2026
-            // Rate: ₹35 per PRESENT day
-            const BONUS_YEAR_START = new Date('2025-10-27');
-            const BONUS_YEAR_END = new Date('2026-11-08');
-            const BONUS_RATE = 35;
+            // Calculated through single source of truth BonusService
+            const bonusStats = await BonusService.calculateBonusForRecord(
+                record.employee_id.toString(),
+                record.payroll_period_id.start_date,
+                processedTimesheet
+            );
 
-            const currentPeriodEndDate = new Date(endDate);
-
-            // Only calculate if within bonus year
-            if (currentPeriodEndDate >= BONUS_YEAR_START && currentPeriodEndDate <= BONUS_YEAR_END) {
-                // 1. Count PRESENT days in CURRENT period's timesheet
-                let currentPeriodPresentDays = 0;
-                processedTimesheet.forEach((day: any) => {
-                    // A day is "present" if they worked regular, travel, or overtime
-                    const isPresent = (day.startTime && day.startTime.trim() !== '') || 
-                                      (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                      (day.otStartTime && day.otStartTime.trim() !== '');
-                    if (isPresent) {
-                        currentPeriodPresentDays++;
-                    }
-                });
-
-                // 2. Safely calculate previous total days by summing actual timesheets of previous periods
-                const previousPeriods = await PayrollPeriod.find({
-                    end_date: { $lt: startDate, $gte: BONUS_YEAR_START }
-                }).select('_id');
-
-                let previousTotalDays = 0;
-                if (previousPeriods.length > 0) {
-                    const previousPeriodIds = previousPeriods.map((p: any) => p._id);
-                    const previousRecords = await PayrollRecord.find({
-                        employee_id: record.employee_id,
-                        payroll_period_id: { $in: previousPeriodIds }
-                    }).select('timesheet');
-
-                    previousRecords.forEach((prevRec: any) => {
-                        (prevRec.timesheet || []).forEach((day: any) => {
-                            const isPresent = (day.startTime && day.startTime.trim() !== '') || 
-                                              (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                              (day.otStartTime && day.otStartTime.trim() !== '');
-                            if (isPresent) {
-                                previousTotalDays++;
-                            }
-                        });
-                    });
-                }
-
-                // 3. Calculate cumulative totals
-                const totalPresentDaysTillDate = previousTotalDays + currentPeriodPresentDays;
-                const bonusAmountTillDate = totalPresentDaysTillDate * BONUS_RATE;
-
-                // 4. LOCK and STORE (These values are now immutable for this record)
-                record.total_present_days_till_date = totalPresentDaysTillDate;
-                record.bonus_amount_till_date = bonusAmountTillDate;
-
-                                // console.log cleared
-            } else {
-                // Outside bonus year - reset or leave as 0
-                record.total_present_days_till_date = 0;
-                record.bonus_amount_till_date = 0;
-            }
+            record.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
+            record.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
             // ===== END BONUS CALCULATION =====
 
             await record.save();
+
+            // Cascade update any subsequent periods for this employee to prevent stale cumulative totals
+            await BonusService.cascadeRecalculateSubsequentPeriods(
+                record.employee_id.toString(),
+                record.payroll_period_id.start_date
+            );
 
             // Audit
             // (Forced Update Trigger)
@@ -938,9 +890,15 @@ export class PayrollService {
                     .lean(),
                 // Payroll records with all necessary fields for calculation
                 PayrollRecord.find({ payroll_period_id: currentPeriod._id })
-                    .select('employee_id timesheet net_pay status bonus_amount_till_date')
+                    .select('employee_id timesheet net_pay status bonus_amount_till_date total_present_days_till_date')
                     .lean()
             ]);
+
+            // Set of active, non-deleted employee IDs (Single Source of Truth)
+            const activeEmpIdSet = new Set(allEmployees.map((e: any) => e._id.toString()));
+
+            // Previous bonus days fallback map in case records in a new period are not yet saved
+            const prevBonusDaysMap = await BonusService.getPreviousBonusDaysMap(currentPeriod.start_date);
 
             // 3. Calculate Stats in Memory (Fix for Uninitialized Net Pay)
             let needToPay = 0;
@@ -949,17 +907,25 @@ export class PayrollService {
 
             const recordMap = new Map();
 
-            // Build calculations from records
+            // Build calculations strictly from active employee records
             currentRecords.forEach((r: any) => {
-                recordMap.set(r.employee_id.toString(), r);
+                const empId = r.employee_id.toString();
+                if (!activeEmpIdSet.has(empId)) {
+                    // Skip soft-deleted or resigned employees
+                    return;
+                }
 
-                // Bonus is simple sum
-                totalBonus += (r.bonus_amount_till_date || 0);
+                recordMap.set(empId, r);
 
-                // For Salary/NeedToPay, check if timesheet has activity
-                // "Draft" records (created by ensureRecord) have Full Salary as net_pay but Empty Timesheet.
-                // We must treat those as 0 for "Accumulated Salary" logic.
+                // Check if timesheet has activity
                 const hasWork = r.timesheet && r.timesheet.some((day: any) => day.startTime && day.startTime.trim() !== '');
+
+                // Bonus amount: use stored amount, or fallback to accrued previous bonus if unsaved
+                let empBonus = r.bonus_amount_till_date || 0;
+                if (!hasWork && empBonus === 0 && prevBonusDaysMap[empId]) {
+                    empBonus = prevBonusDaysMap[empId] * BONUS_CONSTANTS.DAILY_RATE;
+                }
+                totalBonus += empBonus;
 
                 if (hasWork) {
                     // User Request: Only count positive amounts (don't subtract negative pay from totals)
@@ -1108,40 +1074,10 @@ export class PayrollService {
         // Get current period to find previous period
         const currentPeriod = await PayrollPeriod.findById(periodId);
 
-        // Bonus Year Constants
-        const BONUS_YEAR_START = new Date('2025-10-27');
-        const BONUS_YEAR_END = new Date('2026-11-08');
-        const BONUS_RATE = 35;
-
-        // Calculate accurate previous bonus days by accumulating from actual timesheets
-        const prevBonusDaysMap: Record<string, number> = {};
-        if (currentPeriod) {
-            const previousPeriods = await PayrollPeriod.find({
-                end_date: { $lt: currentPeriod.start_date, $gte: BONUS_YEAR_START }
-            }).select('_id');
-
-            if (previousPeriods.length > 0) {
-                const previousPeriodIds = previousPeriods.map((p: any) => p._id);
-                // Get all timesheets for valid previous periods
-                const allPrevRecords = await PayrollRecord.find({
-                    payroll_period_id: { $in: previousPeriodIds }
-                }).select('employee_id timesheet');
-
-                allPrevRecords.forEach((prevRec: any) => {
-                    const empId = prevRec.employee_id.toString();
-                    if (!prevBonusDaysMap[empId]) prevBonusDaysMap[empId] = 0;
-
-                    (prevRec.timesheet || []).forEach((day: any) => {
-                        const isPresent = (day.startTime && day.startTime.trim() !== '') || 
-                                          (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                          (day.otStartTime && day.otStartTime.trim() !== '');
-                        if (isPresent) {
-                            prevBonusDaysMap[empId]++;
-                        }
-                    });
-                });
-            }
-        }
+        // Calculate accurate previous bonus days from single source of truth BonusService
+        const prevBonusDaysMap: Record<string, number> = currentPeriod
+            ? await BonusService.getPreviousBonusDaysMap(currentPeriod.start_date)
+            : {};
 
         // Transform into a Map-like structure or Array for easy frontend consumption
         const logs: Record<string, any> = {};
@@ -1159,16 +1095,11 @@ export class PayrollService {
             let bonusDays = rec.total_present_days_till_date || 0;
             let bonusAmount = rec.bonus_amount_till_date || 0;
 
-            // DEBUG LOG
-                        // console.log cleared
-            // ...
-
             // If timesheet not saved yet and has no bonus data, use calculated previous data
             if (!timesheetSaved && bonusDays === 0 && bonusAmount === 0) {
                 if (prevBonusDaysMap[empId] !== undefined) {
                     bonusDays = prevBonusDaysMap[empId] || 0;
-                    bonusAmount = bonusDays * BONUS_RATE;
-                                        // console.log cleared
+                    bonusAmount = bonusDays * BONUS_CONSTANTS.DAILY_RATE;
                 }
             }
 
@@ -1244,6 +1175,15 @@ export class PayrollService {
             .lean();
 
         let unpaidBonus = latestRecord?.bonus_amount_till_date || 0;
+        if (unpaidBonus === 0) {
+            // Fallback: calculate directly from all timesheets within the bonus year
+            const bonusStats = await BonusService.calculateBonusForRecord(
+                employeeId,
+                lastWorkingDay,
+                latestRecord?.timesheet || []
+            );
+            unpaidBonus = bonusStats.bonusAmountTillDate;
+        }
 
         // 3. Current Month Salary (Pro-rated Estimate)
         // Find the period covering the Last Working Day

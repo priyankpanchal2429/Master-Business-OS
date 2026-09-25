@@ -9,6 +9,7 @@ import { getDashboardStats } from '../payroll/payroll.service';
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useToast } from '../../components/ui/Toast';
+import { NextPaydayCard } from './NextPaydayCard';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -265,32 +266,8 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Next Payday / Bar Chart (Matches 'Open Rate') */}
-                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative">
-                    <div className="flex justify-between items-start mb-4">
-                        <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Next Payday</h3>
-
-                    </div>
-                    <div className="flex justify-between items-end">
-                        <div className="z-10 pb-1">
-                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">{daysUntilPayday}<span className="text-xl">d</span></p>
-                        </div>
-                        {/* Yellow Bar Chart */}
-                        <div className="flex items-end gap-[3px] h-14 pb-1 opacity-80">
-                            <div className="w-[6px] h-[30%] rounded-full bg-amber-100/60"></div>
-                            <div className="w-[6px] h-[40%] rounded-full bg-amber-100/60"></div>
-                            <div className="w-[6px] h-[70%] rounded-full bg-amber-400 relative">
-                                <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-amber-100 text-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap">
-                                    {daysUntilPayday === 0 ? 'Today' : daysUntilPayday === 1 ? 'Tomorrow' : 'Soon'}
-                                </div>
-                            </div>
-                            <div className="w-[6px] h-[50%] rounded-full bg-amber-100/60"></div>
-                            <div className="w-[6px] h-[20%] rounded-full bg-amber-100/60"></div>
-                            <div className="w-[6px] h-[35%] rounded-full bg-amber-100/60"></div>
-                            <div className="w-[6px] h-[45%] rounded-full bg-amber-100/60"></div>
-                        </div>
-                    </div>
-                </div>
+                {/* Next Payday — Urgency-animated card */}
+                <NextPaydayCard daysUntilPayday={daysUntilPayday} />
 
                 {/* Total Bonus / Dot Waffle (Matches 'Click Rate') */}
                 <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40">
