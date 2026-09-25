@@ -8,8 +8,6 @@ import {
     Scale,
     Phone,
     Building2,
-    ChevronDown,
-    ChevronUp,
     MessageCircle,
     AlertCircle,
     Send,
@@ -42,7 +40,6 @@ export const CourierRateWidget: React.FC = () => {
     const [availableOffices, setAvailableOffices] = useState<CourierOfficeDetails[]>([]);
     const [branchLoading, setBranchLoading] = useState(false);
     const [branchSearched, setBranchSearched] = useState(false);
-    const [showAddress, setShowAddress] = useState(false);
 
     // Price / Calculation State (Updates only when weight or pincode changes)
     const [rateResult, setRateResult] = useState<CourierRateResult | null>(null);
@@ -96,7 +93,6 @@ export const CourierRateWidget: React.FC = () => {
             setBranchLoading(false);
             setBranchSearched(false);
             setRateResult(null);
-            setShowAddress(false);
             setShowPhonePrompt(false);
         }
     }, [pincode]);
@@ -206,7 +202,6 @@ export const CourierRateWidget: React.FC = () => {
         setBranch(null);
         setAvailableOffices([]);
         setRateResult(null);
-        setShowAddress(false);
         setShowPhonePrompt(false);
         setCustomerPhone('');
     };
@@ -508,10 +503,7 @@ export const CourierRateWidget: React.FC = () => {
                                                 <button
                                                     key={off.officeName}
                                                     type="button"
-                                                    onClick={() => {
-                                                        setBranch(off);
-                                                        setShowAddress(false);
-                                                    }}
+                                                    onClick={() => setBranch(off)}
                                                     className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 border flex items-center gap-1.5 shadow-sm ${
                                                         isSelected
                                                             ? 'bg-white text-orange-600 border-white shadow-md scale-[1.02] ring-2 ring-white/40'
@@ -530,9 +522,9 @@ export const CourierRateWidget: React.FC = () => {
                                 </div>
                             )}
 
-                            {/* Active Branch Card */}
-                            <div className="bg-black/35 backdrop-blur-md rounded-2xl p-2.5 border border-white/20 space-y-1.5 shadow-md">
-                                <div className="flex items-center justify-between">
+                            {/* Active Branch Card - Full Details Always Visible */}
+                            <div className="bg-black/35 backdrop-blur-md rounded-2xl p-3 border border-white/20 space-y-2 shadow-md">
+                                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
                                     <div className="flex items-center gap-1.5 min-w-0">
                                         <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                                         <span className="font-black text-white text-xs truncate">
@@ -543,55 +535,44 @@ export const CourierRateWidget: React.FC = () => {
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                                        {(branch.mobile || branch.phone) && (
-                                            <a
-                                                href={`tel:${(branch.mobile || branch.phone || '').replace(/[^0-9+]/g, '')}`}
-                                                className="px-2 py-0.5 bg-emerald-500/90 hover:bg-emerald-500 text-white rounded-lg text-[10.5px] font-black flex items-center gap-1 transition-all"
-                                                title="Call Branch"
-                                            >
-                                                <Phone className="w-2.5 h-2.5" />
-                                                <span>Call</span>
-                                            </a>
-                                        )}
-                                        {branch.address && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowAddress(!showAddress)}
-                                                className="p-1 hover:bg-white/20 text-orange-200 hover:text-white rounded-lg transition-colors"
-                                                title="View Address"
-                                            >
-                                                {showAddress ? (
-                                                    <ChevronUp className="w-3 h-3" />
-                                                ) : (
-                                                    <ChevronDown className="w-3 h-3" />
-                                                )}
-                                            </button>
-                                        )}
-                                    </div>
+                                    {(branch.mobile || branch.phone) && (
+                                        <a
+                                            href={`tel:${(branch.mobile || branch.phone || '').replace(/[^0-9+]/g, '')}`}
+                                            className="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-[10.5px] font-black flex items-center gap-1 transition-all shrink-0 shadow-sm"
+                                            title="Call Branch"
+                                        >
+                                            <Phone className="w-2.5 h-2.5" />
+                                            <span>Call</span>
+                                        </a>
+                                    )}
                                 </div>
 
-                                {/* Delivery Areas preview if available */}
-                                {branch.deliveryAreas && branch.deliveryAreas.length > 0 && (
-                                    <div className="text-[10px] text-amber-200 font-semibold truncate pt-0.5 border-t border-white/10">
-                                        Areas: {branch.deliveryAreas.join(' • ')}
+                                {/* Full Street Address - Always Visible */}
+                                {branch.address && (
+                                    <div className="text-[11px] text-white/95 leading-snug">
+                                        <p>{branch.address}</p>
                                     </div>
                                 )}
 
-                                {/* Collapsible Address Details */}
-                                {showAddress && branch.address && (
-                                    <div className="p-2 bg-black/45 rounded-xl text-[10.5px] text-white/95 border border-white/10 space-y-1 animate-in fade-in duration-150">
-                                        <p className="leading-snug">{branch.address}</p>
-                                        {branch.agencyName && (
-                                            <p className="text-orange-200 text-[10px]">
-                                                Agency: {branch.agencyName}
-                                            </p>
-                                        )}
-                                        {(branch.mobile || branch.phone) && (
-                                            <p className="text-amber-300 font-bold pt-0.5">
-                                                Phone: {branch.mobile || branch.phone}
-                                            </p>
-                                        )}
+                                {/* Agency Name & Phone Details */}
+                                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] pt-1.5 border-t border-white/10">
+                                    {branch.agencyName ? (
+                                        <span className="text-orange-200/90 font-medium truncate">
+                                            Agency: <span className="text-white font-bold">{branch.agencyName}</span>
+                                        </span>
+                                    ) : null}
+                                    {(branch.mobile || branch.phone) && (
+                                        <span className="text-amber-300 font-bold ml-auto">
+                                            📞 {branch.mobile || branch.phone}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Delivery Areas if available */}
+                                {branch.deliveryAreas && branch.deliveryAreas.length > 0 && (
+                                    <div className="text-[10px] text-orange-200/90 font-medium pt-1 border-t border-white/10">
+                                        <span className="text-amber-300 font-bold">Covered: </span>
+                                        <span>{branch.deliveryAreas.join(' • ')}</span>
                                     </div>
                                 )}
                             </div>
