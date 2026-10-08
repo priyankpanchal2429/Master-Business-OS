@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import './PrintStyles.css';
 import { ICustomerPartsSheet, ISelectedPart } from '../../services/customerParts.service';
 import { Icons } from '../../components/Icons';
@@ -169,6 +169,8 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
     const yearSuffix = new Date(sheet.createdAt || Date.now()).getFullYear().toString().slice(-2);
     const jobCardRef = `${baseId}/${yearSuffix}`;
 
+    const [zoom, setZoom] = useState<number>(1);
+
     return (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 print:bg-white print:p-0 font-['DM_Sans',sans-serif]">
             {/* Studio Outer Box */}
@@ -189,18 +191,55 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                             </p>
                         </div>
                     </div>
-                    <button 
-                        onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-dark-hover rounded-xl transition-all"
-                        title="Close Studio"
-                    >
-                        <Icons.X className="w-5 h-5" />
-                    </button>
+
+                    <div className="flex items-center gap-2">
+                        {/* Zoom Controls */}
+                        <div className="hidden sm:flex items-center gap-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl p-1 shadow-2xs">
+                            <button
+                                onClick={() => setZoom((z: number) => Math.max(0.5, parseFloat((z - 0.1).toFixed(2))))}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 transition-colors font-bold text-sm"
+                                title="Zoom Out"
+                            >
+                                -
+                            </button>
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 w-12 text-center select-none font-mono">
+                                {Math.round(zoom * 100)}%
+                            </span>
+                            <button
+                                onClick={() => setZoom((z: number) => Math.min(1.5, parseFloat((z + 0.1).toFixed(2))))}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 transition-colors font-bold text-sm"
+                                title="Zoom In"
+                            >
+                                +
+                            </button>
+                            {zoom !== 1 && (
+                                <button
+                                    onClick={() => setZoom(1)}
+                                    className="text-[11px] font-bold text-blue-600 dark:text-blue-400 px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-md transition-colors"
+                                    title="Reset Zoom"
+                                >
+                                    Reset
+                                </button>
+                            )}
+                        </div>
+
+                        <button 
+                            onClick={onClose}
+                            className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-dark-hover rounded-xl transition-all"
+                            title="Close Studio"
+                        >
+                            <Icons.X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Body containing Discrete A4 Paper Pages */}
                 <div id="printable-a4-sheet" className="flex-1 overflow-y-auto bg-slate-100/90 dark:bg-[#0c1017] p-4 sm:p-8 custom-scrollbar print:p-0 print:bg-white print:overflow-visible">
-                    {pages.map((page) => (
+                    <div 
+                        className="flex flex-col items-center origin-top transition-transform duration-150"
+                        style={{ transform: `scale(${zoom})` }}
+                    >
+                        {pages.map((page) => (
                         <div 
                             key={page.pageNum}
                             className="a4-page-card bg-white dark:bg-white text-slate-900 font-sans"
@@ -350,6 +389,7 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
                             </div>
                         </div>
                     ))}
+                    </div>
                 </div>
 
                 {/* Studio Footer Bar (Not Printed) */}

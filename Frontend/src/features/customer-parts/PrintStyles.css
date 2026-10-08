@@ -23,6 +23,7 @@
     margin: 0 !important;
     padding: 0 !important;
     background: transparent !important;
+    transform: none !important;
   }
 
   /* Set physical print page format to exact A4 with zero margin (padding is handled inside .a4-page-card) */
