@@ -1,7 +1,6 @@
 import React from 'react';
 import { FactoryLogWidget } from '../factory-log/FactoryLogWidget';
 import { DailyCashWidget } from '../daily-cash/DailyCashWidget';
-import { DailyCashChecklist } from '../daily-cash/DailyCashChecklist';
 import { CourierRateWidget } from '../courier/CourierRateWidget';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
@@ -508,13 +507,12 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Operations Section: To Do List, Daily Cash Bag & Courier Rate */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-stretch">
                 <div className="lg:col-span-3">
                     <FactoryLogWidget />
                 </div>
-                <div className="lg:col-span-6 flex flex-col gap-6">
+                <div className="lg:col-span-6">
                     <DailyCashWidget />
-                    <DailyCashChecklist />
                 </div>
                 <div className="lg:col-span-3">
                     <CourierRateWidget />

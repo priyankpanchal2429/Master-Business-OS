@@ -10,6 +10,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { getEmployees } from '../employees/employee.service';
 import { getEmployeePayslipsHistory } from '../payroll/payroll.service';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
+import { useBusinessYear } from '../../contexts/BusinessYearContext';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 // --- Types ---
 interface PayslipDay {
@@ -58,11 +60,7 @@ interface PayslipRecord {
 // --- Helpers ---
 const formatDate = (dateStr: string) => {
     if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-    });
+    return formatIndianDate(dateStr);
 };
 
 const formatCurrency = (val: number) => {
@@ -82,10 +80,24 @@ export const Reports: React.FC = () => {
     // UI Layout Navigation Tab
     const [activeTab, setActiveTab] = useState<'ledger' | 'charts'>('ledger');
     
+    const { selectedYear } = useBusinessYear();
+    const yearStart = selectedYear?.startDate ? selectedYear.startDate.split('T')[0] : '2025-10-27';
+    const yearEnd = selectedYear?.endDate ? selectedYear.endDate.split('T')[0] : new Date().toISOString().split('T')[0];
+
     // Date Range Presets States
-    const [startDate, setStartDate] = useState('2025-10-27'); // Company Base Epoch
-    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]); // Today
+    const [startDate, setStartDate] = useState(yearStart);
+    const [endDate, setEndDate] = useState(yearEnd);
     const [presetActive, setPresetActive] = useState<string>('all_time');
+
+    // Sync when operational year switches
+    useEffect(() => {
+        if (selectedYear) {
+            const s = selectedYear.startDate.split('T')[0];
+            const e = selectedYear.endDate ? selectedYear.endDate.split('T')[0] : new Date().toISOString().split('T')[0];
+            setStartDate(s);
+            setEndDate(e);
+        }
+    }, [selectedYear]);
 
     // Payslip Integration Toggle
     const [attachToPayslip, setAttachToPayslip] = useState<boolean>(() => {
@@ -152,7 +164,7 @@ export const Reports: React.FC = () => {
         } else if (preset === 'last_12_months') {
             start.setFullYear(today.getFullYear() - 1);
         } else if (preset === 'all_time') {
-            setStartDate('2025-10-27');
+            setStartDate(yearStart);
             return;
         }
         setStartDate(start.toISOString().split('T')[0]);
@@ -166,7 +178,7 @@ export const Reports: React.FC = () => {
         let totalAdvance = 0;
         let sundayOverrideCount = 0;
 
-        const start = startDate ? new Date(startDate) : new Date('2025-10-27');
+        const start = startDate ? new Date(startDate) : new Date(yearStart);
         const end = endDate ? new Date(endDate) : new Date();
         start.setHours(0, 0, 0, 0);
         end.setHours(23, 59, 59, 999);
@@ -621,7 +633,7 @@ export const Reports: React.FC = () => {
                             <div className="text-right">
                                 <div className="text-lg font-black">{selectedEmployee.first_name} {selectedEmployee.last_name}</div>
                                 <div className="text-xs font-bold uppercase tracking-wider print-text-muted mt-0.5">{selectedEmployee.job_title || 'Staff'}</div>
-                                <div className="text-[9px] print-text-muted mt-0.5">Start Epoch: {formatDate('2025-10-27')}</div>
+                                <div className="text-[9px] print-text-muted mt-0.5">Start Epoch: {formatDate(yearStart)}</div>
                             </div>
                         )}
                     </div>
@@ -646,7 +658,7 @@ export const Reports: React.FC = () => {
                             <span className="text-md font-black text-blue-600">
                                 {selectedEmployee.per_day_salary ? `${formatCurrency(selectedEmployee.per_day_salary)}/Day` : `${formatCurrency(selectedEmployee.base_salary)}/Month`}
                             </span>
-                            <span className="block text-[9px] text-slate-400 mt-1 uppercase font-bold">Standard epoch: {formatDate('2025-10-27')}</span>
+                            <span className="block text-[9px] text-slate-400 mt-1 uppercase font-bold">Standard epoch: {formatDate(yearStart)}</span>
                         </div>
                     </div>
                 )}

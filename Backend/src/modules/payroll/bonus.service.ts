@@ -1,8 +1,9 @@
 import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
+import { BusinessYearService } from '../businessYear/businessYear.service';
 
 export const BONUS_CONSTANTS = {
     YEAR_START: new Date('2025-10-27T00:00:00.000Z'),
-    YEAR_END: new Date('2026-11-08T23:59:59.999Z'),
+    YEAR_END: new Date('2026-11-05T23:59:59.999Z'),
     DAILY_RATE: 35,
 };
 
@@ -10,11 +11,13 @@ export class BonusService {
     /**
      * Checks if a date falls strictly within the bonus year (inclusive).
      */
-    static isDateInBonusYear(date: string | Date): boolean {
+    static isDateInBonusYear(date: string | Date, customStart?: Date, customEnd?: Date): boolean {
         if (!date) return false;
         const d = new Date(date);
         if (isNaN(d.getTime())) return false;
-        return d >= BONUS_CONSTANTS.YEAR_START && d <= BONUS_CONSTANTS.YEAR_END;
+        const start = customStart || BONUS_CONSTANTS.YEAR_START;
+        const end = customEnd || BONUS_CONSTANTS.YEAR_END;
+        return d >= start && d <= end;
     }
 
     /**

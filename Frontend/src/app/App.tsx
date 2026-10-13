@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { ToastProvider } from '../components/ui/Toast';
 import { DataCacheProvider } from '../contexts/DataCacheContext';
+import { BusinessYearProvider } from '../contexts/BusinessYearContext';
 import { AppRoutes } from './routes';
 
 
@@ -19,7 +20,9 @@ const App: React.FC = () => {
             <ToastProvider>
                 <DataCacheProvider>
                     <AuthProvider>
-                        <AppRoutes />
+                        <BusinessYearProvider>
+                            <AppRoutes />
+                        </BusinessYearProvider>
                     </AuthProvider>
                 </DataCacheProvider>
             </ToastProvider>

@@ -1,16 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
-
-
+import { Calendar } from 'lucide-react';
+import { BusinessYearSettingsTab } from './BusinessYearSettingsTab';
 import { useToast } from '../../components/ui/Toast';
 
 export const Settings: React.FC = () => {
-
+    const [searchParams] = useSearchParams();
     const { showToast } = useToast();
 
     // Basic state for navigation tabs
-    const [activeTab, setActiveTab] = React.useState('profile');
+    const [activeTab, setActiveTab] = React.useState(() => searchParams.get('tab') || 'profile');
+
+    useEffect(() => {
+        const tabParam = searchParams.get('tab');
+        if (tabParam) {
+            setActiveTab(tabParam);
+        }
+    }, [searchParams]);
 
     // Form State
     const [companyName, setCompanyName] = useState(() => localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING');
@@ -73,12 +81,14 @@ export const Settings: React.FC = () => {
                 subtitle="Manage workspace preferences and account details."
                 backButton={true}
                 actions={
-                    <button
-                        onClick={handleSave}
-                        className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-3 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2 active:scale-95"
-                    >
-                        <Icons.Tasks className="w-5 h-5" /> Save Changes
-                    </button>
+                    activeTab !== 'business-years' ? (
+                        <button
+                            onClick={handleSave}
+                            className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-3 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2 active:scale-95"
+                        >
+                            <Icons.Tasks className="w-5 h-5" /> Save Changes
+                        </button>
+                    ) : null
                 }
             />
 
@@ -126,6 +136,16 @@ export const Settings: React.FC = () => {
                             <Icons.Alert className="w-5 h-5" />
                             <span>Security</span>
                         </button>
+                        <button
+                            onClick={() => setActiveTab('business-years')}
+                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'business-years'
+                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
+                                }`}
+                        >
+                            <Calendar className="w-5 h-5" />
+                            <span>Business Years</span>
+                        </button>
                     </div>
                 </div>
 
@@ -137,12 +157,14 @@ export const Settings: React.FC = () => {
                             {activeTab === 'billing' && 'Billing & Plans'}
                             {activeTab === 'notifications' && 'Notification Preferences'}
                             {activeTab === 'security' && 'Security Settings'}
+                            {activeTab === 'business-years' && 'Business Financial Years'}
                         </h3>
                         <p className="text-slate-500 dark:text-dark-muted mt-1">
                             {activeTab === 'profile' && 'Update your company details and primary contact info.'}
                             {activeTab === 'billing' && 'Manage your subscription and billing details.'}
                             {activeTab === 'notifications' && 'Choose what alerts you want to receive.'}
                             {activeTab === 'security' && 'Manage password and security preferences.'}
+                            {activeTab === 'business-years' && 'Configure custom operating calendars, end dates, and annual shutdown periods.'}
                         </p>
                     </div>
 
@@ -355,6 +377,13 @@ export const Settings: React.FC = () => {
                             <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
                                 <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Save Security Settings</button>
                             </div>
+                        </div>
+                    )}
+
+                    {/* Business Years Tab */}
+                    {activeTab === 'business-years' && (
+                        <div className="p-8">
+                            <BusinessYearSettingsTab />
                         </div>
                     )}
 

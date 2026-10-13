@@ -5,6 +5,8 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 import { getEmployeePayslipsHistory } from './payroll.service';
+import { useBusinessYear } from '../../contexts/BusinessYearContext';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 interface PayslipRecord {
     id: string;
@@ -99,6 +101,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     manualDeductions = 0,
     manualReason = ''
 }) => {
+    const { selectedYear } = useBusinessYear();
     // Cumulative Ledger History States
     const [history, setHistory] = useState<any[]>([]);
 
@@ -122,7 +125,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         let totalAdvance = 0;
         let sundayOverrideCount = 0;
 
-        const start = new Date('2025-10-27');
+        const yearStartDate = selectedYear?.startDate ? selectedYear.startDate.split('T')[0] : '2025-10-27';
+        const start = new Date(yearStartDate);
         const end = record.period_end ? new Date(record.period_end) : new Date();
         start.setHours(0, 0, 0, 0);
         end.setHours(23, 59, 59, 999);
@@ -205,14 +209,15 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     }, [history, record.period_end]);
 
     const totalPossibleDays = useMemo(() => {
-        return calculatePossibleWorkingDays('2025-10-27', record.period_end || new Date().toISOString());
-    }, [record.period_end]);
+        const yearStartDate = selectedYear?.startDate ? selectedYear.startDate.split('T')[0] : '2025-10-27';
+        return calculatePossibleWorkingDays(yearStartDate, record.period_end || new Date().toISOString());
+    }, [record.period_end, selectedYear]);
 
 
     const formatCurrency = (amount: number) => `₹${(Math.abs(amount) < 0.01 ? 0 : Number(amount)).toLocaleString()}`;
     const paidDate = record.payment_date
-        ? new Date(record.payment_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-        : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        ? formatIndianDate(record.payment_date)
+        : formatIndianDate(new Date());
 
     // Use the actual per day salary from employee, and calculate per hour
     // (Props already pass hourlyRate calculated in parent)

@@ -21,6 +21,9 @@ const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: 
     </NavLink>
 );
 
+import { YearSwitcher } from '../../components/YearSwitcher';
+import { YearStatusBanner } from '../../components/YearStatusBanner';
+
 export const MainLayout: React.FC = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -98,13 +101,16 @@ export const MainLayout: React.FC = () => {
                         </div>
                     </div>
                     
-                    {/* Right side: Bell, Theme, Profile */}
-                    <div className="flex items-center gap-2 shrink-0 ml-4 hidden md:flex">
+                    {/* Right side: Year Switcher, Theme, Profile */}
+                    <div className="flex items-center gap-2.5 shrink-0 ml-4 hidden md:flex">
                         
+                        {/* Global Year Switcher */}
+                        <YearSwitcher />
+
                         {/* Dark Mode Toggle */}
                         <button 
                             onClick={() => setIsDarkMode(!isDarkMode)} 
-                            className="w-11 h-11 ml-2 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
+                            className="w-11 h-11 ml-1 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
                             title="Toggle Dark Mode"
                         >
                             {isDarkMode ? <Icons.Sun className="w-5 h-5" /> : <Icons.Moon className="w-5 h-5" />}
@@ -129,6 +135,9 @@ export const MainLayout: React.FC = () => {
                     </div>
                 </nav>
             </div>
+
+            {/* Global Year Status & Annual Freeze Notice */}
+            <YearStatusBanner />
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-auto w-full max-w-[1800px] mx-auto px-4 lg:px-8 py-6 pb-24">
