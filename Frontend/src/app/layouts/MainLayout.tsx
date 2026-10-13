@@ -73,8 +73,8 @@ export const MainLayout: React.FC = () => {
         <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col overflow-hidden transition-colors duration-300">
             
             {/* Floating Top Navigation Bar */}
-            <div className="px-4 lg:px-8 pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
-                <nav className="flex items-center gap-3 bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2.5 px-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300 overflow-x-auto hide-scrollbar">
+            <div className="px-4 lg:px-8 pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50 flex justify-center">
+                <nav className="flex items-center gap-3 bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2.5 px-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300 w-fit max-w-full overflow-x-auto hide-scrollbar">
                     
                     {/* Logo */}
                     <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-extrabold text-base cursor-pointer shrink-0 mr-1" onClick={() => navigate('/dashboard')}>
