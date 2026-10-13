@@ -22,6 +22,7 @@ import attendanceRoutes from './modules/attendance/attendance.routes';
 import biometricRoutes from './modules/biometric/biometric.routes';
 import dailyCashRoutes from './modules/dailyCash/dailyCash.routes';
 import courierRoutes from './modules/courier/courier.routes';
+import businessYearRoutes from './modules/businessYear/businessYear.routes';
 
 const app: Application = express();
 
@@ -115,6 +116,7 @@ app.use('/api/factory-log', factoryLogRoutes);
 app.use('/api/daily-cash', dailyCashRoutes);
 app.use('/api/courier', courierRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/business-years', businessYearRoutes);
 // eSSL / ZK ADMS Biometric Hardware Push Protocol Routes (Standard /iclock root path)
 app.use('/iclock', biometricRoutes);
 app.use('/cdata', biometricRoutes);
