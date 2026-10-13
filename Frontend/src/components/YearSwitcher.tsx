@@ -42,7 +42,7 @@ export const YearSwitcher: React.FC = () => {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all border shadow-sm ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all border shadow-sm ${
                     isHistorical
                         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
                         : 'bg-slate-100 hover:bg-slate-200 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-800 dark:text-slate-200 border-slate-200 dark:border-dark-border'
@@ -50,15 +50,15 @@ export const YearSwitcher: React.FC = () => {
                 title="Switch Operating Financial Year"
             >
                 <Calendar className={`w-3.5 h-3.5 ${isHistorical ? 'text-amber-600 dark:text-amber-400' : 'text-blue-500'}`} />
-                <span className="font-extrabold">{selectedYear.name}</span>
+                <span className="font-bold">{selectedYear.name}</span>
 
                 {/* Status Dot */}
                 {isActive ? (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         Live
                     </span>
                 ) : (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                         Past
                     </span>
                 )}

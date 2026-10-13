@@ -9,14 +9,14 @@ const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: 
     <NavLink
         to={to}
         className={({ isActive }) =>
-            `flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
+            `flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                 isActive
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white hover:text-slate-900'
             }`
         }
     >
-        {Icon && <Icon className="w-4 h-4" />}
+        {Icon && <Icon className="w-3.5 h-3.5" />}
         {label}
     </NavLink>
 );
@@ -73,15 +73,15 @@ export const MainLayout: React.FC = () => {
         <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col overflow-hidden transition-colors duration-300">
             
             {/* Floating Top Navigation Bar */}
-            <div className="px-4 lg:px-8 pt-4 lg:pt-8 w-full max-w-[1800px] mx-auto z-50">
-                <nav className="flex justify-between items-center bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-3.5 pl-8 pr-4 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300">
+            <div className="px-4 lg:px-8 pt-3 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
+                <nav className="flex justify-between items-center bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2 pl-4 pr-3 shadow-[0_2px_20px_rgba(0,0,0,0.04)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300">
                     
                     {/* Left side: Logo & Links */}
-                    <div className="flex items-center gap-6 overflow-x-auto hide-scrollbar">
+                    <div className="flex items-center gap-3 overflow-x-auto hide-scrollbar min-w-0">
                         {/* Logo */}
-                        <div className="flex items-center gap-3 text-slate-900 dark:text-white font-bold text-lg cursor-pointer shrink-0 mr-2" onClick={() => navigate('/dashboard')}>
-                            <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
-                                <Icons.Briefcase className="w-4 h-4" />
+                        <div className="flex items-center gap-2 text-slate-900 dark:text-white font-extrabold text-sm cursor-pointer shrink-0 mr-1" onClick={() => navigate('/dashboard')}>
+                            <div className="w-7 h-7 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
+                                <Icons.Briefcase className="w-3.5 h-3.5" />
                             </div>
                             MasterOS
                         </div>
@@ -102,7 +102,7 @@ export const MainLayout: React.FC = () => {
                     </div>
                     
                     {/* Right side: Year Switcher, Theme, Profile */}
-                    <div className="flex items-center gap-2.5 shrink-0 ml-4 hidden md:flex">
+                    <div className="flex items-center gap-2 shrink-0 ml-3 hidden md:flex">
                         
                         {/* Global Year Switcher */}
                         <YearSwitcher />
@@ -110,15 +110,15 @@ export const MainLayout: React.FC = () => {
                         {/* Dark Mode Toggle */}
                         <button 
                             onClick={() => setIsDarkMode(!isDarkMode)} 
-                            className="w-11 h-11 ml-1 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
+                            className="w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all border border-slate-100 dark:border-dark-border"
                             title="Toggle Dark Mode"
                         >
-                            {isDarkMode ? <Icons.Sun className="w-5 h-5" /> : <Icons.Moon className="w-5 h-5" />}
+                            {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
                         </button>
 
                         <div className="relative" ref={dropdownRef}>
-                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-11 h-11 ml-1 rounded-full bg-slate-100 dark:bg-dark-bg border-2 border-white dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-dark-border transition-all">
-                                 <span className="text-slate-600 dark:text-slate-300 font-bold text-lg">{user?.first_name?.[0] || 'U'}</span>
+                            <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-dark-border transition-all">
+                                 <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">{user?.first_name?.[0] || 'U'}</span>
                             </button>
                             
                             {showProfileDropdown && (
