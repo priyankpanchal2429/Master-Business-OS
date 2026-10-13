@@ -74,49 +74,48 @@ export const MainLayout: React.FC = () => {
             
             {/* Floating Top Navigation Bar */}
             <div className="px-4 lg:px-8 pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
-                <nav className="flex justify-between items-center bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-3 pl-6 pr-4 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300">
+                <nav className="flex items-center gap-3 bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2.5 px-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300 overflow-x-auto hide-scrollbar">
                     
-                    {/* Left side: Logo & Links */}
-                    <div className="flex items-center gap-4 overflow-x-auto hide-scrollbar min-w-0">
-                        {/* Logo */}
-                        <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-extrabold text-base cursor-pointer shrink-0 mr-1" onClick={() => navigate('/dashboard')}>
-                            <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
-                                <Icons.Briefcase className="w-4 h-4" />
-                            </div>
-                            MasterOS
+                    {/* Logo */}
+                    <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-extrabold text-base cursor-pointer shrink-0 mr-1" onClick={() => navigate('/dashboard')}>
+                        <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
+                            <Icons.Briefcase className="w-4 h-4" />
                         </div>
-                        
-                        {/* Scrollable Pill Nav */}
-                        <div className="flex items-center gap-1 shrink-0">
-                            <NavPill to="/dashboard" label="Dashboard" icon={Icons.Dashboard} />
-                            <NavPill to="/employees" label="Employees" icon={Icons.Users} />
-                            <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
-                            <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
-                            <NavPill to="/machines" label="Machines" icon={Icons.Zap} />
-                            <NavPill to="/customer-parts" label="Job Card" icon={Icons.Grid} />
-                            <NavPill to="/vendors" label="Vendors" icon={Icons.Briefcase} />
-                            <NavPill to="/reports" label="Reports" icon={Icons.Reports} />
-                            <NavPill to="/utility-hub" label="Tools" icon={Icons.Tools} />
-                            <NavPill to="/ai-auditor" label="AI Auditor" icon={Shield} />
-                        </div>
+                        MasterOS
                     </div>
                     
-                    {/* Right side: Year Switcher, Theme, Profile */}
-                    <div className="flex items-center gap-2.5 shrink-0 ml-4 hidden md:flex">
-                        
+                    {/* Pill Nav Items */}
+                    <div className="flex items-center gap-1 shrink-0">
+                        <NavPill to="/dashboard" label="Dashboard" icon={Icons.Dashboard} />
+                        <NavPill to="/employees" label="Employees" icon={Icons.Users} />
+                        <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
+                        <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
+                        <NavPill to="/machines" label="Machines" icon={Icons.Zap} />
+                        <NavPill to="/customer-parts" label="Job Card" icon={Icons.Grid} />
+                        <NavPill to="/vendors" label="Vendors" icon={Icons.Briefcase} />
+                        <NavPill to="/reports" label="Reports" icon={Icons.Reports} />
+                        <NavPill to="/utility-hub" label="Tools" icon={Icons.Tools} />
+                        <NavPill to="/ai-auditor" label="AI Auditor" icon={Shield} />
+                    </div>
+
+                    {/* Subtle Vertical Divider */}
+                    <div className="h-6 w-px bg-slate-200 dark:bg-dark-border mx-1 shrink-0" />
+
+                    {/* Operational Year Switcher, Theme & Profile Controls */}
+                    <div className="flex items-center gap-2 shrink-0">
                         {/* Global Year Switcher */}
                         <YearSwitcher />
 
                         {/* Dark Mode Toggle */}
                         <button 
                             onClick={() => setIsDarkMode(!isDarkMode)} 
-                            className="w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all border border-slate-100 dark:border-dark-border"
+                            className="w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all border border-slate-100 dark:border-dark-border shrink-0"
                             title="Toggle Dark Mode"
                         >
                             {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
                         </button>
 
-                        <div className="relative" ref={dropdownRef}>
+                        <div className="relative shrink-0" ref={dropdownRef}>
                             <button onClick={() => setShowProfileDropdown(!showProfileDropdown)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden flex items-center justify-center hover:ring-2 ring-slate-200 dark:ring-dark-border transition-all">
                                  <span className="text-slate-600 dark:text-slate-300 font-bold text-sm">{user?.first_name?.[0] || 'U'}</span>
                             </button>
