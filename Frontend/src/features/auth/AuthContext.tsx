@@ -40,8 +40,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         delete api.defaults.headers.common['Authorization'];
 
-        // Force hard redirect to clear memory states
-        window.location.href = '/login';
+        // Force hard redirect to clear memory states only if not already on /login
+        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+            window.location.href = '/login';
+        }
     };
 
 

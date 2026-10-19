@@ -4,6 +4,7 @@ import {
     BusinessYearItem,
     FreezeStatus,
 } from '../services/businessYear.service';
+import useAuth from '../features/auth/useAuth';
 
 interface BusinessYearContextValue {
     years: BusinessYearItem[];
@@ -27,15 +28,24 @@ const BusinessYearContext = createContext<BusinessYearContextValue | null>(null)
 const STORAGE_SELECTED_YEAR_KEY = 'masteros_selected_business_year_id';
 
 export const BusinessYearProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { isAuthenticated, token } = useAuth();
     const [years, setYears] = useState<BusinessYearItem[]>([]);
     const [activeYear, setActiveYear] = useState<BusinessYearItem | null>(null);
     const [selectedYearId, setSelectedYearId] = useState<string | null>(() => {
         return localStorage.getItem(STORAGE_SELECTED_YEAR_KEY);
     });
     const [freezeStatus, setFreezeStatus] = useState<FreezeStatus>({ isFrozen: false });
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
 
     const loadData = useCallback(async () => {
+        const storedToken = localStorage.getItem('token');
+        if (!storedToken) {
+            setYears([]);
+            setActiveYear(null);
+            setIsLoading(false);
+            return;
+        }
+
         try {
             setIsLoading(true);
             const res = await businessYearService.getAllYears();
@@ -58,8 +68,14 @@ export const BusinessYearProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }, []);
 
     useEffect(() => {
-        loadData();
-    }, [loadData]);
+        if (isAuthenticated && token) {
+            loadData();
+        } else {
+            setYears([]);
+            setActiveYear(null);
+            setIsLoading(false);
+        }
+    }, [isAuthenticated, token, loadData]);
 
     const selectedYear = useMemo(() => {
         if (!years.length) return null;
