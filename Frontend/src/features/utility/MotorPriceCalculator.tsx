@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import { useToast } from '../../components/ui/Toast';
+import { STANDARD_GST_RATES } from '../../utils/taxUtils';
 
 // --- Calculation Logic ---
 interface CalculationResult {
@@ -278,8 +279,8 @@ export const MotorPriceCalculator: React.FC = () => {
         return calculateMotorPrice(basePrice, gstRate, profitType, profitValue);
     }, [basePrice, gstRate, profitType, profitValue]);
 
-    // GST Options
-    const gstOptions = [12, 18, 28];
+    // GST Options (Statutory Slabs: 5%, 12%, 18%, 28%)
+    const gstOptions = STANDARD_GST_RATES;
 
     // Save calculation
     const handleSave = () => {

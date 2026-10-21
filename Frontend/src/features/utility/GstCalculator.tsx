@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { GST_RATES } from '../../utils/taxUtils';
 
 const fmt = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v);
-
-const GST_RATES = [5, 12, 18, 28];
 
 type Mode = 'exclusive' | 'inclusive';
 

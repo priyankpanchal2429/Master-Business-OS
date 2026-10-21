@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import { useToast } from '../../components/ui/Toast';
+import { STANDARD_GST_RATES } from '../../utils/taxUtils';
 
 // --- Calculation Logic ---
 interface SplitBillingResult {
@@ -255,8 +256,8 @@ export const SplitBillingCalculator: React.FC = () => {
         return calculateSplitBilling(originalPrice, cashPercent, gstPercent);
     }, [originalPrice, cashPercent, gstPercent]);
 
-    // GST Options
-    const gstOptions = [12, 18, 28];
+    // GST Options (Statutory Slabs: 5%, 12%, 18%, 28%)
+    const gstOptions = STANDARD_GST_RATES;
 
     return (
         <div className="space-y-6">
@@ -313,7 +314,7 @@ export const SplitBillingCalculator: React.FC = () => {
                                 <button
                                     key={rate}
                                     onClick={() => setGstPercent(rate)}
-                                    className={`px-5 py-2.5 rounded-xl font-semibold text-sm transition-all ${gstPercent === rate
+                                    className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all text-center ${gstPercent === rate
                                         ? 'bg-slate-900 text-white shadow-sm'
                                         : 'bg-slate-100 dark:bg-dark-hover text-slate-500 dark:text-dark-muted border border-slate-200 dark:border-dark-border hover:bg-slate-200 hover:text-slate-700'
                                         }`}
