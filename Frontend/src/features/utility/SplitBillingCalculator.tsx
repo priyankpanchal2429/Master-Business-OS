@@ -15,11 +15,10 @@ interface SplitBillingResult {
 
 function calculateSplitBilling(
     originalPrice: number,
-    cashPercent: number,
+    cashComponent: number,
     gstPercent: number
 ): SplitBillingResult {
-    const cashComponent = originalPrice * (cashPercent / 100);
-    const billableAmount = originalPrice - cashComponent;
+    const billableAmount = Math.max(0, originalPrice - cashComponent);
     const gstAmount = billableAmount * (gstPercent / 100);
     const totalPayable = cashComponent + billableAmount + gstAmount;
 
@@ -236,6 +235,9 @@ export const SplitBillingCalculator: React.FC = () => {
     const [originalPrice, setOriginalPrice] = useState<number>(0);
     const [displayValue, setDisplayValue] = useState<string>('0');
     const [cashPercent, setCashPercent] = useState<number>(50);
+    const [cashAmount, setCashAmount] = useState<number>(0);
+    const [displayCashValue, setDisplayCashValue] = useState<string>('0');
+    const [cashWarning, setCashWarning] = useState<string | null>(null);
     const [gstPercent, setGstPercent] = useState<number>(18);
     const [showEstimate, setShowEstimate] = useState<boolean>(false);
 
@@ -249,12 +251,71 @@ export const SplitBillingCalculator: React.FC = () => {
         const num = parseInt(raw, 10) || 0;
         setOriginalPrice(num);
         setDisplayValue(num === 0 ? '' : formatIndianNumber(num));
+
+        if (num === 0) {
+            setCashAmount(0);
+            setDisplayCashValue('0');
+            setCashWarning(null);
+        } else {
+            // Keep current percentage ratio on price update
+            const newCash = Math.round(num * (cashPercent / 100));
+            setCashAmount(newCash);
+            setDisplayCashValue(newCash === 0 ? '0' : formatIndianNumber(newCash));
+            setCashWarning(null);
+        }
     };
 
-    // Calculated Values
+    // Handle manual cash component input change
+    const handleCashAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const raw = e.target.value.replace(/,/g, '');
+        if (raw && !/^\d*$/.test(raw)) return;
+
+        const val = parseInt(raw, 10) || 0;
+
+        if (originalPrice === 0) {
+            setCashAmount(val);
+            setDisplayCashValue(raw === '' ? '' : formatIndianNumber(val));
+            setCashPercent(0);
+            setCashWarning('Enter Original Price first');
+            return;
+        }
+
+        if (val > originalPrice) {
+            // Clamp to max original price and warn
+            setCashAmount(originalPrice);
+            setDisplayCashValue(formatIndianNumber(originalPrice));
+            setCashPercent(100);
+            setCashWarning(`Cash cannot exceed original price (${formatCurrency(originalPrice)})`);
+            return;
+        }
+
+        setCashWarning(null);
+        setCashAmount(val);
+        setDisplayCashValue(raw === '' ? '' : formatIndianNumber(val));
+        const pct = Number(((val / originalPrice) * 100).toFixed(2));
+        setCashPercent(pct);
+    };
+
+    // Handle percentage change via slider or percentage input
+    const handlePercentChange = (pct: number) => {
+        const clampedPct = Math.min(100, Math.max(0, isNaN(pct) ? 0 : pct));
+        setCashPercent(clampedPct);
+        setCashWarning(null);
+
+        if (originalPrice > 0) {
+            const newCash = Math.round(originalPrice * (clampedPct / 100));
+            setCashAmount(newCash);
+            setDisplayCashValue(newCash === 0 ? '0' : formatIndianNumber(newCash));
+        } else {
+            setCashAmount(0);
+            setDisplayCashValue('0');
+        }
+    };
+
+    // Calculated Values based directly on cashAmount
     const result = useMemo<SplitBillingResult>(() => {
-        return calculateSplitBilling(originalPrice, cashPercent, gstPercent);
-    }, [originalPrice, cashPercent, gstPercent]);
+        return calculateSplitBilling(originalPrice, cashAmount, gstPercent);
+    }, [originalPrice, cashAmount, gstPercent]);
 
     // GST Options (Statutory Slabs: 5%, 12%, 18%, 28%)
     const gstOptions = STANDARD_GST_RATES;
@@ -283,24 +344,70 @@ export const SplitBillingCalculator: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Cash Percentage Slider */}
-                    <div>
-                        <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
-                            Cash Percentage: <span className="text-slate-900 dark:text-dark-text">{cashPercent}%</span>
-                        </label>
-                        <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            step="5"
-                            value={cashPercent}
-                            onChange={(e) => setCashPercent(Number(e.target.value))}
-                            className="w-full h-2 bg-slate-200 rounded-full appearance-none cursor-pointer accent-slate-900 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:bg-slate-900 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:cursor-pointer"
-                        />
-                        <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                            <span>0% (Full Bill)</span>
-                            <span>50/50</span>
-                            <span>100% (No Bill)</span>
+                    {/* Cash Component & Percentage Split */}
+                    <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {/* Manual Cash Component Input */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
+                                    Cash Component (₹)
+                                </label>
+                                <div className="relative">
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">₹</span>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        value={displayCashValue}
+                                        onChange={handleCashAmountChange}
+                                        placeholder="0"
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 pl-8 py-2.5 text-slate-900 dark:text-dark-text font-mono font-medium focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 text-base"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Cash Percentage Input */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-500 dark:text-dark-muted mb-2 uppercase tracking-wider">
+                                    Cash Ratio (%)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.1"
+                                        value={cashPercent}
+                                        onChange={(e) => handlePercentChange(parseFloat(e.target.value))}
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 pr-8 py-2.5 text-slate-900 dark:text-dark-text font-mono font-medium focus:outline-none focus:border-slate-300 focus:ring-1 focus:ring-slate-200 text-base"
+                                    />
+                                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Validation Notice */}
+                        {cashWarning && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
+                                <span>⚠️</span> {cashWarning}
+                            </p>
+                        )}
+
+                        {/* Interactive Slider */}
+                        <div>
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="0.5"
+                                value={cashPercent}
+                                onChange={(e) => handlePercentChange(Number(e.target.value))}
+                                className="w-full h-2 bg-slate-200 rounded-full appearance-none cursor-pointer accent-slate-900 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:bg-slate-900 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:cursor-pointer"
+                            />
+                            <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                                <span>0% (Full Bill)</span>
+                                <span>50/50</span>
+                                <span>100% (No Bill)</span>
+                            </div>
                         </div>
                     </div>
 
