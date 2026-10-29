@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 
 import { AttendanceRow } from './AttendanceRow';
@@ -100,6 +100,14 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [newAdvanceDate, setNewAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
+
+    // Dynamic bonus calculation responsive to timesheet edits
+    const initialPeriodDaysRef = React.useRef(totals.presentDays);
+    const liveBonusDays = useMemo(() => {
+        const pastDays = Math.max(0, bonusDays - initialPeriodDaysRef.current);
+        return pastDays + totals.presentDays;
+    }, [bonusDays, totals.presentDays]);
+    const liveBonusAmount = liveBonusDays > 0 ? liveBonusDays * 35 : bonusAmount;
 
     // Period calculation
     const startDate = dailyRecords.length > 0 ? new Date(dailyRecords[0].date) : new Date();
@@ -898,7 +906,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             </div>
 
                             {/* Bonus Program Stats */}
-                            {(bonusAmount > 0 || bonusDays > 0) && (
+                            {(liveBonusAmount > 0 || liveBonusDays > 0) && (
                                 <div className="mt-6">
                                     <h3 className="font-bold text-slate-900 dark:text-dark-text mb-4">Bonus Program</h3>
                                     <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 shadow-sm dark:bg-purple-950/20 dark:border-purple-900/30">
@@ -910,11 +918,11 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 <div>
                                                     <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
                                                     <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                                        {bonusDays} Days <span className="text-slate-400">accumulated</span>
+                                                        {liveBonusDays} Days <span className="text-slate-400">accumulated</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{bonusAmount.toLocaleString()}</div>
+                                            <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{liveBonusAmount.toLocaleString()}</div>
                                         </div>
                                     </div>
                                 </div>

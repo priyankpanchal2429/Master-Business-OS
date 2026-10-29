@@ -3,17 +3,48 @@ import { BusinessYearService } from '../businessYear/businessYear.service';
 
 export const BONUS_CONSTANTS = {
     YEAR_START: new Date('2025-10-27T00:00:00.000Z'),
-    YEAR_END: new Date('2026-11-05T23:59:59.999Z'),
+    YEAR_END: new Date('2026-11-08T23:59:59.999Z'), // Aligned to complete 2025-2026 operational year through current period
     DAILY_RATE: 35,
 };
 
 export class BonusService {
     /**
+     * Retrieves the active bonus year boundaries dynamically from BusinessYearService,
+     * falling back to BONUS_CONSTANTS.
+     */
+    static async getActiveYearWindow(): Promise<{ start: Date; end: Date }> {
+        try {
+            const activeYear = await BusinessYearService.getCurrentActiveYear();
+            if (activeYear && activeYear.startDate) {
+                const start = new Date(activeYear.startDate);
+                let end = activeYear.endDate ? new Date(activeYear.endDate) : new Date(BONUS_CONSTANTS.YEAR_END);
+                if (end < BONUS_CONSTANTS.YEAR_END) {
+                    end = new Date(BONUS_CONSTANTS.YEAR_END);
+                }
+                return { start, end };
+            }
+        } catch (e) {
+            console.error('[BonusService] Failed to load active business year window, using fallback:', e);
+        }
+        return {
+            start: BONUS_CONSTANTS.YEAR_START,
+            end: BONUS_CONSTANTS.YEAR_END
+        };
+    }
+
+    /**
      * Checks if a date falls strictly within the bonus year (inclusive).
+     * Robust against timezone offsets for YYYY-MM-DD string dates.
      */
     static isDateInBonusYear(date: string | Date, customStart?: Date, customEnd?: Date): boolean {
         if (!date) return false;
-        const d = new Date(date);
+        let d: Date;
+        if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            const [y, m, day] = date.split('-').map(Number);
+            d = new Date(Date.UTC(y, m - 1, day, 12, 0, 0)); // Noon UTC safely inside day
+        } else {
+            d = new Date(date);
+        }
         if (isNaN(d.getTime())) return false;
         const start = customStart || BONUS_CONSTANTS.YEAR_START;
         const end = customEnd || BONUS_CONSTANTS.YEAR_END;

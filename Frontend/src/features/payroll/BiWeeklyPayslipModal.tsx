@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
-import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals, formatDecimalAsTime } from './salary-utils';
+import { calculateDailyStats, DailyWorkRecord, generateDateRange, PayslipTotals, formatDecimalAsTime, isDayPresent } from './salary-utils';
 import { useToast } from '../../components/ui/Toast';
 import { Employee } from '../employees/employee.service';
 
@@ -173,7 +173,7 @@ export const BiWeeklyPayslipModal: React.FC<BiWeeklyPayslipModalProps> = ({ empl
 
             totalBasicPay += r.normalHours * rate;
             totalOTPay += r.otHours * (rate * (Number(process.env.GLOBAL_MULTIPLIER) || 1.5));
-            if (r.startTime && r.endTime) {
+            if (isDayPresent(r)) {
                 presentDays++;
             }
         });

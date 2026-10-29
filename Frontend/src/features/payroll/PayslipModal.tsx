@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime, isDayPresent } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 import { getEmployeePayslipsHistory } from './payroll.service';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
@@ -131,9 +131,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         start.setHours(0, 0, 0, 0);
         end.setHours(23, 59, 59, 999);
 
-        // ONLY aggregate PAID or APPROVED records to protect financial accuracy
-        const approvedPayslips = history.filter(p => {
-            if (p.status !== 'PAID' && p.status !== 'APPROVED') return false;
+        // Aggregate PAID/APPROVED records, plus the current record being viewed so totals reflect active period
+        const payslipsToAggregate = history.filter(p => {
+            const isCurrentRecord = String(p.id || (p as any)._id) === String(record.id);
+            if (p.status !== 'PAID' && p.status !== 'APPROVED' && !isCurrentRecord) return false;
             
             const pStart = p.payroll_period_id?.start_date ? new Date(p.payroll_period_id.start_date) : null;
             const pEnd = p.payroll_period_id?.end_date ? new Date(p.payroll_period_id.end_date) : null;
@@ -143,19 +144,19 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             return pStart <= end;
         });
 
-        approvedPayslips.forEach(p => {
+        payslipsToAggregate.forEach(p => {
             let periodWorkedDays = 0;
             let periodAdvance = 0;
 
-            if (p.timesheet && Array.isArray(p.timesheet)) {
-                p.timesheet.forEach((day: any) => {
+            const isCurrent = String(p.id || (p as any)._id) === String(record.id);
+            const tsData = isCurrent && dailyRecords && dailyRecords.length > 0 ? dailyRecords : (p.timesheet || []);
+
+            if (tsData && Array.isArray(tsData)) {
+                tsData.forEach((day: any) => {
                     if (!day.date) return;
                     const dayDate = new Date(day.date);
                     if (dayDate >= start && dayDate <= end) {
-                        const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
-                                           (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                           (day.otStartTime && day.otStartTime.trim() !== ''));
-                        
+                        const isPresent = isDayPresent(day);
                         const isSunday = dayDate.getDay() === 0;
 
                         if (isSunday) {
@@ -196,6 +197,16 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             totalBonus += periodWorkedDays * 35;
         });
 
+        // Ensure consistency with authoritative bonusDays and bonusAmount passed from backend record
+        if (bonusDays > 0) {
+            totalDaysWorked = Math.max(totalDaysWorked, bonusDays);
+        }
+        if (bonusAmount > 0) {
+            totalBonus = bonusAmount;
+        } else {
+            totalBonus = Math.max(totalBonus, totalDaysWorked * 35);
+        }
+
         const netEarnings = totalEarnings - totalAdvance;
 
         return {
@@ -206,7 +217,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             netEarnings,
             sundayOverrideCount
         };
-    }, [history, record.period_end]);
+    }, [history, record.period_end, record.id, selectedYear, bonusDays, bonusAmount, dailyRecords]);
 
     const totalPossibleDays = useMemo(() => {
         const yearStartDate = selectedYear?.startDate ? selectedYear.startDate.split('T')[0] : '2025-10-27';

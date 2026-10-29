@@ -4,6 +4,7 @@ import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { getSettlement, getArchiveStats, getEmployeeAttendanceHistory, getEmployeePayslipsHistory, getPayrollRecord } from '../payroll/payroll.service';
 import { PayslipModal } from '../payroll/PayslipModal';
+import { isDayPresent } from '../payroll/salary-utils';
 import { useArchiveGenerator } from './hooks/useArchiveGenerator';
 
 interface SettlementData {
@@ -529,7 +530,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                 const dailyRecords = record.timesheet || [];
 
                 // Calculate derived stats from stored record
-                const presentDays = dailyRecords.filter((d: any) => (d.normalHours || 0) + (d.otHours || 0) > 0 || d.isTravel).length;
+                const presentDays = dailyRecords.filter((d: any) => isDayPresent(d) || (d.normalHours || 0) + (d.otHours || 0) > 0 || d.isTravel).length;
                 const totalOTHours = dailyRecords.reduce((sum: number, d: any) => sum + (d.otHours || 0), 0);
 
                 // Estimate hourly rate from base salary if not stored (Base Salary in record IS the calculated amount usually, but let's try to derive or use 0)

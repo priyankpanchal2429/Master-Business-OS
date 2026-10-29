@@ -232,6 +232,19 @@ export const calculateDailyStats = (
     };
 };
 
+/**
+ * Single source of truth to check if an employee worked on a given timesheet day.
+ * True if regular startTime, travelStartTime, or otStartTime is recorded.
+ */
+export const isDayPresent = (record?: { startTime?: string; travelStartTime?: string; otStartTime?: string } | null): boolean => {
+    if (!record) return false;
+    return !!(
+        (record.startTime && record.startTime.trim() !== '') ||
+        (record.travelStartTime && record.travelStartTime.trim() !== '') ||
+        (record.otStartTime && record.otStartTime.trim() !== '')
+    );
+};
+
 export const calculatePayrollTotals = (
     dailyRecords: DailyWorkRecord[],
     hourlyRate: number,
@@ -255,9 +268,8 @@ export const calculatePayrollTotals = (
         totalOTHours += ot;
         totalBasicPay += norm * rate;
         totalOTPay += ot * (rate * (Number(process.env.GLOBAL_MULTIPLIER) || 1.5));
-        if (r.startTime || r.travelStartTime || r.otStartTime) {
+        if (isDayPresent(r)) {
             presentDays++;
-            // Strict Bonus Window Check removed
         }
     });
 

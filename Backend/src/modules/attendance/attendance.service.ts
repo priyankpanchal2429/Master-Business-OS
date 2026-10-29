@@ -1,6 +1,6 @@
 import Attendance, { IAttendance } from '../../models/Attendance';
 import Employee from '../../models/Employee';
-import { PayrollRecord } from '../../models/Payroll';
+import { PayrollService } from '../payroll/payroll.service';
 
 export class AttendanceService {
   async clockPunch(
@@ -25,35 +25,9 @@ export class AttendanceService {
 
     const saved = await attendance.save();
 
-    // Sync punch to PayrollRecord timesheet for Single Source of Truth on Web & Mobile
+    // Sync punch to PayrollRecord timesheet and live recalculate bonus
     try {
-      const istTime = new Date(timestamp.getTime() + (5.5 * 3600 * 1000));
-      const dateStr = istTime.toISOString().split('T')[0];
-      const hours = String(istTime.getUTCHours()).padStart(2, '0');
-      const mins = String(istTime.getUTCMinutes()).padStart(2, '0');
-      const timeStr = `${hours}:${mins}`;
-
-      const records = await PayrollRecord.find({ employee_id: employeeId });
-      for (const rec of records) {
-        if (rec.timesheet && rec.timesheet.length > 0) {
-          let updated = false;
-          rec.timesheet = rec.timesheet.map((day: any) => {
-            if (day.date === dateStr) {
-              updated = true;
-              if (type === 'IN') {
-                return { ...day, startTime: timeStr };
-              } else if (type === 'OUT') {
-                return { ...day, endTime: timeStr };
-              }
-            }
-            return day;
-          });
-          if (updated) {
-            rec.markModified('timesheet');
-            await rec.save();
-          }
-        }
-      }
+      await PayrollService.syncPunchToTimesheet(employeeId, type, timestamp);
     } catch (e) {
       console.error('[Attendance Sync] Failed to sync punch to PayrollRecord timesheet:', e);
     }
@@ -64,11 +38,15 @@ export class AttendanceService {
   async getLogs(startDate?: string, endDate?: string): Promise<IAttendance[]> {
     const query: any = {};
     if (startDate && endDate) {
-      // Set endDate to end-of-day to include all records on the last day
-      const endOfDay = new Date(endDate);
-      endOfDay.setHours(23, 59, 59, 999);
+      // Calculate IST boundaries (+05:30) so all punches on the selected dates are included
+      const [sY, sM, sD] = startDate.split('-').map(Number);
+      const startOfDay = new Date(Date.UTC(sY, sM - 1, sD, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+
+      const [eY, eM, eD] = endDate.split('-').map(Number);
+      const endOfDay = new Date(Date.UTC(eY, eM - 1, eD, 23, 59, 59, 999) - (5.5 * 3600 * 1000));
+
       query.timestamp = {
-        $gte: new Date(startDate),
+        $gte: startOfDay,
         $lte: endOfDay
       };
     }
@@ -93,11 +71,10 @@ export class AttendanceService {
   }
 
   async getKioskLogs(employeeId: string, date: string): Promise<IAttendance[]> {
-    // Returns logs for a specific employee on a specific date (no auth required, used by Kiosk app)
-    const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
+    // Returns logs for a specific employee on a specific date using IST boundaries (+05:30)
+    const [y, m, d] = date.split('-').map(Number);
+    const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+    const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
 
     return await Attendance.find({
       employeeId,
@@ -200,41 +177,17 @@ export class AttendanceService {
     if (!attendance) {
       throw new Error('Punch not found');
     }
+    const oldTimestamp = attendance.timestamp;
     attendance.timestamp = newTimestamp;
     if (source) {
       attendance.source = source;
     }
     const saved = await attendance.save();
 
-    // Sync edit with any PayrollRecord.timesheet rows for this employee
+    // Sync edit with PayrollRecord timesheet and recalculate bonus
     try {
-      const istTime = new Date(newTimestamp.getTime() + (5.5 * 3600 * 1000));
-      const dateStr = istTime.toISOString().split('T')[0];
-      const hours = String(istTime.getUTCHours()).padStart(2, '0');
-      const mins = String(istTime.getUTCMinutes()).padStart(2, '0');
-      const timeStr = `${hours}:${mins}`;
-
-      const records = await PayrollRecord.find({ employee_id: attendance.employeeId });
-      for (const rec of records) {
-        if (rec.timesheet && rec.timesheet.length > 0) {
-          let updated = false;
-          rec.timesheet = rec.timesheet.map((day: any) => {
-            if (day.date === dateStr) {
-              updated = true;
-              if (attendance.type === 'IN') {
-                return { ...day, startTime: timeStr };
-              } else if (attendance.type === 'OUT') {
-                return { ...day, endTime: timeStr };
-              }
-            }
-            return day;
-          });
-          if (updated) {
-            rec.markModified('timesheet');
-            await rec.save();
-          }
-        }
-      }
+      await PayrollService.syncDeletePunchFromTimesheet(attendance.employeeId.toString(), attendance.type, oldTimestamp);
+      await PayrollService.syncPunchToTimesheet(attendance.employeeId.toString(), attendance.type, newTimestamp);
     } catch (e) {
       console.error('Failed to sync editPunch with PayrollRecord timesheet:', e);
     }
@@ -246,36 +199,15 @@ export class AttendanceService {
     const attendance = await Attendance.findById(id);
     if (!attendance) return false;
 
-    const empId = attendance.employeeId;
+    const empId = attendance.employeeId.toString();
     const punchType = attendance.type;
-    const istTime = new Date(attendance.timestamp.getTime() + (5.5 * 3600 * 1000));
-    const dateStr = istTime.toISOString().split('T')[0];
+    const punchTimestamp = attendance.timestamp;
 
     const result = await Attendance.findByIdAndDelete(id);
 
-    // Sync deletion with any PayrollRecord.timesheet rows for this employee
+    // Sync deletion with PayrollRecord timesheet and recalculate bonus
     try {
-      const records = await PayrollRecord.find({ employee_id: empId });
-      for (const rec of records) {
-        if (rec.timesheet && rec.timesheet.length > 0) {
-          let updated = false;
-          rec.timesheet = rec.timesheet.map((day: any) => {
-            if (day.date === dateStr) {
-              updated = true;
-              if (punchType === 'IN') {
-                return { ...day, startTime: '' };
-              } else if (punchType === 'OUT') {
-                return { ...day, endTime: '' };
-              }
-            }
-            return day;
-          });
-          if (updated) {
-            rec.markModified('timesheet');
-            await rec.save();
-          }
-        }
-      }
+      await PayrollService.syncDeletePunchFromTimesheet(empId, punchType, punchTimestamp);
     } catch (e) {
       console.error('Failed to sync deletePunch with PayrollRecord timesheet:', e);
     }
