@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { DailyWorkRecord, formatDecimalAsTime, isDayPresent } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime, isDayPresent, DAILY_BONUS_RATE } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 import { getEmployeePayslipsHistory } from './payroll.service';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
@@ -194,7 +194,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-            totalBonus += periodWorkedDays * 35;
+            totalBonus += periodWorkedDays * DAILY_BONUS_RATE;
         });
 
         // Ensure consistency with authoritative bonusDays and bonusAmount passed from backend record
@@ -204,7 +204,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         if (bonusAmount > 0) {
             totalBonus = bonusAmount;
         } else {
-            totalBonus = Math.max(totalBonus, totalDaysWorked * 35);
+            totalBonus = Math.max(totalBonus, totalDaysWorked * DAILY_BONUS_RATE);
         }
 
         const netEarnings = totalEarnings - totalAdvance;

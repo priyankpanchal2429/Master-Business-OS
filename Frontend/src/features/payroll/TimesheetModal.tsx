@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 
 import { AttendanceRow } from './AttendanceRow';
-import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime } from './salary-utils';
+import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime, DAILY_BONUS_RATE } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { format, getISOWeek, parseISO } from 'date-fns';
 import api from '../../services/api';
@@ -107,7 +107,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
         const pastDays = Math.max(0, bonusDays - initialPeriodDaysRef.current);
         return pastDays + totals.presentDays;
     }, [bonusDays, totals.presentDays]);
-    const liveBonusAmount = liveBonusDays > 0 ? liveBonusDays * 35 : bonusAmount;
+    const liveBonusAmount = liveBonusDays > 0 ? liveBonusDays * DAILY_BONUS_RATE : bonusAmount;
 
     // Period calculation
     const startDate = dailyRecords.length > 0 ? new Date(dailyRecords[0].date) : new Date();

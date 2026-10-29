@@ -233,6 +233,11 @@ export const calculateDailyStats = (
 };
 
 /**
+ * Single source of truth for daily bonus calculation rate.
+ */
+export const DAILY_BONUS_RATE = 35;
+
+/**
  * Single source of truth to check if an employee worked on a given timesheet day.
  * True if regular startTime, travelStartTime, or otStartTime is recorded.
  */

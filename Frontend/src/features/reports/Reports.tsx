@@ -9,6 +9,7 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { getEmployees } from '../employees/employee.service';
 import { getEmployeePayslipsHistory } from '../payroll/payroll.service';
+import { isDayPresent, DAILY_BONUS_RATE } from '../payroll/salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
 import { formatIndianDate } from '../../utils/dateUtils';
@@ -105,6 +106,17 @@ export const Reports: React.FC = () => {
         return saved !== 'false'; // Default to true
     });
 
+    // Ongoing/Draft Period Integration Toggle
+    const [includeOngoing, setIncludeOngoing] = useState<boolean>(() => {
+        const saved = localStorage.getItem('business_os_reports_include_ongoing');
+        return saved !== 'false'; // Default to true
+    });
+
+    const handleToggleOngoing = (checked: boolean) => {
+        setIncludeOngoing(checked);
+        localStorage.setItem('business_os_reports_include_ongoing', checked ? 'true' : 'false');
+    };
+
     // 1. Initial Load: Employees List
     useEffect(() => {
         getEmployees().then(res => {
@@ -184,9 +196,9 @@ export const Reports: React.FC = () => {
         end.setHours(23, 59, 59, 999);
 
         // Filter payslips strictly based on period start/end overlapping with range
-        // ONLY include approved/paid records to avoid draft discrepancies
-        const approvedPayslips = history.filter(p => {
-            if (p.status !== 'PAID' && p.status !== 'APPROVED') return false;
+        // Optionally include ongoing/draft periods based on user toggle
+        const activePayslips = history.filter(p => {
+            if (!includeOngoing && p.status !== 'PAID' && p.status !== 'APPROVED') return false;
             
             const pStart = p.payroll_period_id?.start_date ? new Date(p.payroll_period_id.start_date) : null;
             const pEnd = p.payroll_period_id?.end_date ? new Date(p.payroll_period_id.end_date) : null;
@@ -195,7 +207,7 @@ export const Reports: React.FC = () => {
             return pStart <= end && pEnd >= start;
         });
 
-        const detailedPeriods = approvedPayslips.map(p => {
+        const detailedPeriods = activePayslips.map(p => {
             let periodWorkedDays = 0;
             let periodAdvance = 0;
             let periodSundaysWorked = 0;
@@ -205,9 +217,7 @@ export const Reports: React.FC = () => {
                     if (!day.date) return;
                     const dayDate = new Date(day.date);
                     if (dayDate >= start && dayDate <= end) {
-                        const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
-                                           (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                           (day.otStartTime && day.otStartTime.trim() !== ''));
+                        const isPresent = isDayPresent(day);
                         
                         const isSunday = dayDate.getDay() === 0;
 
@@ -247,12 +257,13 @@ export const Reports: React.FC = () => {
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-            const periodBonus = periodWorkedDays * 35;
+            const periodBonus = periodWorkedDays * DAILY_BONUS_RATE;
             totalBonus += periodBonus;
 
             return {
                 id: p.id || (p as any)._id,
                 periodName: p.periodName !== 'Unknown Period' ? p.periodName : formatDate(p.payroll_period_id?.start_date || ''),
+                status: p.status,
                 attendanceDays: periodWorkedDays,
                 sundaysWorked: periodSundaysWorked,
                 grossEarnings: periodGross,
@@ -274,7 +285,7 @@ export const Reports: React.FC = () => {
             sundayOverrideCount,
             detailedPeriods
         };
-    }, [history, startDate, endDate]);
+    }, [history, startDate, endDate, includeOngoing]);
 
     // --- TIME SERIES CHARTS PROCESSING ---
     const visualAnalyticsData = useMemo(() => {
@@ -289,9 +300,7 @@ export const Reports: React.FC = () => {
             p.timesheet.forEach((day: any) => {
                 if (!day.date) return;
                 const dDate = new Date(day.date);
-                const isPresent = !!((day.startTime && day.startTime.trim() !== '') || 
-                                   (day.travelStartTime && day.travelStartTime.trim() !== '') || 
-                                   (day.otStartTime && day.otStartTime.trim() !== ''));
+                const isPresent = isDayPresent(day);
 
                 const isSunday = dDate.getDay() === 0;
 
@@ -445,10 +454,11 @@ export const Reports: React.FC = () => {
 
         // 3. Ledger details
         csvContent += `DETAILED HISTORY PAYOUT LEDGER\n`;
-        csvContent += `Payroll Period,Days Worked,Sundays Worked,Gross Earnings,Advance Deducted,Net Disbursed\n`;
+        csvContent += `Payroll Period,Status,Days Worked,Sundays Worked,Gross Earnings,Advance Deducted,Net Disbursed\n`;
         
         ledgerStats.detailedPeriods.forEach(p => {
-            csvContent += `"${p.periodName}",${p.attendanceDays},${p.sundaysWorked},${p.grossEarnings},${p.advanceSalary},${p.netPay}\n`;
+            const statusLabel = p.status === 'DRAFT' ? 'Ongoing' : (p.status || 'Paid');
+            csvContent += `"${p.periodName}","${statusLabel}",${p.attendanceDays},${p.sundaysWorked},${p.grossEarnings},${p.advanceSalary},${p.netPay}\n`;
         });
 
         // 4. Download Trigger
@@ -487,7 +497,7 @@ export const Reports: React.FC = () => {
                     subtitle="Visualize and analyze employee earnings, attendance, and advance records."
                     actions={
                         <div className="flex gap-4 items-center">
-                            {/* Toggle Switch */}
+                            {/* Toggle Switch: Attach to Payslips */}
                             <div className="flex items-center gap-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2 shadow-sm">
                                 <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Attach to Payslips</span>
                                 <button
@@ -496,6 +506,20 @@ export const Reports: React.FC = () => {
                                 >
                                     <span
                                         className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white dark:bg-dark-card shadow ring-0 transition duration-200 ease-in-out ${attachToPayslip ? 'translate-x-5' : 'translate-x-0'}`}
+                                    />
+                                </button>
+                            </div>
+
+                            {/* Toggle Switch: Include Ongoing Cycle */}
+                            <div className="flex items-center gap-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2 shadow-sm">
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Include Ongoing Cycle</span>
+                                <button
+                                    onClick={() => handleToggleOngoing(!includeOngoing)}
+                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${includeOngoing ? 'bg-blue-600' : 'bg-slate-200'}`}
+                                    title="Toggle inclusion of current unfinalized cycle in cumulative statistics"
+                                >
+                                    <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white dark:bg-dark-card shadow ring-0 transition duration-200 ease-in-out ${includeOngoing ? 'translate-x-5' : 'translate-x-0'}`}
                                     />
                                 </button>
                             </div>
@@ -727,7 +751,21 @@ export const Reports: React.FC = () => {
                                     ) : ledgerStats.detailedPeriods.length > 0 ? (
                                         ledgerStats.detailedPeriods.map((rec) => (
                                             <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors print-border">
-                                                <td className="p-4 pl-6 font-bold text-slate-900 dark:text-dark-text print-text-dark">{rec.periodName}</td>
+                                                <td className="p-4 pl-6 font-bold text-slate-900 dark:text-dark-text print-text-dark">
+                                                    <div className="flex items-center gap-2">
+                                                        <span>{rec.periodName}</span>
+                                                        {rec.status === 'DRAFT' && (
+                                                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 uppercase tracking-wider print:border-amber-400">
+                                                                Ongoing
+                                                            </span>
+                                                        )}
+                                                        {rec.status === 'APPROVED' && (
+                                                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 uppercase tracking-wider print:border-blue-400">
+                                                                Approved
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
                                                 <td className="p-4 text-center">
                                                     <span className="bg-slate-100 dark:bg-dark-hover text-slate-700 px-2 py-0.5 rounded text-[10px] font-bold border border-slate-200 dark:border-dark-border print-border print-text-dark print-bg-light">
                                                         {rec.attendanceDays} Days
