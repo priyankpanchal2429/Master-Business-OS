@@ -278,11 +278,8 @@ export const calculatePayrollTotals = (
         }
     });
 
-    // --- STRICT DEDUCTION RULE (User Request) ---
-    // 'loanDeduction' input is treated as "Deduction This Period"
-    // It must strictly reduce BASIC SALARY.
-
-    // 1. Adjusted Basic = Max(0, Basic - Deduction)
+    // --- DEDUCTION & EARNINGS RULES ---
+    // 1. Adjusted Basic = Max(0, Basic - Loan Deduction) for display purposes
     const originalBasic = totalBasicPay;
     const adjustedBasic = Math.max(0, originalBasic - loanDeduction);
 
@@ -290,17 +287,8 @@ export const calculatePayrollTotals = (
     // "in Gross Pay amount is basic salary dont add anything init."
     const grossPay = originalBasic;
 
-    // 3. Net Pay = (Adjusted Basic + OT + ManualAdd) - (Advance + ManualDed)
-    // Adjusted Basic has loan deducted.
-
-    // Note: Gross Pay definition is "Basic".
-    // Theoretically Gross should be Basic + OT.
-    // Backend logic: grossPay = adjustedBasic + totalOTPay.
-    // Let's stick to consistent matching with backend formula:
-    // Backend Net = (grossPay + manualAdd) - (manualDed + advanceTotal)
-    //             = (adjustedBasic + totalOTPay + manualAdd) - (manualDed + advanceDeduction)
-
-    const netPay = (adjustedBasic + totalOTPay + manualAdditions) - (advanceDeduction + manualDeductions);
+    // 3. Net Pay = Total Earnings (Basic + OT + Manual Additions) - Total Deductions (Advance + Loan + Manual Deductions)
+    const netPay = (originalBasic + totalOTPay + manualAdditions) - (advanceDeduction + loanDeduction + manualDeductions);
 
     return {
         totalDays: dailyRecords.length,

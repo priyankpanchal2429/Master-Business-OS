@@ -240,11 +240,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     const formattedPeriod = periodLabel.replace(' • ', ' - ').replace(/Week (\d+)\s*-\s*(\d+)/, 'Week $1-$2');
     const printFileName = `${indexStr} - ${record.first_name} ${record.last_name} - ${formattedPeriod}`;
 
-    // Derived Calculations
+    // Derived Calculations (Single Source of Truth: record.net_pay calculated by salary-utils)
     const basicSalary = record.base_salary; // From Payroll.tsx which passes totalBasicPay
     const totalEarnings = basicSalary + otAmount + manualAdditions;
     const totalDeductions = advanceDeduction + loanDeduction + manualDeductions;
-    const netPay = totalEarnings - totalDeductions;
+    const netPay = record.net_pay !== undefined ? record.net_pay : (totalEarnings - totalDeductions);
     const totalDays = dailyRecords.length;
 
     // Split records into weeks for display

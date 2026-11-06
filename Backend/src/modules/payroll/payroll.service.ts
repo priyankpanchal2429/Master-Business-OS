@@ -670,8 +670,8 @@ export class PayrollService {
             // Requirement: "Employee never sees negative payout".
             // If Net Pay is negative, Convert to Carry Forward.
 
-            // Calculate "Real" Net Pay first
-            const realNetPay = Math.round((grossPay + finalAdditions) - finalDeductions);
+            // Calculate "Real" Net Pay: (Basic + OT + Manual Additions) - (Loan Deduction + Advances + Manual Deductions)
+            const realNetPay = Math.round((originalBasic + totalOTPay + finalAdditions) - (deductionThisPeriod + finalDeductions));
 
             // Logic Changed: We no longer carry forward. Net Pay can be negative or just negative
             // If requirement is "Employee never sees negative payout" but we removed "Previous Balance" function?
