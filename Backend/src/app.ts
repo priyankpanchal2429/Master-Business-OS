@@ -23,6 +23,7 @@ import biometricRoutes from './modules/biometric/biometric.routes';
 import dailyCashRoutes from './modules/dailyCash/dailyCash.routes';
 import courierRoutes from './modules/courier/courier.routes';
 import businessYearRoutes from './modules/businessYear/businessYear.routes';
+import { AppError } from './errors/AppError';
 
 const app: Application = express();
 
@@ -123,16 +124,38 @@ app.use('/cdata', biometricRoutes);
 app.use('/api/biometric', biometricRoutes);
 // 404 Handler
 app.use((req: Request, res: Response) => {
-    res.status(404).json({ message: `Not Found: ${req.originalUrl} (Method: ${req.method})` });
+    res.status(404).json({
+        success: false,
+        error: {
+            code: 'NOT_FOUND',
+            message: `Route not found: ${req.method} ${req.originalUrl}`
+        }
+    });
 });
 
 // Global Error Handler
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-    console.error(err.stack);
-    // DEBUG MODE: Show actual error in production to debug 500
-    res.status(500).json({
-        message: err.message,
-        stack: config.env === 'development' ? err.stack : undefined
+app.use((err: Error | AppError, req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof AppError) {
+        return res.status(err.statusCode).json({
+            success: false,
+            error: {
+                code: err.code,
+                message: err.message,
+                details: err.details
+            }
+        });
+    }
+
+    console.error(`[Unhandled Server Error] ${req.method} ${req.originalUrl}:`, err);
+
+    const isDev = config.env === 'development';
+    return res.status(500).json({
+        success: false,
+        error: {
+            code: 'INTERNAL_SERVER_ERROR',
+            message: isDev ? err.message : 'An unexpected internal error occurred on the server.',
+            stack: isDev ? err.stack : undefined
+        }
     });
 });
 

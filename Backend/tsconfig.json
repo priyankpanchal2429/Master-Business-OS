@@ -9,7 +9,11 @@
     "strict": true,
     "skipLibCheck": true
   },
+  "include": [
+    "src/**/*"
+  ],
   "exclude": [
+    "vitest.config.mts",
     "tests",
     "node_modules"
   ]

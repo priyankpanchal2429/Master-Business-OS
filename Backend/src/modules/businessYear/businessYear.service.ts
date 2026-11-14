@@ -1,4 +1,5 @@
 import BusinessYear, { IBusinessYear, BusinessYearStatus } from '../../models/BusinessYear';
+import { BadRequestError, NotFoundError, BusinessYearLockedError } from '../../errors/AppError';
 
 export class BusinessYearService {
     /**
@@ -77,11 +78,11 @@ export class BusinessYearService {
         const freezeEndDate = data.freezeEndDate ? new Date(data.freezeEndDate) : null;
 
         if (endDate && endDate <= startDate) {
-            throw new Error('End date must be strictly after start date.');
+            throw new BadRequestError('End date must be strictly after start date.', 'INVALID_BUSINESS_YEAR_DATES');
         }
 
         if (freezeStartDate && freezeEndDate && freezeEndDate <= freezeStartDate) {
-            throw new Error('Freeze end date must be strictly after freeze start date.');
+            throw new BadRequestError('Freeze end date must be strictly after freeze start date.', 'INVALID_FREEZE_DATES');
         }
 
         return BusinessYear.create({
@@ -130,12 +131,23 @@ export class BusinessYearService {
     }
 
     /**
+     * Asserts that an operating year can receive modifications.
+     * Closed or frozen years reject writes.
+     */
+    static assertYearModifiable(year: { status?: string; name?: string }): void {
+        if (!year) return;
+        if (year.status === 'CLOSED') {
+            throw new BusinessYearLockedError(year.name || 'Historical Operating Year');
+        }
+    }
+
+    /**
      * Activate a specific year as the current operating year.
      */
     static async activateYear(id: string): Promise<IBusinessYear | null> {
         const target = await BusinessYear.findById(id);
         if (!target) {
-            throw new Error('Business year not found.');
+            throw new NotFoundError('Business year not found.', 'YEAR_NOT_FOUND');
         }
 
         // Set all others isCurrent: false. If previous was ACTIVE, mark as CLOSED.

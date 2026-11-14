@@ -98,6 +98,13 @@ export class BonusService {
     /**
      * Checks if a date falls strictly within the bonus strategy window (inclusive).
      */
+    static isInBonusWindow(strategy: BonusStrategy, date: string | Date): boolean {
+        return this.isDateInBonusYear(date, strategy.startDate, strategy.endDate);
+    }
+
+    /**
+     * Checks if a date falls strictly within the bonus strategy window (inclusive).
+     */
     static isDateInBonusYear(date: string | Date, customStart?: Date, customEnd?: Date | null): boolean {
         if (!date) return false;
         let d: Date;
