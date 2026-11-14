@@ -298,7 +298,7 @@ export const Reports: React.FC = () => {
 
         chronologicalPeriods.forEach(p => {
             if (!p.timesheet) return;
-            p.timesheet.forEach((day: any) => {
+            p.timesheet.forEach((day: PayslipDay) => {
                 if (!day.date) return;
                 const dDate = new Date(day.date);
                 const isPresent = isDayPresent(day);
@@ -871,7 +871,7 @@ export const Reports: React.FC = () => {
                                         <YAxis stroke="#64748b" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
                                         <Tooltip 
                                             contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', color: '#0f172a' }}
-                                            formatter={(value: any) => [formatCurrency(value), '']}
+                                            formatter={(value: unknown) => [formatCurrency(Number(value) || 0), '']}
                                         />
                                         <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px', color: '#64748b' }} />
                                         <Area type="monotone" dataKey="Cumulative Earnings" stroke="#10b981" fillOpacity={1} fill="url(#colorEgrowth)" name="Cumulative Earnings Growth" strokeWidth={2} />
@@ -907,7 +907,7 @@ export const Reports: React.FC = () => {
                                         <YAxis stroke="#64748b" fontSize={9} tickLine={false} tickFormatter={(val) => `₹${val / 1000}k`} />
                                         <Tooltip 
                                             contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', color: '#0f172a' }}
-                                            formatter={(value: any) => [formatCurrency(value), '']}
+                                            formatter={(value: unknown) => [formatCurrency(Number(value) || 0), '']}
                                         />
                                         <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px', color: '#64748b' }} />
                                         <Bar dataKey="Advance Taken" fill="#f43f5e" radius={[4, 4, 0, 0]} name="Advance Deducted" />

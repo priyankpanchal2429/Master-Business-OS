@@ -1,5 +1,13 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export interface ISalaryHistoryEntry {
+    amount: number;
+    currency: string;
+    effective_date: Date;
+    end_date?: Date;
+    created_at: Date;
+}
+
 export interface IEmployee extends Document {
     user_id: mongoose.Types.ObjectId;
     first_name: string;
@@ -33,13 +41,7 @@ export interface IEmployee extends Document {
     date_of_birth?: Date;
     break_time?: number; // Minutes
 
-    salary_history?: {
-        amount: number;
-        currency: string;
-        effective_date: Date;
-        end_date?: Date;
-        created_at: Date;
-    }[];
+    salary_history?: ISalaryHistoryEntry[];
 
     // Resignation Fields
     resign_date?: Date;

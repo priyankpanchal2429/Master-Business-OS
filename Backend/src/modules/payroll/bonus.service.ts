@@ -1,4 +1,4 @@
-import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
+import { PayrollPeriod, PayrollRecord, ITimesheetEntry, IPayrollPeriod, IPayrollRecord } from '../../models/Payroll';
 import { BusinessYearService } from '../businessYear/businessYear.service';
 
 export interface BonusStrategy {
@@ -128,7 +128,7 @@ export class BonusService {
     /**
      * Determines if a timesheet day counts as "present" (worked regular, travel, or overtime).
      */
-    static isDayPresent(day: any): boolean {
+    static isDayPresent(day?: Partial<ITimesheetEntry> | null): boolean {
         if (!day) return false;
         return !!(
             (day.startTime && day.startTime.trim() !== '') ||
@@ -141,8 +141,9 @@ export class BonusService {
      * Determines if a timesheet day qualifies for bonus tracking:
      * Must be marked present AND the day date must fall within the strategy window.
      */
-    static isDayBonusEligible(day: any, strategy?: BonusStrategy): boolean {
+    static isDayBonusEligible(day: Partial<ITimesheetEntry>, strategy?: BonusStrategy): boolean {
         if (!this.isDayPresent(day)) return false;
+        if (!day.date) return false;
         const activeStrategy = strategy || this.getStrategyForDate(day.date);
         return this.isDateInBonusYear(day.date, activeStrategy.startDate, activeStrategy.endDate);
     }
@@ -150,7 +151,7 @@ export class BonusService {
     /**
      * Counts present bonus days in a timesheet array.
      */
-    static countBonusDays(timesheet: any[], strategy?: BonusStrategy): number {
+    static countBonusDays(timesheet: Partial<ITimesheetEntry>[], strategy?: BonusStrategy): number {
         if (!Array.isArray(timesheet)) return 0;
         let count = 0;
         for (const day of timesheet) {
@@ -181,7 +182,7 @@ export class BonusService {
             return statsMap;
         }
 
-        const previousPeriodIds = previousPeriods.map((p: any) => p._id);
+        const previousPeriodIds = previousPeriods.map((p) => p._id);
         const previousRecords = await PayrollRecord.find({
             payroll_period_id: { $in: previousPeriodIds }
         }).select('employee_id timesheet base_salary').lean();
@@ -224,7 +225,7 @@ export class BonusService {
     static async calculateBonusForRecord(
         employeeId: string,
         periodStartDate: Date | string,
-        currentTimesheet: any[],
+        currentTimesheet: Partial<ITimesheetEntry>[],
         currentPeriodSalary: number = 0
     ): Promise<{
         strategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
@@ -251,7 +252,7 @@ export class BonusService {
         let previousTotalBonus = 0;
 
         if (previousPeriods.length > 0) {
-            const previousPeriodIds = previousPeriods.map((p: any) => p._id);
+            const previousPeriodIds = previousPeriods.map((p) => p._id);
             const previousRecords = await PayrollRecord.find({
                 employee_id: employeeId,
                 payroll_period_id: { $in: previousPeriodIds }

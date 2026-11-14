@@ -1,4 +1,27 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { IEmployee } from './Employee';
+
+export interface ITimesheetEntry {
+    date: string;
+    startTime: string;
+    endTime: string;
+    breakMinutes: number;
+    isTravel: boolean;
+    travelStartTime?: string;
+    travelEndTime?: string;
+    otStartTime?: string;
+    otEndTime?: string;
+    normalHours: number;
+    otHours: number;
+    dailyEarnings: number;
+}
+
+export interface IAdvanceEntry {
+    id: string;
+    amount: number;
+    reason: string;
+    date: string;
+}
 
 export interface IPayrollPeriod extends Document {
     start_date: Date;
@@ -33,29 +56,16 @@ export interface IPayrollRecord extends Document {
     manual_additions: number;
     manual_deductions: number;
     manual_reason: string;
-    timesheet: {
-        date: string;
-        startTime: string;
-        endTime: string;
-        breakMinutes: number;
-        isTravel: boolean;
-        travelStartTime: string;
-        travelEndTime: string;
-        otStartTime: string;
-        otEndTime: string;
-        normalHours: number;
-        otHours: number;
-        dailyEarnings: number;
-    }[];
-    advance_entries: {
-        id: string;
-        amount: number;
-        reason: string;
-        date: string;
-    }[];
+    timesheet: ITimesheetEntry[];
+    advance_entries: IAdvanceEntry[];
     status: 'DRAFT' | 'APPROVED' | 'PAID';
     createdAt: Date;
     updatedAt: Date;
+}
+
+export interface IPopulatedPayrollRecord extends Omit<IPayrollRecord, 'payroll_period_id' | 'employee_id'> {
+    payroll_period_id: IPayrollPeriod;
+    employee_id: IEmployee;
 }
 
 const PayrollRecordSchema: Schema = new Schema({

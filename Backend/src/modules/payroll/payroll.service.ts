@@ -1,5 +1,5 @@
-import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
-import Employee from '../../models/Employee';
+import { PayrollPeriod, PayrollRecord, IPayrollPeriod, IPayrollRecord, ITimesheetEntry, IAdvanceEntry } from '../../models/Payroll';
+import Employee, { IEmployee, ISalaryHistoryEntry } from '../../models/Employee';
 import Attendance from '../../models/Attendance';
 import AuditLog from '../../models/AuditLog';
 import { CreatePeriodDTO, UpdateRecordDTO } from './payroll.types';
@@ -68,7 +68,7 @@ export class PayrollService {
                 const base = effectiveSalary;
                 const additions = 0;
                 let deductions = 0;
-                let advanceEntries: any[] = [];
+                let advanceEntries: IAdvanceEntry[] = [];
 
                 // --- CARRYFORWARD CHECK --- REMOVED
 
@@ -116,14 +116,14 @@ export class PayrollService {
     static async updatePayslip(actorId: string, recordId: string, data: UpdateRecordDTO) {
         try {
             // 1. Get Record & Period Status
-            const record: any = await PayrollRecord.findById(recordId).populate('payroll_period_id');
+            const record = await PayrollRecord.findById(recordId).populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id');
             if (!record) throw new Error('Payslip not found');
 
             // SHORT-CIRCUIT: If ONLY updating STATUS, skip all recalculations
             // This prevents "Net Pay cannot be negative" errors when simply marking as Paid,
             // because the recalculation logic violates the strict formula if some fields (like OT) are missing from 'data'.
             const keys = Object.keys(data);
-            if (keys.length === 1 && keys[0] === 'status') {
+            if (keys.length === 1 && data.status) {
                 record.status = data.status;
                 await record.save();
 
@@ -195,7 +195,10 @@ export class PayrollService {
      * - Finds the latest record where effective_date <= periodStartDate.
      * - Fallback to current base/per_day if no history found (migration safety).
      */
-    public static getEffectiveSalary(emp: any, periodStartDate: Date | string): number {
+    public static getEffectiveSalary(
+        emp: IEmployee | (Partial<IEmployee> & { salary_history?: ISalaryHistoryEntry[]; per_day_salary?: number; base_salary?: number }),
+        periodStartDate: Date | string
+    ): number {
         const pDate = new Date(periodStartDate);
 
         // Safety: If no history, use current
@@ -205,7 +208,7 @@ export class PayrollService {
 
         // 1. Check for Specific Date Range Match (High Priority)
         // Used for "Week 44-50" overrides
-        const rangeMatch = emp.salary_history.find((rec: any) => {
+        const rangeMatch = emp.salary_history.find((rec: ISalaryHistoryEntry) => {
             if (!rec.effective_date || !rec.end_date) return false;
             const start = new Date(rec.effective_date);
             const end = new Date(rec.end_date);
@@ -214,23 +217,16 @@ export class PayrollService {
         });
 
         if (rangeMatch) {
-                        // console.log cleared`);
             return rangeMatch.amount;
         }
 
         // 2. Standard Logic (Descending Effective Date)
         // Sort history descending by effective date
-        const sorted = [...emp.salary_history].sort((a: any, b: any) =>
+        const sorted = [...emp.salary_history].sort((a: ISalaryHistoryEntry, b: ISalaryHistoryEntry) =>
             new Date(b.effective_date).getTime() - new Date(a.effective_date).getTime()
         );
 
-        // Find match where effective_date <= periodStartDate AND (no end_date OR end_date >= periodStartDate)
-        // Actually, for standard "effective from X", we just need the latest record <= X.
-        // But we should ignore records that have an explicit end_date in the past?
-        // Logic: Standard records usually don't have end_date. They are "effective until replaced".
-        // Records WITH end_date are "temporary overrides".
-
-        const match = sorted.find((rec: any) => {
+        const match = sorted.find((rec: ISalaryHistoryEntry) => {
             const startDate = new Date(rec.effective_date);
             // If it has an end_date, and our pDate is AFTER it, this record is EXPIRED.
             if (rec.end_date && pDate > new Date(rec.end_date)) return false;
@@ -296,7 +292,7 @@ export class PayrollService {
                     }
 
                     let updated = false;
-                    let targetDay = timesheet.find((d: any) => d.date === dateStr);
+                    let targetDay = timesheet.find((d: ITimesheetEntry) => d.date === dateStr);
                     if (!targetDay) {
                         targetDay = {
                             date: dateStr,
@@ -313,7 +309,7 @@ export class PayrollService {
                             dailyEarnings: 0
                         };
                         timesheet.push(targetDay);
-                        timesheet.sort((a: any, b: any) => a.date.localeCompare(b.date));
+                        timesheet.sort((a: ITimesheetEntry, b: ITimesheetEntry) => a.date.localeCompare(b.date));
                     }
 
                     if (punchType === 'IN') {
@@ -376,7 +372,7 @@ export class PayrollService {
             let earliestIn = '';
             let latestOut = '';
 
-            remainingPunches.forEach((p: any) => {
+            remainingPunches.forEach((p: { timestamp: Date; type: string }) => {
                 const pIst = new Date(p.timestamp.getTime() + (5.5 * 3600 * 1000));
                 const h = String(pIst.getUTCHours()).padStart(2, '0');
                 const min = String(pIst.getUTCMinutes()).padStart(2, '0');
@@ -388,13 +384,13 @@ export class PayrollService {
                 }
             });
 
-            const records = await PayrollRecord.find({ employee_id: employeeId }).populate('payroll_period_id');
+            const records = await PayrollRecord.find({ employee_id: employeeId }).populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id');
             for (const rec of records) {
-                const period = rec.payroll_period_id as any;
+                const period = rec.payroll_period_id;
                 if (!period || !rec.timesheet) continue;
 
                 let updated = false;
-                rec.timesheet = rec.timesheet.map((day: any) => {
+                rec.timesheet = rec.timesheet.map((day: ITimesheetEntry) => {
                     if (day.date === dateStr) {
                         updated = true;
                         if (punchType === 'IN') {
@@ -431,9 +427,21 @@ export class PayrollService {
      * Save Timesheet Data
      * - Updates timesheet array AND calculated totals from SERVER SIDE Logic
      */
-    static async saveTimesheet(actorId: string, recordId: string, data: { timesheet: any[], advance_entries?: any[], loan_emi_amount?: number, stats?: any, manual_additions?: number, manual_deductions?: number, manual_reason?: string }) {
+    static async saveTimesheet(
+        actorId: string,
+        recordId: string,
+        data: {
+            timesheet: ITimesheetEntry[];
+            advance_entries?: IAdvanceEntry[];
+            loan_emi_amount?: number;
+            stats?: Record<string, unknown>;
+            manual_additions?: number;
+            manual_deductions?: number;
+            manual_reason?: string;
+        }
+    ) {
         try {
-            const record: any = await PayrollRecord.findById(recordId).populate({
+            const record = await PayrollRecord.findById(recordId).populate<{ payroll_period_id: IPayrollPeriod }>({
                 path: 'payroll_period_id',
             });
 
@@ -441,7 +449,7 @@ export class PayrollService {
             if (record.payroll_period_id.status === 'PAID') throw new Error('Cannot edit timesheet for PAID period');
 
             // Fetch Employee to get Rate Rules
-            const emp: any = await Employee.findById(record.employee_id);
+            const emp = await Employee.findById(record.employee_id);
             if (!emp) throw new Error('Employee profile not found');
 
             // --- SALARY HISTORY RESOLUTION ---
@@ -458,7 +466,7 @@ export class PayrollService {
             let normalEarnings = 0;
             let otEarnings = 0;
 
-            const processedTimesheet = await Promise.all(data.timesheet.map(async (day: any) => {
+            const processedTimesheet = await Promise.all(data.timesheet.map(async (day: ITimesheetEntry) => {
                 const stats = this.calculateDailyEarnings(emp, day, hourlyRate);
 
                 // Sync Attendance collection for Single Source of Truth across Web & Mobile
@@ -574,24 +582,23 @@ export class PayrollService {
 
             // Advances
             let advanceTotal = 0;
-            let finalAdvanceEntries: any[] = [];
+            let finalAdvanceEntries: IAdvanceEntry[] = [];
 
             // 1. Get Previous Period Carryforward (Server Authority) - REMOVED
 
             // 2. Merge with User provided advances (if any) or existing non-carryforward ones
-            // Since we removed automated carryforward, we just take user entries.
             if (data.advance_entries) {
                 // Filter out any client-sent carryforward to avoid tampering if it was sent
-                const userEntries = data.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
+                const userEntries = data.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
                 finalAdvanceEntries = [...finalAdvanceEntries, ...userEntries];
             } else if (record.advance_entries && record.advance_entries.length > 0) {
                 // Keep existing entries
-                const existingUserEntries = record.advance_entries.filter((e: any) => e.id !== 'carryforward_prev_period');
+                const existingUserEntries = record.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
                 finalAdvanceEntries = [...finalAdvanceEntries, ...existingUserEntries];
             }
 
             record.advance_entries = finalAdvanceEntries;
-            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: any) => sum + Math.max(0, Number(entry.amount) || 0), 0);
+            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: IAdvanceEntry) => sum + Math.max(0, Number(entry.amount) || 0), 0);
             totalDeductions += advanceTotal;
 
 
@@ -600,7 +607,7 @@ export class PayrollService {
             const startDate = record.payroll_period_id.start_date;
             const endDate = record.payroll_period_id.end_date;
 
-            const ledger = await LoanService.getOrInitLedger(record.employee_id, startDate, endDate);
+            const ledger = await LoanService.getOrInitLedger(record.employee_id.toString(), startDate, endDate);
             const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
 
             if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
@@ -625,7 +632,7 @@ export class PayrollService {
             let totalBasicPay = 0;
             let totalOTPay = 0;
 
-            processedTimesheet.forEach((day: any) => {
+            processedTimesheet.forEach((day: ITimesheetEntry) => {
                 const nHours = day.normalHours || 0;
                 const oHours = day.otHours || 0;
                 totalBasicPay += nHours * hourlyRate;
@@ -746,7 +753,10 @@ export class PayrollService {
      * - Per Day: Per Day Amount / (Shift Hours - Break Hours)
      * - USES EFFECTIVE SALARY from HISTORY
      */
-    private static getHourlyRate(emp: any, periodStartDate?: Date | string): number {
+    private static getHourlyRate(
+        emp: IEmployee | (Partial<IEmployee> & { shift_start_time?: string; shift_end_time?: string; break_time?: number; per_day_salary?: number; base_salary?: number; salary_history?: ISalaryHistoryEntry[] }),
+        periodStartDate?: Date | string
+    ): number {
         // 1. Determine Shift Duration (Hours)
         let hoursPerDay = 8; // Default fallback
 
@@ -828,7 +838,11 @@ export class PayrollService {
         return h + m / 60;
     }
 
-    public static calculateDailyEarnings(emp: any, dayRecord: any, hourlyRate: number) {
+    public static calculateDailyEarnings(
+        emp: IEmployee | (Partial<IEmployee> & { per_day_salary?: number; base_salary?: number }),
+        dayRecord: ITimesheetEntry,
+        hourlyRate: number
+    ) {
         // Default to Regular if not specified
         const regularStart = dayRecord.startTime;
         const regularEnd = dayRecord.endTime;
@@ -959,7 +973,7 @@ export class PayrollService {
             await period.save();
 
             // 2. Process Records - Removed Loan Logic
-            const records: any[] = await PayrollRecord.find({ payroll_period_id: periodId });
+            const records = await PayrollRecord.find({ payroll_period_id: periodId });
 
             for (const record of records) {
                 if (record.status !== 'PAID') {
@@ -990,25 +1004,27 @@ export class PayrollService {
     }
 
     static async getPayslips(periodId: string) {
-        const records: any = await PayrollRecord.find({ payroll_period_id: periodId })
-            .populate({
+        const records = await PayrollRecord.find({ payroll_period_id: periodId })
+            .populate<{ employee_id: IEmployee & { user_id?: { email: string; status: string } } }>({
                 path: 'employee_id',
                 populate: { path: 'user_id', select: 'email status' }
             })
-            .sort({ 'employee_id.first_name': 1 }); // Sorting by joined field is complex in standard driver; manual sort might be needed or ignored
+            .sort({ 'employee_id.first_name': 1 });
 
         // Transform to flat structure for frontend
-        return records.map((rec: any) => ({
-            ...rec.toObject(),
-            first_name: rec.employee_id?.first_name,
-            last_name: rec.employee_id?.last_name,
-            job_title: rec.employee_id?.job_title,
-            department: rec.employee_id?.department,
-            employee_status: rec.employee_id?.user_id?.status, // or from user
-            email: rec.employee_id?.user_id?.email,
-            // Keep clean structure
-            employee_id: rec.employee_id?._id
-        }));
+        return records.map((rec) => {
+            const emp = rec.employee_id;
+            return {
+                ...rec.toObject(),
+                first_name: emp?.first_name,
+                last_name: emp?.last_name,
+                job_title: emp?.job_title,
+                department: emp?.department,
+                employee_status: emp?.user_id?.status,
+                email: emp?.user_id?.email,
+                employee_id: emp?._id
+            };
+        });
     }
 
     /**
@@ -1034,7 +1050,7 @@ export class PayrollService {
                     .select('_id first_name last_name job_title profile_picture date_of_birth mobile_number')
                     .lean();
 
-                const attendanceDetails = activeEmployees.map((emp: any) => ({
+                const attendanceDetails = activeEmployees.map((emp) => ({
                     id: emp._id,
                     name: `${emp.first_name} ${emp.last_name}`,
                     role: emp.job_title,
@@ -1072,7 +1088,7 @@ export class PayrollService {
             ]);
 
             // Set of active, non-deleted employee IDs (Single Source of Truth)
-            const activeEmpIdSet = new Set(allEmployees.map((e: any) => e._id.toString()));
+            const activeEmpIdSet = new Set(allEmployees.map((e) => e._id.toString()));
 
             // Previous bonus stats fallback map in case records in a new period are not yet saved
             const prevBonusStatsMap = await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date);
@@ -1082,10 +1098,10 @@ export class PayrollService {
             let totalSalary = 0;
             let totalBonus = 0;
 
-            const recordMap = new Map();
+            const recordMap = new Map<string, typeof currentRecords[0]>();
 
             // Build calculations strictly from active employee records
-            currentRecords.forEach((r: any) => {
+            currentRecords.forEach((r) => {
                 const empId = r.employee_id.toString();
                 if (!activeEmpIdSet.has(empId)) {
                     // Skip soft-deleted or resigned employees
@@ -1095,7 +1111,7 @@ export class PayrollService {
                 recordMap.set(empId, r);
 
                 // Check if timesheet has activity
-                const hasWork = r.timesheet && r.timesheet.some((day: any) => day.startTime && day.startTime.trim() !== '');
+                const hasWork = r.timesheet && (r.timesheet as ITimesheetEntry[]).some((day: ITimesheetEntry) => day.startTime && day.startTime.trim() !== '');
 
                 // Bonus amount: use stored amount, or fallback to accrued previous bonus if unsaved
                 let empBonus = r.bonus_amount_till_date || 0;
@@ -1119,14 +1135,23 @@ export class PayrollService {
             });
 
             // 4. Build attendance details
-            const totalEmployees = allEmployees.length;
             let presentCount = 0;
-            const attendanceDetails: any[] = [];
+            const attendanceDetails: Array<{
+                id: unknown;
+                name: string;
+                role?: string;
+                status: string;
+                punchIn: string;
+                punchOut: string;
+                profile_picture: string;
+                date_of_birth?: Date;
+                mobile_number?: string;
+            }> = [];
 
             for (const emp of allEmployees) {
-                const empId = (emp._id as any).toString();
+                const empId = emp._id.toString();
                 const record = recordMap.get(empId);
-                const dayEntry = record?.timesheet?.find((t: any) => t.date === todayStr);
+                const dayEntry = (record?.timesheet as ITimesheetEntry[] | undefined)?.find((t: ITimesheetEntry) => t.date === todayStr);
                 const isPresent = !!(dayEntry && dayEntry.startTime);
 
                 if (isPresent) presentCount++;
@@ -1153,8 +1178,8 @@ export class PayrollService {
                 totalBonus: Math.round(totalBonus),
                 attendance: {
                     present: presentCount,
-                    absent: Math.max(0, totalEmployees - presentCount),
-                    total: totalEmployees,
+                    absent: Math.max(0, allEmployees.length - presentCount),
+                    total: allEmployees.length,
                     details: attendanceDetails
                 }
             };
@@ -1203,17 +1228,14 @@ export class PayrollService {
             .populate('user_id', 'email status')
             .sort({ sequence: 1, first_name: 1 });
 
-        return employees.map((emp: any) => {
+        return employees.map((emp) => {
             // Calculate effective salary if period is provided
             let effectivePerDaySalary = emp.per_day_salary;
             if (periodStartDate) {
                 effectivePerDaySalary = this.getEffectiveSalary(emp, periodStartDate);
-                // Debug log for Dev
-                if (emp.first_name === 'Dev') {
-                                        // console.log cleared
-                                        // console.log cleared);
-                }
             }
+
+            const populatedUser = emp.user_id as unknown as { email?: string; status?: string } | undefined;
 
             return {
                 id: emp._id,
@@ -1222,8 +1244,8 @@ export class PayrollService {
                 last_name: emp.last_name,
                 job_title: emp.job_title,
                 department: emp.department,
-                status: emp.user_id?.status || 'ACTIVE',
-                email: emp.user_id?.email,
+                status: populatedUser?.status || 'ACTIVE',
+                email: populatedUser?.email,
                 mobile_number: emp.mobile_number,
                 shift_start_time: emp.shift_start_time,
                 shift_end_time: emp.shift_end_time,
@@ -1256,14 +1278,34 @@ export class PayrollService {
             ? await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date)
             : {};
 
-        // Transform into a Map-like structure or Array for easy frontend consumption
-        const logs: Record<string, any> = {};
+        interface IAttendanceLogRecord {
+            recordId: unknown;
+            timesheet: ITimesheetEntry[];
+            advanceEntries: IAdvanceEntry[];
+            loanEmiAmount: number;
+            manualAdditions: number;
+            manualDeductions: number;
+            total_present_days_till_date: number;
+            bonus_amount_till_date: number;
+            totals: {
+                additions: number;
+                deductions: number;
+                loanEmiAmount: number;
+                netPay: number;
+                status: string;
+            };
+            loanOpeningBalance?: number;
+            loanClosingBalance?: number;
+        }
 
-        records.forEach((rec: any) => {
+        // Transform into a Map-like structure or Array for easy frontend consumption
+        const logs: Record<string, IAttendanceLogRecord> = {};
+
+        records.forEach((rec) => {
             const empId = rec.employee_id.toString();
 
             // Check if timesheet has been saved (has any entries with any time)
-            const timesheetSaved = (rec.timesheet || []).some((day: any) => 
+            const timesheetSaved = (rec.timesheet as ITimesheetEntry[] || []).some((day: ITimesheetEntry) => 
                 (day.startTime && day.startTime.trim() !== '') || 
                 (day.travelStartTime && day.travelStartTime.trim() !== '') || 
                 (day.otStartTime && day.otStartTime.trim() !== '')
@@ -1422,18 +1464,27 @@ export class PayrollService {
     static async getEmployeeAttendanceHistory(employeeId: string) {
         // Fetch all payroll records for this employee
         const records = await PayrollRecord.find({ employee_id: employeeId })
-            .populate('payroll_period_id')
+            .populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id')
             .sort({ createdAt: -1 }) // Newest first
             .lean();
 
-        const history: any[] = [];
+        const history: Array<{
+            date: string;
+            period: string;
+            clockIn: string;
+            clockOut: string;
+            duration: string;
+            status: string;
+            otHours: string;
+            dailyEarnings: number;
+        }> = [];
 
         for (const record of records) {
-            const period: any = record.payroll_period_id;
+            const period = record.payroll_period_id;
             if (!period) continue;
 
             if (record.timesheet && Array.isArray(record.timesheet)) {
-                record.timesheet.forEach((day: any) => {
+                (record.timesheet as ITimesheetEntry[]).forEach((day: ITimesheetEntry) => {
                     const totalHours = (day.normalHours || 0) + (day.otHours || 0);
                     // Show if there is any duration or clock-in
                     if (totalHours > 0 || (day.startTime && day.startTime.trim() !== '')) {
@@ -1461,12 +1512,12 @@ export class PayrollService {
      */
     static async getEmployeePayslips(employeeId: string) {
         const records = await PayrollRecord.find({ employee_id: employeeId })
-            .populate('payroll_period_id')
+            .populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id')
             .sort({ createdAt: -1 }) // Newest records first
             .lean();
 
-        return records.map((record: any) => {
-            const period: any = record.payroll_period_id;
+        return records.map((record) => {
+            const period = record.payroll_period_id;
             
             let periodName = 'Unknown Period';
             if (period && period.start_date && period.end_date) {
