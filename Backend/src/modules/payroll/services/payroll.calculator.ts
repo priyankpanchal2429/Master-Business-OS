@@ -1,0 +1,211 @@
+import { IEmployee, ISalaryHistoryEntry } from '../../../models/Employee';
+import { ITimesheetEntry } from '../../../models/Payroll';
+
+export interface IDailyEarningsResult {
+    normalHours: number;
+    otHours: number;
+    earnings: number;
+}
+
+export type EmployeeSalaryProfile = IEmployee | (Partial<IEmployee> & {
+    shift_start_time?: string;
+    shift_end_time?: string;
+    break_time?: number;
+    per_day_salary?: number;
+    base_salary?: number;
+    salary_history?: Partial<ISalaryHistoryEntry>[];
+});
+
+/**
+ * Pure Mathematical Calculation Engine for Payroll
+ * Contains ZERO database calls and zero side effects.
+ * 100% deterministic and unit-testable.
+ */
+export class PayrollCalculator {
+    /**
+     * Resolves the effective salary for an employee as of a specific date,
+     * taking into account date ranges and descending effective dates from salary history.
+     */
+    public static getEffectiveSalary(
+        emp: EmployeeSalaryProfile,
+        periodStartDate: Date | string
+    ): number {
+        const pDate = new Date(periodStartDate);
+
+        // Safety: If no history, use current
+        if (!emp.salary_history || emp.salary_history.length === 0) {
+            return emp.per_day_salary || emp.base_salary || 0;
+        }
+
+        // 1. Check for Specific Date Range Match (High Priority)
+        const rangeMatch = emp.salary_history.find((rec: Partial<ISalaryHistoryEntry>) => {
+            if (!rec.effective_date || !rec.end_date) return false;
+            const start = new Date(rec.effective_date);
+            const end = new Date(rec.end_date);
+            return pDate >= start && pDate <= end;
+        });
+
+        if (rangeMatch && rangeMatch.amount !== undefined) {
+            return rangeMatch.amount;
+        }
+
+        // 2. Standard Logic (Descending Effective Date)
+        const sorted = [...emp.salary_history].sort((a: Partial<ISalaryHistoryEntry>, b: Partial<ISalaryHistoryEntry>) =>
+            new Date(b.effective_date || 0).getTime() - new Date(a.effective_date || 0).getTime()
+        );
+
+        const match = sorted.find((rec: Partial<ISalaryHistoryEntry>) => {
+            if (!rec.effective_date) return false;
+            const startDate = new Date(rec.effective_date);
+            if (rec.end_date && pDate > new Date(rec.end_date)) return false;
+            return startDate <= pDate;
+        });
+
+        if (match && match.amount !== undefined) {
+            return match.amount;
+        }
+
+        return emp.per_day_salary || emp.base_salary || 0;
+    }
+
+    /**
+     * Converts a time string (e.g., "09:00", "9:30am", "6:00pm", "18:00") into a decimal hour number.
+     */
+    public static timeToDecimal(time: string): number {
+        if (!time) return 0;
+        const clean = time.toLowerCase().trim();
+        const [hStr, mStr] = clean.split(':');
+
+        let offset = 0;
+        let cleanM = mStr || '';
+        let cleanH = hStr || '0';
+
+        if (cleanM && cleanM.includes('pm')) {
+            offset = 12;
+            cleanM = cleanM.replace('pm', '');
+        } else if (cleanM && cleanM.includes('am')) {
+            cleanM = cleanM.replace('am', '');
+        } else if (cleanH.includes('pm')) {
+            offset = 12;
+            cleanH = cleanH.replace('pm', '');
+        } else if (cleanH.includes('am')) {
+            cleanH = cleanH.replace('am', '');
+        }
+
+        let h = Number(cleanH);
+        const m = Number(cleanM) || 0;
+
+        if (offset === 12 && h < 12) h += 12;
+        if (clean.includes('am') && h === 12) h = 0;
+
+        return h + m / 60;
+    }
+
+    /**
+     * Converts a decimal hour representation into an HH:MM string.
+     */
+    public static decimalToTime(decimal: number): string {
+        if (decimal <= 0 || isNaN(decimal)) return '00:00';
+        const hours = Math.floor(decimal);
+        const minutes = Math.round((decimal - hours) * 60);
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    }
+
+    /**
+     * Calculates the hourly wage based on employee shift definitions and effective salary.
+     */
+    public static getHourlyRate(
+        emp: EmployeeSalaryProfile,
+        periodStartDate?: Date | string
+    ): number {
+        let hoursPerDay = 8; // Standard 8hr fallback
+
+        if (emp.shift_start_time && emp.shift_end_time) {
+            const start = this.timeToDecimal(emp.shift_start_time);
+            let end = this.timeToDecimal(emp.shift_end_time);
+            if (end < start) end += 24; // Cross midnight
+
+            const grossDuration = end - start;
+            const breakHours = (emp.break_time || 60) / 60;
+            hoursPerDay = Math.max(0, grossDuration - breakHours);
+        }
+
+        if (hoursPerDay === 0) return 0;
+
+        const effectiveSalary = periodStartDate
+            ? this.getEffectiveSalary(emp, periodStartDate)
+            : (emp.per_day_salary || emp.base_salary || 0);
+
+        if ((emp.per_day_salary || 0) > 0) {
+            return effectiveSalary / hoursPerDay;
+        }
+
+        // Standard fixed monthly salary (26 working days)
+        return (effectiveSalary / 26) / hoursPerDay;
+    }
+
+    /**
+     * Calculates daily regular hours, overtime hours, and total earnings for a single timesheet record.
+     */
+    public static calculateDailyEarnings(
+        emp: EmployeeSalaryProfile,
+        dayRecord: ITimesheetEntry,
+        hourlyRate: number
+    ): IDailyEarningsResult {
+        const regularStart = dayRecord.startTime;
+        const regularEnd = dayRecord.endTime;
+        const travelStart = dayRecord.travelStartTime;
+        const travelEnd = dayRecord.travelEndTime;
+        const otStart = dayRecord.otStartTime;
+        const otEnd = dayRecord.otEndTime;
+
+        if (!regularStart && !travelStart && !otStart) {
+            return { normalHours: 0, otHours: 0, earnings: 0 };
+        }
+
+        const breakMinutes = (dayRecord.breakMinutes !== undefined && dayRecord.breakMinutes !== null)
+            ? dayRecord.breakMinutes
+            : (emp.break_time || 60);
+
+        // 1. Regular Hours
+        let regularHours = 0;
+        if (regularStart && regularEnd) {
+            const rStart = this.timeToDecimal(regularStart);
+            let rEnd = this.timeToDecimal(regularEnd);
+            if (rEnd < rStart) rEnd += 24;
+
+            const grossRegular = rEnd - rStart;
+            const breakHours = breakMinutes / 60;
+            regularHours = Math.max(0, grossRegular - breakHours);
+        }
+
+        // 2. Travel Hours (1x Rate)
+        let travelHours = 0;
+        if (travelStart && travelEnd) {
+            const tStart = this.timeToDecimal(travelStart);
+            let tEnd = this.timeToDecimal(travelEnd);
+            if (tEnd < tStart) tEnd += 24;
+            travelHours = Math.max(0, tEnd - tStart);
+        }
+
+        // 3. Overtime Hours (1.5x Rate)
+        let otHours = 0;
+        if (otStart && otEnd) {
+            const oStart = this.timeToDecimal(otStart);
+            let oEnd = this.timeToDecimal(otEnd);
+            if (oEnd < oStart) oEnd += 24;
+            otHours = Math.max(0, oEnd - oStart);
+        }
+
+        // 4. Totals
+        const normalHours = regularHours + travelHours;
+        const normalPay = normalHours * hourlyRate;
+        const overtimePay = otHours * (hourlyRate * 1.5);
+
+        return {
+            normalHours: Number(normalHours.toFixed(2)),
+            otHours: Number(otHours.toFixed(2)),
+            earnings: Number((normalPay + overtimePay).toFixed(2))
+        };
+    }
+}
