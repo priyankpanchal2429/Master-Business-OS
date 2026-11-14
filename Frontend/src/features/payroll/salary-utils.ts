@@ -233,9 +233,44 @@ export const calculateDailyStats = (
 };
 
 /**
- * Single source of truth for daily bonus calculation rate.
+ * Single source of truth for daily bonus calculation rate (2025–2026 legacy).
  */
 export const DAILY_BONUS_RATE = 35;
+export const BONUS_PERCENTAGE_RATE = 0.0289;
+export const NEW_OPERATING_YEAR_START = '2026-11-16';
+
+export interface BonusStrategyFrontend {
+    type: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
+    rate: number;
+}
+
+/**
+ * Returns the bonus strategy for a given period start or record date.
+ */
+export const getBonusStrategyForDate = (dateStr?: string | Date): BonusStrategyFrontend => {
+    if (!dateStr) return { type: 'DAILY_RATE', rate: DAILY_BONUS_RATE };
+    const dateObj = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+    const boundary = new Date(NEW_OPERATING_YEAR_START);
+    if (dateObj >= boundary) {
+        return { type: 'SALARY_PERCENTAGE', rate: BONUS_PERCENTAGE_RATE };
+    }
+    return { type: 'DAILY_RATE', rate: DAILY_BONUS_RATE };
+};
+
+/**
+ * Calculates bonus for a period based on the period date, worked days, and period earnings.
+ */
+export const calculatePeriodBonus = (
+    dateStr: string | Date | undefined,
+    presentDays: number,
+    periodEarnings: number = 0
+): number => {
+    const strategy = getBonusStrategyForDate(dateStr);
+    if (strategy.type === 'SALARY_PERCENTAGE') {
+        return Math.round((periodEarnings || 0) * strategy.rate);
+    }
+    return presentDays * strategy.rate;
+};
 
 /**
  * Single source of truth to check if an employee worked on a given timesheet day.

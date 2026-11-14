@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { DailyWorkRecord, formatDecimalAsTime, isDayPresent, DAILY_BONUS_RATE } from './salary-utils';
+import { DailyWorkRecord, formatDecimalAsTime, isDayPresent, DAILY_BONUS_RATE, calculatePeriodBonus, getBonusStrategyForDate } from './salary-utils';
 import { getHolidayName } from './holiday-utils';
 import { getEmployeePayslipsHistory } from './payroll.service';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
@@ -194,7 +194,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-            totalBonus += periodWorkedDays * DAILY_BONUS_RATE;
+            const periodBonus = calculatePeriodBonus(p.period_start, periodWorkedDays, periodGross);
+            totalBonus += periodBonus;
         });
 
         // Ensure consistency with authoritative bonusDays and bonusAmount passed from backend record
@@ -204,7 +205,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         if (bonusAmount > 0) {
             totalBonus = bonusAmount;
         } else {
-            totalBonus = Math.max(totalBonus, totalDaysWorked * DAILY_BONUS_RATE);
+            const fallbackPeriodBonus = calculatePeriodBonus(record.period_start, totalDaysWorked, totalEarnings);
+            totalBonus = Math.max(totalBonus, fallbackPeriodBonus);
         }
 
         const netEarnings = totalEarnings - totalAdvance;

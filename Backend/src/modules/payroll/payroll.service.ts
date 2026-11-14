@@ -336,7 +336,8 @@ export class PayrollService {
                         const bonusStats = await BonusService.calculateBonusForRecord(
                             employeeId,
                             period.start_date,
-                            timesheet
+                            timesheet,
+                            rec.base_salary || 0
                         );
                         rec.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
                         rec.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
@@ -410,7 +411,8 @@ export class PayrollService {
                     const bonusStats = await BonusService.calculateBonusForRecord(
                         employeeId,
                         period.start_date,
-                        rec.timesheet
+                        rec.timesheet,
+                        rec.base_salary || 0
                     );
                     rec.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
                     rec.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
@@ -700,7 +702,8 @@ export class PayrollService {
             const bonusStats = await BonusService.calculateBonusForRecord(
                 record.employee_id.toString(),
                 record.payroll_period_id.start_date,
-                processedTimesheet
+                processedTimesheet,
+                record.base_salary || 0
             );
 
             record.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
@@ -1071,8 +1074,8 @@ export class PayrollService {
             // Set of active, non-deleted employee IDs (Single Source of Truth)
             const activeEmpIdSet = new Set(allEmployees.map((e: any) => e._id.toString()));
 
-            // Previous bonus days fallback map in case records in a new period are not yet saved
-            const prevBonusDaysMap = await BonusService.getPreviousBonusDaysMap(currentPeriod.start_date);
+            // Previous bonus stats fallback map in case records in a new period are not yet saved
+            const prevBonusStatsMap = await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date);
 
             // 3. Calculate Stats in Memory (Fix for Uninitialized Net Pay)
             let needToPay = 0;
@@ -1096,8 +1099,8 @@ export class PayrollService {
 
                 // Bonus amount: use stored amount, or fallback to accrued previous bonus if unsaved
                 let empBonus = r.bonus_amount_till_date || 0;
-                if (!hasWork && empBonus === 0 && prevBonusDaysMap[empId]) {
-                    empBonus = prevBonusDaysMap[empId] * BONUS_CONSTANTS.DAILY_RATE;
+                if (!hasWork && empBonus === 0 && prevBonusStatsMap[empId]) {
+                    empBonus = prevBonusStatsMap[empId].amount;
                 }
                 totalBonus += empBonus;
 
@@ -1248,9 +1251,9 @@ export class PayrollService {
         // Get current period to find previous period
         const currentPeriod = await PayrollPeriod.findById(periodId);
 
-        // Calculate accurate previous bonus days from single source of truth BonusService
-        const prevBonusDaysMap: Record<string, number> = currentPeriod
-            ? await BonusService.getPreviousBonusDaysMap(currentPeriod.start_date)
+        // Calculate accurate previous bonus stats from single source of truth BonusService
+        const prevBonusStatsMap: Record<string, { days: number; amount: number }> = currentPeriod
+            ? await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date)
             : {};
 
         // Transform into a Map-like structure or Array for easy frontend consumption
@@ -1270,11 +1273,13 @@ export class PayrollService {
             let bonusAmount = rec.bonus_amount_till_date || 0;
 
             // If record has no bonus data saved yet, calculate from previous + current timesheet
-            if (bonusDays === 0 && bonusAmount === 0) {
-                const prevDays = prevBonusDaysMap[empId] || 0;
-                const currentPeriodDays = BonusService.countBonusDays(rec.timesheet || []);
-                bonusDays = prevDays + currentPeriodDays;
-                bonusAmount = bonusDays * BONUS_CONSTANTS.DAILY_RATE;
+            if (bonusDays === 0 && bonusAmount === 0 && currentPeriod) {
+                const prev = prevBonusStatsMap[empId] || { days: 0, amount: 0 };
+                const strategy = BonusService.getStrategyForDate(currentPeriod.start_date);
+                const currentPeriodDays = BonusService.countBonusDays(rec.timesheet || [], strategy);
+                const currentPeriodBonus = BonusService.calculatePeriodBonus(strategy, currentPeriodDays, rec.base_salary || 0);
+                bonusDays = prev.days + currentPeriodDays;
+                bonusAmount = prev.amount + currentPeriodBonus;
             }
 
             logs[empId] = {
@@ -1354,7 +1359,8 @@ export class PayrollService {
             const bonusStats = await BonusService.calculateBonusForRecord(
                 employeeId,
                 lastWorkingDay,
-                latestRecord?.timesheet || []
+                latestRecord?.timesheet || [],
+                latestRecord?.base_salary || 0
             );
             unpaidBonus = bonusStats.bonusAmountTillDate;
         }

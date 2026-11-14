@@ -1,54 +1,121 @@
 import { PayrollPeriod, PayrollRecord } from '../../models/Payroll';
 import { BusinessYearService } from '../businessYear/businessYear.service';
 
+export interface BonusStrategy {
+    yearName: string;
+    startDate: Date;
+    endDate: Date | null;
+    type: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
+    dailyRate?: number;
+    percentage?: number; // e.g. 0.0289 for 2.89%
+}
+
+export const BONUS_STRATEGIES: BonusStrategy[] = [
+    {
+        yearName: '2025–2026',
+        startDate: new Date('2025-10-27T00:00:00.000Z'),
+        endDate: new Date('2026-11-15T23:59:59.999Z'),
+        type: 'DAILY_RATE',
+        dailyRate: 35,
+    },
+    {
+        yearName: '2026–2027',
+        startDate: new Date('2026-11-16T00:00:00.000Z'),
+        endDate: null,
+        type: 'SALARY_PERCENTAGE',
+        percentage: 0.0289,
+    },
+];
+
 export const BONUS_CONSTANTS = {
-    YEAR_START: new Date('2025-10-27T00:00:00.000Z'),
-    YEAR_END: new Date('2026-11-08T23:59:59.999Z'), // Aligned to complete 2025-2026 operational year through current period
+    YEAR_START: BONUS_STRATEGIES[0].startDate,
+    YEAR_END: BONUS_STRATEGIES[0].endDate!,
     DAILY_RATE: 35,
+    PERCENTAGE_RATE: 0.0289,
+    NEW_YEAR_START: BONUS_STRATEGIES[1].startDate,
 };
 
 export class BonusService {
     /**
+     * Resolves the authoritative bonus strategy for a given date.
+     * Periods on or after 2026-11-16 use 2.89% of Base Salary.
+     * Periods before 2026-11-16 use legacy ₹35/day.
+     */
+    static getStrategyForDate(date: string | Date): BonusStrategy {
+        let d: Date;
+        if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            const [y, m, day] = date.split('-').map(Number);
+            d = new Date(Date.UTC(y, m - 1, day, 12, 0, 0));
+        } else {
+            d = new Date(date);
+        }
+
+        if (isNaN(d.getTime())) {
+            return BONUS_STRATEGIES[0];
+        }
+
+        // Compare against 2026-2027 start
+        if (d >= BONUS_STRATEGIES[1].startDate) {
+            return BONUS_STRATEGIES[1];
+        }
+
+        return BONUS_STRATEGIES[0];
+    }
+
+    /**
+     * Calculates single-period bonus amount based on strategy.
+     */
+    static calculatePeriodBonus(strategy: BonusStrategy, presentDays: number, periodSalary: number = 0): number {
+        if (strategy.type === 'SALARY_PERCENTAGE') {
+            const pct = strategy.percentage ?? 0.0289;
+            return Math.round((periodSalary || 0) * pct);
+        }
+        const rate = strategy.dailyRate ?? 35;
+        return presentDays * rate;
+    }
+
+    /**
      * Retrieves the active bonus year boundaries dynamically from BusinessYearService,
-     * falling back to BONUS_CONSTANTS.
+     * falling back to BONUS_STRATEGIES.
      */
     static async getActiveYearWindow(): Promise<{ start: Date; end: Date }> {
         try {
             const activeYear = await BusinessYearService.getCurrentActiveYear();
             if (activeYear && activeYear.startDate) {
                 const start = new Date(activeYear.startDate);
-                let end = activeYear.endDate ? new Date(activeYear.endDate) : new Date(BONUS_CONSTANTS.YEAR_END);
-                if (end < BONUS_CONSTANTS.YEAR_END) {
-                    end = new Date(BONUS_CONSTANTS.YEAR_END);
-                }
+                let end = activeYear.endDate ? new Date(activeYear.endDate) : (BONUS_STRATEGIES[0].endDate || new Date());
                 return { start, end };
             }
         } catch (e) {
             console.error('[BonusService] Failed to load active business year window, using fallback:', e);
         }
         return {
-            start: BONUS_CONSTANTS.YEAR_START,
-            end: BONUS_CONSTANTS.YEAR_END
+            start: BONUS_STRATEGIES[0].startDate,
+            end: BONUS_STRATEGIES[0].endDate || new Date(),
         };
     }
 
     /**
-     * Checks if a date falls strictly within the bonus year (inclusive).
-     * Robust against timezone offsets for YYYY-MM-DD string dates.
+     * Checks if a date falls strictly within the bonus strategy window (inclusive).
      */
-    static isDateInBonusYear(date: string | Date, customStart?: Date, customEnd?: Date): boolean {
+    static isDateInBonusYear(date: string | Date, customStart?: Date, customEnd?: Date | null): boolean {
         if (!date) return false;
         let d: Date;
         if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
             const [y, m, day] = date.split('-').map(Number);
-            d = new Date(Date.UTC(y, m - 1, day, 12, 0, 0)); // Noon UTC safely inside day
+            d = new Date(Date.UTC(y, m - 1, day, 12, 0, 0));
         } else {
             d = new Date(date);
         }
         if (isNaN(d.getTime())) return false;
-        const start = customStart || BONUS_CONSTANTS.YEAR_START;
-        const end = customEnd || BONUS_CONSTANTS.YEAR_END;
-        return d >= start && d <= end;
+
+        const start = customStart || BONUS_STRATEGIES[0].startDate;
+        const end = customEnd !== undefined ? customEnd : BONUS_STRATEGIES[0].endDate;
+
+        if (end) {
+            return d >= start && d <= end;
+        }
+        return d >= start;
     }
 
     /**
@@ -64,22 +131,23 @@ export class BonusService {
     }
 
     /**
-     * Determines if a timesheet day qualifies for the daily bonus:
-     * Must be marked present AND the day date must fall within the bonus year window.
+     * Determines if a timesheet day qualifies for bonus tracking:
+     * Must be marked present AND the day date must fall within the strategy window.
      */
-    static isDayBonusEligible(day: any): boolean {
+    static isDayBonusEligible(day: any, strategy?: BonusStrategy): boolean {
         if (!this.isDayPresent(day)) return false;
-        return this.isDateInBonusYear(day.date);
+        const activeStrategy = strategy || this.getStrategyForDate(day.date);
+        return this.isDateInBonusYear(day.date, activeStrategy.startDate, activeStrategy.endDate);
     }
 
     /**
      * Counts present bonus days in a timesheet array.
      */
-    static countBonusDays(timesheet: any[]): number {
+    static countBonusDays(timesheet: any[], strategy?: BonusStrategy): number {
         if (!Array.isArray(timesheet)) return 0;
         let count = 0;
         for (const day of timesheet) {
-            if (this.isDayBonusEligible(day)) {
+            if (this.isDayBonusEligible(day, strategy)) {
                 count++;
             }
         }
@@ -87,88 +155,125 @@ export class BonusService {
     }
 
     /**
-     * Fast batch lookup of previous bonus days for multiple employees up to a given period start date.
-     * Only considers previous periods that end on or after the bonus year start date.
+     * Fast batch lookup of previous bonus metrics (days and amounts) for multiple employees
+     * strictly within the business year of the target period.
      */
-    static async getPreviousBonusDaysMap(periodStartDate: Date | string): Promise<Record<string, number>> {
+    static async getPreviousBonusStatsMap(
+        periodStartDate: Date | string
+    ): Promise<Record<string, { days: number; amount: number }>> {
         const pStartDate = new Date(periodStartDate);
-        const prevBonusDaysMap: Record<string, number> = {};
+        const strategy = this.getStrategyForDate(pStartDate);
+        const statsMap: Record<string, { days: number; amount: number }> = {};
 
+        // Strictly query previous periods belonging to the SAME business year
         const previousPeriods = await PayrollPeriod.find({
-            end_date: { $lt: pStartDate, $gte: BONUS_CONSTANTS.YEAR_START }
+            end_date: { $lt: pStartDate, $gte: strategy.startDate }
         }).select('_id').lean();
 
         if (previousPeriods.length === 0) {
-            return prevBonusDaysMap;
+            return statsMap;
         }
 
         const previousPeriodIds = previousPeriods.map((p: any) => p._id);
         const previousRecords = await PayrollRecord.find({
             payroll_period_id: { $in: previousPeriodIds }
-        }).select('employee_id timesheet').lean();
+        }).select('employee_id timesheet base_salary').lean();
 
         for (const prevRec of previousRecords) {
             const empId = prevRec.employee_id.toString();
-            if (!prevBonusDaysMap[empId]) {
-                prevBonusDaysMap[empId] = 0;
+            if (!statsMap[empId]) {
+                statsMap[empId] = { days: 0, amount: 0 };
             }
 
-            const days = this.countBonusDays(prevRec.timesheet || []);
-            prevBonusDaysMap[empId] += days;
+            const days = this.countBonusDays(prevRec.timesheet || [], strategy);
+            const periodBonus = this.calculatePeriodBonus(strategy, days, prevRec.base_salary || 0);
+
+            statsMap[empId].days += days;
+            statsMap[empId].amount += periodBonus;
         }
 
-        return prevBonusDaysMap;
+        return statsMap;
+    }
+
+    /**
+     * Fast batch lookup of previous bonus days for multiple employees up to a given period start date.
+     * Backwards-compatible wrapper around getPreviousBonusStatsMap.
+     */
+    static async getPreviousBonusDaysMap(periodStartDate: Date | string): Promise<Record<string, number>> {
+        const statsMap = await this.getPreviousBonusStatsMap(periodStartDate);
+        const daysMap: Record<string, number> = {};
+        for (const empId of Object.keys(statsMap)) {
+            daysMap[empId] = statsMap[empId].days;
+        }
+        return daysMap;
     }
 
     /**
      * Calculates bonus metrics for a single employee record for a specific period.
+     * Honors the operating year strategy:
+     * - 2025-2026: Flat ₹35/day, cumulative across 2025-2026 periods.
+     * - 2026-2027: 2.89% of period base_salary, cumulative across 2026-2027 periods (reset on Nov 16, 2026).
      */
     static async calculateBonusForRecord(
         employeeId: string,
         periodStartDate: Date | string,
-        currentTimesheet: any[]
+        currentTimesheet: any[],
+        currentPeriodSalary: number = 0
     ): Promise<{
+        strategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
         currentPeriodDays: number;
+        currentPeriodBonus: number;
         previousTotalDays: number;
+        previousTotalBonus: number;
         totalPresentDaysTillDate: number;
         bonusAmountTillDate: number;
     }> {
         const pStartDate = new Date(periodStartDate);
+        const strategy = this.getStrategyForDate(pStartDate);
 
-        // 1. Current period bonus days
-        const currentPeriodDays = this.countBonusDays(currentTimesheet);
+        // 1. Current period metrics
+        const currentPeriodDays = this.countBonusDays(currentTimesheet, strategy);
+        const currentPeriodBonus = this.calculatePeriodBonus(strategy, currentPeriodDays, currentPeriodSalary);
 
-        // 2. Previous periods' bonus days
+        // 2. Previous periods strictly within the same business year
         const previousPeriods = await PayrollPeriod.find({
-            end_date: { $lt: pStartDate, $gte: BONUS_CONSTANTS.YEAR_START }
+            end_date: { $lt: pStartDate, $gte: strategy.startDate }
         }).select('_id').lean();
 
         let previousTotalDays = 0;
+        let previousTotalBonus = 0;
+
         if (previousPeriods.length > 0) {
             const previousPeriodIds = previousPeriods.map((p: any) => p._id);
             const previousRecords = await PayrollRecord.find({
                 employee_id: employeeId,
                 payroll_period_id: { $in: previousPeriodIds }
-            }).select('timesheet').lean();
+            }).select('timesheet base_salary').lean();
 
             for (const prevRec of previousRecords) {
-                previousTotalDays += this.countBonusDays(prevRec.timesheet || []);
+                const days = this.countBonusDays(prevRec.timesheet || [], strategy);
+                const periodBonus = this.calculatePeriodBonus(strategy, days, prevRec.base_salary || 0);
+                previousTotalDays += days;
+                previousTotalBonus += periodBonus;
             }
         }
 
         const totalPresentDaysTillDate = previousTotalDays + currentPeriodDays;
-        const bonusAmountTillDate = totalPresentDaysTillDate * BONUS_CONSTANTS.DAILY_RATE;
+        const bonusAmountTillDate = previousTotalBonus + currentPeriodBonus;
 
         return {
+            strategyType: strategy.type,
             currentPeriodDays,
+            currentPeriodBonus,
             previousTotalDays,
+            previousTotalBonus,
             totalPresentDaysTillDate,
             bonusAmountTillDate,
         };
     }
 
     /**
-     * If an earlier period's timesheet is updated, cascade recalculation forward
+     * If an earlier period's timesheet or salary is updated, cascade recalculation forward
      * to any subsequent periods for that employee to prevent stale cumulative totals.
      */
     static async cascadeRecalculateSubsequentPeriods(
@@ -195,7 +300,8 @@ export class BonusService {
             const bonusStats = await this.calculateBonusForRecord(
                 employeeId,
                 period.start_date,
-                record.timesheet || []
+                record.timesheet || [],
+                record.base_salary || 0
             );
 
             if (

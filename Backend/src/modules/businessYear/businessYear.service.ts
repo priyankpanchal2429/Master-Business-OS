@@ -14,22 +14,22 @@ export class BusinessYearService {
             startDate: new Date('2025-10-27T00:00:00.000Z'),
             endDate: new Date('2026-11-05T23:59:59.999Z'),
             freezeStartDate: new Date('2026-11-06T00:00:00.000Z'),
-            freezeEndDate: new Date('2026-11-22T23:59:59.999Z'),
+            freezeEndDate: new Date('2026-11-15T23:59:59.999Z'),
             status: 'ACTIVE',
             isCurrent: true,
-            notes: 'Current Operating Year. Annual shutdown/vacation is 06-11-2026 to 22-11-2026.',
+            notes: 'Current Operating Year. Annual shutdown/vacation is 06-11-2026 to 15-11-2026.',
         });
 
-        // Year 2: 2026-2027 (Upcoming, starts after 2-week vacation)
+        // Year 2: 2026-2027 (Upcoming, starts after vacation)
         await BusinessYear.create({
             name: '2026–2027',
-            startDate: new Date('2026-11-23T00:00:00.000Z'),
+            startDate: new Date('2026-11-16T00:00:00.000Z'),
             endDate: null,
             freezeStartDate: null,
             freezeEndDate: null,
             status: 'UPCOMING',
             isCurrent: false,
-            notes: 'Upcoming Operating Year. Resumes operations on 23-11-2026. End date to be finalized.',
+            notes: 'Upcoming Operating Year. Resumes operations on 16-11-2026. End date to be finalized.',
         });
     }
 

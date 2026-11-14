@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 
 import { AttendanceRow } from './AttendanceRow';
-import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime, DAILY_BONUS_RATE } from './salary-utils';
+import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime, DAILY_BONUS_RATE, getBonusStrategyForDate, calculatePeriodBonus } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { format, getISOWeek, parseISO } from 'date-fns';
 import api from '../../services/api';
@@ -102,12 +102,27 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [isSyncing, setIsSyncing] = useState(false);
 
     // Dynamic bonus calculation responsive to timesheet edits
+    const periodStartDate = dailyRecords.length > 0 ? dailyRecords[0].date : undefined;
+    const bonusStrategy = useMemo(() => getBonusStrategyForDate(periodStartDate), [periodStartDate]);
+
     const initialPeriodDaysRef = React.useRef(totals.presentDays);
+    const initialGrossEarnings = totals.totalBasicPay + totals.totalOTPay;
+    const initialPeriodBonusRef = React.useRef(calculatePeriodBonus(periodStartDate, totals.presentDays, initialGrossEarnings));
+
     const liveBonusDays = useMemo(() => {
         const pastDays = Math.max(0, bonusDays - initialPeriodDaysRef.current);
         return pastDays + totals.presentDays;
     }, [bonusDays, totals.presentDays]);
-    const liveBonusAmount = liveBonusDays > 0 ? liveBonusDays * DAILY_BONUS_RATE : bonusAmount;
+
+    const liveBonusAmount = useMemo(() => {
+        const currentGrossEarnings = totals.totalBasicPay + totals.totalOTPay;
+        const currentPeriodBonus = calculatePeriodBonus(periodStartDate, totals.presentDays, currentGrossEarnings);
+        if (bonusStrategy.type === 'SALARY_PERCENTAGE') {
+            const pastBonus = Math.max(0, bonusAmount - initialPeriodBonusRef.current);
+            return pastBonus + currentPeriodBonus;
+        }
+        return liveBonusDays > 0 ? liveBonusDays * DAILY_BONUS_RATE : bonusAmount;
+    }, [bonusStrategy.type, periodStartDate, totals.presentDays, totals.totalBasicPay, totals.totalOTPay, bonusAmount, liveBonusDays]);
 
     // Period calculation
     const startDate = dailyRecords.length > 0 ? new Date(dailyRecords[0].date) : new Date();
@@ -918,7 +933,7 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                                 <div>
                                                     <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
                                                     <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                                        {liveBonusDays} Days <span className="text-slate-400">accumulated</span>
+                                                        {liveBonusDays} Days <span className="text-slate-400">{bonusStrategy.type === 'SALARY_PERCENTAGE' ? '(2.89% rate)' : '(₹35/day)'}</span>
                                                     </div>
                                                 </div>
                                             </div>

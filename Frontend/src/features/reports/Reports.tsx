@@ -9,7 +9,7 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { getEmployees } from '../employees/employee.service';
 import { getEmployeePayslipsHistory } from '../payroll/payroll.service';
-import { isDayPresent, DAILY_BONUS_RATE } from '../payroll/salary-utils';
+import { isDayPresent, DAILY_BONUS_RATE, calculatePeriodBonus } from '../payroll/salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
 import { formatIndianDate } from '../../utils/dateUtils';
@@ -257,7 +257,8 @@ export const Reports: React.FC = () => {
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-            const periodBonus = periodWorkedDays * DAILY_BONUS_RATE;
+            const periodStartDate = p.payroll_period_id?.start_date || p.period_start || '';
+            const periodBonus = calculatePeriodBonus(periodStartDate, periodWorkedDays, periodGross);
             totalBonus += periodBonus;
 
             return {
