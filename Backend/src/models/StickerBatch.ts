@@ -90,4 +90,7 @@ const StickerBatchSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Fast reverse-chronological studio batch loading
+StickerBatchSchema.index({ createdAt: -1 });
+
 export const StickerBatch = mongoose.model<IStickerBatch>('StickerBatch', StickerBatchSchema);

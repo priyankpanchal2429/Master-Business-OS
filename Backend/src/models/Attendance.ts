@@ -32,4 +32,9 @@ const AttendanceSchema: Schema = new Schema({
   timestamps: true
 });
 
+// High-performance compound indexes for biometric punch queries
+AttendanceSchema.index({ employeeId: 1, timestamp: -1 });
+AttendanceSchema.index({ timestamp: -1 });
+AttendanceSchema.index({ attendanceDate: 1, employeeId: 1 });
+
 export default mongoose.model<IAttendance>('Attendance', AttendanceSchema);

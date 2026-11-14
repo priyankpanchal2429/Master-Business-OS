@@ -48,4 +48,7 @@ const CustomerPartsSheetSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Fast customer parts sheet lookup
+CustomerPartsSheetSchema.index({ customer_name: 1, createdAt: -1 });
+
 export const CustomerPartsSheet = mongoose.model<ICustomerPartsSheet>('CustomerPartsSheet', CustomerPartsSheetSchema);

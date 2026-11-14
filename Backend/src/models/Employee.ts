@@ -120,4 +120,10 @@ const EmployeeSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Compound index for active staff queries excluding soft-deleted employees
+EmployeeSchema.index({ deleted_at: 1, status: 1 });
+
+// Fast custom sorting by workplace display sequence and name
+EmployeeSchema.index({ sequence: 1, first_name: 1 });
+
 export default mongoose.model<IEmployee>('Employee', EmployeeSchema);

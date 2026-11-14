@@ -39,6 +39,9 @@ const PayrollPeriodSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Fast date-range lookup for active and historical payroll periods
+PayrollPeriodSchema.index({ start_date: 1, end_date: 1 });
+
 export interface IPayrollRecord extends Document {
     payroll_period_id: mongoose.Types.ObjectId;
     employee_id: mongoose.Types.ObjectId;
@@ -112,6 +115,12 @@ const PayrollRecordSchema: Schema = new Schema({
 }, {
     timestamps: true
 });
+
+// Compound unique index ensuring an employee can never have duplicate payslips in the same period
+PayrollRecordSchema.index({ payroll_period_id: 1, employee_id: 1 }, { unique: true });
+
+// Index for fast payslip history lookup by employee
+PayrollRecordSchema.index({ employee_id: 1, createdAt: -1 });
 
 export const PayrollPeriod = mongoose.model<IPayrollPeriod>('PayrollPeriod', PayrollPeriodSchema);
 export const PayrollRecord = mongoose.model<IPayrollRecord>('PayrollRecord', PayrollRecordSchema);

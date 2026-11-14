@@ -44,6 +44,9 @@ const InventoryItemSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Fast active catalog item search
+InventoryItemSchema.index({ deleted_at: 1, name: 1 });
+
 export interface IInventoryTransaction extends Document {
     item_id: mongoose.Types.ObjectId;
     transaction_type: 'IN' | 'OUT' | 'ADJUSTMENT';
@@ -62,6 +65,9 @@ const InventoryTransactionSchema: Schema = new Schema({
 }, {
     timestamps: { createdAt: true, updatedAt: false }
 });
+
+// Fast stock movement ledger history by item
+InventoryTransactionSchema.index({ item_id: 1, createdAt: -1 });
 
 export const InventoryItem = mongoose.model<IInventoryItem>('InventoryItem', InventoryItemSchema);
 export const InventoryTransaction = mongoose.model<IInventoryTransaction>('InventoryTransaction', InventoryTransactionSchema);
