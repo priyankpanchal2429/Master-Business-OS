@@ -257,7 +257,7 @@ export const Reports: React.FC = () => {
             const periodGross = net + deductions + loanEmi;
 
             totalEarnings += periodGross;
-            const periodStartDate = p.payroll_period_id?.start_date || p.period_start || '';
+            const periodStartDate = p.payroll_period_id?.start_date || '';
             const periodBonus = calculatePeriodBonus(periodStartDate, periodWorkedDays, periodGross);
             totalBonus += periodBonus;
 
