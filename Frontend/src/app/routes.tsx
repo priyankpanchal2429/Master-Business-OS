@@ -5,16 +5,17 @@ import { ProtectedRoute } from '../components/ProtectedRoute';
 
 // Loading spinner for lazy loaded components
 const PageLoader = () => (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
-            <span className="text-slate-400 text-sm font-medium">Loading...</span>
+    <div className="min-h-screen bg-bg-app dark:bg-dark-bg flex items-center justify-center transition-colors">
+        <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-2 border-slate-300 dark:border-dark-border border-t-slate-900 dark:border-t-white rounded-full animate-spin"></div>
+            <span className="text-slate-500 dark:text-dark-muted text-xs font-bold uppercase tracking-wider">Loading...</span>
         </div>
     </div>
 );
 
-// Lazy load all pages for better performance
-const Login = React.lazy(() => import('../features/auth/Login'));
+import Login from '../features/auth/Login';
+
+// Lazy load other pages for better performance
 const Signup = React.lazy(() => import('../features/auth/Signup').then(m => ({ default: m.Signup })));
 const ForgotPassword = React.lazy(() => import('../features/auth/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
 const ResetPassword = React.lazy(() => import('../features/auth/ResetPassword').then(m => ({ default: m.ResetPassword })));

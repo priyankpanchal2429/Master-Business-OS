@@ -16,6 +16,7 @@ import {
     Loader2
 } from 'lucide-react';
 import useAuth from './useAuth';
+import companyLogo from '../../assets/rajesh-engineering-logo.jpg';
 
 export const Login: React.FC = () => {
     const { login } = useAuth();
@@ -93,21 +94,17 @@ export const Login: React.FC = () => {
         <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col justify-between p-4 sm:p-6 lg:p-8 transition-colors duration-300">
             {/* Top Bar: Brand Mark + Theme Switcher */}
             <header className="w-full max-w-5xl mx-auto flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 shadow-sm transition-colors">
-                        {/* Precision Hexagonal Monogram */}
-                        <svg className="w-5 h-5" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                            <polygon points="16 3 28 9.5 28 22.5 16 29 4 22.5 4 9.5" />
-                            <path d="M10 11h6a3 3 0 0 1 0 6h-6v4" />
-                            <path d="M14 17l4 4" />
-                            <path d="M19 11h3m-3 5h2m-2 5h3" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div className="font-extrabold text-sm sm:text-base tracking-wider text-slate-900 dark:text-white uppercase leading-none">
+                <div className="flex items-center gap-2.5">
+                    <img
+                        src={companyLogo}
+                        alt="Rajesh Engineering"
+                        className="w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200/80 dark:border-dark-border"
+                    />
+                    <div className="flex flex-col justify-center">
+                        <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white uppercase leading-none">
                             Rajesh Engineering
-                        </div>
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted tracking-wide uppercase">
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted tracking-wider uppercase leading-none mt-1">
                             Operations Portal
                         </span>
                     </div>
@@ -133,18 +130,25 @@ export const Login: React.FC = () => {
                         <div className="absolute -top-20 -left-20 w-44 h-44 bg-amber-500/5 dark:bg-amber-400/5 rounded-full blur-2xl pointer-events-none" />
 
                         {/* Top: Company Header & Badge */}
-                        <div className="space-y-3.5">
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
-                                Precision Facility
-                            </span>
-                            <div>
-                                <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight font-['DM_Sans',sans-serif]">
-                                    Rajesh Engineering
-                                </h2>
-                                <p className="text-xs font-medium text-slate-500 dark:text-dark-muted mt-1 leading-relaxed">
-                                    CNC precision machining, production scheduling, and plant workforce control.
-                                </p>
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3.5">
+                                <img
+                                    src={companyLogo}
+                                    alt="Rajesh Engineering Logo"
+                                    className="w-14 h-14 rounded-2xl object-cover shadow-md border border-slate-200/80 dark:border-[#383838]"
+                                />
+                                <div>
+                                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full mb-1">
+                                        Precision Facility
+                                    </span>
+                                    <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight font-['DM_Sans',sans-serif]">
+                                        Rajesh Engineering
+                                    </h2>
+                                </div>
                             </div>
+                            <p className="text-xs font-medium text-slate-500 dark:text-dark-muted leading-relaxed">
+                                CNC precision machining, production scheduling, and plant workforce control.
+                            </p>
                         </div>
 
                         {/* Middle: Core Operational Modules */}
@@ -210,6 +214,23 @@ export const Login: React.FC = () => {
 
                             {/* Header */}
                             <div>
+                                {/* Mobile-only brand badge */}
+                                <div className="flex lg:hidden items-center gap-2.5 mb-5">
+                                    <img
+                                        src={companyLogo}
+                                        alt="Rajesh Engineering"
+                                        className="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200/80 dark:border-dark-border"
+                                    />
+                                    <div className="flex flex-col justify-center">
+                                        <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white uppercase leading-none">
+                                            Rajesh Engineering
+                                        </span>
+                                        <span className="text-[10px] font-bold text-slate-500 dark:text-dark-muted tracking-wider uppercase leading-none mt-1">
+                                            Operations Portal
+                                        </span>
+                                    </div>
+                                </div>
+
                                 <div className="inline-block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1">
                                     Rajesh Engineering System
                                 </div>
