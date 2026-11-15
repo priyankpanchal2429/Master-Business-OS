@@ -70,6 +70,45 @@ api.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
+// Shared refresh token promise mutex to prevent concurrent duplicate /auth/refresh calls
+let activeRefreshTokenPromise: Promise<string | null> | null = null;
+
+async function requestNewToken(): Promise<string | null> {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) return null;
+
+    try {
+        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken })
+        });
+
+        if (refreshResponse.ok) {
+            const data = await refreshResponse.json();
+            if (data.success && data.data?.token) {
+                const newToken = data.data.token;
+                localStorage.setItem('token', newToken);
+                api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+                return newToken;
+            }
+        }
+        return null;
+    } catch (err) {
+        console.error('Token refresh network error:', err);
+        return null;
+    }
+}
+
+function getRefreshTokenPromise(): Promise<string | null> {
+    if (!activeRefreshTokenPromise) {
+        activeRefreshTokenPromise = requestNewToken().finally(() => {
+            activeRefreshTokenPromise = null;
+        });
+    }
+    return activeRefreshTokenPromise;
+}
+
 // Response Interceptor: Handle errors with refresh token logic
 api.interceptors.response.use(
     (response) => response,
@@ -101,31 +140,16 @@ api.interceptors.response.use(
             requestUrl.includes('/auth/forgot-password') ||
             requestUrl.includes('/auth/reset-password');
 
-        // Handle 401: Token expired - try refresh (bypass auth endpoints)
+        // Handle 401: Token expired - try refresh with shared mutex to prevent parallel duplicate calls
         if (error.response.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
             originalRequest._retry = true;
 
             try {
-                const refreshToken = localStorage.getItem('refreshToken');
+                const newToken = await getRefreshTokenPromise();
 
-                if (refreshToken) {
-                    // Use fetch to avoid interceptor recursion
-                    const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ refreshToken })
-                    });
-
-                    if (refreshResponse.ok) {
-                        const data = await refreshResponse.json();
-
-                        if (data.success && data.data?.token) {
-                            localStorage.setItem('token', data.data.token);
-                            api.defaults.headers.common['Authorization'] = `Bearer ${data.data.token}`;
-                            originalRequest.headers['Authorization'] = `Bearer ${data.data.token}`;
-                            return api(originalRequest);
-                        }
-                    }
+                if (newToken) {
+                    originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
+                    return api(originalRequest);
                 }
 
                 // Refresh failed or no refresh token - clear credentials

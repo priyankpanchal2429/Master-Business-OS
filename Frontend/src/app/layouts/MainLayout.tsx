@@ -4,12 +4,12 @@ import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
 
-// Content loader fallback for page transitions keeping the top navbar mounted & interactive
+// Non-collapsing content loader fallback for route transitions that maintains layout stability
 const ContentFallback: React.FC = () => (
-    <div className="w-full py-20 flex flex-col items-center justify-center animate-in fade-in duration-200">
-        <div className="w-9 h-9 border-2 border-slate-300 dark:border-dark-border border-t-slate-900 dark:border-t-white rounded-full animate-spin" />
-        <span className="text-slate-400 dark:text-dark-muted text-xs font-bold uppercase tracking-wider mt-3">
-            Loading section...
+    <div className="w-full flex flex-col items-center justify-center min-h-[400px] animate-in fade-in duration-150">
+        <div className="w-8 h-8 border-2 border-slate-200 dark:border-dark-border border-t-slate-800 dark:border-t-white rounded-full animate-spin" />
+        <span className="text-slate-400 dark:text-dark-muted text-[11px] font-bold uppercase tracking-wider mt-3">
+            Loading...
         </span>
     </div>
 );

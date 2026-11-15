@@ -188,7 +188,7 @@ const SortableToolCard: React.FC<{
                     whileTap: { scale: 0.97 },
                     onClick: onClick
                 } : {})}
-                className={`group relative w-full text-left transition-all duration-300 flex flex-col justify-between min-h-[10rem] h-auto overflow-hidden ${
+                className={`group relative w-full text-left transition-colors duration-200 flex flex-col justify-between min-h-[10rem] h-auto overflow-hidden ${
                     isEditMode 
                         ? 'bg-white dark:bg-dark-card rounded-3xl p-6 border-2 border-dashed border-slate-200 dark:border-dark-border hover:border-slate-300' 
                         : isEnabled
@@ -405,6 +405,8 @@ export const UtilityHub: React.FC = () => {
         );
     }, [searchQuery, tools]);
 
+    const visibleToolIds = useMemo(() => visibleTools.map(t => t.id), [visibleTools]);
+
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         if (over && active.id !== over.id) {
@@ -466,7 +468,7 @@ export const UtilityHub: React.FC = () => {
 
             {visibleTools.length > 0 ? (
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={visibleTools.map(t => t.id)} strategy={rectSortingStrategy}>
+                    <SortableContext items={visibleToolIds} strategy={rectSortingStrategy}>
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
                             {visibleTools.map((tool, i) => (
                                 <SortableToolCard

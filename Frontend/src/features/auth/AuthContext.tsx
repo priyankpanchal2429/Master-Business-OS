@@ -26,7 +26,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
     // New: Refresh Token State
     const [refreshToken, setRefreshToken] = useState<string | null>(localStorage.getItem('refreshToken'));
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    // SWR: Do not block initial UI render if cached credentials already exist in localStorage
+    const [isLoading, setIsLoading] = useState<boolean>(() => {
+        if (typeof window === 'undefined') return false;
+        const hasToken = !!localStorage.getItem('token');
+        const hasUser = !!localStorage.getItem('user');
+        // Only block initial render if a token exists but user data has not yet been loaded
+        return hasToken && !hasUser;
+    });
 
     const logout = () => {
         // Explicit Manual Cleanup
@@ -72,8 +79,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 } else {
                     console.warn('Network or server error during auth check, keeping local session active:', errorMessage);
                 }
+            } finally {
+                setIsLoading(false);
             }
-            setIsLoading(false);
         };
         initAuth();
          
