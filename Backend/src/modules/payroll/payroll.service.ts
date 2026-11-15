@@ -569,7 +569,8 @@ export class PayrollService {
         const employees = await Employee.find({ deleted_at: null })
             .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount loan_total_amount mobile_number sequence salary_history')
             .populate('user_id', 'email status')
-            .sort({ sequence: 1, first_name: 1 });
+            .sort({ sequence: 1, first_name: 1 })
+            .lean();
 
         return employees.map((emp) => {
             let effectivePerDaySalary = emp.per_day_salary;

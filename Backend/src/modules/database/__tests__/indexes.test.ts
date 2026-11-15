@@ -5,6 +5,7 @@ import Employee from '../../../models/Employee';
 import { InventoryItem, InventoryTransaction } from '../../../models/Inventory';
 import { CustomerPartsSheet } from '../../../models/CustomerPartsSheet';
 import { StickerBatch } from '../../../models/StickerBatch';
+import { Loan, LoanLedger } from '../../../models/Loan';
 
 describe('Database Hardening - Mongoose Compound & Performance Index Tests', () => {
     // Helper to check if an index spec exists on a schema
@@ -85,6 +86,21 @@ describe('Database Hardening - Mongoose Compound & Performance Index Tests', () 
 
         it('has { createdAt: -1 } on StickerBatch', () => {
             expect(hasIndex(batchIndexes, { createdAt: -1 })).toBe(true);
+        });
+
+        it('has compound index { employeeId: 1, date: 1 } on Loan', () => {
+            const loanIndexes = Loan.schema.indexes();
+            expect(hasIndex(loanIndexes, { employeeId: 1, date: 1 })).toBe(true);
+        });
+
+        it('has compound UNIQUE index { employeeId: 1, periodStartDate: 1, periodEndDate: 1 } on LoanLedger', () => {
+            const ledgerIndexes = LoanLedger.schema.indexes();
+            expect(hasIndex(ledgerIndexes, { employeeId: 1, periodStartDate: 1, periodEndDate: 1 }, { unique: true })).toBe(true);
+        });
+
+        it('has index { employeeId: 1, periodEndDate: -1 } on LoanLedger', () => {
+            const ledgerIndexes = LoanLedger.schema.indexes();
+            expect(hasIndex(ledgerIndexes, { employeeId: 1, periodEndDate: -1 })).toBe(true);
         });
     });
 });

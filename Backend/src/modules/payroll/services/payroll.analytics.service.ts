@@ -2,6 +2,7 @@ import { PayrollPeriod, PayrollRecord, IPayrollPeriod, ITimesheetEntry, IAdvance
 import Employee, { IEmployee } from '../../../models/Employee';
 import { BonusService } from '../bonus.service';
 import { LoanService } from '../../loans/loan.service';
+import { LoanLedger } from '../../../models/Loan';
 import { NotFoundError } from '../../../errors/AppError';
 
 export interface IAttendanceLogRecord {
@@ -33,7 +34,7 @@ export class PayrollAnalyticsService {
      * Get all payroll periods sorted newest first
      */
     public static async getPeriods() {
-        return await PayrollPeriod.find().sort({ start_date: -1 });
+        return await PayrollPeriod.find().sort({ start_date: -1 }).lean();
     }
 
     /**
@@ -208,16 +209,18 @@ export class PayrollAnalyticsService {
      */
     public static async getAttendanceLogs(periodId: string) {
         const records = await PayrollRecord.find({ payroll_period_id: periodId })
-            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status total_present_days_till_date bonus_amount_till_date');
+            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status total_present_days_till_date bonus_amount_till_date base_salary')
+            .lean();
 
-        const currentPeriod = await PayrollPeriod.findById(periodId);
-        const prevBonusStatsMap: Record<string, { days: number; amount: number }> = currentPeriod
+        const currentPeriod = await PayrollPeriod.findById(periodId).lean();
+        const needsBonusScan = Boolean(currentPeriod && records.some((rec: any) => !rec.total_present_days_till_date && !rec.bonus_amount_till_date));
+        const prevBonusStatsMap: Record<string, { days: number; amount: number }> = (needsBonusScan && currentPeriod)
             ? await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date)
             : {};
 
         const logs: Record<string, IAttendanceLogRecord> = {};
 
-        records.forEach((rec) => {
+        records.forEach((rec: any) => {
             const empId = rec.employee_id.toString();
             let bonusDays = rec.total_present_days_till_date || 0;
             let bonusAmount = rec.bonus_amount_till_date || 0;
@@ -251,26 +254,44 @@ export class PayrollAnalyticsService {
         });
 
         if (currentPeriod) {
-            const empIds = Object.keys(logs);
-            await Promise.all(
-                empIds.map(async (empId) => {
-                    try {
-                        if (logs[empId].loanEmiAmount > 0) {
-                            const ledger = await LoanService.getOrInitLedger(
-                                empId,
-                                currentPeriod.start_date,
-                                currentPeriod.end_date
-                            );
-                            if (ledger) {
-                                logs[empId].loanOpeningBalance = ledger.openingBalance || 0;
-                                logs[empId].loanClosingBalance = ledger.closingBalance || 0;
+            const loanEmpIds = Object.keys(logs).filter((empId) => (logs[empId].loanEmiAmount || 0) > 0);
+            if (loanEmpIds.length > 0) {
+                // Batch query all existing ledgers in a single operation
+                const existingLedgers = await LoanLedger.find({
+                    employeeId: { $in: loanEmpIds },
+                    periodStartDate: currentPeriod.start_date,
+                    periodEndDate: currentPeriod.end_date
+                }).lean();
+
+                const ledgerMap = new Map<string, typeof existingLedgers[0]>();
+                for (const ledger of existingLedgers) {
+                    ledgerMap.set(ledger.employeeId.toString(), ledger);
+                }
+
+                await Promise.all(
+                    loanEmpIds.map(async (empId) => {
+                        const existing = ledgerMap.get(empId);
+                        if (existing) {
+                            logs[empId].loanOpeningBalance = existing.openingBalance || 0;
+                            logs[empId].loanClosingBalance = existing.closingBalance || 0;
+                        } else {
+                            try {
+                                const ledger = await LoanService.getOrInitLedger(
+                                    empId,
+                                    currentPeriod.start_date,
+                                    currentPeriod.end_date
+                                );
+                                if (ledger) {
+                                    logs[empId].loanOpeningBalance = ledger.openingBalance || 0;
+                                    logs[empId].loanClosingBalance = ledger.closingBalance || 0;
+                                }
+                            } catch (e) {
+                                console.error(`[PayrollAnalyticsService.getAttendanceLogs] Error loading ledger for emp ${empId}:`, e);
                             }
                         }
-                    } catch (e) {
-                        console.error(`[PayrollAnalyticsService.getAttendanceLogs] Error loading ledger for emp ${empId}:`, e);
-                    }
-                })
-            );
+                    })
+                );
+            }
         }
 
         return logs;

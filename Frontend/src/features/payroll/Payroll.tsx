@@ -80,9 +80,12 @@ export const Payroll: React.FC = () => {
     const [empRecordMap, setEmpRecordMap] = useState<Record<string, string>>({});
 
     const hasCacheForPeriod = cachedEmps.length > 0 && cachedPeriod === period.startStr;
-    const [employees, setEmployees] = useState<UIEmployee[]>(hasCacheForPeriod ? cachedEmps : []);
+    const [employees, setEmployees] = useState<UIEmployee[]>(cachedEmps.length > 0 ? cachedEmps : []);
     const [loading, setLoading] = useState(!hasCacheForPeriod);
     const [isFinalized] = useState(false);
+
+    // In-memory periods cache to prevent re-fetching periods on every week change
+    const periodsCacheRef = React.useRef<any[] | null>(null);
 
     // Payroll Data Store
     const [payrollData, setPayrollData] = useState<Record<string, PayrollEmployeeData>>(hasCacheForPeriod ? cachedData : {});
@@ -232,15 +235,19 @@ export const Payroll: React.FC = () => {
 
     // Load Initial Data
     const loadInitialData = useCallback(async (silent = false) => {
-        if (!silent) setLoading(true);
+        if (!silent && employees.length === 0) setLoading(true);
 
         try {
-            const periodsRes = await getPayrollPeriods();
-            const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
-            const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
+            // Parallel Fetch: Fetch periods (if not already cached) and employees concurrently
+            const [periodsRes, empRes] = await Promise.all([
+                periodsCacheRef.current ? Promise.resolve(periodsCacheRef.current) : getPayrollPeriods(),
+                getPayrollEmployees(period.startStr)
+            ]);
 
-            const periodStartDate = match?.start_date?.split('T')[0] || period.startStr;
-            const empRes = await getPayrollEmployees(periodStartDate);
+            const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
+            periodsCacheRef.current = periods;
+
+            const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
 
             const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
             const mapped = list.map((e: any) => ({
@@ -287,10 +294,11 @@ export const Payroll: React.FC = () => {
                         }
 
                         const rate = getHourlyRate(emp);
-                        const savedTimesheet = empLog.timesheet || [];
+                        const savedTimesheet: any[] = empLog.timesheet || [];
+                        const savedMap = new Map<string, any>(savedTimesheet.map((t: any) => [t.date, t]));
 
                         const records = dates.map(date => {
-                            const saved = savedTimesheet.find((t: any) => t.date === date);
+                            const saved = savedMap.get(date);
                             if (saved) {
                                 return calculateDailyStats(
                                     saved.date,

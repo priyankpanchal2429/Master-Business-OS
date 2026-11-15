@@ -25,6 +25,9 @@ const LoanSchema: Schema = new Schema({
     timestamps: true
 });
 
+// Compound index for fast employee loans history and date-range queries
+LoanSchema.index({ employeeId: 1, date: 1 });
+
 export const Loan = mongoose.model<ILoan>('Loan', LoanSchema);
 
 // ---------------------------------------------------------
@@ -67,5 +70,8 @@ const LoanLedgerSchema: Schema = new Schema({
 
 // Compound index to ensure one ledger per employee per period
 LoanLedgerSchema.index({ employeeId: 1, periodStartDate: 1, periodEndDate: 1 }, { unique: true });
+
+// Index for fast previous period closing balance resolution
+LoanLedgerSchema.index({ employeeId: 1, periodEndDate: -1 });
 
 export const LoanLedger = mongoose.model<ILoanLedger>('LoanLedger', LoanLedgerSchema);
