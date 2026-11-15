@@ -74,16 +74,16 @@ export interface IPopulatedPayrollRecord extends Omit<IPayrollRecord, 'payroll_p
 const PayrollRecordSchema: Schema = new Schema({
     payroll_period_id: { type: Schema.Types.ObjectId, ref: 'PayrollPeriod', required: true },
     employee_id: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
-    base_salary: { type: Number, required: true },
-    adjusted_base_salary: { type: Number, default: 0 },
-    total_additions: { type: Number, default: 0 },
-    total_deductions: { type: Number, default: 0 },
-    deduction_this_period: { type: Number, default: 0 },
-    loan_emi_amount: { type: Number, default: 0 },
+    base_salary: { type: Number, required: true, min: [0, 'Base salary cannot be negative'] },
+    adjusted_base_salary: { type: Number, default: 0, min: [0, 'Adjusted base salary cannot be negative'] },
+    total_additions: { type: Number, default: 0, min: [0, 'Total additions cannot be negative'] },
+    total_deductions: { type: Number, default: 0, min: [0, 'Total deductions cannot be negative'] },
+    deduction_this_period: { type: Number, default: 0, min: [0, 'Deduction this period cannot be negative'] },
+    loan_emi_amount: { type: Number, default: 0, min: [0, 'Loan EMI amount cannot be negative'] },
     accumulated_bonus: { type: Number, default: 0 },
-    // NEW: Cumulative Bonus Fields
-    total_present_days_till_date: { type: Number, default: 0 },
-    bonus_amount_till_date: { type: Number, default: 0 },
+    // Cumulative Bonus Fields
+    total_present_days_till_date: { type: Number, default: 0, min: [0, 'Present days cannot be negative'] },
+    bonus_amount_till_date: { type: Number, default: 0, min: [0, 'Bonus amount cannot be negative'] },
 
     // Carry Forward REMOVED
 

@@ -9,6 +9,7 @@ import { PayrollCalculator, EmployeeSalaryProfile } from './services/payroll.cal
 import { PayrollPunchService } from './services/payroll.punch.service';
 import { PayrollAnalyticsService } from './services/payroll.analytics.service';
 import { NotFoundError, BadRequestError } from '../../errors/AppError';
+import { runInTransaction } from '../../db/transaction';
 
 export { PayrollCalculator, PayrollPunchService, PayrollAnalyticsService };
 
@@ -133,47 +134,57 @@ export class PayrollService {
      * - Idempotent: Can be run multiple times if status is OPEN.
      */
     public static async calculatePayrollRun(actorId: string, periodId: string) {
-        const period = await PayrollPeriod.findById(periodId);
-        if (!period) throw new NotFoundError('Payroll Period not found');
-        if (period.status === 'PAID') throw new BadRequestError('Cannot recalculate a PAID period');
+        return runInTransaction(async (session) => {
+            const periodQuery = PayrollPeriod.findById(periodId);
+            if (session) periodQuery.session(session);
+            const period = await periodQuery;
 
-        const employees = await Employee.find({ deleted_at: null, status: { $ne: 'RESIGNED' } });
-        if (employees.length === 0) {
-            return { message: 'No employees to process', count: 0 };
-        }
+            if (!period) throw new NotFoundError('Payroll Period not found');
+            if (period.status === 'PAID') throw new BadRequestError('Cannot recalculate a PAID period');
 
-        for (const emp of employees) {
-            const effectiveSalary = PayrollCalculator.getEffectiveSalary(emp, period.start_date);
-            const base = effectiveSalary;
-            const additions = 0;
-            const deductions = 0;
-            const advanceEntries: IAdvanceEntry[] = [];
-            const net = base + additions - deductions;
+            const empQuery = Employee.find({ deleted_at: null, status: { $ne: 'RESIGNED' } });
+            if (session) empQuery.session(session);
+            const employees = await empQuery;
 
-            await PayrollRecord.findOneAndUpdate(
-                { payroll_period_id: periodId, employee_id: emp._id },
+            if (employees.length === 0) {
+                return { message: 'No employees to process', count: 0 };
+            }
+
+            for (const emp of employees) {
+                const effectiveSalary = PayrollCalculator.getEffectiveSalary(emp, period.start_date);
+                const base = effectiveSalary;
+                const additions = 0;
+                const deductions = 0;
+                const advanceEntries: IAdvanceEntry[] = [];
+                const net = base + additions - deductions;
+
+                await PayrollRecord.findOneAndUpdate(
+                    { payroll_period_id: periodId, employee_id: emp._id },
+                    {
+                        base_salary: base,
+                        total_additions: additions,
+                        total_deductions: deductions,
+                        net_pay: net,
+                        advance_entries: advanceEntries,
+                        status: 'DRAFT',
+                        updatedAt: new Date()
+                    },
+                    { upsert: true, new: true, session: session || undefined }
+                );
+            }
+
+            await AuditLog.create([
                 {
-                    base_salary: base,
-                    total_additions: additions,
-                    total_deductions: deductions,
-                    net_pay: net,
-                    advance_entries: advanceEntries,
-                    status: 'DRAFT',
-                    updatedAt: new Date()
-                },
-                { upsert: true, new: true }
-            );
-        }
+                    actor_user_id: actorId,
+                    target_collection: 'payroll_periods',
+                    target_record_id: periodId,
+                    action_type: 'CALCULATE_RUN',
+                    new_values: { employee_count: employees.length }
+                }
+            ], session ? { session } : undefined);
 
-        await AuditLog.create({
-            actor_user_id: actorId,
-            target_collection: 'payroll_periods',
-            target_record_id: periodId,
-            action_type: 'CALCULATE_RUN',
-            new_values: { employee_count: employees.length }
+            return { message: 'Payroll calculated', count: employees.length };
         });
-
-        return { message: 'Payroll calculated', count: employees.length };
     }
 
     /**
@@ -247,200 +258,212 @@ export class PayrollService {
             manual_reason?: string;
         }
     ) {
-        const record = await PayrollRecord.findById(recordId).populate<{ payroll_period_id: IPayrollPeriod }>({
-            path: 'payroll_period_id',
-        });
+        return runInTransaction(async (session) => {
+            const recordQuery = PayrollRecord.findById(recordId).populate<{ payroll_period_id: IPayrollPeriod }>({
+                path: 'payroll_period_id',
+            });
+            if (session) recordQuery.session(session);
+            const record = await recordQuery;
 
-        if (!record) throw new NotFoundError('Payslip not found');
-        if (record.payroll_period_id.status === 'PAID') {
-            throw new BadRequestError('Cannot edit timesheet for PAID period');
-        }
-
-        const emp = await Employee.findById(record.employee_id);
-        if (!emp) throw new NotFoundError('Employee profile not found');
-
-        const periodStartDate = record.payroll_period_id.start_date;
-        const hourlyRate = PayrollCalculator.getHourlyRate(emp, periodStartDate);
-
-        let baseParams = 0;
-
-        const processedTimesheet = await Promise.all(data.timesheet.map(async (day: ITimesheetEntry) => {
-            const stats = PayrollCalculator.calculateDailyEarnings(emp, day, hourlyRate);
-
-            // Sync Attendance collection for Single Source of Truth across Web & Mobile
-            try {
-                const [y, m, d] = day.date.split('-').map(Number);
-                const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
-                const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
-
-                if (!day.startTime && !day.endTime && !day.travelStartTime && !day.otStartTime) {
-                    await Attendance.deleteMany({
-                        employeeId: record.employee_id,
-                        timestamp: { $gte: startOfDay, $lte: endOfDay }
-                    });
-                } else {
-                    if (day.startTime) {
-                        const [inH, inM] = day.startTime.split(':').map(Number);
-                        const inTimestamp = new Date(Date.UTC(y, m - 1, d, inH, inM, 0) - (5.5 * 3600 * 1000));
-                        const existingIn = await Attendance.findOne({
-                            employeeId: record.employee_id,
-                            type: 'IN',
-                            timestamp: { $gte: startOfDay, $lte: endOfDay }
-                        });
-
-                        if (existingIn) {
-                            existingIn.timestamp = inTimestamp;
-                            existingIn.source = 'WEB';
-                            await existingIn.save();
-                        } else {
-                            await Attendance.create({
-                                employeeId: record.employee_id,
-                                type: 'IN',
-                                timestamp: inTimestamp,
-                                source: 'WEB'
-                            });
-                        }
-                    } else {
-                        await Attendance.deleteMany({
-                            employeeId: record.employee_id,
-                            type: 'IN',
-                            timestamp: { $gte: startOfDay, $lte: endOfDay }
-                        });
-                    }
-
-                    if (day.endTime) {
-                        const [outH, outM] = day.endTime.split(':').map(Number);
-                        const outTimestamp = new Date(Date.UTC(y, m - 1, d, outH, outM, 0) - (5.5 * 3600 * 1000));
-                        const existingOut = await Attendance.findOne({
-                            employeeId: record.employee_id,
-                            type: 'OUT',
-                            timestamp: { $gte: startOfDay, $lte: endOfDay }
-                        });
-
-                        if (existingOut) {
-                            existingOut.timestamp = outTimestamp;
-                            existingOut.source = 'WEB';
-                            await existingOut.save();
-                        } else {
-                            await Attendance.create({
-                                employeeId: record.employee_id,
-                                type: 'OUT',
-                                timestamp: outTimestamp,
-                                source: 'WEB'
-                            });
-                        }
-                    } else {
-                        await Attendance.deleteMany({
-                            employeeId: record.employee_id,
-                            type: 'OUT',
-                            timestamp: { $gte: startOfDay, $lte: endOfDay }
-                        });
-                    }
-                }
-            } catch (e) {
-                console.error('Failed to sync Attendance collection from timesheet:', e);
+            if (!record) throw new NotFoundError('Payslip not found');
+            if (record.payroll_period_id.status === 'PAID') {
+                throw new BadRequestError('Cannot edit timesheet for PAID period');
             }
 
-            const newDay = {
-                ...day,
-                normalHours: stats.normalHours,
-                otHours: stats.otHours,
-                dailyEarnings: stats.earnings
-            };
+            const empQuery = Employee.findById(record.employee_id);
+            if (session) empQuery.session(session);
+            const emp = await empQuery;
+            if (!emp) throw new NotFoundError('Employee profile not found');
 
-            baseParams += stats.earnings;
-            return newDay;
-        }));
+            const periodStartDate = record.payroll_period_id.start_date;
+            const hourlyRate = PayrollCalculator.getHourlyRate(emp, periodStartDate);
 
-        record.timesheet = processedTimesheet;
-        record.base_salary = baseParams;
+            let baseParams = 0;
 
-        let advanceTotal = 0;
-        let finalAdvanceEntries: IAdvanceEntry[] = [];
+            const processedTimesheet = await Promise.all(data.timesheet.map(async (day: ITimesheetEntry) => {
+                const stats = PayrollCalculator.calculateDailyEarnings(emp, day, hourlyRate);
 
-        if (data.advance_entries) {
-            const userEntries = data.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
-            finalAdvanceEntries = [...finalAdvanceEntries, ...userEntries];
-        } else if (record.advance_entries && record.advance_entries.length > 0) {
-            const existingUserEntries = record.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
-            finalAdvanceEntries = [...finalAdvanceEntries, ...existingUserEntries];
-        }
+                // Sync Attendance collection for Single Source of Truth across Web & Mobile
+                try {
+                    const [y, m, d] = day.date.split('-').map(Number);
+                    const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
+                    const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
 
-        record.advance_entries = finalAdvanceEntries;
-        advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: IAdvanceEntry) => sum + Math.max(0, Number(entry.amount) || 0), 0);
+                    if (!day.startTime && !day.endTime && !day.travelStartTime && !day.otStartTime) {
+                        await Attendance.deleteMany({
+                            employeeId: record.employee_id,
+                            timestamp: { $gte: startOfDay, $lte: endOfDay }
+                        }, session ? { session } : undefined);
+                    } else {
+                        if (day.startTime) {
+                            const [inH, inM] = day.startTime.split(':').map(Number);
+                            const inTimestamp = new Date(Date.UTC(y, m - 1, d, inH, inM, 0) - (5.5 * 3600 * 1000));
+                            const existingInQuery = Attendance.findOne({
+                                employeeId: record.employee_id,
+                                type: 'IN',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+                            if (session) existingInQuery.session(session);
+                            const existingIn = await existingInQuery;
 
-        const startDate = record.payroll_period_id.start_date;
-        const endDate = record.payroll_period_id.end_date;
+                            if (existingIn) {
+                                existingIn.timestamp = inTimestamp;
+                                existingIn.source = 'WEB';
+                                await existingIn.save(session ? { session } : undefined);
+                            } else {
+                                await Attendance.create([{
+                                    employeeId: record.employee_id,
+                                    type: 'IN',
+                                    timestamp: inTimestamp,
+                                    source: 'WEB'
+                                }], session ? { session } : undefined);
+                            }
+                        } else {
+                            await Attendance.deleteMany({
+                                employeeId: record.employee_id,
+                                type: 'IN',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            }, session ? { session } : undefined);
+                        }
 
-        const ledger = await LoanService.getOrInitLedger(record.employee_id.toString(), startDate, endDate);
-        const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
+                        if (day.endTime) {
+                            const [outH, outM] = day.endTime.split(':').map(Number);
+                            const outTimestamp = new Date(Date.UTC(y, m - 1, d, outH, outM, 0) - (5.5 * 3600 * 1000));
+                            const existingOutQuery = Attendance.findOne({
+                                employeeId: record.employee_id,
+                                type: 'OUT',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            });
+                            if (session) existingOutQuery.session(session);
+                            const existingOut = await existingOutQuery;
 
-        if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
-            console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
-        }
+                            if (existingOut) {
+                                existingOut.timestamp = outTimestamp;
+                                existingOut.source = 'WEB';
+                                await existingOut.save(session ? { session } : undefined);
+                            } else {
+                                await Attendance.create([{
+                                    employeeId: record.employee_id,
+                                    type: 'OUT',
+                                    timestamp: outTimestamp,
+                                    source: 'WEB'
+                                }], session ? { session } : undefined);
+                            }
+                        } else {
+                            await Attendance.deleteMany({
+                                employeeId: record.employee_id,
+                                type: 'OUT',
+                                timestamp: { $gte: startOfDay, $lte: endOfDay }
+                            }, session ? { session } : undefined);
+                        }
+                    }
+                } catch (e) {
+                    console.error('Failed to sync Attendance collection from timesheet:', e);
+                }
 
-        const deductionThisPeriod = loanEmiAmount;
+                const newDay = {
+                    ...day,
+                    normalHours: stats.normalHours,
+                    otHours: stats.otHours,
+                    dailyEarnings: stats.earnings
+                };
 
-        let totalBasicPay = 0;
-        let totalOTPay = 0;
+                baseParams += stats.earnings;
+                return newDay;
+            }));
 
-        processedTimesheet.forEach((day: ITimesheetEntry) => {
-            const nHours = day.normalHours || 0;
-            const oHours = day.otHours || 0;
-            totalBasicPay += nHours * hourlyRate;
-            totalOTPay += oHours * (hourlyRate * 1.5);
+            record.timesheet = processedTimesheet;
+            record.base_salary = baseParams;
+
+            let advanceTotal = 0;
+            let finalAdvanceEntries: IAdvanceEntry[] = [];
+
+            if (data.advance_entries) {
+                const userEntries = data.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
+                finalAdvanceEntries = [...finalAdvanceEntries, ...userEntries];
+            } else if (record.advance_entries && record.advance_entries.length > 0) {
+                const existingUserEntries = record.advance_entries.filter((e: IAdvanceEntry) => e.id !== 'carryforward_prev_period');
+                finalAdvanceEntries = [...finalAdvanceEntries, ...existingUserEntries];
+            }
+
+            record.advance_entries = finalAdvanceEntries;
+            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: IAdvanceEntry) => sum + Math.max(0, Number(entry.amount) || 0), 0);
+
+            const startDate = record.payroll_period_id.start_date;
+            const endDate = record.payroll_period_id.end_date;
+
+            const ledger = await LoanService.getOrInitLedger(record.employee_id.toString(), startDate, endDate);
+            const loanEmiAmount = ledger ? ledger.deductionAmount : 0;
+
+            if (data.loan_emi_amount !== undefined && data.loan_emi_amount !== loanEmiAmount) {
+                console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
+            }
+
+            const deductionThisPeriod = loanEmiAmount;
+
+            let totalBasicPay = 0;
+            let totalOTPay = 0;
+
+            processedTimesheet.forEach((day: ITimesheetEntry) => {
+                const nHours = day.normalHours || 0;
+                const oHours = day.otHours || 0;
+                totalBasicPay += nHours * hourlyRate;
+                totalOTPay += oHours * (hourlyRate * 1.5);
+            });
+
+            const originalBasic = totalBasicPay;
+            const adjustedBasic = Math.max(0, originalBasic - deductionThisPeriod);
+
+            record.loan_emi_amount = loanEmiAmount;
+            record.deduction_this_period = deductionThisPeriod;
+            record.base_salary = originalBasic;
+            record.adjusted_base_salary = adjustedBasic;
+
+            record.manual_additions = data.manual_additions ?? record.manual_additions ?? 0;
+            record.manual_deductions = data.manual_deductions ?? record.manual_deductions ?? 0;
+            record.manual_reason = data.manual_reason ?? record.manual_reason ?? '';
+
+            const finalAdditions = (record.manual_additions || 0);
+            const finalDeductions = (record.manual_deductions || 0) + advanceTotal;
+
+            const realNetPay = Math.round((originalBasic + totalOTPay + finalAdditions) - (deductionThisPeriod + finalDeductions));
+
+            record.timesheet = processedTimesheet;
+            record.total_additions = finalAdditions;
+            record.total_deductions = finalDeductions;
+            record.net_pay = realNetPay;
+            record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
+
+            // Cumulative Bonus Calculation
+            const bonusStats = await BonusService.calculateBonusForRecord(
+                record.employee_id.toString(),
+                record.payroll_period_id.start_date,
+                processedTimesheet,
+                record.base_salary || 0,
+                session
+            );
+
+            record.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
+            record.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
+
+            await record.save(session ? { session } : undefined);
+
+            await BonusService.cascadeRecalculateSubsequentPeriods(
+                record.employee_id.toString(),
+                record.payroll_period_id.start_date,
+                session
+            );
+
+            await AuditLog.create([{
+                actor_user_id: actorId,
+                target_collection: 'payroll_records',
+                target_record_id: recordId,
+                action_type: 'UPDATE_TIMESHEET',
+                new_values: { net_pay: record.net_pay, base: record.base_salary }
+            }], session ? { session } : undefined);
+
+            return record;
         });
-
-        const originalBasic = totalBasicPay;
-        const adjustedBasic = Math.max(0, originalBasic - deductionThisPeriod);
-
-        record.loan_emi_amount = loanEmiAmount;
-        record.deduction_this_period = deductionThisPeriod;
-        record.base_salary = originalBasic;
-        record.adjusted_base_salary = adjustedBasic;
-
-        record.manual_additions = data.manual_additions ?? record.manual_additions ?? 0;
-        record.manual_deductions = data.manual_deductions ?? record.manual_deductions ?? 0;
-        record.manual_reason = data.manual_reason ?? record.manual_reason ?? '';
-
-        const finalAdditions = (record.manual_additions || 0);
-        const finalDeductions = (record.manual_deductions || 0) + advanceTotal;
-
-        const realNetPay = Math.round((originalBasic + totalOTPay + finalAdditions) - (deductionThisPeriod + finalDeductions));
-
-        record.timesheet = processedTimesheet;
-        record.total_additions = finalAdditions;
-        record.total_deductions = finalDeductions;
-        record.net_pay = realNetPay;
-        record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
-
-        // Cumulative Bonus Calculation
-        const bonusStats = await BonusService.calculateBonusForRecord(
-            record.employee_id.toString(),
-            record.payroll_period_id.start_date,
-            processedTimesheet,
-            record.base_salary || 0
-        );
-
-        record.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
-        record.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
-
-        await record.save();
-
-        await BonusService.cascadeRecalculateSubsequentPeriods(
-            record.employee_id.toString(),
-            record.payroll_period_id.start_date
-        );
-
-        await AuditLog.create({
-            actor_user_id: actorId,
-            target_collection: 'payroll_records',
-            target_record_id: recordId,
-            action_type: 'UPDATE_TIMESHEET',
-            new_values: { net_pay: record.net_pay, base: record.base_salary }
-        });
-
-        return record;
     }
 
     /**
@@ -474,30 +497,42 @@ export class PayrollService {
      * Finalize Payroll Run
      */
     public static async finalizeRun(actorId: string, periodId: string) {
-        const period = await PayrollPeriod.findById(periodId);
-        if (!period) throw new NotFoundError('Period not found');
+        return runInTransaction(async (session) => {
+            const periodQuery = PayrollPeriod.findById(periodId);
+            if (session) periodQuery.session(session);
+            const period = await periodQuery;
 
-        period.status = 'PAID';
-        await period.save();
+            if (!period) throw new NotFoundError('Period not found');
 
-        const records = await PayrollRecord.find({ payroll_period_id: periodId });
-        for (const record of records) {
-            if (record.status !== 'PAID') {
-                record.status = 'PAID';
-                await record.save();
+            period.status = 'PAID';
+            await period.save(session ? { session } : undefined);
+
+            const recordsQuery = PayrollRecord.find({ payroll_period_id: periodId });
+            if (session) recordsQuery.session(session);
+            const records = await recordsQuery;
+
+            for (const record of records) {
+                if (record.status !== 'PAID') {
+                    record.status = 'PAID';
+                    await record.save(session ? { session } : undefined);
+                }
             }
-        }
 
-        await PayrollRecord.updateMany({ payroll_period_id: periodId }, { status: 'PAID' });
+            await PayrollRecord.updateMany(
+                { payroll_period_id: periodId },
+                { status: 'PAID' },
+                session ? { session } : undefined
+            );
 
-        await AuditLog.create({
-            actor_user_id: actorId,
-            target_collection: 'payroll_periods',
-            target_record_id: periodId,
-            action_type: 'FINALIZE_PAID'
+            await AuditLog.create([{
+                actor_user_id: actorId,
+                target_collection: 'payroll_periods',
+                target_record_id: periodId,
+                action_type: 'FINALIZE_PAID'
+            }], session ? { session } : undefined);
+
+            return { success: true, message: 'Payroll Finalized' };
         });
-
-        return { success: true, message: 'Payroll Finalized' };
     }
 
     /**

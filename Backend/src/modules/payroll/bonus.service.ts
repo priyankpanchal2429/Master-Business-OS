@@ -226,7 +226,8 @@ export class BonusService {
         employeeId: string,
         periodStartDate: Date | string,
         currentTimesheet: Partial<ITimesheetEntry>[],
-        currentPeriodSalary: number = 0
+        currentPeriodSalary: number = 0,
+        session?: any
     ): Promise<{
         strategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
         currentPeriodDays: number;
@@ -244,19 +245,23 @@ export class BonusService {
         const currentPeriodBonus = this.calculatePeriodBonus(strategy, currentPeriodDays, currentPeriodSalary);
 
         // 2. Previous periods strictly within the same business year
-        const previousPeriods = await PayrollPeriod.find({
+        const prevPeriodsQuery = PayrollPeriod.find({
             end_date: { $lt: pStartDate, $gte: strategy.startDate }
-        }).select('_id').lean();
+        }).select('_id');
+        if (session) prevPeriodsQuery.session(session);
+        const previousPeriods = await prevPeriodsQuery.lean();
 
         let previousTotalDays = 0;
         let previousTotalBonus = 0;
 
         if (previousPeriods.length > 0) {
             const previousPeriodIds = previousPeriods.map((p) => p._id);
-            const previousRecords = await PayrollRecord.find({
+            const prevRecordsQuery = PayrollRecord.find({
                 employee_id: employeeId,
                 payroll_period_id: { $in: previousPeriodIds }
-            }).select('timesheet base_salary').lean();
+            }).select('timesheet base_salary');
+            if (session) prevRecordsQuery.session(session);
+            const previousRecords = await prevRecordsQuery.lean();
 
             for (const prevRec of previousRecords) {
                 const days = this.countBonusDays(prevRec.timesheet || [], strategy);
@@ -286,22 +291,27 @@ export class BonusService {
      */
     static async cascadeRecalculateSubsequentPeriods(
         employeeId: string,
-        fromPeriodStartDate: Date | string
+        fromPeriodStartDate: Date | string,
+        session?: any
     ): Promise<void> {
         const fromDate = new Date(fromPeriodStartDate);
 
         // Find all subsequent periods sorted chronologically
-        const subsequentPeriods = await PayrollPeriod.find({
+        const subsequentPeriodsQuery = PayrollPeriod.find({
             start_date: { $gt: fromDate }
-        }).sort({ start_date: 1 }).lean();
+        }).sort({ start_date: 1 });
+        if (session) subsequentPeriodsQuery.session(session);
+        const subsequentPeriods = await subsequentPeriodsQuery.lean();
 
         if (subsequentPeriods.length === 0) return;
 
         for (const period of subsequentPeriods) {
-            const record = await PayrollRecord.findOne({
+            const recordQuery = PayrollRecord.findOne({
                 employee_id: employeeId,
                 payroll_period_id: period._id
             });
+            if (session) recordQuery.session(session);
+            const record = await recordQuery;
 
             if (!record) continue;
 
@@ -309,7 +319,8 @@ export class BonusService {
                 employeeId,
                 period.start_date,
                 record.timesheet || [],
-                record.base_salary || 0
+                record.base_salary || 0,
+                session
             );
 
             if (
@@ -318,7 +329,7 @@ export class BonusService {
             ) {
                 record.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
                 record.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
-                await record.save();
+                await record.save(session ? { session } : undefined);
             }
         }
     }
