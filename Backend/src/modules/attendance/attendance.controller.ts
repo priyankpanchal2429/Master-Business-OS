@@ -1,16 +1,13 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { attendanceService } from './attendance.service';
 
 export class AttendanceController {
-  async clockPunch(req: Request, res: Response): Promise<void> {
+  async clockPunch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { employeeId, type, timestamp, source } = req.body;
       
       let photoUrl = null;
       if (req.file) {
-        // Construct the URL path for the saved file
-        // req.file.path is typically something like "public/uploads/attendance/filename.jpg"
-        // We want to serve it as "/public/uploads/attendance/filename.jpg"
         photoUrl = `/public/uploads/attendance/${req.file.filename}`;
       }
 
@@ -28,13 +25,12 @@ export class AttendanceController {
       );
 
       res.status(201).json({ message: 'Punch logged successfully', attendance });
-    } catch (error: any) {
-      console.error('Error logging punch:', error);
-      res.status(500).json({ message: error.message || 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getLogs(req: Request, res: Response): Promise<void> {
+  async getLogs(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { startDate, endDate } = req.query;
       const logs = await attendanceService.getLogs(
@@ -42,22 +38,21 @@ export class AttendanceController {
         endDate as string | undefined
       );
       res.status(200).json(logs);
-    } catch (error: any) {
-      console.error('Error fetching logs:', error);
-      res.status(500).json({ message: 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getKioskEmployees(req: Request, res: Response): Promise<void> {
+  async getKioskEmployees(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const employees = await attendanceService.getKioskEmployees();
       res.status(200).json(employees);
-    } catch (error: any) {
-      console.error('Error fetching kiosk employees:', error);
-      res.status(500).json({ message: 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
-  async getKioskLogs(req: Request, res: Response): Promise<void> {
+
+  async getKioskLogs(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { employeeId, date } = req.query;
       if (!employeeId || !date) {
@@ -69,13 +64,12 @@ export class AttendanceController {
         date as string
       );
       res.status(200).json(logs);
-    } catch (error: any) {
-      console.error('Error fetching kiosk logs:', error);
-      res.status(500).json({ message: 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getKioskDashboard(req: Request, res: Response): Promise<void> {
+  async getKioskDashboard(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { date, offset } = req.query;
       if (!date) {
@@ -85,26 +79,23 @@ export class AttendanceController {
       const tzOffset = offset ? parseInt(offset as string, 10) : -330;
       const dashboard = await attendanceService.getKioskDashboard(date as string, tzOffset);
       res.status(200).json(dashboard);
-    } catch (error: any) {
-      console.error('Error fetching kiosk dashboard:', error);
-      res.status(500).json({ message: 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getKioskAvatar(req: Request, res: Response): Promise<void> {
+  async getKioskAvatar(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
       const avatar = await attendanceService.getKioskAvatar(id);
-      // Return as JSON with long cache header since avatars rarely change
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.status(200).json({ avatar });
-    } catch (error: any) {
-      console.error('Error fetching avatar:', error);
-      res.status(500).json({ message: 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async editPunch(req: Request, res: Response): Promise<void> {
+  async editPunch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
       const { timestamp, source } = req.body;
@@ -114,13 +105,12 @@ export class AttendanceController {
       }
       const updated = await attendanceService.editPunch(id, new Date(timestamp), source);
       res.status(200).json({ message: 'Punch updated successfully', attendance: updated });
-    } catch (error: any) {
-      console.error('Error editing punch:', error);
-      res.status(500).json({ message: error.message || 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 
-  async deletePunch(req: Request, res: Response): Promise<void> {
+  async deletePunch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
       const success = await attendanceService.deletePunch(id);
@@ -129,9 +119,8 @@ export class AttendanceController {
       } else {
         res.status(404).json({ message: 'Punch not found' });
       }
-    } catch (error: any) {
-      console.error('Error deleting punch:', error);
-      res.status(500).json({ message: error.message || 'Server Error' });
+    } catch (error) {
+      next(error);
     }
   }
 }

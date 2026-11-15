@@ -6,11 +6,12 @@ import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStra
 import { CSS } from '@dnd-kit/utilities';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
+import { IMachine } from './types';
 
 interface SortableMachineItemProps {
-    machine: any;
-    selectedMachine: any | null;
-    onSelectMachine: (machine: any) => void;
+    machine: IMachine;
+    selectedMachine: IMachine | null;
+    onSelectMachine: (machine: IMachine) => void;
 }
 
 const getMachineIcon = (name: string) => {
@@ -78,9 +79,9 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({ machine, sele
 };
 
 interface MachineListProps {
-    machines: any[];
-    selectedMachine: any | null;
-    onSelectMachine: (machine: any) => void;
+    machines: IMachine[];
+    selectedMachine: IMachine | null;
+    onSelectMachine: (machine: IMachine) => void;
     refreshMachines: (silent?: boolean) => void;
     loading: boolean;
 }
@@ -90,7 +91,7 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
     const [isAdding, setIsAdding] = useState(false);
     const [newMachineName, setNewMachineName] = useState('');
     const [saving, setSaving] = useState(false);
-    const [localMachines, setLocalMachines] = useState<any[]>([]);
+    const [localMachines, setLocalMachines] = useState<IMachine[]>([]);
 
     useEffect(() => {
         setLocalMachines(machines);
@@ -126,8 +127,9 @@ export const MachineList: React.FC<MachineListProps> = ({ machines, selectedMach
             setNewMachineName('');
             setIsAdding(false);
             refreshMachines();
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to add machine';
+            showToast(message, 'error');
         } finally {
             setSaving(false);
         }

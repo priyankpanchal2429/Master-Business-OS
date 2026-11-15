@@ -9,14 +9,15 @@ import { RenameModal } from '../../components/ui/RenameModal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
+import { IMachine, IMachineModel, UpdatedModelInfo } from './types';
 
 export const MachinesHub: React.FC = () => {
     const { showToast } = useToast();
-    const [machines, setMachines] = useState<any[]>([]);
-    const [selectedMachine, setSelectedMachine] = useState<any | null>(null);
-    const [selectedModel, setSelectedModel] = useState<any | null>(null);
+    const [machines, setMachines] = useState<IMachine[]>([]);
+    const [selectedMachine, setSelectedMachine] = useState<IMachine | null>(null);
+    const [selectedModel, setSelectedModel] = useState<IMachineModel | null>(null);
     const [loading, setLoading] = useState(true);
-    const [updatedModelInfo, setUpdatedModelInfo] = useState<{ id: string; count: number } | null>(null);
+    const [updatedModelInfo, setUpdatedModelInfo] = useState<UpdatedModelInfo | null>(null);
     
     // Modal State
     const [isRenameFleetModalOpen, setIsRenameFleetModalOpen] = useState(false);
@@ -45,8 +46,9 @@ export const MachinesHub: React.FC = () => {
             setSelectedMachine({ ...selectedMachine, name: newName });
             fetchMachines(true);
             setIsRenameFleetModalOpen(false);
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to rename machine';
+            showToast(message, 'error');
         }
     };
 
@@ -58,8 +60,9 @@ export const MachinesHub: React.FC = () => {
             setSelectedModel(null);
             fetchMachines();
             setIsDeleteFleetModalOpen(false);
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to delete machine';
+            showToast(message, 'error');
         }
     };
 
@@ -115,7 +118,11 @@ export const MachinesHub: React.FC = () => {
                 <div className="w-full flex flex-col relative z-10">
                     <ModelBOM 
                         model={selectedModel} 
-                        onBOMUpdated={(count) => setUpdatedModelInfo({ id: selectedModel?._id, count })}
+                        onBOMUpdated={(count) => {
+                            if (selectedModel) {
+                                setUpdatedModelInfo({ id: selectedModel._id, count });
+                            }
+                        }}
                     />
                 </div>
             </div>

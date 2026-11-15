@@ -1,7 +1,7 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { BusinessYearService } from './businessYear.service';
 
-export const getAllYears = async (_req: Request, res: Response) => {
+export const getAllYears = async (_req: Request, res: Response, next: NextFunction) => {
     try {
         const years = await BusinessYearService.getAllYears();
         const active = await BusinessYearService.getCurrentActiveYear();
@@ -15,13 +15,12 @@ export const getAllYears = async (_req: Request, res: Response) => {
                 freezeStatus: freezeInfo,
             },
         });
-    } catch (err: any) {
-        console.error('[BusinessYearController] getAllYears error:', err);
-        res.status(500).json({ success: false, message: err.message || 'Failed to fetch business years' });
+    } catch (err) {
+        next(err);
     }
 };
 
-export const getActiveYear = async (_req: Request, res: Response) => {
+export const getActiveYear = async (_req: Request, res: Response, next: NextFunction) => {
     try {
         const active = await BusinessYearService.getCurrentActiveYear();
         const freezeInfo = await BusinessYearService.isDateInFreezeWindow();
@@ -33,13 +32,12 @@ export const getActiveYear = async (_req: Request, res: Response) => {
                 freezeStatus: freezeInfo,
             },
         });
-    } catch (err: any) {
-        console.error('[BusinessYearController] getActiveYear error:', err);
-        res.status(500).json({ success: false, message: err.message || 'Failed to fetch active year' });
+    } catch (err) {
+        next(err);
     }
 };
 
-export const createYear = async (req: Request, res: Response) => {
+export const createYear = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { name, startDate, endDate, freezeStartDate, freezeEndDate, notes } = req.body;
         if (!name || !startDate) {
@@ -56,13 +54,12 @@ export const createYear = async (req: Request, res: Response) => {
         });
 
         res.status(201).json({ success: true, data: newYear, message: 'Business year created successfully.' });
-    } catch (err: any) {
-        console.error('[BusinessYearController] createYear error:', err);
-        res.status(400).json({ success: false, message: err.message || 'Failed to create business year' });
+    } catch (err) {
+        next(err);
     }
 };
 
-export const updateYear = async (req: Request, res: Response) => {
+export const updateYear = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
         const updated = await BusinessYearService.updateYear(id, req.body);
@@ -71,32 +68,29 @@ export const updateYear = async (req: Request, res: Response) => {
         }
 
         res.status(200).json({ success: true, data: updated, message: 'Business year updated successfully.' });
-    } catch (err: any) {
-        console.error('[BusinessYearController] updateYear error:', err);
-        res.status(400).json({ success: false, message: err.message || 'Failed to update business year' });
+    } catch (err) {
+        next(err);
     }
 };
 
-export const activateYear = async (req: Request, res: Response) => {
+export const activateYear = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
         const activated = await BusinessYearService.activateYear(id);
 
         res.status(200).json({ success: true, data: activated, message: `Activated ${activated?.name} as the current year.` });
-    } catch (err: any) {
-        console.error('[BusinessYearController] activateYear error:', err);
-        res.status(400).json({ success: false, message: err.message || 'Failed to activate business year' });
+    } catch (err) {
+        next(err);
     }
 };
 
-export const checkFreezeStatus = async (req: Request, res: Response) => {
+export const checkFreezeStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const dateParam = req.query.date ? new Date(req.query.date as string) : new Date();
         const freezeInfo = await BusinessYearService.isDateInFreezeWindow(dateParam);
 
         res.status(200).json({ success: true, data: freezeInfo });
-    } catch (err: any) {
-        console.error('[BusinessYearController] checkFreezeStatus error:', err);
-        res.status(500).json({ success: false, message: err.message || 'Failed to check freeze status' });
+    } catch (err) {
+        next(err);
     }
 };

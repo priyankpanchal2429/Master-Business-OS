@@ -1,10 +1,10 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { LoanService } from './loan.service';
 
 export class LoanController {
 
     // POST /api/employees/:employeeId/loans
-    static async addLoan(req: Request, res: Response) {
+    static async addLoan(req: Request, res: Response, next: NextFunction) {
         try {
             const { employeeId } = req.params;
             const { amount, date, reason } = req.body;
@@ -14,13 +14,13 @@ export class LoanController {
 
             const loan = await LoanService.addLoan({ employeeId, amount, date, reason });
             res.status(201).json(loan);
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 
     // GET /api/employees/:employeeId/loans (List)
-    static async getLoans(req: Request, res: Response) {
+    static async getLoans(req: Request, res: Response, next: NextFunction) {
         try {
             const { employeeId } = req.params;
             if (!employeeId) {
@@ -28,38 +28,38 @@ export class LoanController {
             }
             const loans = await LoanService.getEmployeeLoans(employeeId as string);
             res.json(loans);
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 
     // PUT /api/employees/:employeeId/loans/:loanId
-    static async updateLoan(req: Request, res: Response) {
+    static async updateLoan(req: Request, res: Response, next: NextFunction) {
         try {
             const { loanId } = req.params;
             const updates = req.body; // { amount, date }
 
             const updatedLoan = await LoanService.updateLoan(loanId, updates);
             res.json(updatedLoan);
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 
     // DELETE /api/employees/:employeeId/loans/:loanId
-    static async deleteLoan(req: Request, res: Response) {
+    static async deleteLoan(req: Request, res: Response, next: NextFunction) {
         try {
             const { loanId } = req.params;
             await LoanService.deleteLoan(loanId);
             res.json({ message: 'Loan deleted successfully' });
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 
     // GET /api/employees/:employeeId/loans/ledger
     // Expects query params: startDate, endDate
-    static async getLedger(req: Request, res: Response) {
+    static async getLedger(req: Request, res: Response, next: NextFunction) {
         try {
             const { employeeId } = req.params;
             const { startDate, endDate } = req.query;
@@ -74,13 +74,13 @@ export class LoanController {
                 new Date(endDate as string)
             );
             res.json(ledger);
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 
     // PUT /api/loans/ledger/:id
-    static async updateDeduction(req: Request, res: Response) {
+    static async updateDeduction(req: Request, res: Response, next: NextFunction) {
         try {
             const { id } = req.params;
             const { amount } = req.body;
@@ -91,8 +91,8 @@ export class LoanController {
 
             const ledger = await LoanService.updateDeduction(id, amount);
             res.json(ledger);
-        } catch (error: any) {
-            res.status(400).json({ message: error.message });
+        } catch (error) {
+            next(error);
         }
     }
 }

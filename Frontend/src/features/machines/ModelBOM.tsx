@@ -5,14 +5,24 @@ import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { IMachineModel, IBOMPart, IInventoryPartRef } from './types';
 
 interface ModelBOMProps {
-    model: any | null;
+    model: IMachineModel | null;
     onBOMUpdated?: (partsCount: number) => void;
 }
 
-const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewImage }: any) => {
-    const [qty, setQty] = useState(p.quantity_required);
+interface BOMRowProps {
+    p: IBOMPart;
+    index: number;
+    item: IInventoryPartRef;
+    handleUpdatePart: (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: string | number) => void;
+    handleRemovePart: (index: number) => void;
+    onPreviewImage: (imageUrl: string) => void;
+}
+
+const BOMRow: React.FC<BOMRowProps> = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewImage }) => {
+    const [qty, setQty] = useState<string | number>(p.quantity_required);
     const [manualSize, setManualSize] = useState(p.manual_size || '');
 
     useEffect(() => {
@@ -35,7 +45,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                     {item.image_url ? (
                         <div 
                             className="w-12 h-12 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-sm cursor-pointer hover:border-blue-300 transition-colors hover:shadow-md group/img"
-                            onClick={() => onPreviewImage(item.image_url)}
+                            onClick={() => item.image_url && onPreviewImage(item.image_url)}
                         >
                             <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-sm group-hover/img:scale-110 transition-transform duration-300" />
                         </div>
@@ -76,7 +86,7 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
                     value={qty}
                     onChange={(e) => setQty(e.target.value)}
                     onBlur={() => {
-                        const val = parseInt(qty, 10);
+                        const val = typeof qty === 'number' ? qty : parseInt(qty, 10);
                         if (!isNaN(val) && val > 0) {
                             handleUpdatePart(index, 'quantity_required', val);
                         } else {
@@ -104,8 +114,8 @@ const BOMRow = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewI
 
 export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
     const { showToast } = useToast();
-    const [parts, setParts] = useState<any[]>([]);
-    const [inventoryItems, setInventoryItems] = useState<any[]>([]);
+    const [parts, setParts] = useState<IBOMPart[]>([]);
+    const [inventoryItems, setInventoryItems] = useState<IInventoryPartRef[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -133,24 +143,27 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
     }, []);
 
     const filteredInventory = useMemo(() => {
-        let available = inventoryItems.filter(item => !parts.some(p => p.part_id?._id === item._id));
+        let available = inventoryItems.filter(item => !parts.some(p => {
+            const id = typeof p.part_id === 'string' ? p.part_id : p.part_id?._id;
+            return id === item._id;
+        }));
         if (searchQuery) {
             const lowerQ = searchQuery.toLowerCase();
             available = available.filter(item =>
                 item.name.toLowerCase().includes(lowerQ) ||
-                item.sku.toLowerCase().includes(lowerQ) ||
+                (item.sku && item.sku.toLowerCase().includes(lowerQ)) ||
                 (item.in_use && item.in_use.toLowerCase().includes(lowerQ))
             );
         }
         return available.slice(0, 15);
     }, [searchQuery, inventoryItems, parts]);
 
-    const handleAddPart = async (inventoryItem: any) => {
+    const handleAddPart = async (inventoryItem: IInventoryPartRef) => {
         if (!model) return;
-        const newPart = { part_id: inventoryItem, quantity_required: 1, manual_price: undefined, manual_size: undefined };
+        const newPart: IBOMPart = { part_id: inventoryItem, quantity_required: 1, manual_price: undefined, manual_size: undefined };
         const updatedPartsPayload = [
             ...parts.map(p => ({
-                part_id: p.part_id._id || p.part_id,
+                part_id: typeof p.part_id === 'string' ? p.part_id : p.part_id._id,
                 quantity_required: p.quantity_required,
                 manual_price: p.manual_price,
                 manual_size: p.manual_size,
@@ -167,8 +180,9 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
-        } catch (error: any) {
-            showToast(error.response?.data?.error || error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to add part';
+            showToast(message, 'error');
             setParts(previousParts);
         } finally {
             setSaving(false);
@@ -186,7 +200,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
         const previousParts = [...parts];
         const newPartsUI = parts.filter((_, i) => i !== index);
         const updatedPartsPayload = newPartsUI.map(p => ({
-            part_id: p.part_id._id || p.part_id,
+            part_id: typeof p.part_id === 'string' ? p.part_id : p.part_id._id,
             quantity_required: p.quantity_required,
             manual_price: p.manual_price,
             manual_size: p.manual_size,
@@ -198,20 +212,22 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
             setParts(res.data.data.parts);
             onBOMUpdated?.(updatedPartsPayload.length);
-        } catch (error: any) {
-            showToast(error.response?.data?.error || error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to remove part';
+            showToast(message, 'error');
             setParts(previousParts);
         } finally {
             setSaving(false);
         }
     };
 
-    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: any) => {
+    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: string | number) => {
         if (!model) return;
         if (parts[index][field] === value) return;
         const updatedParts = parts.map((p, i) => {
-            const mapped: any = {
-                part_id: p.part_id._id || p.part_id,
+            const partRefId = typeof p.part_id === 'string' ? p.part_id : p.part_id._id;
+            const mapped: Record<string, unknown> = {
+                part_id: partRefId,
                 quantity_required: p.quantity_required,
                 manual_price: p.manual_price,
                 manual_size: p.manual_size,
@@ -225,8 +241,9 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
             setParts(parts.map((p, i) => i === index ? { ...p, [field]: value } : p));
             const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
             setParts(res.data.data.parts);
-        } catch (error: any) {
-            showToast(error.response?.data?.error || error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to update part';
+            showToast(message, 'error');
             setParts(model.parts || []);
         } finally {
             setSaving(false);
@@ -355,7 +372,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
                         <tbody>
                             {parts.map((p, index) => {
                                 const item = p.part_id;
-                                if (!item) return null;
+                                if (!item || typeof item === 'string') return null;
                                 return (
                                     <BOMRow
                                         key={index}

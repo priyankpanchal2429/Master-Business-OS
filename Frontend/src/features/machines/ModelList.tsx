@@ -8,11 +8,12 @@ import { RenameModal } from '../../components/ui/RenameModal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
+import { IMachine, IMachineModel, UpdatedModelInfo } from './types';
 
 interface SortableModelItemProps {
-    model: any;
-    selectedModel: any | null;
-    onSelectModel: (model: any) => void;
+    model: IMachineModel;
+    selectedModel: IMachineModel | null;
+    onSelectModel: (model: IMachineModel) => void;
 }
 
 const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedModel, onSelectModel }) => {
@@ -61,15 +62,15 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({ model, selectedMo
 };
 
 interface ModelListProps {
-    machine: any | null;
-    selectedModel: any | null;
-    onSelectModel: (model: any) => void;
-    updatedModelInfo: { id: string; count: number } | null;
+    machine: IMachine | null;
+    selectedModel: IMachineModel | null;
+    onSelectModel: (model: IMachineModel | null) => void;
+    updatedModelInfo: UpdatedModelInfo | null;
 }
 
 export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, onSelectModel, updatedModelInfo }) => {
     const { showToast } = useToast();
-    const [models, setModels] = useState<any[]>([]);
+    const [models, setModels] = useState<IMachineModel[]>([]);
     const [isAdding, setIsAdding] = useState(false);
     const [newModelNumber, setNewModelNumber] = useState('');
     const [loading, setLoading] = useState(false);
@@ -143,8 +144,9 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             setNewModelNumber('');
             setIsAdding(false);
             fetchModels();
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to add model';
+            showToast(message, 'error');
         } finally {
             setSaving(false);
         }
@@ -157,8 +159,9 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             await api.put(`/machines/models/${selectedModel._id}`, { model_number: newNumber });
             onSelectModel({ ...selectedModel, model_number: newNumber });
             setIsRenameModelModalOpen(false);
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to rename model';
+            showToast(message, 'error');
             fetchModels();
         }
     };
@@ -170,8 +173,9 @@ export const ModelList: React.FC<ModelListProps> = ({ machine, selectedModel, on
             onSelectModel(null);
             fetchModels();
             setIsDeleteModelModalOpen(false);
-        } catch (error: any) {
-            showToast(error.message, 'error');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to delete model';
+            showToast(message, 'error');
         }
     };
 
