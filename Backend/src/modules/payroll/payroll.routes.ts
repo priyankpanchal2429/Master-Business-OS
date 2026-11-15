@@ -18,7 +18,7 @@ import {
 } from './payroll.controller';
 // Middleware
 import { protect } from '../../middlewares/auth.middleware';
-import { checkResignedLock } from '../../middleware/lockResigned';
+import { checkResignedLock } from '../../middlewares/lockResigned.middleware';
 import { getSettlement } from '../settlement/settlement.controller';
 
 const router = Router();

@@ -2,6 +2,8 @@ import { InventoryItem, InventoryTransaction } from '../../models/Inventory';
 import Vendor from '../../models/Vendor'; // Default Import
 import AuditLog from '../../models/AuditLog';
 import { CreateItemDTO, CreateMovementDTO, UpdateItemDTO } from './inventory.types';
+import { runInTransaction } from '../../db/transaction';
+import { BadRequestError, NotFoundError } from '../../errors/AppError';
 
 export class InventoryService {
     /**
@@ -86,54 +88,61 @@ export class InventoryService {
      * Create Movement (Transactional Stock Update)
      */
     static async createMovement(actorId: string, data: CreateMovementDTO) {
-        try {
+        return await runInTransaction(async (session) => {
             // 1. Find Item
-            const item = await InventoryItem.findById(data.item_id);
-            if (!item) throw new Error('Item not found');
+            const itemQuery = InventoryItem.findById(data.item_id);
+            if (session) itemQuery.session(session);
+            const item = await itemQuery;
+            if (!item) throw new NotFoundError('Item not found');
 
-            // 2. Calculate New Stock
+            // 2. Calculate New Stock Delta
             let qtyDelta = 0;
             if (data.transaction_type === 'IN') qtyDelta = data.quantity;
             if (data.transaction_type === 'OUT') qtyDelta = -data.quantity;
             if (data.transaction_type === 'ADJUSTMENT') qtyDelta = data.quantity;
 
-            const currentStock = item.current_stock;
-            const newStock = currentStock + qtyDelta;
-
-            if (newStock < 0) {
-                throw new Error(`Insufficient stock. Current: ${currentStock}, Requested: ${Math.abs(qtyDelta)}`);
+            // 3. Atomic conditional update preventing race conditions & negative stock
+            const filter: any = { _id: data.item_id };
+            if (data.transaction_type === 'OUT') {
+                filter.current_stock = { $gte: data.quantity };
+            } else if (qtyDelta < 0) {
+                filter.current_stock = { $gte: Math.abs(qtyDelta) };
             }
 
-            // 3. Insert Movement
-            const movement = await InventoryTransaction.create({
+            const updatedItem = await InventoryItem.findOneAndUpdate(
+                filter,
+                { $inc: { current_stock: qtyDelta } },
+                { new: true, session: session || undefined }
+            );
+
+            if (!updatedItem) {
+                throw new BadRequestError(`Insufficient stock. Current: ${item.current_stock}, Requested: ${Math.abs(qtyDelta)}`);
+            }
+
+            // 4. Insert Movement within the atomic session
+            const [movement] = await InventoryTransaction.create([{
                 item_id: data.item_id,
                 transaction_type: data.transaction_type,
                 quantity: qtyDelta,
                 reference_id: data.reference_id,
                 notes: data.notes
-            });
+            }], { session: session || undefined });
 
-            // 4. Update Item Cache
-            item.current_stock = newStock;
-            await item.save();
-
-            // 5. Audit
-            await AuditLog.create({
+            // 5. Audit within the atomic session
+            await AuditLog.create([{
                 actor_user_id: actorId,
                 target_collection: 'inventory_transactions',
                 target_record_id: movement._id.toString(),
                 action_type: 'CREATE',
                 new_values: movement
-            });
+            }], { session: session || undefined });
 
             return movement;
-        } catch (error) {
-            throw error;
-        }
+        });
     }
 
     static async getItems() {
-        return await InventoryItem.find({ deleted_at: null }).sort({ name: 1 });
+        return await InventoryItem.find({ deleted_at: null }).sort({ name: 1 }).lean();
     }
 
     static async updateItem(actorId: string, id: string, data: UpdateItemDTO) {

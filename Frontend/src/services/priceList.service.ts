@@ -1,5 +1,5 @@
 import api from './api';
-import { MachineSection } from '../features/utility/PriceListStudio';
+import { MachineSection } from '../features/utility/types/priceList.types';
 
 export interface ISavedPriceList {
     _id?: string;

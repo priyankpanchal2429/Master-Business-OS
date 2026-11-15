@@ -66,3 +66,25 @@ export interface CalculatedEmployeeTotals {
     netPay: number;
     presentDays: number;
 }
+
+export interface PayslipRecord {
+    id: string;
+    employee_id: string;
+    first_name: string;
+    last_name: string;
+    email?: string;
+    job_title?: string;
+    department?: string;
+    employee_status?: string;
+    period_start: string;
+    period_end: string;
+    base_salary: number;
+    total_additions: number;
+    total_deductions: number;
+    net_pay: number;
+    status: 'PAID' | 'DRAFT' | 'APPROVED';
+    payment_date?: string;
+    profile_picture?: string;
+    mobile_number?: string;
+}
+

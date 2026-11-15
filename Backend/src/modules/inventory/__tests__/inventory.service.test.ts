@@ -1,0 +1,292 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { InventoryService } from '../inventory.service';
+import { InventoryItem, InventoryTransaction } from '../../../models/Inventory';
+import Vendor from '../../../models/Vendor';
+import AuditLog from '../../../models/AuditLog';
+import { BadRequestError, NotFoundError } from '../../../errors/AppError';
+
+describe('InventoryService - Domain Integrity & Concurrency Guardrail Tests', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe('createItem', () => {
+        it('throws an error if an active item with the same name already exists (case-insensitive)', async () => {
+            vi.spyOn(InventoryItem, 'findOne').mockResolvedValue({
+                _id: 'item-1',
+                name: 'Stainless Steel Bolt',
+                deleted_at: null,
+            } as any);
+
+            await expect(
+                InventoryService.createItem('user-1', {
+                    name: 'stainless steel bolt',
+                    sku: 'BOLT-001',
+                    unit_price: 10,
+                })
+            ).rejects.toThrowError(/An item with name "stainless steel bolt" already exists/);
+        });
+
+        it('auto-generates an SKU when none is provided and creates audit log', async () => {
+            vi.spyOn(InventoryItem, 'findOne').mockImplementation(((filter: any) => {
+                if (filter?.name) {
+                    return Promise.resolve(null) as any;
+                }
+                return {
+                    sort: vi.fn().mockResolvedValue(null),
+                } as any;
+            }) as any);
+            const createdItem = {
+                _id: 'item-created',
+                name: 'Brass Fitting 1/2"',
+                sku: 'SKU-INV-2026-000001',
+                current_stock: 0,
+            };
+            vi.spyOn(InventoryItem, 'create').mockResolvedValue(createdItem as any);
+            const auditSpy = vi.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+
+            const result = await InventoryService.createItem('user-admin', {
+                name: 'Brass Fitting 1/2"',
+                unit_price: 45,
+                image_url: 'https://example.com/brass.jpg',
+            });
+
+            expect(result).toBeDefined();
+            expect(result.name).toBe('Brass Fitting 1/2"');
+            expect(auditSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    actor_user_id: 'user-admin',
+                    target_collection: 'inventory_items',
+                    action_type: 'CREATE',
+                })
+            );
+        });
+
+        it('synchronizes vendor_name when vendor_id is supplied without a name', async () => {
+            vi.spyOn(InventoryItem, 'findOne').mockImplementation(((filter: any) => {
+                if (filter?.name) {
+                    return Promise.resolve(null) as any;
+                }
+                return {
+                    sort: vi.fn().mockResolvedValue(null),
+                } as any;
+            }) as any);
+            vi.spyOn(Vendor, 'findById').mockResolvedValue({
+                _id: 'vendor-123',
+                name: 'Apex Precision Metals',
+            } as any);
+
+            const createSpy = vi.spyOn(InventoryItem, 'create').mockImplementation(async (doc: any) => ({
+                _id: 'item-vendor',
+                ...doc,
+            }));
+            vi.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+
+            await InventoryService.createItem('user-admin', {
+                name: 'Copper Rod 10mm',
+                vendor_id: 'vendor-123',
+                unit_price: 120,
+                image_url: 'https://example.com/copper.jpg',
+            });
+
+            expect(createSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    vendor_id: 'vendor-123',
+                    vendor_name: 'Apex Precision Metals',
+                })
+            );
+        });
+    });
+
+    describe('createMovement (Atomic Concurrency & Anti-Overdraw)', () => {
+        it('throws NotFoundError when the target inventory item does not exist', async () => {
+            const mockQuery = {
+                session: vi.fn().mockReturnThis(),
+                then: (resolve: any) => resolve(null),
+            };
+            vi.spyOn(InventoryItem, 'findById').mockReturnValue(mockQuery as any);
+
+            await expect(
+                InventoryService.createMovement('user-1', {
+                    item_id: 'non-existent-id',
+                    transaction_type: 'IN',
+                    quantity: 10,
+                })
+            ).rejects.toThrowError(NotFoundError);
+        });
+
+        it('throws BadRequestError when requesting OUT movement exceeding current stock', async () => {
+            const mockItem = {
+                _id: 'item-100',
+                name: 'Flange Bearing',
+                current_stock: 5,
+            };
+
+            const mockQuery = {
+                session: vi.fn().mockReturnThis(),
+                then: (resolve: any) => resolve(mockItem),
+            };
+            vi.spyOn(InventoryItem, 'findById').mockReturnValue(mockQuery as any);
+
+            // findOneAndUpdate with condition filter.current_stock = { $gte: 15 } returns null
+            vi.spyOn(InventoryItem, 'findOneAndUpdate').mockResolvedValue(null);
+
+            await expect(
+                InventoryService.createMovement('user-1', {
+                    item_id: 'item-100',
+                    transaction_type: 'OUT',
+                    quantity: 15,
+                })
+            ).rejects.toThrowError(BadRequestError);
+
+            await expect(
+                InventoryService.createMovement('user-1', {
+                    item_id: 'item-100',
+                    transaction_type: 'OUT',
+                    quantity: 15,
+                })
+            ).rejects.toThrowError(/Insufficient stock. Current: 5, Requested: 15/);
+        });
+
+        it('successfully executes IN movement, updates stock, creates transaction, and logs audit', async () => {
+            const mockItem = {
+                _id: 'item-100',
+                name: 'Flange Bearing',
+                current_stock: 5,
+            };
+
+            const mockQuery = {
+                session: vi.fn().mockReturnThis(),
+                then: (resolve: any) => resolve(mockItem),
+            };
+            vi.spyOn(InventoryItem, 'findById').mockReturnValue(mockQuery as any);
+
+            const updatedMockItem = {
+                _id: 'item-100',
+                current_stock: 25,
+            };
+            vi.spyOn(InventoryItem, 'findOneAndUpdate').mockResolvedValue(updatedMockItem as any);
+
+            const mockTransaction = {
+                _id: 'tx-555',
+                item_id: 'item-100',
+                transaction_type: 'IN',
+                quantity: 20,
+            };
+            vi.spyOn(InventoryTransaction, 'create').mockResolvedValue([mockTransaction] as any);
+            const auditSpy = vi.spyOn(AuditLog, 'create').mockResolvedValue([{} as any] as any);
+
+            const movement = await InventoryService.createMovement('user-1', {
+                item_id: 'item-100',
+                transaction_type: 'IN',
+                quantity: 20,
+                notes: 'Received shipment from vendor',
+            });
+
+            expect(movement).toBeDefined();
+            expect(movement.transaction_type).toBe('IN');
+            expect(movement.quantity).toBe(20);
+            expect(auditSpy).toHaveBeenCalledWith(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        actor_user_id: 'user-1',
+                        target_collection: 'inventory_transactions',
+                        action_type: 'CREATE',
+                    }),
+                ]),
+                expect.anything()
+            );
+        });
+
+        it('successfully executes OUT movement when current stock is sufficient', async () => {
+            const mockItem = {
+                _id: 'item-100',
+                name: 'Flange Bearing',
+                current_stock: 20,
+            };
+
+            const mockQuery = {
+                session: vi.fn().mockReturnThis(),
+                then: (resolve: any) => resolve(mockItem),
+            };
+            vi.spyOn(InventoryItem, 'findById').mockReturnValue(mockQuery as any);
+
+            const updatedMockItem = {
+                _id: 'item-100',
+                current_stock: 12,
+            };
+            vi.spyOn(InventoryItem, 'findOneAndUpdate').mockResolvedValue(updatedMockItem as any);
+
+            const mockTransaction = {
+                _id: 'tx-556',
+                item_id: 'item-100',
+                transaction_type: 'OUT',
+                quantity: -8,
+            };
+            vi.spyOn(InventoryTransaction, 'create').mockResolvedValue([mockTransaction] as any);
+            vi.spyOn(AuditLog, 'create').mockResolvedValue([{} as any] as any);
+
+            const movement = await InventoryService.createMovement('user-1', {
+                item_id: 'item-100',
+                transaction_type: 'OUT',
+                quantity: 8,
+                notes: 'Issued to Machine #4 assembly',
+            });
+
+            expect(movement).toBeDefined();
+            expect(movement.quantity).toBe(-8);
+        });
+    });
+
+    describe('updateItem', () => {
+        it('throws an error if item does not exist', async () => {
+            vi.spyOn(InventoryItem, 'findById').mockResolvedValue(null);
+
+            await expect(
+                InventoryService.updateItem('user-1', 'non-existent', {
+                    name: 'New Name',
+                })
+            ).rejects.toThrowError(/Item not found/);
+        });
+
+        it('throws an error if new name clashes with another active item', async () => {
+            vi.spyOn(InventoryItem, 'findById').mockResolvedValue({
+                _id: 'item-1',
+                name: 'Original Bolt',
+            } as any);
+
+            vi.spyOn(InventoryItem, 'findOne').mockResolvedValue({
+                _id: 'item-2',
+                name: 'Clashing Bolt',
+                deleted_at: null,
+            } as any);
+
+            await expect(
+                InventoryService.updateItem('user-1', 'item-1', {
+                    name: 'Clashing Bolt',
+                })
+            ).rejects.toThrowError(/An item with name "Clashing Bolt" already exists/);
+        });
+    });
+
+    describe('deleteItem', () => {
+        it('soft-deletes the item and creates an audit record', async () => {
+            const updateSpy = vi.spyOn(InventoryItem, 'findByIdAndUpdate').mockResolvedValue({} as any);
+            const auditSpy = vi.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+
+            await InventoryService.deleteItem('user-admin', 'item-delete-1');
+
+            expect(updateSpy).toHaveBeenCalledWith(
+                'item-delete-1',
+                expect.objectContaining({ deleted_at: expect.any(Date) })
+            );
+            expect(auditSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    actor_user_id: 'user-admin',
+                    target_collection: 'inventory_items',
+                    action_type: 'SOFT_DELETE',
+                })
+            );
+        });
+    });
+});
