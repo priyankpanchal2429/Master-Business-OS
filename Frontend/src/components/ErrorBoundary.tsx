@@ -1,11 +1,13 @@
 import React, { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AlertTriangle, RefreshCw, Home, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface Props {
     children: ReactNode;
     fallback?: ReactNode;
     onReset?: () => void;
+    resetKey?: unknown;
 }
 
 interface State {
@@ -28,6 +30,13 @@ export class ErrorBoundary extends Component<Props, State> {
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         console.error('[Global ErrorBoundary caught exception]:', error, errorInfo);
         this.setState({ errorInfo });
+    }
+
+    public componentDidUpdate(prevProps: Props) {
+        // Automatically reset error boundary when resetKey changes (e.g., user navigates to another page)
+        if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+            this.setState({ hasError: false, error: undefined, errorInfo: undefined });
+        }
     }
 
     private handleReset = () => {
@@ -121,3 +130,20 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.children;
     }
 }
+
+/**
+ * Route-aware ErrorBoundary wrapper that automatically resets caught errors
+ * when the user navigates to a different page/route.
+ */
+export const RouteAwareErrorBoundary: React.FC<{
+    children: ReactNode;
+    fallback?: ReactNode;
+    onReset?: () => void;
+}> = ({ children, fallback, onReset }) => {
+    const location = useLocation();
+    return (
+        <ErrorBoundary resetKey={location.pathname} fallback={fallback} onReset={onReset}>
+            {children}
+        </ErrorBoundary>
+    );
+};

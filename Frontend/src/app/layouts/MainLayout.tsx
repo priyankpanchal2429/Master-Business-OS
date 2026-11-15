@@ -1,17 +1,29 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
 
-// Pill Navigation Item
+// Content loader fallback for page transitions keeping the top navbar mounted & interactive
+const ContentFallback: React.FC = () => (
+    <div className="w-full py-20 flex flex-col items-center justify-center animate-in fade-in duration-200">
+        <div className="w-9 h-9 border-2 border-slate-300 dark:border-dark-border border-t-slate-900 dark:border-t-white rounded-full animate-spin" />
+        <span className="text-slate-400 dark:text-dark-muted text-xs font-bold uppercase tracking-wider mt-3">
+            Loading section...
+        </span>
+    </div>
+);
+
+// Pill Navigation Item with active & in-flight pending visual feedback
 const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: React.ElementType }) => (
     <NavLink
         to={to}
-        className={({ isActive }) =>
+        className={({ isActive, isPending }) =>
             `flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap transition-all ${
                 isActive
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : isPending
+                    ? 'bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-100 animate-pulse ring-1 ring-slate-300 dark:ring-slate-600'
                     : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white hover:text-slate-900'
             }`
         }
@@ -137,7 +149,9 @@ export const MainLayout: React.FC = () => {
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-auto w-full max-w-[1800px] mx-auto px-4 lg:px-8 py-6 pb-24">
-                <Outlet />
+                <Suspense fallback={<ContentFallback />}>
+                    <Outlet />
+                </Suspense>
             </main>
         </div>
     );

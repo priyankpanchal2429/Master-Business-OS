@@ -4,7 +4,7 @@ import { AuthProvider } from '../features/auth/AuthContext';
 import { ToastProvider } from '../components/ui/Toast';
 import { DataCacheProvider } from '../contexts/DataCacheContext';
 import { BusinessYearProvider } from '../contexts/BusinessYearContext';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+import { RouteAwareErrorBoundary } from '../components/ErrorBoundary';
 import { AppRoutes } from './routes';
 
 
@@ -22,9 +22,9 @@ const App: React.FC = () => {
                 <DataCacheProvider>
                     <AuthProvider>
                         <BusinessYearProvider>
-                            <ErrorBoundary>
+                            <RouteAwareErrorBoundary>
                                 <AppRoutes />
-                            </ErrorBoundary>
+                            </RouteAwareErrorBoundary>
                         </BusinessYearProvider>
                     </AuthProvider>
                 </DataCacheProvider>
