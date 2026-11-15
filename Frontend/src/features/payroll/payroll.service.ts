@@ -86,7 +86,7 @@ export const ensurePayrollRecord = async (periodId: string, employeeId: string) 
 };
 
 export const getDashboardStats = async () => {
-    const response = await api.get(`/payroll/dashboard-stats?_=${Date.now()}`);
+    const response = await api.get('/payroll/dashboard-stats');
     return response.data;
 };
 export const getPayrollEmployees = async (periodStartDate?: string) => {

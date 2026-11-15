@@ -56,7 +56,7 @@ export const LazyAvatar: React.FC<LazyAvatarProps> = ({
                 if (!promise) {
                     promise = (async () => {
                         try {
-                            const response = await api.get(`/employees/${employeeId}/avatar?t=${Date.now()}`);
+                            const response = await api.get(`/employees/${employeeId}/avatar`);
                             if (response.data?.data?.profile_picture) {
                                 const pic = response.data.data.profile_picture;
                                 avatarCache.set(employeeId, pic);

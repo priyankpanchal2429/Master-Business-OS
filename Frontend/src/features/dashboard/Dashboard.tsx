@@ -48,11 +48,29 @@ export const Dashboard: React.FC = () => {
         const cached = localStorage.getItem('dashboard_totalBonus');
         return cached ? parseInt(cached, 10) : null;
     });
-    const [attendanceStats, setAttendanceStats] = React.useState({
-        present: 0,
-        absent: 0,
-        total: 0,
-        details: [] as any[]
+    const [attendanceStats, setAttendanceStats] = React.useState<{
+        present: number;
+        absent: number;
+        total: number;
+        details: any[];
+    }>(() => {
+        try {
+            const cached = localStorage.getItem('dashboard_attendanceStats');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed && Array.isArray(parsed.details)) {
+                    return parsed;
+                }
+            }
+        } catch {
+            // Ignore storage parse errors
+        }
+        return {
+            present: 0,
+            absent: 0,
+            total: 0,
+            details: []
+        };
     });
 
     const [calendarDate, setCalendarDate] = React.useState(new Date());
@@ -88,7 +106,15 @@ export const Dashboard: React.FC = () => {
                             prev.total !== newStats.total ||
                             JSON.stringify(prev.details) !== JSON.stringify(newStats.details);
                             
-                        return isDifferent ? newStats : prev;
+                        if (isDifferent) {
+                            try {
+                                localStorage.setItem('dashboard_attendanceStats', JSON.stringify(newStats));
+                            } catch {
+                                // storage quota safe
+                            }
+                            return newStats;
+                        }
+                        return prev;
                     });
                 }
             } catch (error) {
@@ -498,7 +524,22 @@ export const Dashboard: React.FC = () => {
                                 </div>
                             );
                         })}
-                        {attendanceStats.details.length === 0 && (
+                        {attendanceStats.details.length === 0 && isRefreshing && (
+                            <div className="flex-1 flex flex-wrap justify-between gap-4 w-full">
+                                {Array.from({ length: 8 }).map((_, idx) => (
+                                    <div key={idx} className="relative w-[120px] h-[180px] bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden animate-pulse">
+                                        <div className="absolute top-0 inset-x-0 bottom-[26px] bg-slate-200/70 dark:bg-dark-hover" />
+                                        <div className="pt-2.5 px-2.5 relative z-10 flex flex-col gap-1.5">
+                                            <div className="h-3 w-16 bg-slate-300 dark:bg-zinc-700 rounded" />
+                                            <div className="h-3 w-12 bg-slate-300 dark:bg-zinc-700 rounded" />
+                                            <div className="h-2 w-10 bg-slate-200 dark:bg-zinc-800 rounded mt-1" />
+                                        </div>
+                                        <div className="absolute bottom-0 inset-x-0 h-[26px] bg-slate-300/80 dark:bg-zinc-800" />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {attendanceStats.details.length === 0 && !isRefreshing && (
                             <div className="w-full text-center text-zinc-400 py-12 text-[14px] font-medium">No attendance records found</div>
                         )}
                     </div>
