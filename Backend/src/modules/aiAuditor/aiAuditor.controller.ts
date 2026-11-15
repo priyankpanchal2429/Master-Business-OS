@@ -1,11 +1,29 @@
 import { Request, Response, NextFunction } from 'express';
 import { AiAuditorService } from './aiAuditor.service';
 import path from 'path';
+import fs from 'fs';
 
 const auditorService = new AiAuditorService();
-// Workspace root is parent of Backend process
-const getWorkspaceRoot = () => {
-    return path.resolve(process.cwd(), '..');
+
+// Workspace root locator that works regardless of where the Node process was started (local, Render, Docker)
+const getWorkspaceRoot = (): string => {
+    // 1. Current working directory contains Frontend and Backend (monorepo root)
+    if (fs.existsSync(path.join(process.cwd(), 'Frontend', 'src'))) {
+        return process.cwd();
+    }
+    // 2. Parent directory contains Frontend and Backend (running inside Backend/)
+    if (fs.existsSync(path.join(process.cwd(), '..', 'Frontend', 'src'))) {
+        return path.resolve(process.cwd(), '..');
+    }
+    // 3. Search up from __dirname
+    let dir = __dirname;
+    for (let i = 0; i < 5; i++) {
+        if (fs.existsSync(path.join(dir, 'Frontend', 'src'))) {
+            return dir;
+        }
+        dir = path.resolve(dir, '..');
+    }
+    return process.cwd();
 };
 
 export const scanCodebase = async (req: Request, res: Response, next: NextFunction) => {
