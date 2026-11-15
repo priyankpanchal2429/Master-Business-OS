@@ -111,7 +111,7 @@ export class ErrorBoundary extends Component<Props, State> {
                                     )}
                                 </button>
                                 {this.state.showDetails && (
-                                    <div className="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#1f1f1f] border border-slate-200/80 dark:border-dark-border text-[11px] font-mono text-rose-600 dark:text-rose-400 overflow-auto max-h-48 leading-relaxed whitespace-pre-wrap">
+                                    <div className="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border text-[11px] font-mono text-rose-600 dark:text-rose-400 overflow-auto max-h-48 leading-relaxed whitespace-pre-wrap">
                                         <div className="font-bold mb-1">{this.state.error.name}: {this.state.error.message}</div>
                                         {this.state.error.stack && (
                                             <div className="text-slate-500 dark:text-dark-muted text-[10px] opacity-80 mt-2">
