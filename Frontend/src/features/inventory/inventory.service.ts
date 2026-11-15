@@ -69,9 +69,12 @@ export const createMovement = async (itemId: string, type: 'IN' | 'OUT' | 'ADJUS
     return response.data.data;
 };
 
-export const parseImportCatalog = async (file: File) => {
+export const parseImportCatalog = async (file: File, defaultCategory?: string) => {
     const formData = new FormData();
     formData.append('file', file);
+    if (defaultCategory) {
+        formData.append('default_category', defaultCategory);
+    }
     const response = await api.post('/inventory/items/import/parse', formData, {
         headers: {
             'Content-Type': 'multipart/form-data'
@@ -81,8 +84,8 @@ export const parseImportCatalog = async (file: File) => {
     return response.data.data;
 };
 
-export const executeImportCatalog = async (items: any[]) => {
-    const response = await api.post('/inventory/items/import/execute', { items }, {
+export const executeImportCatalog = async (items: any[], defaultCategory?: string) => {
+    const response = await api.post('/inventory/items/import/execute', { items, default_category: defaultCategory }, {
         timeout: 300000 // 5 minutes for bulk database operations and image verification
     });
     return response.data.data;

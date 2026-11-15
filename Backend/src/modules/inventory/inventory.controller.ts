@@ -82,8 +82,13 @@ export const parseImportFile = async (req: Request, res: Response, next: NextFun
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded. Please upload a valid .xlsx, .csv, or .pdf file.' });
         }
-        const { items, detected_vendor } = await import('./inventory.import.service').then(m => m.InventoryImportService.parseCatalogFile(req.file!.buffer, req.file!.mimetype, req.file!.originalname));
-        const preview = await import('./inventory.import.service').then(m => m.InventoryImportService.verifyCatalogPreview(items, detected_vendor));
+        const defaultCategory = (req.body && req.body.default_category) ? String(req.body.default_category).trim() : 'General';
+        const { items, detected_vendor, detected_category } = await import('./inventory.import.service').then(m =>
+            m.InventoryImportService.parseCatalogFile(req.file!.buffer, req.file!.mimetype, req.file!.originalname, defaultCategory)
+        );
+        const preview = await import('./inventory.import.service').then(m =>
+            m.InventoryImportService.verifyCatalogPreview(items, detected_vendor, detected_category || defaultCategory)
+        );
         res.status(200).json({ success: true, data: preview });
     } catch (error: any) {
         res.status(400).json({ error: error.message || 'Failed to parse uploaded catalog file.' });
@@ -92,11 +97,14 @@ export const parseImportFile = async (req: Request, res: Response, next: NextFun
 
 export const executeCatalogImport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const { items } = req.body;
+        const { items, default_category } = req.body;
         if (!Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ error: 'No items provided for import.' });
         }
-        const result = await import('./inventory.import.service').then(m => m.InventoryImportService.executeCatalogImport(req.user!.id, items));
+        const defaultCategory = default_category ? String(default_category).trim() : 'General';
+        const result = await import('./inventory.import.service').then(m =>
+            m.InventoryImportService.executeCatalogImport(req.user!.id, items, defaultCategory)
+        );
         res.status(200).json({ success: true, data: result });
     } catch (error: any) {
         res.status(500).json({ error: error.message || 'Import execution failed.' });

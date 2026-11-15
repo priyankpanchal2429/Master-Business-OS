@@ -93,6 +93,7 @@ export interface PreviewItemResult {
     action: 'CREATE' | 'UPDATE_MAX_PRICE' | 'UNCHANGED';
     existing_item_id?: string;
     vendor_name?: string;
+    category?: string;
 }
 
 export interface VendorMatchStatus {
@@ -107,16 +108,112 @@ export interface CatalogPreviewResponse {
     total_items: number;
     new_count: number;
     update_count: number;
+    detected_category?: string;
+}
+
+/**
+ * Industrial Catalog Sanitizer:
+ * Validates extracted text lines and row data to eliminate non-item noise (taxes, totals, shipping,
+ * bank details, terms, address lines) from entering the master catalog.
+ */
+export class CatalogSanitizer {
+    /**
+     * Regex matching invoice, accounting, tax, delivery, or general document metadata terms.
+     */
+    private static readonly NOISE_TERMS_REGEX = new RegExp(
+        '\\b(' +
+        // Totals & Calculations
+        'total|subtotal|sub-total|sub\\s+total|grand\\s+total|round\\s+off|rounding|balance|amount\\s+chargeable|taxable\\s+value|taxable\\s+amount|net\\s+amount|amount\\s+in\\s+words|inr|less\\s*:|add\\s*:|total\\s+qty|total\\s+pieces' +
+        // Taxes
+        '|cgst|sgst|igst|utgst|gst|vat|cst|tds|tcs|tax\\s+amount|total\\s+tax' +
+        // Invoicing & Shipping terms
+        '|tax\\s+invoice|retail\\s+invoice|proforma\\s+invoice|invoice\\s+no|invoice\\s+date|bill\\s+no|challan|delivery\\s+challan|e-way\\s+bill|eway\\s+bill|purchase\\s+order|p\\.?o\\.?\\s*no|consignee|buyer|ship\\s+to|bill\\s+to|dispatch\\s+through|destination|vehicle\\s+no|motor\\s+vehicle|transport|transporter|freight|cartage|courier|packing|forwarding|loading|unloading' +
+        // Discounts & Charges
+        '|discount|cash\\s+discount|trade\\s+discount|interest\\b|service\\s+charge|handling\\s+charge|charges?\\b' +
+        // Banking & Payment
+        '|bank\\b|bank\\s+name|bank\\s+details|a\\/c\\s+no|account\\s+no|ifsc|rtgs|neft|branch\\b|declaration|terms\\s*&\\s*conditions|terms\\s+of\\s+delivery|terms\\s+of\\s+payment|payment\\s+terms|jurisdiction|subject\\s+to' +
+        // Signatures & Company Meta
+        '|authorized\\s+signatory|authorised\\s+signatory|authori[sz]ed\\s+signature|for\\s+[a-z]+|e\\.?\\s*&\\s*o\\.?\\s*e|gstin|pan\\s+no|cin\\s+no|udyam|contact\\s+no|phone|mobile|telephone|email|website|web\\b|state\\s+code|pincode|pin\\s+code|page\\s+\\d+\\s+of' +
+        ')\\b',
+        'i'
+    );
+
+    /**
+     * Checks if a line is document metadata / noise rather than a product row.
+     */
+    public static isNoiseLine(line: string): boolean {
+        if (!line) return true;
+        const trimmed = line.trim();
+        if (trimmed.length < 3) return true;
+
+        // Check against comprehensive blacklist
+        if (this.NOISE_TERMS_REGEX.test(trimmed)) {
+            return true;
+        }
+
+        // Check if string contains mostly punctuation / symbols (e.g. "------", "======", "***", "—", "[]")
+        const alphanumeric = trimmed.replace(/[^a-zA-Z0-9]/g, '');
+        if (alphanumeric.length < 2) return true;
+        if (alphanumeric.length / trimmed.length < 0.35) return true;
+
+        // Check if line is purely date-like (e.g. 15/04/2026, 15.04.2026, 2026-04-15)
+        if (/^\d{1,4}[-./]\d{1,2}[-./]\d{1,4}$/.test(trimmed)) return true;
+
+        // Check if line is a phone number or pincode
+        if (/^(?:ph|tel|mob|pin|pincode)?\s*[:.-]?\s*\d{6,12}$/i.test(trimmed)) return true;
+
+        return false;
+    }
+
+    /**
+     * Cleans an item name, removing stray OCR noise, leading numbers/bullets, trailing codes.
+     */
+    public static sanitizeItemName(rawName: string): string {
+        return rawName
+            .replace(/^(?:[0-9]+|[a-z]{1,2})\s*[\.\)-]\s+/i, '') // Leading "1. " or "a) " or "1- "
+            .replace(/\b(?:sanz|san|joell|topes)\b/ig, '')        // Stray OCR noise
+            .replace(/[\[\]{}|~_•]+/g, ' ')                        // Stray brackets and symbols
+            .replace(/\b[0-9]?848\d{1,5}\b.*$/, '')               // Trailing HSN codes
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    /**
+     * Complete validation for a parsed product item.
+     */
+    public static isValidItem(name: string, price: number): boolean {
+        if (!name || typeof name !== 'string') return false;
+        const cleanName = this.sanitizeItemName(name);
+
+        if (cleanName.length < 3 || cleanName.length > 150) return false;
+        if (this.isNoiseLine(cleanName)) return false;
+
+        // Must have at least 2 consecutive alphabetic characters (e.g. "6204-2RS" or "M6 BOLT")
+        if (!/[a-zA-Z]{2,}/.test(cleanName)) return false;
+
+        // Price validation: must be a positive finite number, less than 1 crore (prevents phone numbers or grand totals)
+        if (typeof price !== 'number' || isNaN(price) || price <= 0 || price > 10000000) {
+            return false;
+        }
+
+        return true;
+    }
 }
 
 export class InventoryImportService {
     /**
      * Parses an uploaded file buffer (.xlsx, .csv, or .pdf) and returns raw structured items.
      */
-    static async parseCatalogFile(buffer: Buffer, mimetype: string, originalname: string): Promise<{ items: ParsedCatalogRow[]; detected_vendor?: string }> {
+    static async parseCatalogFile(
+        buffer: Buffer,
+        mimetype: string,
+        originalname: string,
+        defaultCategory: string = 'General'
+    ): Promise<{ items: ParsedCatalogRow[]; detected_vendor?: string; detected_category?: string }> {
         const ext = originalname.toLowerCase();
         let items: ParsedCatalogRow[] = [];
         let detectedVendor: string | undefined;
+        let detectedCategory: string = defaultCategory || 'General';
 
         if (ext.endsWith('.xlsx') || ext.endsWith('.xls') || ext.endsWith('.csv') || mimetype.includes('spreadsheet') || mimetype.includes('excel') || mimetype.includes('csv')) {
             const workbook = xlsx.read(buffer, { type: 'buffer' });
@@ -129,7 +226,7 @@ export class InventoryImportService {
                 const nameKey = Object.keys(row).find(k => /item|name|bearing|description|product/i.test(k));
                 if (!nameKey) continue;
                 const nameStr = String(row[nameKey]).trim();
-                if (!nameStr || nameStr.toLowerCase().includes('item description')) continue;
+                if (!nameStr) continue;
 
                 // Find price column (max price or unit price)
                 const priceKey = Object.keys(row).find(k => /max price|price|unit price|rate|cost|mrp/i.test(k));
@@ -139,6 +236,13 @@ export class InventoryImportService {
                     priceVal = parseFloat(cleanNumStr) || 0;
                 }
 
+                // Sanitize and validate row through CatalogSanitizer
+                if (!CatalogSanitizer.isValidItem(nameStr, priceVal)) {
+                    continue;
+                }
+
+                const cleanName = CatalogSanitizer.sanitizeItemName(nameStr);
+
                 // Find vendor column if any
                 const vendorKey = Object.keys(row).find(k => /vendor|supplier|manufacturer|company/i.test(k));
                 const vendorVal = vendorKey ? String(row[vendorKey]).trim() : undefined;
@@ -146,14 +250,19 @@ export class InventoryImportService {
                     detectedVendor = vendorVal;
                 }
 
-                if (nameStr && priceVal > 0) {
-                    items.push({
-                        name: nameStr,
-                        price: priceVal,
-                        vendor_name: vendorVal || detectedVendor,
-                        category: 'Bearings'
-                    });
+                // Find category column if any
+                const catKey = Object.keys(row).find(k => /category|group|type|classification/i.test(k));
+                const catVal = catKey ? String(row[catKey]).trim() : undefined;
+                if (catVal && detectedCategory === 'General') {
+                    detectedCategory = catVal;
                 }
+
+                items.push({
+                    name: cleanName,
+                    price: priceVal,
+                    vendor_name: vendorVal || detectedVendor,
+                    category: catVal || detectedCategory
+                });
             }
         } else if (ext.endsWith('.pdf') || mimetype === 'application/pdf') {
             const text = await getPdfText(buffer);
@@ -163,15 +272,13 @@ export class InventoryImportService {
             // Clean and normalize lines from OCR / digital text
             const normalizedLines = lines.map(l => l.replace(/[\|~_•]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
 
-            // Attempt to detect title vendor name e.g. "PATEL BEARING CORPORATION" across lines
+            // Attempt to detect title vendor name across lines
             for (const line of normalizedLines.slice(0, 50)) {
                 const tr = line.trim();
                 if (/^\d/.test(tr) || /\d{2,}\.\d{2}/.test(tr) || /udyam|gstin|contact|state name|consignee|buyer|reference|delivery/i.test(tr)) continue;
-                // Exclude lines that are purely headers like 'de-duplicated', 'buyer', 'ship to' but ALLOW 'invoice' to be stripped
                 if (/corporation|industries|bearings?|suppliers?|enterprise|pvt|ltd|llp/i.test(tr) && !/de-duplicated|catalog|price list|buyer|consignee|ship to/i.test(tr)) {
                     detectedVendor = tr.replace(/tax invoice|invoice/ig, '').replace(/[-–_]?(de-duplicated|item|price|catalog|list).*$/i, '').trim();
                     detectedVendor = detectedVendor.replace(/["']/g, '').replace(/\b(?:No\.?|Dated?|Date)\b.*$/i, '').trim();
-                    // Strip stray brackets, braces, and trailing non-alphanumeric OCR noise
                     detectedVendor = detectedVendor.replace(/[\[\]{}()|\\]/g, '').replace(/[^a-zA-Z0-9]+$/, '').trim();
                     if (detectedVendor && detectedVendor.length > 3) break;
                 }
@@ -179,7 +286,7 @@ export class InventoryImportService {
 
             // Parse lines with Item Description and numbers
             for (const trimmed of normalizedLines) {
-                if (!trimmed || /item description|min price|max price|ordered alphabetically|total|round off|subtotal|amount chargeable|tax invoice|consignee|sgst|cgst|igst|utgst|previous balance|current balance|inr |amount in words|less :|tax amount|taxable value|bank name|a\/c no|branch|ifsc|declaration|feel\]/i.test(trimmed)) continue;
+                if (!trimmed || CatalogSanitizer.isNoiseLine(trimmed)) continue;
 
                 let parsedName: string | undefined;
                 let parsedPrice: number | undefined;
@@ -188,11 +295,10 @@ export class InventoryImportService {
                 const invoiceMatch = trimmed.match(/^(?:\d+[\s\.\/-]+)?(.+?)(?:\s+[0-9]?848\d{1,5}|\s+\d{6,8})?(?:\s+\d+\s*%)?\s+(\d+)\s*(?:PCS|NOS|SET|UNITS|PC|EACH)(?:\s+([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?))?/i);
                 if (invoiceMatch && invoiceMatch[1]) {
                     let rawName = invoiceMatch[1].replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').replace(/\b[0-9]?848\d{1,5}\b.*$/, '').replace(/\b\d+\s*%.*$/, '').trim();
-                    // Clean up common OCR noise
-                    rawName = rawName.replace(/\b(?:sanz|san|joell|topes)\b/ig, '').replace(/\[|\]|\(|\)/g, ' ').trim();
-                    
+                    rawName = CatalogSanitizer.sanitizeItemName(rawName);
+
                     const qty = invoiceMatch[2] ? parseInt(invoiceMatch[2], 10) : 1;
-                    
+
                     let rawPrice = 0;
                     if (invoiceMatch[3]) {
                         rawPrice = parseFloat(invoiceMatch[3].replace(/,/g, ''));
@@ -208,7 +314,7 @@ export class InventoryImportService {
                          }
                     }
 
-                    if (rawName.length >= 2 && !isNaN(rawPrice) && rawPrice > 0 && !/price|trend|status|total|amount/i.test(rawName)) {
+                    if (CatalogSanitizer.isValidItem(rawName, rawPrice)) {
                         parsedName = rawName;
                         parsedPrice = rawPrice;
                     }
@@ -221,7 +327,7 @@ export class InventoryImportService {
                         const prices = priceMatches.map((p: string) => parseFloat(p.replace(/,/g, ''))).filter((n: number) => !isNaN(n) && n > 0);
                         if (prices.length > 0) {
                             let maxPrice = Math.max(...prices);
-                            
+
                             // Check for Qty to derive Unit Price
                             const qtyMatch = trimmed.match(/\b(\d+)\s*(?:PCS|NOS|SET|UNITS|PC|EACH)\b/i);
                             if (qtyMatch && parseInt(qtyMatch[1], 10) > 1) {
@@ -231,9 +337,9 @@ export class InventoryImportService {
                             const firstPriceIndex = trimmed.indexOf(priceMatches[0]);
                             if (firstPriceIndex > 0) {
                                 let rawName = trimmed.substring(0, firstPriceIndex).replace(/^(?:[0-9]+|[a-z]{1,2})\s+/i, '').trim();
-                                rawName = rawName.replace(/\b(?:sanz|san|joell|topes)\b/ig, '').replace(/\[|\]/g, '').replace(/\b\d{6,8}\b.*$/, '').trim();
+                                rawName = CatalogSanitizer.sanitizeItemName(rawName);
 
-                                if (rawName.length >= 3 && /[a-zA-Z]{2,}/.test(rawName) && !/price|trend|status|total|amount|balance|inr |taxable|banee|samos|—|\]|\.\s+\.|joell/i.test(rawName)) {
+                                if (CatalogSanitizer.isValidItem(rawName, maxPrice)) {
                                     parsedName = rawName;
                                     parsedPrice = maxPrice;
                                 }
@@ -247,7 +353,7 @@ export class InventoryImportService {
                         name: parsedName.toUpperCase(),
                         price: parsedPrice,
                         vendor_name: detectedVendor,
-                        category: 'Bearings'
+                        category: detectedCategory
                     });
                 }
             }
@@ -275,14 +381,19 @@ export class InventoryImportService {
 
         return {
             items: Array.from(itemMap.values()),
-            detected_vendor: detectedVendor
+            detected_vendor: detectedVendor,
+            detected_category: detectedCategory
         };
     }
 
     /**
      * Verifies parsed rows against existing inventory items and vendors.
      */
-    static async verifyCatalogPreview(rows: ParsedCatalogRow[], defaultVendorName?: string): Promise<CatalogPreviewResponse> {
+    static async verifyCatalogPreview(
+        rows: ParsedCatalogRow[],
+        defaultVendorName?: string,
+        defaultCategory: string = 'General'
+    ): Promise<CatalogPreviewResponse> {
         const previewItems: PreviewItemResult[] = [];
         const vendorMap: { [vendorName: string]: VendorMatchStatus } = {};
         let newCount = 0;
@@ -324,6 +435,7 @@ export class InventoryImportService {
             });
 
             const vendorName = row.vendor_name || defaultVendorName;
+            const category = row.category || defaultCategory || 'General';
 
             if (existingItem) {
                 const currentPrice = existingItem.unit_price || 0;
@@ -337,7 +449,8 @@ export class InventoryImportService {
                         final_price: maxPrice,
                         action: 'UPDATE_MAX_PRICE',
                         existing_item_id: existingItem._id.toString(),
-                        vendor_name: vendorName
+                        vendor_name: vendorName,
+                        category: existingItem.category || category
                     });
                 } else {
                     previewItems.push({
@@ -347,7 +460,8 @@ export class InventoryImportService {
                         final_price: currentPrice,
                         action: 'UNCHANGED',
                         existing_item_id: existingItem._id.toString(),
-                        vendor_name: vendorName
+                        vendor_name: vendorName,
+                        category: existingItem.category || category
                     });
                 }
             } else {
@@ -358,7 +472,8 @@ export class InventoryImportService {
                     existing_price: null,
                     final_price: row.price,
                     action: 'CREATE',
-                    vendor_name: vendorName
+                    vendor_name: vendorName,
+                    category
                 });
             }
         }
@@ -368,7 +483,8 @@ export class InventoryImportService {
             vendors: vendorMap,
             total_items: previewItems.length,
             new_count: newCount,
-            update_count: updateCount
+            update_count: updateCount,
+            detected_category: defaultCategory
         };
     }
 
@@ -377,7 +493,8 @@ export class InventoryImportService {
      */
     static async executeCatalogImport(
         actorId: string,
-        items: Array<{ name: string; price: number; vendor_id?: string; vendor_name?: string; category?: string }>
+        items: Array<{ name: string; price: number; vendor_id?: string; vendor_name?: string; category?: string }>,
+        defaultCategory: string = 'General'
     ): Promise<{ success: boolean; created_count: number; updated_count: number; items: any[] }> {
         let createdCount = 0;
         let updatedCount = 0;
@@ -403,6 +520,11 @@ export class InventoryImportService {
                 if (item.vendor_id && (!existingItem.vendor_id || existingItem.vendor_id.toString() !== item.vendor_id)) {
                     existingItem.vendor_id = new mongoose.Types.ObjectId(item.vendor_id);
                     existingItem.vendor_name = item.vendor_name;
+                    isModified = true;
+                }
+
+                if (item.category && !existingItem.category) {
+                    existingItem.category = item.category;
                     isModified = true;
                 }
 
@@ -438,7 +560,7 @@ export class InventoryImportService {
                         const created = await InventoryService.createItem(actorId, {
                             name: cleanName,
                             unit_price: item.price,
-                            category: item.category || 'Bearings',
+                            category: item.category || defaultCategory || 'General',
                             vendor_id: item.vendor_id,
                             vendor_name: item.vendor_name,
                             reorder_level: 5
@@ -458,7 +580,7 @@ export class InventoryImportService {
         if (itemsToEnrich.length > 0) {
             logger.info(`[CatalogImport] Parallel fetching DuckDuckGo images for ${itemsToEnrich.length} imported items before returning...`);
             await Promise.allSettled(itemsToEnrich.map(async (p) => {
-                const url = await InventoryImportService.fetchWorkingDuckDuckGoImage(p.name);
+                const url = await InventoryImportService.fetchWorkingDuckDuckGoImage(p.name, p.category);
                 if (url) {
                     p.image_url = url;
                     const dbItem = await InventoryItem.findById(p._id);
@@ -479,13 +601,14 @@ export class InventoryImportService {
     }
 
     /**
-     * Helper: Fetches a working DuckDuckGo image address (verified HTTP 200 OK) for any bearing/item name.
+     * Helper: Fetches a working DuckDuckGo image address (verified HTTP 200 OK) for any item name.
      */
-    public static async fetchWorkingDuckDuckGoImage(itemName: string): Promise<string | null> {
+    public static async fetchWorkingDuckDuckGoImage(itemName: string, category?: string): Promise<string | null> {
         try {
+            const catSuffix = (category && category.toLowerCase() !== 'general') ? ` ${category}` : '';
             const queries = [
-                `${itemName} bearing isolated on white background transparent png`,
-                `${itemName} bearing`
+                `${itemName}${catSuffix} isolated on white background transparent png`,
+                `${itemName}${catSuffix}`
             ];
 
             for (const fullQuery of queries) {
