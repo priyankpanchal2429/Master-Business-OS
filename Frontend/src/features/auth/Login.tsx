@@ -122,10 +122,10 @@ export const Login: React.FC = () => {
 
             {/* Main Executive Card Container */}
             <main className="w-full max-w-5xl mx-auto my-auto py-6">
-                <div className="bg-white dark:bg-[#202020] border border-slate-200/80 dark:border-dark-border rounded-[2rem] shadow-[0_4px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-all">
+                <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-[2rem] shadow-[0_4px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-all">
 
                     {/* Left Panel: Rajesh Engineering Showcase (5 cols on lg) */}
-                    <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10 bg-slate-50/70 dark:bg-[#1a1a1a] border-r border-slate-200/80 dark:border-dark-border relative overflow-hidden">
+                    <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10 bg-slate-50/70 dark:bg-dark-bg border-r border-slate-200/80 dark:border-dark-border relative overflow-hidden">
                         {/* Subtle background ambient ring */}
                         <div className="absolute -top-20 -left-20 w-44 h-44 bg-amber-500/5 dark:bg-amber-400/5 rounded-full blur-2xl pointer-events-none" />
 
@@ -135,7 +135,7 @@ export const Login: React.FC = () => {
                                 <img
                                     src={companyLogo}
                                     alt="Rajesh Engineering Logo"
-                                    className="w-14 h-14 rounded-2xl object-cover shadow-md border border-slate-200/80 dark:border-[#383838]"
+                                    className="w-14 h-14 rounded-2xl object-cover shadow-md border border-slate-200/80 dark:border-dark-border"
                                 />
                                 <div>
                                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full mb-1">
@@ -154,8 +154,8 @@ export const Login: React.FC = () => {
                         {/* Middle: Core Operational Modules */}
                         <div className="space-y-3.5 my-8">
                             {/* Module 1: CNC Machining */}
-                            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#242424] border border-slate-200/70 dark:border-[#333333] shadow-sm flex items-start gap-3.5 transition-all">
-                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#2f2f2f] text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <div className="p-3.5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border shadow-sm flex items-start gap-3.5 transition-all">
+                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
                                     <Cog className="w-4 h-4" />
                                 </div>
                                 <div>
@@ -167,8 +167,8 @@ export const Login: React.FC = () => {
                             </div>
 
                             {/* Module 2: Job Cards & Parts */}
-                            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#242424] border border-slate-200/70 dark:border-[#333333] shadow-sm flex items-start gap-3.5 transition-all">
-                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#2f2f2f] text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <div className="p-3.5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border shadow-sm flex items-start gap-3.5 transition-all">
+                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
                                     <PackageCheck className="w-4 h-4" />
                                 </div>
                                 <div>
@@ -180,8 +180,8 @@ export const Login: React.FC = () => {
                             </div>
 
                             {/* Module 3: Timesheet & Bonus */}
-                            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#242424] border border-slate-200/70 dark:border-[#333333] shadow-sm flex items-start gap-3.5 transition-all">
-                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#2f2f2f] text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <div className="p-3.5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/70 dark:border-dark-border shadow-sm flex items-start gap-3.5 transition-all">
+                                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-200 flex items-center justify-center flex-shrink-0 mt-0.5">
                                     <Clock className="w-4 h-4" />
                                 </div>
                                 <div>
@@ -194,7 +194,7 @@ export const Login: React.FC = () => {
                         </div>
 
                         {/* Bottom: Facility Live Status */}
-                        <div className="flex items-center justify-between pt-4 border-t border-slate-200/80 dark:border-[#2a2a2a] text-xs">
+                        <div className="flex items-center justify-between pt-4 border-t border-slate-200/80 dark:border-dark-border/40 text-xs">
                             <div className="flex items-center gap-2">
                                 <span className="relative flex h-2 w-2">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>

@@ -100,11 +100,11 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
     'npc-normal';
 
   /** Bar heights — the 3rd bar (active) grows taller as payday nears */
-  const activeBarHeight =
-    tier === PaydayTier.PAYDAY ? '100%' :
-    tier === PaydayTier.IMMINENT ? '85%' :
-    tier === PaydayTier.APPROACHING ? '78%' :
-    '70%';
+  const activeBarHeightClass =
+    tier === PaydayTier.PAYDAY ? 'h-full' :
+    tier === PaydayTier.IMMINENT ? 'h-[85%]' :
+    tier === PaydayTier.APPROACHING ? 'h-[78%]' :
+    'h-[70%]';
 
   return (
     <div
@@ -195,8 +195,7 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
           <div className="w-[6px] h-[30%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
           <div className="w-[6px] h-[40%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
           <div
-            className="w-[6px] rounded-full bg-blue-600 dark:bg-sky-400 relative shadow-[0_0_10px_rgba(2,132,199,0.6)] dark:shadow-[0_0_10px_rgba(56,189,248,0.5)]"
-            style={{ height: activeBarHeight }}
+            className={`w-[6px] rounded-full bg-blue-600 dark:bg-sky-400 relative shadow-[0_0_10px_rgba(2,132,199,0.6)] dark:shadow-[0_0_10px_rgba(56,189,248,0.5)] ${activeBarHeightClass}`}
           >
             <div
               className={`absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] px-2 py-0.5 rounded-full whitespace-nowrap ${badgeStyles}`}
