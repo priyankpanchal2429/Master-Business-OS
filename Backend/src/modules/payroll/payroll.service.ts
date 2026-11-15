@@ -567,8 +567,7 @@ export class PayrollService {
      */
     public static async getPayrollEmployees(periodStartDate?: string) {
         const employees = await Employee.find({ deleted_at: null })
-            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time user_id loan_weekly_deduction loan_active loan_balance_amount loan_total_amount mobile_number sequence salary_history')
-            .populate('user_id', 'email status')
+            .select('first_name last_name job_title department status shift_start_time shift_end_time per_day_salary base_salary break_time loan_weekly_deduction loan_active loan_balance_amount loan_total_amount mobile_number sequence salary_history')
             .sort({ sequence: 1, first_name: 1 })
             .lean();
 
@@ -578,8 +577,6 @@ export class PayrollService {
                 effectivePerDaySalary = PayrollCalculator.getEffectiveSalary(emp, periodStartDate);
             }
 
-            const populatedUser = emp.user_id as unknown as { email?: string; status?: string } | undefined;
-
             return {
                 id: emp._id,
                 name: `${emp.first_name} ${emp.last_name}`,
@@ -587,8 +584,8 @@ export class PayrollService {
                 last_name: emp.last_name,
                 job_title: emp.job_title,
                 department: emp.department,
-                status: populatedUser?.status || 'ACTIVE',
-                email: populatedUser?.email,
+                status: emp.status || 'ACTIVE',
+                email: '',
                 mobile_number: emp.mobile_number,
                 shift_start_time: emp.shift_start_time,
                 shift_end_time: emp.shift_end_time,

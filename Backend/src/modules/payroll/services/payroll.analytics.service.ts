@@ -239,11 +239,12 @@ export class PayrollAnalyticsService {
      * Pre-populates bonus data from previous period for unsaved timesheets
      */
     public static async getAttendanceLogs(periodId: string) {
-        const records = await PayrollRecord.find({ payroll_period_id: periodId })
-            .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status total_present_days_till_date bonus_amount_till_date base_salary')
-            .lean();
-
-        const currentPeriod = await PayrollPeriod.findById(periodId).lean();
+        const [records, currentPeriod] = await Promise.all([
+            PayrollRecord.find({ payroll_period_id: periodId })
+                .select('employee_id timesheet advance_entries total_additions total_deductions loan_emi_amount manual_additions manual_deductions net_pay status total_present_days_till_date bonus_amount_till_date base_salary')
+                .lean(),
+            PayrollPeriod.findById(periodId).lean()
+        ]);
         const needsBonusScan = Boolean(currentPeriod && records.some((rec: any) => !rec.total_present_days_till_date && !rec.bonus_amount_till_date));
         const prevBonusStatsMap: Record<string, { days: number; amount: number }> = (needsBonusScan && currentPeriod)
             ? await BonusService.getPreviousBonusStatsMap(currentPeriod.start_date)

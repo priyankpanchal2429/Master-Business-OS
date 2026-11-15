@@ -87,6 +87,14 @@ export const Payroll: React.FC = () => {
     // In-memory periods cache to prevent re-fetching periods on every week change
     const periodsCacheRef = React.useRef<any[] | null>(null);
 
+    // In-memory multi-period data cache keyed by period.startStr for instant 0ms week switches
+    const periodDataCacheRef = React.useRef<Record<string, {
+        payrollData: Record<string, PayrollEmployeeData>;
+        empRecordMap: Record<string, string>;
+        backendPeriodId: string | null;
+        paidEmployeeIds: string[];
+    }>>({});
+
     // Payroll Data Store
     const [payrollData, setPayrollData] = useState<Record<string, PayrollEmployeeData>>(hasCacheForPeriod ? cachedData : {});
 
@@ -233,56 +241,123 @@ export const Payroll: React.FC = () => {
         return 0;
     };
 
-    // Load Initial Data
-    const loadInitialData = useCallback(async (silent = false) => {
-        if (!silent && employees.length === 0) setLoading(true);
+    // Synchronous instant 0ms restoration on period switch
+    useEffect(() => {
+        const startStr = period.startStr;
+        const memoryCache = periodDataCacheRef.current[startStr];
+        if (memoryCache) {
+            setPayrollData(memoryCache.payrollData);
+            setEmpRecordMap(memoryCache.empRecordMap);
+            setBackendPeriodId(memoryCache.backendPeriodId);
+            setPaidEmployeeIds(new Set(memoryCache.paidEmployeeIds));
+            setLoading(false);
+            return;
+        }
 
         try {
-            // Parallel Fetch: Fetch periods (if not already cached) and employees concurrently
-            const [periodsRes, empRes] = await Promise.all([
-                periodsCacheRef.current ? Promise.resolve(periodsCacheRef.current) : getPayrollPeriods(),
-                getPayrollEmployees(period.startStr)
-            ]);
+            const raw = localStorage.getItem(`payroll_data_${startStr}`);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.payrollData) {
+                    periodDataCacheRef.current[startStr] = parsed;
+                    setPayrollData(parsed.payrollData);
+                    setEmpRecordMap(parsed.empRecordMap || {});
+                    setBackendPeriodId(parsed.backendPeriodId || null);
+                    setPaidEmployeeIds(new Set(parsed.paidEmployeeIds || []));
+                    setLoading(false);
+                    return;
+                }
+            }
+        } catch { /* ignore */ }
 
-            const periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
-            periodsCacheRef.current = periods;
-
-            const match = periods.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
-
-            const list = Array.isArray(empRes) ? empRes : (empRes.data || []);
-            const mapped = list.map((e: any) => ({
-                id: String(e.id || e._id),
-                name: e.name,
-                first_name: e.first_name,
-                last_name: e.last_name,
-                role: e.job_title,
-                status: e.status,
-                department: e.department,
-                per_day_salary: e.per_day_salary,
-                base_salary: e.base_salary,
-                shift_start_time: e.shift_start_time,
-                shift_end_time: e.shift_end_time,
-                break_time: e.break_time,
-                loan_weekly_deduction: e.loan_weekly_deduction || 0,
-                loan_balance_amount: e.loan_balance_amount || 0,
-                loan_total_amount: e.loan_total_amount || 0,
-                mobile_number: e.mobile_number,
-            })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
-
-            setEmployees(mapped);
-
-            let currentPeriodId = null;
-            if (match) {
-                currentPeriodId = match._id;
-                setBackendPeriodId(match._id);
-
-                const logsRes = await getAttendanceLogs(currentPeriodId);
-                const logs = logsRes.data || logsRes || {};
-
-                const nextRecordMap: Record<string, string> = {};
-                const nextData: Record<string, PayrollEmployeeData> = {};
+        // If this week is an unsaved / open week with no backend period, generate draft instantly!
+        if (periodsCacheRef.current) {
+            const match = periodsCacheRef.current.find((p: any) => p.start_date?.split('T')[0] === startStr);
+            if (!match && employees.length > 0) {
                 const dates = generateDateRange(period.startStr, period.endStr);
-                const loadedPaidIds = new Set<string>();
+                const nextData: Record<string, PayrollEmployeeData> = {};
+                employees.forEach((emp: UIEmployee) => {
+                    const rate = getHourlyRate(emp);
+                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
+                    nextData[emp.id] = { records, advanceEntries: [] };
+                });
+                setBackendPeriodId(null);
+                setEmpRecordMap({});
+                setPayrollData(nextData);
+                setLoading(false);
+                return;
+            }
+        }
+
+        // Period exists on backend or periods not loaded yet -> show loading skeletons immediately
+        setLoading(true);
+    }, [period.startStr, period.endStr, employees]);
+
+    // Load Initial Data
+    const loadInitialData = useCallback(async (silent = false) => {
+        const startStr = period.startStr;
+        const endStr = period.endStr;
+
+        const hasCache = Boolean(periodDataCacheRef.current[startStr] || (cachedPeriod === startStr && Object.keys(payrollData).length > 0));
+        if (!silent && !hasCache && employees.length === 0) {
+            setLoading(true);
+        }
+
+        try {
+            // 1. Fetch periods if not yet cached in memory
+            let periods = periodsCacheRef.current;
+            if (!periods) {
+                const periodsRes = await getPayrollPeriods();
+                periods = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
+                periodsCacheRef.current = periods;
+            }
+
+            const periodsList: any[] = periods || [];
+            const match = periodsList.find((p: any) => p.start_date?.split('T')[0] === startStr);
+
+            // 2. Parallel: fetch attendance logs (if period exists) and employees (if not loaded) concurrently
+            const logsPromise = match ? getAttendanceLogs(match._id) : Promise.resolve(null);
+            const empPromise = employees.length > 0
+                ? Promise.resolve(employees)
+                : getPayrollEmployees(startStr);
+
+            const [logsRes, empRes] = await Promise.all([logsPromise, empPromise]);
+
+            let mapped: UIEmployee[] = employees;
+            if (employees.length === 0) {
+                const list = Array.isArray(empRes) ? empRes : ((empRes as any)?.data || []);
+                mapped = list.map((e: any) => ({
+                    id: String(e.id || e._id),
+                    name: e.name,
+                    first_name: e.first_name,
+                    last_name: e.last_name,
+                    role: e.job_title,
+                    status: e.status,
+                    department: e.department,
+                    per_day_salary: e.per_day_salary,
+                    base_salary: e.base_salary,
+                    shift_start_time: e.shift_start_time,
+                    shift_end_time: e.shift_end_time,
+                    break_time: e.break_time,
+                    loan_weekly_deduction: e.loan_weekly_deduction || 0,
+                    loan_balance_amount: e.loan_balance_amount || 0,
+                    loan_total_amount: e.loan_total_amount || 0,
+                    mobile_number: e.mobile_number,
+                })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
+                setEmployees(mapped);
+                try {
+                    localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                } catch { /* ignore */ }
+            }
+
+            const dates = generateDateRange(startStr, endStr);
+            const nextRecordMap: Record<string, string> = {};
+            const nextData: Record<string, PayrollEmployeeData> = {};
+            const loadedPaidIds = new Set<string>();
+
+            if (match && logsRes) {
+                const logs = (logsRes as any).data || logsRes || {};
+                setBackendPeriodId(match._id);
 
                 mapped.forEach((emp: UIEmployee) => {
                     const empLog = logs[emp.id];
@@ -341,24 +416,40 @@ export const Payroll: React.FC = () => {
                 setPayrollData(nextData);
                 setPaidEmployeeIds(loadedPaidIds);
 
+                const periodCacheEntry = {
+                    payrollData: nextData,
+                    empRecordMap: nextRecordMap,
+                    backendPeriodId: match._id,
+                    paidEmployeeIds: Array.from(loadedPaidIds)
+                };
+                periodDataCacheRef.current[startStr] = periodCacheEntry;
                 try {
-                    localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                    localStorage.setItem(`payroll_data_${startStr}`, JSON.stringify(periodCacheEntry));
                     localStorage.setItem(CACHE_KEY_DATA, JSON.stringify(nextData));
-                    localStorage.setItem(CACHE_KEY_PERIOD, period.startStr);
+                    localStorage.setItem(CACHE_KEY_PERIOD, startStr);
                     localStorage.setItem(CACHE_KEY_PAID_IDS, JSON.stringify(Array.from(loadedPaidIds)));
-                } catch { /* Ignore */ }
+                } catch { /* ignore */ }
 
             } else {
                 setBackendPeriodId(null);
                 setEmpRecordMap({});
-                const dates = generateDateRange(period.startStr, period.endStr);
-                const nextData: Record<string, PayrollEmployeeData> = {};
                 mapped.forEach((emp: UIEmployee) => {
                     const rate = getHourlyRate(emp);
                     const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
                     nextData[emp.id] = { records, advanceEntries: [] };
                 });
                 setPayrollData(nextData);
+
+                const draftCacheEntry = {
+                    payrollData: nextData,
+                    empRecordMap: {},
+                    backendPeriodId: null,
+                    paidEmployeeIds: []
+                };
+                periodDataCacheRef.current[startStr] = draftCacheEntry;
+                try {
+                    localStorage.setItem(`payroll_data_${startStr}`, JSON.stringify(draftCacheEntry));
+                } catch { /* ignore */ }
             }
 
         } catch (err) {
@@ -367,7 +458,7 @@ export const Payroll: React.FC = () => {
         } finally {
             if (!silent) setLoading(false);
         }
-    }, [period.startStr, period.endStr, showToast]);
+    }, [period.startStr, period.endStr, employees, showToast]);
 
     const editingEmployeeIdRef = React.useRef(editingEmployeeId);
     useEffect(() => {
@@ -530,15 +621,22 @@ export const Payroll: React.FC = () => {
 
             const authoritativeRecord = response.data || response;
 
-            setPayrollData(prev => ({
-                ...prev,
-                [empId]: {
-                    ...prev[empId],
-                    loanEmiAmount: authoritativeRecord.loan_emi_amount,
-                    total_present_days_till_date: authoritativeRecord.total_present_days_till_date,
-                    bonus_amount_till_date: authoritativeRecord.bonus_amount_till_date
+            setPayrollData(prev => {
+                const updated = {
+                    ...prev,
+                    [empId]: {
+                        ...prev[empId],
+                        loanEmiAmount: authoritativeRecord.loan_emi_amount,
+                        total_present_days_till_date: authoritativeRecord.total_present_days_till_date,
+                        bonus_amount_till_date: authoritativeRecord.bonus_amount_till_date
+                    }
+                };
+                if (periodDataCacheRef.current[period.startStr]) {
+                    periodDataCacheRef.current[period.startStr].payrollData = updated;
+                    periodDataCacheRef.current[period.startStr].backendPeriodId = currentPeriodId;
                 }
-            }));
+                return updated;
+            });
 
             showToast("Timesheet saved successfully", "success");
             setEditingEmployeeId(null);
