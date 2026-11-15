@@ -1,252 +1,67 @@
 /* =============================================================
-   NextPaydayCard — Urgency-tiered CSS animations
+   NextPaydayCard — Urgency-tiered CSS animations & Bento styling
    Tiers: normal (6+d), approaching (3-5d), imminent (1-2d), payday (0d)
    ============================================================= */
 
-/* ── Shared base ─────────────────────────────────────────────── */
+/* ── Base Card ─────────────────────────────────────────────── */
 .npc-card {
   position: relative;
   overflow: hidden;
-  transition: box-shadow 0.4s ease, border-color 0.4s ease, transform 0.3s ease;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.25s ease;
 }
 
-/* ── Water-level fill — rises from bottom as payday approaches ── */
-.npc-fill {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 2;
-  overflow: hidden;
-  transition: height 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* ── Full-Height SVG Wave Bodies (Zero split divs, zero seams) ── */
-.npc-wave {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 200%;
-  height: 100%;
-  pointer-events: none;
-}
-
-/* Foreground wave: faster cycle with active fluid motion */
-.npc-wave-front {
-  z-index: 2;
-  animation: npc-wave-slide 5.5s linear infinite;
-}
-
-/* Background swell: slower, counter-phase for authentic fluid depth */
-.npc-wave-back {
-  z-index: 1;
-  opacity: 0.65;
-  animation: npc-wave-slide 9s linear infinite reverse;
-}
-
-/* Gradient Stop Colors — Light Mode (Deep oceanic navy / royal blue) */
-.npc-stop-front-0   { stop-color: rgba(29, 78, 216, 0.35); }
-.npc-stop-front-50  { stop-color: rgba(30, 64, 175, 0.55); }
-.npc-stop-front-100 { stop-color: rgba(23, 37, 84, 0.72); }
-
-.npc-stop-back-0    { stop-color: rgba(37, 99, 235, 0.20); }
-.npc-stop-back-50   { stop-color: rgba(29, 78, 216, 0.35); }
-.npc-stop-back-100  { stop-color: rgba(30, 64, 175, 0.50); }
-
-/* The crest line ONLY strokes the undulating water surface tension */
-.npc-crest-path {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.75);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  filter: drop-shadow(0 1px 1px rgba(29, 78, 216, 0.45));
-}
-
-@keyframes npc-wave-slide {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-/* ── Ambient Buoyant Micro-Bubbles (Liquid Viscosity) ── */
-.npc-bubble {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 3px rgba(255, 255, 255, 0.5);
-  pointer-events: none;
-  z-index: 3;
-  animation: npc-bubble-float ease-in infinite;
-}
-
-.npc-bubble-1 {
-  width: 4px;
-  height: 4px;
-  left: 18%;
-  bottom: -6px;
-  animation-duration: 4.5s;
-  animation-delay: 0.5s;
-}
-
-.npc-bubble-2 {
-  width: 3px;
-  height: 3px;
-  left: 42%;
-  bottom: -6px;
-  animation-duration: 3.8s;
-  animation-delay: 1.8s;
-}
-
-.npc-bubble-3 {
-  width: 5px;
-  height: 5px;
-  left: 68%;
-  bottom: -6px;
-  animation-duration: 5.2s;
-  animation-delay: 0.2s;
-}
-
-.npc-bubble-4 {
-  width: 3px;
-  height: 3px;
-  left: 85%;
-  bottom: -6px;
-  animation-duration: 4.1s;
-  animation-delay: 2.5s;
-}
-
-@keyframes npc-bubble-float {
-  0% {
-    transform: translateY(0) translateX(0);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.7;
-  }
-  80% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: translateY(-120px) translateX(6px);
-    opacity: 0;
-  }
-}
-
-/* ── Tier: Approaching (3-5 days) ────────────────────────────── */
-.npc-approaching:hover {
-  transform: scale(1.015);
-  box-shadow: 0 8px 32px rgba(29, 78, 216, 0.20);
-}
-
-/* ── Tier: Imminent (1-2 days) ───────────────────────────────── */
-
-/* Heartbeat on the number */
+/* ── Tier: Imminent Heartbeat ──────────────────────────────── */
 .npc-heartbeat {
-  animation: npc-heartbeat 1.6s ease-in-out infinite;
+  animation: npc-heartbeat 1.8s ease-in-out infinite;
   display: inline-block;
+  transform-origin: left center;
 }
 
 @keyframes npc-heartbeat {
   0%, 100% { transform: scale(1); }
-  14%      { transform: scale(1.08); }
+  14%      { transform: scale(1.06); }
   28%      { transform: scale(1); }
-  42%      { transform: scale(1.05); }
+  42%      { transform: scale(1.04); }
   56%      { transform: scale(1); }
 }
 
-/* ── Tier: Payday (0 days) ───────────────────────────────────── */
-
-/* Bounce on the badge */
-.npc-bounce {
-  animation: npc-bounce 1.8s ease-in-out infinite;
-  display: inline-block;
+/* ── Tier: Payday Emerald Aura ─────────────────────────────── */
+.npc-emerald-glow {
+  animation: npc-emerald-aura 3s ease-in-out infinite;
 }
 
-@keyframes npc-bounce {
-  0%, 100% { transform: translateY(0); }
-  40%      { transform: translateY(-4px); }
-  60%      { transform: translateY(-2px); }
+@keyframes npc-emerald-aura {
+  0%, 100% {
+    box-shadow: 0 8px 30px rgba(16, 185, 129, 0.28), 0 0 1px rgba(16, 185, 129, 0.5);
+  }
+  50% {
+    box-shadow: 0 12px 42px rgba(16, 185, 129, 0.48), 0 0 14px rgba(52, 211, 153, 0.65);
+  }
 }
 
-/* CSS-only confetti particles */
-.npc-confetti-container {
+/* ── Tier: Payday Top Shimmer Sheen ────────────────────────── */
+.npc-shimmer-line {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  animation: npc-shimmer 3s ease-in-out infinite;
   pointer-events: none;
-  z-index: 3;
 }
 
-.npc-confetti {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  opacity: 0;
-  animation: npc-confetti-fall linear infinite;
+@keyframes npc-shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
 }
 
-@keyframes npc-confetti-fall {
-  0% {
-    opacity: 0;
-    transform: translateY(-10px) rotate(0deg);
-  }
-  10% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(180px) rotate(720deg);
-  }
-}
-
-/* Individual confetti pieces — staggered positions, sizes, and timings */
-.npc-confetti:nth-child(1)  { left: 10%; background: #f59e0b; animation-duration: 3.2s; animation-delay: 0s;   width: 4px; height: 6px; }
-.npc-confetti:nth-child(2)  { left: 25%; background: #ef4444; animation-duration: 2.8s; animation-delay: 0.4s; width: 5px; height: 4px; }
-.npc-confetti:nth-child(3)  { left: 40%; background: #3b82f6; animation-duration: 3.5s; animation-delay: 0.8s; width: 3px; height: 7px; }
-.npc-confetti:nth-child(4)  { left: 55%; background: #10b981; animation-duration: 3.0s; animation-delay: 1.2s; width: 5px; height: 5px; }
-.npc-confetti:nth-child(5)  { left: 70%; background: #f59e0b; animation-duration: 2.6s; animation-delay: 0.2s; width: 4px; height: 4px; }
-.npc-confetti:nth-child(6)  { left: 85%; background: #8b5cf6; animation-duration: 3.3s; animation-delay: 0.6s; width: 6px; height: 3px; }
-.npc-confetti:nth-child(7)  { left: 15%; background: #ec4899; animation-duration: 2.9s; animation-delay: 1.0s; width: 3px; height: 5px; }
-.npc-confetti:nth-child(8)  { left: 50%; background: #f59e0b; animation-duration: 3.1s; animation-delay: 1.5s; width: 5px; height: 3px; }
-.npc-confetti:nth-child(9)  { left: 35%; background: #06b6d4; animation-duration: 2.7s; animation-delay: 0.9s; width: 4px; height: 6px; }
-.npc-confetti:nth-child(10) { left: 80%; background: #ef4444; animation-duration: 3.4s; animation-delay: 1.8s; width: 6px; height: 4px; }
-
-/* ── Dark mode overrides ─────────────────────────────────────── */
-:is(.dark) .npc-stop-front-0   { stop-color: rgba(37, 99, 235, 0.30); }
-:is(.dark) .npc-stop-front-50  { stop-color: rgba(30, 64, 175, 0.55); }
-:is(.dark) .npc-stop-front-100 { stop-color: rgba(15, 23, 42, 0.85); }
-
-:is(.dark) .npc-stop-back-0    { stop-color: rgba(29, 78, 216, 0.18); }
-:is(.dark) .npc-stop-back-50   { stop-color: rgba(30, 64, 175, 0.35); }
-:is(.dark) .npc-stop-back-100  { stop-color: rgba(15, 23, 42, 0.65); }
-
-:is(.dark) .npc-crest-path {
-  stroke: rgba(191, 219, 254, 0.75);
-  filter: drop-shadow(0 1px 2px rgba(37, 99, 235, 0.5));
-}
-
-:is(.dark) .npc-bubble {
-  background: rgba(191, 219, 254, 0.45);
-  box-shadow: 0 0 3px rgba(37, 99, 235, 0.5);
-}
-
-/* Reduced motion — disable all animations for accessibility */
+/* ── Accessibility: Reduced Motion ─────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .npc-card,
-  .npc-payday,
   .npc-heartbeat,
-  .npc-bounce,
-  .npc-confetti,
-  .npc-payday .npc-bg-shimmer,
-  .npc-wave-front,
-  .npc-wave-back,
-  .npc-bubble {
+  .npc-emerald-glow,
+  .npc-shimmer-line {
     animation: none !important;
     transform: none !important;
   }

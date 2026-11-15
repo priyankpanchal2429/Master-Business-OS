@@ -1,212 +1,148 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import './NextPaydayCard.css';
 
 /**
  * Urgency tier thresholds for payday countdown.
- * Each tier drives a different visual treatment.
+ * Drives progressive visual escalation toward payday.
  */
-enum PaydayTier {
-  /** Payday is today — celebration mode */
+export enum PaydayTier {
+  /** Payday is today — luminous emerald hero celebration */
   PAYDAY = 'payday',
-  /** 1-2 days — high urgency, heartbeat animation */
+  /** 1-2 days — high urgency, rhythmic heartbeat pulse */
   IMMINENT = 'imminent',
-  /** 3-5 days — warm glow, hover scale */
+  /** 3-5 days — sky-blue glow & calculation badge */
   APPROACHING = 'approaching',
-  /** 6+ days — clean, static card */
+  /** 6+ days — clean standard dashboard metric card */
   NORMAL = 'normal',
 }
 
-interface NextPaydayCardProps {
+export interface NextPaydayCardProps {
   daysUntilPayday: number;
 }
 
 /**
- * Determines the urgency tier based on days remaining.
+ * Determines urgency tier from days remaining.
  */
-const getTier = (days: number): PaydayTier => {
-  if (days === 0) return PaydayTier.PAYDAY;
+export const getPaydayTier = (days: number): PaydayTier => {
+  if (days <= 0) return PaydayTier.PAYDAY;
   if (days <= 2) return PaydayTier.IMMINENT;
   if (days <= 5) return PaydayTier.APPROACHING;
   return PaydayTier.NORMAL;
 };
 
 /**
- * Returns the contextual label shown on the bar-chart tooltip.
- */
-const getLabel = (days: number): string => {
-  if (days === 0) return '💰 PAYDAY!';
-  if (days === 1) return 'Tomorrow';
-  if (days <= 5) return 'Soon';
-  return 'Upcoming';
-};
-
-/**
- * Returns dynamic tooltip/badge styles per tier.
- */
-const getBadgeStyles = (tier: PaydayTier): string => {
-  switch (tier) {
-    case PaydayTier.PAYDAY:
-      return 'bg-blue-600 text-white font-extrabold shadow-lg npc-bounce';
-    case PaydayTier.IMMINENT:
-      return 'bg-white text-blue-700 dark:bg-slate-800 dark:text-sky-300 font-bold shadow-md border border-blue-100 dark:border-slate-700';
-    case PaydayTier.APPROACHING:
-      return 'bg-white/95 text-blue-600 dark:bg-slate-800 dark:text-sky-300 font-semibold shadow-sm border border-blue-50 dark:border-slate-700';
-    default:
-      return 'bg-white/95 text-blue-600 dark:bg-slate-800 dark:text-sky-300 font-semibold shadow-sm border border-blue-50 dark:border-slate-700';
-  }
-};
-
-/**
- * Calculates water fill percentage.
- * - Payday (0 days): 100% (flooded celebration)
- * - Tomorrow (1 day): 90% (almost completely full)
- * - Imminent (2 days): 78%
- * - Approaching (3-5 days): 55%
- * - Upcoming (6-10 days): 38%
- * - Normal (11-20 days): 26%
- * - Base (20+ days): 18% (never completely dry)
- */
-const getFillPercent = (days: number): number => {
-  if (days <= 0) return 100;
-  if (days === 1) return 90;
-  if (days === 2) return 78;
-  if (days <= 5) return 55;
-  if (days <= 10) return 38;
-  if (days <= 20) return 26;
-  return 18;
-};
-
-/**
- * NextPaydayCard — Dashboard metric card showing days until next payday.
+ * NextPaydayCard — Clean Financial Bento card with 4-tier progressive tension
+ * and emerald hero celebration on Payday.
  */
 export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday }) => {
-  const tier = getTier(daysUntilPayday);
-  const label = getLabel(daysUntilPayday);
-  const badgeStyles = getBadgeStyles(tier);
-  const fillPercent = getFillPercent(daysUntilPayday);
+  const tier = getPaydayTier(daysUntilPayday);
 
-  /** Animate fill from 0% on mount for a smooth rise effect */
-  const [fillMounted, setFillMounted] = useState(false);
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setFillMounted(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  // Dynamic configuration per tier
+  let cardClasses =
+    'bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border shadow-[0_4px_24px_rgba(0,0,0,0.02)]';
+  let title = 'Next Payday';
+  let titleClass = 'text-slate-500 dark:text-dark-muted font-bold text-[14px]';
+  let badge = 'Upcoming';
+  let badgeClass = 'bg-slate-100 dark:bg-dark-border text-slate-600 dark:text-dark-muted font-bold';
+  let subtext = 'Scheduled cycle';
+  let subtextClass = 'text-[11px] text-slate-400 dark:text-dark-muted font-medium';
+  let barHeights = ['30%', '40%', '65%', '50%', '25%', '40%'];
+  let inactiveBarClass = 'bg-slate-200/70 dark:bg-dark-border shadow-sm';
+  let activeBarClass = 'bg-blue-600 dark:bg-sky-400 shadow-[0_0_10px_rgba(2,132,199,0.5)]';
 
-  /** Build the tier-specific CSS class for the card wrapper */
-  const tierClass =
-    tier === PaydayTier.PAYDAY ? 'npc-payday' :
-    tier === PaydayTier.IMMINENT ? 'npc-imminent' :
-    tier === PaydayTier.APPROACHING ? 'npc-approaching' :
-    'npc-normal';
-
-  /** Bar heights — the 3rd bar (active) grows taller as payday nears */
-  const activeBarHeightClass =
-    tier === PaydayTier.PAYDAY ? 'h-full' :
-    tier === PaydayTier.IMMINENT ? 'h-[85%]' :
-    tier === PaydayTier.APPROACHING ? 'h-[78%]' :
-    'h-[70%]';
+  if (tier === PaydayTier.APPROACHING) {
+    cardClasses =
+      'bg-white dark:bg-dark-card border-2 border-sky-300 dark:border-sky-500/60 shadow-[0_6px_25px_rgba(14,165,233,0.12)] hover:scale-[1.015]';
+    titleClass = 'text-slate-600 dark:text-slate-300 font-bold text-[14px]';
+    badge = `Soon • ${daysUntilPayday} Days`;
+    badgeClass =
+      'bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-extrabold';
+    subtext = 'Payroll calculation in progress';
+    subtextClass = 'text-[11px] text-sky-600 dark:text-sky-400 font-semibold';
+    barHeights = ['30%', '45%', '78%', '50%', '30%', '45%'];
+    activeBarClass = 'bg-sky-500 dark:bg-sky-400 shadow-[0_0_12px_rgba(14,165,233,0.6)]';
+  } else if (tier === PaydayTier.IMMINENT) {
+    cardClasses =
+      'bg-white dark:bg-dark-card border-2 border-indigo-400 dark:border-indigo-500 shadow-[0_8px_30px_rgba(99,102,241,0.22)] ring-2 ring-indigo-400/20 hover:scale-[1.015]';
+    titleClass = 'text-indigo-900 dark:text-indigo-300 font-bold text-[14px]';
+    badge = daysUntilPayday === 1 ? '🔥 Tomorrow!' : `🔥 ${daysUntilPayday} Days!`;
+    badgeClass = 'bg-indigo-600 text-white font-extrabold shadow-md';
+    subtext = 'Disbursement queue armed';
+    subtextClass = 'text-[11px] text-indigo-600 dark:text-indigo-300 font-semibold';
+    barHeights = ['35%', '50%', '92%', '60%', '40%', '55%'];
+    inactiveBarClass = 'bg-indigo-100 dark:bg-indigo-950/60 shadow-sm';
+    activeBarClass = 'bg-indigo-600 dark:bg-indigo-400 shadow-[0_0_14px_rgba(99,102,241,0.7)]';
+  } else if (tier === PaydayTier.PAYDAY) {
+    cardClasses =
+      'bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-2xl border-2 border-emerald-300/80 npc-emerald-glow';
+    title = '🎉 PAYDAY IS HERE';
+    titleClass = 'text-emerald-100 font-extrabold tracking-wide uppercase text-[12px]';
+    badge = '💰 READY TO DISBURSE';
+    badgeClass = 'bg-white/20 text-white border border-white/40 backdrop-blur-sm font-extrabold';
+    subtext = 'All salaries verified & approved';
+    subtextClass = 'text-[11px] text-emerald-100 font-medium';
+    barHeights = ['45%', '65%', '100%', '75%', '55%', '70%'];
+    inactiveBarClass = 'bg-white/30';
+    activeBarClass = 'bg-white text-emerald-700 shadow-[0_0_12px_rgba(255,255,255,0.8)]';
+  }
 
   return (
     <div
-      className={`npc-card ${tierClass} bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative`}
+      role="region"
+      aria-label={tier === PaydayTier.PAYDAY ? 'Payday is today' : `Next payday in ${daysUntilPayday} days`}
+      className={`npc-card rounded-3xl p-6 flex flex-col justify-between h-40 relative ${cardClasses}`}
     >
-      {/* Water-level fill — rises based on proximity to payday */}
-      <div
-        className="npc-fill"
-        style={{ height: fillMounted ? `${fillPercent}%` : '0%' }}
-      >
-        {/* Secondary background swell (slower counter-phase) */}
-        <svg className="npc-wave npc-wave-back" viewBox="0 0 1200 200" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="npc-grad-back" x1="0" y1="0" x2="0" y2="1">
-              <stop className="npc-stop-back-0" offset="0%" />
-              <stop className="npc-stop-back-50" offset="50%" />
-              <stop className="npc-stop-back-100" offset="100%" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M 0,10 C 33,5 67,5 100,10 S 167,15 200,10 S 267,5 300,10 S 367,15 400,10 S 467,5 500,10 S 567,15 600,10 S 667,5 700,10 S 767,15 800,10 S 867,5 900,10 S 967,15 1000,10 S 1033,5 1067,10 S 1133,15 1200,10 L 1200,200 L 0,200 Z"
-            fill="url(#npc-grad-back)"
-          />
-        </svg>
+      {tier === PaydayTier.PAYDAY && <div className="npc-shimmer-line" aria-hidden="true" />}
 
-        {/* Foreground wave body & crisp surface tension line */}
-        <svg className="npc-wave npc-wave-front" viewBox="0 0 1200 200" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="npc-grad-front" x1="0" y1="0" x2="0" y2="1">
-              <stop className="npc-stop-front-0" offset="0%" />
-              <stop className="npc-stop-front-50" offset="50%" />
-              <stop className="npc-stop-front-100" offset="100%" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M 0,9 C 50,2 100,2 150,9 S 250,16 300,9 S 400,2 450,9 S 550,16 600,9 S 700,2 750,9 S 850,16 900,9 S 1000,2 1050,9 S 1150,16 1200,9 L 1200,200 L 0,200 Z"
-            fill="url(#npc-grad-front)"
-          />
-          {/* Surface tension refraction crest — strokes ONLY top curve */}
-          <path
-            className="npc-crest-path"
-            d="M 0,9 C 50,2 100,2 150,9 S 250,16 300,9 S 400,2 450,9 S 550,16 600,9 S 700,2 750,9 S 850,16 900,9 S 1000,2 1050,9 S 1150,16 1200,9"
-          />
-        </svg>
-
-        {/* Ambient rising micro-bubbles inside the dense water body */}
-        <div className="npc-bubble npc-bubble-1" />
-        <div className="npc-bubble npc-bubble-2" />
-        <div className="npc-bubble npc-bubble-3" />
-        <div className="npc-bubble npc-bubble-4" />
+      {/* Card Header */}
+      <div className="flex justify-between items-start mb-2 relative z-10">
+        <h3 className={titleClass}>{title}</h3>
       </div>
 
-      {/* Tier-specific background effects */}
-      {tier === PaydayTier.PAYDAY && (
-        <>
-          <div className="npc-bg-shimmer rounded-3xl" />
-          <div className="npc-confetti-container">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="npc-confetti" />
-            ))}
-          </div>
-        </>
-      )}
-      {(tier === PaydayTier.IMMINENT || tier === PaydayTier.APPROACHING) && (
-        <div className="npc-bg-glow" />
-      )}
-
-      {/* Header */}
-      <div className="flex justify-between items-start mb-4 relative z-10">
-        <h3 className="text-slate-600 dark:text-dark-muted font-bold text-[14px]">Next Payday</h3>
-      </div>
-
-      {/* Content */}
+      {/* Card Content & Micro-Visual */}
       <div className="flex justify-between items-end relative z-10">
         <div className="z-10 pb-1">
-          <p
-            className={`text-[34px] leading-none font-extrabold text-slate-900 dark:text-dark-text tracking-tight ${
-              tier === PaydayTier.IMMINENT ? 'npc-heartbeat' : ''
-            }`}
-          >
-            {daysUntilPayday}
-            <span className="text-xl font-bold ml-0.5">d</span>
-          </p>
+          {tier === PaydayTier.PAYDAY ? (
+            <p className="text-[30px] leading-none font-black text-white tracking-tight">
+              TODAY! 🎉
+            </p>
+          ) : (
+            <p
+              className={`text-[34px] leading-none tracking-tight ${
+                tier === PaydayTier.IMMINENT
+                  ? 'font-black text-indigo-950 dark:text-indigo-100 npc-heartbeat'
+                  : 'font-extrabold text-slate-900 dark:text-dark-text'
+              }`}
+            >
+              {daysUntilPayday}
+              <span className="text-xl font-bold ml-0.5">d</span>
+            </p>
+          )}
+          <p className={`mt-2 ${subtextClass}`}>{subtext}</p>
         </div>
 
-        {/* Bar Chart — frosted glass aesthetic with prominent active marker */}
-        <div className="flex items-end gap-[3px] h-14 pb-1">
-          <div className="w-[6px] h-[30%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
-          <div className="w-[6px] h-[40%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
-          <div
-            className={`w-[6px] rounded-full bg-blue-600 dark:bg-sky-400 relative shadow-[0_0_10px_rgba(2,132,199,0.6)] dark:shadow-[0_0_10px_rgba(56,189,248,0.5)] ${activeBarHeightClass}`}
-          >
-            <div
-              className={`absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] px-2 py-0.5 rounded-full whitespace-nowrap ${badgeStyles}`}
-            >
-              {label}
-            </div>
-          </div>
-          <div className="w-[6px] h-[50%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
-          <div className="w-[6px] h-[20%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
-          <div className="w-[6px] h-[35%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
-          <div className="w-[6px] h-[45%] rounded-full bg-white/70 dark:bg-white/20 shadow-sm" />
+        {/* 6-Bar Micro Equalizer with Dynamic Urgency Tooltip */}
+        <div className="flex items-end gap-[3px] h-14 pb-1" aria-hidden="true">
+          {barHeights.map((h, i) => {
+            const isActive = i === 2;
+            return (
+              <div
+                key={i}
+                style={{ height: h }}
+                className={`w-[6px] rounded-full transition-all duration-300 relative ${
+                  isActive ? activeBarClass : inactiveBarClass
+                }`}
+              >
+                {isActive && (
+                  <div
+                    className={`absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm pointer-events-none ${badgeClass}`}
+                  >
+                    {badge}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
