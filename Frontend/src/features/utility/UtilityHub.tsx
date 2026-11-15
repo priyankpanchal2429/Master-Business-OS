@@ -5,13 +5,23 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { SplitBillingCalculator } from './SplitBillingCalculator';
 
-import { MotorPriceCalculator } from './MotorPriceCalculator';
-import { ShaftSpeedCalculator } from './ShaftSpeedCalculator';
-import { UnitConverter } from './UnitConverter';
-import { GstCalculator } from './GstCalculator';
-import { FourWeekTimesheet } from './FourWeekTimesheet';
+// Lazy load modal tool components to keep UtilityHub initial chunk lightweight
+const SplitBillingCalculator = React.lazy(() => import('./SplitBillingCalculator').then(m => ({ default: m.SplitBillingCalculator })));
+const MotorPriceCalculator = React.lazy(() => import('./MotorPriceCalculator').then(m => ({ default: m.MotorPriceCalculator })));
+const ShaftSpeedCalculator = React.lazy(() => import('./ShaftSpeedCalculator').then(m => ({ default: m.ShaftSpeedCalculator })));
+const UnitConverter = React.lazy(() => import('./UnitConverter').then(m => ({ default: m.UnitConverter })));
+const GstCalculator = React.lazy(() => import('./GstCalculator').then(m => ({ default: m.GstCalculator })));
+const FourWeekTimesheet = React.lazy(() => import('./FourWeekTimesheet').then(m => ({ default: m.FourWeekTimesheet })));
+
+const ToolModalFallback: React.FC = () => (
+    <div className="py-16 flex flex-col items-center justify-center">
+        <div className="w-8 h-8 border-2 border-slate-300 dark:border-dark-border border-t-slate-900 dark:border-t-white rounded-full animate-spin" />
+        <span className="text-slate-400 dark:text-dark-muted text-xs font-bold uppercase tracking-wider mt-3">
+            Loading tool...
+        </span>
+    </div>
+);
 import {
     DndContext,
     closestCenter,
@@ -284,7 +294,9 @@ const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; chi
                         </button>
                     </div>
                     <div className="p-7 overflow-y-auto custom-scrollbar">
-                        {children}
+                        <React.Suspense fallback={<ToolModalFallback />}>
+                            {children}
+                        </React.Suspense>
                     </div>
                 </motion.div>
             </div>
@@ -491,10 +503,14 @@ export const UtilityHub: React.FC = () => {
             </Modal>
 
 
-            <FourWeekTimesheet
-                isOpen={activeModal === 'biweekly-timesheet'}
-                onClose={() => setActiveModal(null)}
-            />
+            {activeModal === 'biweekly-timesheet' && (
+                <React.Suspense fallback={null}>
+                    <FourWeekTimesheet
+                        isOpen={true}
+                        onClose={() => setActiveModal(null)}
+                    />
+                </React.Suspense>
+            )}
 
             <Modal isOpen={activeModal === 'unit-converter'} onClose={() => setActiveModal(null)} title="Unit Converter">
                 <UnitConverter />

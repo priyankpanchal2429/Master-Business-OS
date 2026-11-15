@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { isChunkLoadError, lazyWithRetry } from '../lazyWithRetry';
+import { isChunkLoadError, lazyWithRetry, triggerChunkReload } from '../lazyWithRetry';
 import React from 'react';
 
 describe('lazyWithRetry utility', () => {
@@ -22,6 +22,14 @@ describe('lazyWithRetry utility', () => {
                 for (const key in mockStorage) {
                     delete mockStorage[key];
                 }
+            }
+        };
+
+        // Mock window.location.reload
+        delete (globalThis as any).window;
+        (globalThis as any).window = {
+            location: {
+                reload: vi.fn()
             }
         };
     });
@@ -48,6 +56,38 @@ describe('lazyWithRetry utility', () => {
             expect(isChunkLoadError(err)).toBe(false);
             expect(isChunkLoadError(null)).toBe(false);
             expect(isChunkLoadError(undefined)).toBe(false);
+        });
+    });
+
+    describe('triggerChunkReload coordination', () => {
+        it('triggers reload on initial invocation and suppresses immediate second invocation', () => {
+            const reloadSpy = window.location.reload as any;
+
+            // First call (e.g. from vite:preloadError)
+            const firstResult = triggerChunkReload('vite:preloadError');
+            expect(firstResult).toBe(true);
+            expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+            // Second call 5ms later (e.g. from lazyWithRetry)
+            const secondResult = triggerChunkReload('lazyWithRetry');
+            expect(secondResult).toBe(false);
+            // Reload MUST NOT be called a second time
+            expect(reloadSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('allows reload again after the cooldown period has elapsed', () => {
+            const reloadSpy = window.location.reload as any;
+
+            triggerChunkReload('initial');
+            expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+            // Fast forward time past 15-second cooldown
+            const pastTimestamp = Date.now() - 20000;
+            mockStorage['app_chunk_reload_timestamp'] = pastTimestamp.toString();
+
+            const subsequentResult = triggerChunkReload('subsequent');
+            expect(subsequentResult).toBe(true);
+            expect(reloadSpy).toHaveBeenCalledTimes(2);
         });
     });
 

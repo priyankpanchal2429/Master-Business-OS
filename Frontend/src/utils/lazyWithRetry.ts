@@ -1,5 +1,35 @@
 import React from 'react';
 
+const RELOAD_KEY = 'app_chunk_reload_timestamp';
+const RELOAD_COOLDOWN_MS = 15000;
+
+/**
+ * Safely triggers a single page reload to pull fresh chunk manifests after a deployment.
+ * Enforces a strict 15-second cooldown via a unified sessionStorage key to prevent
+ * multiple simultaneous reload triggers (e.g. from vite:preloadError + lazyWithRetry).
+ */
+export function triggerChunkReload(source: string): boolean {
+    if (typeof window === 'undefined') return false;
+
+    try {
+        const lastReload = sessionStorage.getItem(RELOAD_KEY);
+        const now = Date.now();
+
+        if (!lastReload || now - parseInt(lastReload, 10) > RELOAD_COOLDOWN_MS) {
+            console.warn(`[MasterOS] Triggering reload from ${source} to fetch latest application assets...`);
+            sessionStorage.setItem(RELOAD_KEY, now.toString());
+            window.location.reload();
+            return true;
+        } else {
+            console.warn(`[MasterOS] Suppressed duplicate reload from ${source} (cooldown active: ${now - parseInt(lastReload, 10)}ms ago)`);
+        }
+    } catch {
+        // In case sessionStorage is blocked/disabled
+    }
+
+    return false;
+}
+
 /**
  * Checks whether an error is caused by a missing or failed dynamic module/chunk import.
  * This typically happens when a new version of the app has been deployed and the user's
@@ -29,7 +59,7 @@ interface LazyWithRetryOptions {
 /**
  * Resilient lazy loader for React components.
  * Retries failed dynamic imports and handles stale chunk errors after deployments
- * by cleanly refreshing the page once (with loop protection).
+ * by cleanly refreshing the page once (with unified loop protection).
  */
 export function lazyWithRetry<T extends React.ComponentType<any>>(
     factory: () => Promise<{ default: T }>,
@@ -51,14 +81,8 @@ export function lazyWithRetry<T extends React.ComponentType<any>>(
                         }
 
                         // Check if this failure is due to a stale chunk from a deployment
-                        if (isChunkLoadError(error) && typeof window !== 'undefined') {
-                            const lastReload = sessionStorage.getItem('chunk_load_last_reload');
-                            const now = Date.now();
-                            // Only auto-reload if we haven't reloaded in the last 15 seconds to prevent loops
-                            if (!lastReload || now - parseInt(lastReload, 10) > 15000) {
-                                console.warn('[MasterOS] Detected stale chunk load error. Refreshing to load latest application assets...');
-                                sessionStorage.setItem('chunk_load_last_reload', now.toString());
-                                window.location.reload();
+                        if (isChunkLoadError(error)) {
+                            if (triggerChunkReload('lazyWithRetry')) {
                                 return;
                             }
                         }
@@ -83,13 +107,6 @@ export function registerVitePreloadErrorHandler(): void {
     window.addEventListener('vite:preloadError', (event) => {
         // Prevent default unhandled error popup
         event.preventDefault();
-
-        const lastReload = sessionStorage.getItem('vite_preload_last_reload');
-        const now = Date.now();
-        if (!lastReload || now - parseInt(lastReload, 10) > 15000) {
-            console.warn('[MasterOS] Vite chunk preload error detected. Reloading application...');
-            sessionStorage.setItem('vite_preload_last_reload', now.toString());
-            window.location.reload();
-        }
+        triggerChunkReload('vite:preloadError');
     });
 }
