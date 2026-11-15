@@ -29,8 +29,8 @@ export class ReportService {
         // Simple approach: Find Users with status vs Aggregation
         // If status filter is present, find matching user IDs first
         if (params.status) {
-            const users = await User.find({ status: params.status, deleted_at: null }).select('_id');
-            query.user_id = { $in: users.map(u => u._id) };
+            const users = await User.find({ status: params.status as any, deleted_at: null }).select('_id');
+            query.user_id = { $in: users.map((u: any) => u._id) };
         }
 
         const total = await Employee.countDocuments(query);

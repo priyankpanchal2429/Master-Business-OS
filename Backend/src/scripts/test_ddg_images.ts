@@ -77,7 +77,7 @@ async function fetchAndVerifyDuckDuckGoImages(query: string): Promise<string | n
                 });
 
                 if (head.status === 200) {
-                    const contentType = head.headers['content-type'] || '';
+                    const contentType = String(head.headers['content-type'] || '');
                     if (contentType.includes('image/') || head.data.length > 1000) {
                         console.log(`✅ [WORKING IMAGE] "${query}" -> ${url} (${contentType}, size: ${head.data.length} bytes)`);
                         return url;

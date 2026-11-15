@@ -541,7 +541,7 @@ export class InventoryImportService {
                                 }
                             });
                             if (head.status === 200) {
-                                const contentType = head.headers['content-type'] || '';
+                                const contentType = String(head.headers['content-type'] || '');
                                 if (contentType.includes('image/') && head.data.length > 2000) {
                                     return url;
                                 }
