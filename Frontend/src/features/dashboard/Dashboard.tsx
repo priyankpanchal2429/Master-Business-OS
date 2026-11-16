@@ -10,6 +10,8 @@ import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
+import { BankStatusCard } from './BankStatusCard';
+import api from '../../services/api';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -75,6 +77,33 @@ export const Dashboard: React.FC = () => {
 
     const [calendarDate, setCalendarDate] = React.useState(new Date());
 
+    // Operations Radar State
+    const [lowStockCount, setLowStockCount] = React.useState<number | null>(null);
+    const [jobCardCount, setJobCardCount] = React.useState<number | null>(null);
+
+    // Fetch Radar Data (Low stock & Job cards count)
+    React.useEffect(() => {
+        const fetchRadarData = async () => {
+            try {
+                const [repRes, jcRes] = await Promise.allSettled([
+                    api.get('/reports/inventory'),
+                    api.get('/customer-parts')
+                ]);
+                if (repRes.status === 'fulfilled' && repRes.value.data?.data?.details) {
+                    const details = repRes.value.data.data.details;
+                    const low = details.filter((d: any) => d.stock_status === 'LOW_STOCK').length;
+                    setLowStockCount(low);
+                }
+                if (jcRes.status === 'fulfilled' && Array.isArray(jcRes.value.data?.data)) {
+                    setJobCardCount(jcRes.value.data.data.length);
+                }
+            } catch {
+                // Non-blocking radar fetch
+            }
+        };
+        fetchRadarData();
+    }, []);
+
     // Fetch Stats
     const fetchStats = React.useCallback(async () => {
         setIsRefreshing(true);
@@ -126,8 +155,25 @@ export const Dashboard: React.FC = () => {
 
     React.useEffect(() => {
         fetchStats();
-        const intervalId = setInterval(fetchStats, 30000);
-        return () => clearInterval(intervalId);
+
+        // 2-minute polling interval with tab-visibility awareness
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                fetchStats();
+            }
+        }, 120000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                fetchStats();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [fetchStats]);
 
     const today = new Date();
@@ -161,37 +207,6 @@ export const Dashboard: React.FC = () => {
 
     const diffTime = nextPayDate.getTime() - todayReset.getTime();
     const daysUntilPayday = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    // Get current time in India (IST)
-    const now = new Date();
-    
-    // Get current hour in IST (0-23)
-    const nowHourStr = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour: 'numeric',
-        hourCycle: 'h23'
-    }).format(now);
-    const nowHour = parseInt(nowHourStr, 10);
-    
-    // Get current day in IST
-    const nowDayStr = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Kolkata',
-        weekday: 'long'
-    }).format(now);
-    const daysMap: Record<string, number> = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
-    const nowDay = daysMap[nowDayStr];
-
-    // Simplified bank hours: Mon-Fri 10:00 - 16:00
-    const isBankOpen = (nowDay >= 1 && nowDay <= 5) && (nowHour >= 10 && nowHour < 16);
-    
-    // Get tomorrow day in IST
-    const tmrw = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const tomorrowDayStr = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Kolkata',
-        weekday: 'long'
-    }).format(tmrw);
-    const tomorrowDay = daysMap[tomorrowDayStr];
-    const isBankOpenTomorrow = (tomorrowDay >= 1 && tomorrowDay <= 5);
 
     return (
         <div className="font-['DM_Sans',sans-serif]">
@@ -253,6 +268,66 @@ export const Dashboard: React.FC = () => {
                 </div>
             )})}
 
+            {/* Operations Radar Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                {/* Low Stock Alert */}
+                <div 
+                    onClick={() => navigate('/inventory')}
+                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-amber-300 dark:hover:border-amber-700/50 transition-all cursor-pointer flex items-center justify-between group"
+                >
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Icons.AlertTriangle className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Inventory Shortages</p>
+                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
+                                {lowStockCount !== null ? `${lowStockCount} Items Low` : 'Checking...'}
+                            </h4>
+                        </div>
+                    </div>
+                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
+                </div>
+
+                {/* Active Job Cards */}
+                <div 
+                    onClick={() => navigate('/customer-parts')}
+                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-blue-300 dark:hover:border-blue-700/50 transition-all cursor-pointer flex items-center justify-between group"
+                >
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Icons.Grid className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Workshop Job Cards</p>
+                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
+                                {jobCardCount !== null ? `${jobCardCount} Active Sheets` : 'Checking...'}
+                            </h4>
+                        </div>
+                    </div>
+                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
+                </div>
+
+                {/* Daily Cash Drawer */}
+                <div 
+                    onClick={() => navigate('/daily-cash')}
+                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-emerald-300 dark:hover:border-emerald-700/50 transition-all cursor-pointer flex items-center justify-between group"
+                >
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Icons.Rupee className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Today's Cash Bag</p>
+                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
+                                Daily Register
+                            </h4>
+                        </div>
+                    </div>
+                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
+                </div>
+            </div>
+
             {/* Metric Cards Grid Row 1 */}
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
                 
@@ -260,63 +335,44 @@ export const Dashboard: React.FC = () => {
                 <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 shrink-0">
                     <div className="flex justify-between items-start mb-4">
                         <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Need to pay</h3>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 uppercase tracking-wider">
+                            Pending
+                        </span>
                     </div>
-                    <div className="flex justify-between items-end relative">
-                        <div className="z-10 pb-1">
-                            {totalSalary === null ? (
-                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
-                            ) : (
-                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
-                                    ₹{totalSalary.toLocaleString()}
-                                </p>
-                            )}
-                        </div>
-                        {/* Gauge SVG Chart */}
-                        <div className="absolute right-0 bottom-0 w-28 h-14 overflow-visible opacity-80">
-                            <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible">
-                                <path d="M 10 45 A 40 40 0 0 1 90 45" fill="none" stroke="#f1f5f9" strokeWidth="6" strokeLinecap="round" />
-                                {totalSalary !== null && (() => {
-                                    const p = Math.max(Math.min(totalSalary / 30000, 1), 0.001);
-                                    const angle = Math.PI * (1 - p);
-                                    const endX = 50 + 40 * Math.cos(angle);
-                                    const endY = 45 - 40 * Math.sin(angle);
-                                    return (
-                                        <>
-                                            <path d={`M 10 45 A 40 40 0 0 1 ${endX} ${endY}`} fill="none" stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
-                                            <circle cx={endX} cy={endY} r="4" fill="white" stroke="#3b82f6" strokeWidth="2" />
-                                        </>
-                                    );
-                                })()}
-                            </svg>
-                        </div>
+                    <div className="flex flex-col justify-end">
+                        {totalSalary === null ? (
+                            <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
+                        ) : (
+                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
+                                ₹{totalSalary.toLocaleString()}
+                            </p>
+                        )}
+                        <p className="text-[11px] text-slate-400 dark:text-dark-muted font-medium mt-2">
+                            Current payroll liability
+                        </p>
                     </div>
                 </div>
 
                 {/* Next Payday — Urgency-animated card */}
                 <NextPaydayCard daysUntilPayday={daysUntilPayday} />
 
-                {/* Total Bonus / Dot Waffle (Matches 'Click Rate') */}
+                {/* Total Bonus */}
                 <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40">
                     <div className="flex justify-between items-start mb-4">
                         <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Total Bonus</h3>
-
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 uppercase tracking-wider">
+                            Active Year
+                        </span>
                     </div>
-                    <div className="flex justify-between items-end">
-                        <div className="z-10 pb-1">
-                            {totalBonus === null ? (
-                                <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
-                            ) : (
-                                <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">₹{totalBonus.toLocaleString()}</p>
-                            )}
-                        </div>
-                        {/* Dot Chart */}
-                        <div className="relative pt-6 opacity-80">
-                             <div className="grid grid-cols-10 gap-1 mt-1">
-                                {Array.from({length: 40}).map((_, i) => (
-                                    <div key={i} className={`w-1.5 h-1.5 rounded-[2px] ${i < 13 ? 'bg-emerald-400' : 'bg-slate-100 dark:bg-dark-hover'}`}></div>
-                                ))}
-                             </div>
-                        </div>
+                    <div className="flex flex-col justify-end">
+                        {totalBonus === null ? (
+                            <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                        ) : (
+                            <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">₹{totalBonus.toLocaleString()}</p>
+                        )}
+                        <p className="text-[11px] text-slate-400 dark:text-dark-muted font-medium mt-2">
+                            Accumulated 2026–2027
+                        </p>
                     </div>
                 </div>
 
@@ -349,41 +405,7 @@ export const Dashboard: React.FC = () => {
                 {/* Column 5: Bank Status & Calendar */}
                 <div className="flex flex-col gap-6 lg:row-span-2">
                     {/* Bank Status Card */}
-                    <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative overflow-hidden shrink-0">
-                        <div className="flex justify-between items-start mb-4">
-                            <div className="flex items-center gap-2">
-                                <img src="/bob-logo.png" alt="Bank of Baroda" className="h-6 object-contain" />
-                                <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Bank Status</h3>
-                            </div>
-                            <div className="relative">
-                                 {isBankOpen ? (
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center -mr-1 -mt-1">
-                                        <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
-                                    </div>
-                                 ) : (
-                                    <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center -mr-1 -mt-1">
-                                        <div className="w-3 h-3 rounded-full bg-slate-300"></div>
-                                    </div>
-                                 )}
-                            </div>
-                        </div>
-                        <div className="flex flex-col justify-end h-full">
-                            <div className="z-10 pb-1 w-full">
-                                <div className="flex items-baseline justify-between w-full mb-2 pb-2 border-b border-slate-200 dark:border-dark-border">
-                                    <p className={`text-[28px] leading-none font-bold tracking-tight ${isBankOpen ? 'text-emerald-500' : 'text-slate-400'}`}>
-                                        {isBankOpen ? 'Open' : 'Closed'}
-                                    </p>
-                                    <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted tracking-tight">10:00 AM - 4:00 PM</p>
-                                </div>
-                                <div className="flex items-center justify-between w-full">
-                                    <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted">Tomorrow</p>
-                                    <p className={`text-[13px] font-bold ${isBankOpenTomorrow ? 'text-emerald-500' : 'text-red-400'}`}>
-                                        {isBankOpenTomorrow ? 'Open' : 'Closed'}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <BankStatusCard />
 
                     {/* Calendar Card */}
                     <div className="bg-white dark:bg-dark-card rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col relative overflow-hidden shrink-0">
@@ -446,18 +468,17 @@ export const Dashboard: React.FC = () => {
                     
                     <div className="flex-1 flex flex-wrap justify-between gap-4 pb-4 pt-2 px-2">
                         {(() => {
-                            const kailash = attendanceStats.details.filter(e => e.name.toLowerCase().includes('kailash'));
-                            const others = attendanceStats.details.filter(e => !e.name.toLowerCase().includes('kailash'));
-                            return [...others, ...kailash];
+                            return [...attendanceStats.details].sort((a, b) => {
+                                const aPres = a.status === 'Present' ? 1 : 0;
+                                const bPres = b.status === 'Present' ? 1 : 0;
+                                if (aPres !== bPres) return bPres - aPres;
+                                return (a.name || '').localeCompare(b.name || '');
+                            });
                         })().map((emp, i) => {
                             const isPresent = emp.status === 'Present';
-                            const nameParts = emp.name.split(' ');
-                            const firstName = nameParts[0];
+                            const nameParts = (emp.name || '').split(' ');
+                            const firstName = nameParts[0] || '';
                             const lastName = nameParts.slice(1).join(' ');
-                            
-                            const isShiva = emp.name === 'Shiva Gamit';
-                            let customImageStyle = 'object-top';
-                            if (isShiva) customImageStyle = 'scale-[0.85] origin-bottom object-top -translate-y-6';
                             
                             const realNow = new Date();
                             const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
@@ -493,7 +514,7 @@ export const Dashboard: React.FC = () => {
                                             size={200} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`relative w-full h-full object-cover contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'} ${customImageStyle}`} 
+                                            className={`relative w-full h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
                                         />
                                         
                                         {/* Gradient to ensure text readability */}

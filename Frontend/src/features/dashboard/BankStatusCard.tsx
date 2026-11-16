@@ -1,81 +1,45 @@
 import React from 'react';
-import { Icons } from '../../components/Icons';
 import { useBankStatus } from '../../hooks/useBankStatus';
 
 export const BankStatusCard: React.FC = () => {
-    const { isOpen, statusText, payday, ui } = useBankStatus();
-
-    // Visual Config based on Open/Closed Status
-    const bgGradient = isOpen
-        ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
-        : 'bg-gradient-to-br from-gray-800 to-gray-900';
+    const { isOpen, ui } = useBankStatus();
+    const isTomorrowOpen = ui?.tomorrowStatus.isOpen;
 
     return (
-        <div className={`relative overflow-hidden rounded-3xl p-6 h-auto flex flex-col transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${bgGradient} text-white group`}>
-
-            {/* Header: Branch Info */}
-            <div className="flex justify-between items-start mb-6">
-                <div>
-                    <h3 className="text-sm font-semibold opacity-80 uppercase mb-1">Bank Status</h3>
-                    <h2 className="text-xl font-bold tracking-tight">BOB Madhi</h2>
-                    <p className="text-xs opacity-60 font-mono mt-0.5">IFSC: BARB0MADHIX</p>
+        <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col justify-between h-40 relative overflow-hidden shrink-0">
+            <div className="flex justify-between items-start mb-4">
+                <div className="flex items-center gap-2">
+                    <img src="/bob-logo.png" alt="Bank of Baroda" className="h-6 object-contain" />
+                    <h3 className="text-slate-500 dark:text-dark-muted font-bold text-[14px]">Bank Status</h3>
                 </div>
-                <div className="bg-white dark:bg-dark-card/20 p-3 rounded-full backdrop-blur-md">
-                    <Icons.Rupee className="w-5 h-5 text-white" />
+                <div className="relative">
+                    {isOpen ? (
+                        <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center -mr-1 -mt-1">
+                            <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+                        </div>
+                    ) : (
+                        <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center -mr-1 -mt-1">
+                            <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-zinc-600"></div>
+                        </div>
+                    )}
                 </div>
             </div>
-
-            {/* Body: Today Status */}
-            <div className="mb-6">
-                <p className="text-xs font-bold opacity-60 uppercase mb-1">{ui?.todayStr || 'TODAY'}</p>
-                <div className="flex justify-between items-end">
-                    <h3 className={`text-3xl font-black tracking-tight ${isOpen ? 'text-white' : 'text-red-200'}`}>
-                        {isOpen ? 'Open' : 'Closed'}
-                    </h3>
-                    <div className="text-right">
-                        <p className="text-lg font-bold leading-none">
-                            {isOpen ? '04:00 PM' : ''}
+            <div className="flex flex-col justify-end h-full">
+                <div className="z-10 pb-1 w-full">
+                    <div className="flex items-baseline justify-between w-full mb-2 pb-2 border-b border-slate-200 dark:border-dark-border">
+                        <p className={`text-[28px] leading-none font-bold tracking-tight ${isOpen ? 'text-emerald-500' : 'text-slate-400'}`}>
+                            {isOpen ? 'Open' : 'Closed'}
                         </p>
-                        <p className="text-xs opacity-80 text-right">
-                            {isOpen ? 'Closes' : statusText}
+                        <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted tracking-tight">10:00 AM - 4:00 PM</p>
+                    </div>
+                    <div className="flex items-center justify-between w-full">
+                        <p className="text-[13px] font-bold text-slate-500 dark:text-dark-muted">Tomorrow</p>
+                        <p className={`text-[13px] font-bold ${isTomorrowOpen ? 'text-emerald-500' : 'text-red-400'}`}>
+                            {isTomorrowOpen ? 'Open' : 'Closed'}
                         </p>
                     </div>
                 </div>
             </div>
-
-            {/* Divider */}
-            <div className="h-px bg-white dark:bg-dark-card/10 w-full mb-4"></div>
-
-            {/* Tomorrow Status */}
-            <div className="flex justify-between items-center mb-3">
-                <div>
-                    <p className="text-xs opacity-60">{ui?.tomorrowStr}</p>
-                </div>
-                <div className="text-right">
-                    <p className={`text-sm font-bold ${ui?.tomorrowStatus.isOpen ? 'text-emerald-200' : 'text-red-200'}`}>
-                        {ui?.tomorrowStatus.text}
-                    </p>
-                    <p className="text-[10px] opacity-60">
-                        {ui?.tomorrowStatus.timings}
-                    </p>
-                </div>
-            </div>
-
-            {/* Payday Warning (If critical) */}
-            {payday.isClose && (
-                <div className="mb-3 bg-white dark:bg-dark-card/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 flex items-center gap-2">
-                    <Icons.Payroll className="w-4 h-4 text-yellow-300" />
-                    <span className="text-xs font-bold text-yellow-300 uppercase">Payday: {payday.daysLeft}</span>
-                </div>
-            )}
-
-            {/* Footer Link / Location */}
-            <div className="pt-2 border-t border-white/10 mt-2">
-                <p className="text-xs opacity-50 mt-1">Madhi, Dist Surat</p>
-            </div>
-
-            {/* Background Decor */}
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white dark:bg-dark-card/5 rounded-full blur-3xl pointer-events-none"></div>
         </div>
     );
 };
