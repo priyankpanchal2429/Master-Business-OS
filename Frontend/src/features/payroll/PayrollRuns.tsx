@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getPayrollPeriods } from './payroll.service';
 import type { PayrollPeriod } from './payroll.service';
 import { Table } from '../../components/Table';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 
 export const PayrollRuns: React.FC = () => {
@@ -30,8 +31,8 @@ export const PayrollRuns: React.FC = () => {
                 data={periods}
                 columns={[
                     { header: 'Period ID', accessor: (p) => p.id.slice(0, 8) + '...' },
-                    { header: 'Start Date', accessor: (p) => new Date(p.start_date).toLocaleDateString() },
-                    { header: 'End Date', accessor: (p) => new Date(p.end_date).toLocaleDateString() },
+                    { header: 'Start Date', accessor: (p) => formatIndianDate(p.start_date) },
+                    { header: 'End Date', accessor: (p) => formatIndianDate(p.end_date) },
                     {
                         header: 'Status', accessor: (p) => (
                             <span className={`px-2 py-1 rounded text-xs font-bold ${p.status === 'PAID' ? 'bg-green-100 text-green-800' :

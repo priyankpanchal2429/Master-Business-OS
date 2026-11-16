@@ -18,6 +18,8 @@ import {
 import { PartSearchSelect } from './components/labelprint/PartSearchSelect';
 import { SaveOrderModal, SequenceGeneratorModal } from './components/labelprint/LabelPrintModals';
 import { LabelPrintPreview } from './components/labelprint/LabelPrintPreview';
+import { formatIndianDate } from '../../utils/dateUtils';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 
 export type { StudioTab, StudioRow };
 
@@ -148,7 +150,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({
         if (!onSaveBatch) return;
         const name =
             saveBatchName.trim() ||
-            `${activeTab.toUpperCase()} Order - ${new Date().toLocaleDateString()}`;
+            `${activeTab.toUpperCase()} Order - ${formatIndianDate(new Date())}`;
         setSavingBatch(true);
         try {
             await onSaveBatch({
@@ -704,8 +706,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({
                                 />
                                 {activeTab === 'part-label' && (
                                     <div className="flex items-center justify-between pt-1">
-                                        <input
-                                            type="date"
+                                        <IndianDateInput
                                             value={globalSettings.mfgDate}
                                             onChange={e =>
                                                 setGlobalSettings({
@@ -713,7 +714,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({
                                                     mfgDate: e.target.value,
                                                 })
                                             }
-                                            className="bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-blue-500 font-mono"
+                                            className="bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-dark-text focus:outline-none focus:border-blue-500 font-mono w-28"
                                         />
                                         <label className="flex items-center gap-1.5 cursor-pointer">
                                             <input

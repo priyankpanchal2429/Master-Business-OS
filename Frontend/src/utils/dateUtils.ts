@@ -1,45 +1,58 @@
 /**
  * Date Utility for MasterOS
- * Enforces strict Indian standard date formatting (DD-MM-YYYY / DD-MM-YY)
+ * Enforces strict Indian standard date formatting (DD/MM/YYYY or DD-MM-YYYY)
  * across the entire application as the single source of truth.
  */
 
 export interface DateFormatOptions {
-    shortYear?: boolean; // If true, outputs DD-MM-YY instead of DD-MM-YYYY
-    withWeekday?: boolean; // e.g. "Mon, 27-10-2025"
+    separator?: '/' | '-'; // Default is '/' -> DD/MM/YYYY
+    shortYear?: boolean; // If true, outputs DD/MM/YY instead of DD/MM/YYYY
+    withWeekday?: boolean; // e.g. "Mon, 16/11/2026"
+    fallback?: string; // Fallback string if invalid or null, default '—'
 }
 
 /**
- * Formats any Date object, ISO string, or YYYY-MM-DD string into Indian format DD-MM-YYYY or DD-MM-YY.
+ * Formats any Date object, ISO string, timestamp number, or YYYY-MM-DD string into Indian format DD/MM/YYYY (default) or DD-MM-YYYY.
  * Handles edge cases, invalid dates, and timezone consistency.
  */
 export const formatIndianDate = (
-    dateInput?: string | Date | null,
+    dateInput?: string | number | Date | null,
     options?: DateFormatOptions
 ): string => {
-    if (!dateInput) return '—';
+    const fallback = options?.fallback ?? '—';
+    if (!dateInput) return fallback;
 
     let d: Date;
-    if (typeof dateInput === 'string') {
+    if (typeof dateInput === 'number') {
+        d = new Date(dateInput);
+    } else if (typeof dateInput === 'string') {
+        const clean = dateInput.trim();
         // If string is YYYY-MM-DD, parse parts directly to avoid UTC offset shifting
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
-            const [y, m, day] = dateInput.split('-').map(Number);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+            const [y, m, day] = clean.split('-').map(Number);
+            d = new Date(y, m - 1, day);
+        } else if (/^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$/.test(clean)) {
+            // Already in DD/MM/YYYY or DD-MM-YYYY format
+            const parsedIso = parseIndianDate(clean);
+            if (!parsedIso) return fallback;
+            const [y, m, day] = parsedIso.split('-').map(Number);
             d = new Date(y, m - 1, day);
         } else {
-            d = new Date(dateInput);
+            d = new Date(clean);
         }
     } else {
         d = dateInput;
     }
 
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return fallback;
 
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const fullYear = d.getFullYear();
     const yearStr = options?.shortYear ? String(fullYear).slice(-2) : String(fullYear);
+    const sep = options?.separator || '/';
 
-    const formatted = `${day}-${month}-${yearStr}`;
+    const formatted = `${day}${sep}${month}${sep}${yearStr}`;
 
     if (options?.withWeekday) {
         const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
@@ -50,14 +63,80 @@ export const formatIndianDate = (
 };
 
 /**
- * Returns date range string in Indian format: e.g. "27-10-2025 to 05-11-2026"
+ * Converts a standard YYYY-MM-DD string directly to DD/MM/YYYY display string
+ */
+export const formatToIndianDisplay = (
+    dateInput?: string | number | Date | null,
+    separator: '/' | '-' = '/'
+): string => {
+    return formatIndianDate(dateInput, { separator, fallback: '' });
+};
+
+/**
+ * Parses user input in Indian format (DD/MM/YYYY, DD-MM-YYYY, or DDMMYYYY) into ISO YYYY-MM-DD.
+ * Returns null if the date is invalid or incomplete.
+ */
+export const parseIndianDate = (input?: string | null): string | null => {
+    if (!input || typeof input !== 'string') return null;
+    const clean = input.trim();
+    if (!clean) return null;
+
+    let day = 0;
+    let month = 0;
+    let year = 0;
+
+    // Match DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+    const delimiterMatch = clean.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+    if (delimiterMatch) {
+        day = parseInt(delimiterMatch[1], 10);
+        month = parseInt(delimiterMatch[2], 10);
+        let rawYear = parseInt(delimiterMatch[3], 10);
+        if (delimiterMatch[3].length === 2) {
+            rawYear = rawYear < 70 ? 2000 + rawYear : 1900 + rawYear;
+        }
+        year = rawYear;
+    } else {
+        // Match raw 8 digits: DDMMYYYY
+        const raw8Match = clean.match(/^(\d{2})(\d{2})(\d{4})$/);
+        if (raw8Match) {
+            day = parseInt(raw8Match[1], 10);
+            month = parseInt(raw8Match[2], 10);
+            year = parseInt(raw8Match[3], 10);
+        } else {
+            return null;
+        }
+    }
+
+    if (month < 1 || month > 12) return null;
+    if (year < 1900 || year > 2100) return null;
+
+    // Check calendar days per month
+    const daysInMonth = new Date(year, month, 0).getDate();
+    if (day < 1 || day > daysInMonth) return null;
+
+    const yStr = String(year);
+    const mStr = String(month).padStart(2, '0');
+    const dStr = String(day).padStart(2, '0');
+    return `${yStr}-${mStr}-${dStr}`;
+};
+
+/**
+ * Validates whether a given string is a valid Indian date (DD/MM/YYYY or DD-MM-YYYY)
+ */
+export const isValidIndianDate = (input?: string | null): boolean => {
+    return parseIndianDate(input) !== null;
+};
+
+/**
+ * Returns date range string in Indian format: e.g. "16/11/2026 to 26/10/2027"
  */
 export const formatIndianDateRange = (
-    startDate?: string | Date | null,
-    endDate?: string | Date | null
+    startDate?: string | number | Date | null,
+    endDate?: string | number | Date | null,
+    options?: DateFormatOptions
 ): string => {
-    const startStr = formatIndianDate(startDate);
-    const endStr = endDate ? formatIndianDate(endDate) : 'Ongoing';
+    const startStr = formatIndianDate(startDate, options);
+    const endStr = endDate ? formatIndianDate(endDate, options) : 'Ongoing';
     return `${startStr} to ${endStr}`;
 };
 

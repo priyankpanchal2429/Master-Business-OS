@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import './PrintStyles.css';
 import { ICustomerPartsSheet, ISelectedPart } from '../../services/customerParts.service';
 import { Icons } from '../../components/Icons';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 interface Props {
     sheet: ICustomerPartsSheet;
@@ -131,7 +132,7 @@ export const CustomerPartsPrintView: React.FC<Props> = ({ sheet, onClose }) => {
         let text = `*Job Card / Customer Parts List*\n`;
         text += `*Customer:* ${sheet.customer_name}\n`;
         if (sheet.location_name) text += `*Site/Location:* ${sheet.location_name}\n`;
-        text += `*Date:* ${new Date(sheet.createdAt || Date.now()).toLocaleDateString('en-GB')}\n\n`;
+        text += `*Date:* ${formatIndianDate(sheet.createdAt || Date.now())}\n\n`;
         
         machineGroups.forEach((group, gIdx) => {
             text += `*▪ ${group.machineName}* (Model: ${group.modelName})\n`;

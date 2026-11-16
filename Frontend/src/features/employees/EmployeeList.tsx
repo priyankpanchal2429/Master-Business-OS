@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { MagnifyingAvatar } from '../../components/ui/MagnifyingAvatar';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { ResignedEmployeeProfile } from './ResignedEmployeeProfile';
 
 import { useToast } from '../../components/ui/Toast';
@@ -598,22 +599,22 @@ export const EmployeeList: React.FC = () => {
                         <div className="space-y-4">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">Resignation Date</label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={resignationDate}
                                     onChange={(e) => setResignationDate(e.target.value)}
                                     required
-                                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:light]"
+                                    containerClassName="w-full"
+                                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all"
                                 />
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">Last Working Day</label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={lastWorkingDay}
                                     onChange={(e) => setLastWorkingDay(e.target.value)}
                                     required
-                                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all [color-scheme:light]"
+                                    containerClassName="w-full"
+                                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/50 transition-all"
                                 />
                             </div>
                             <div>

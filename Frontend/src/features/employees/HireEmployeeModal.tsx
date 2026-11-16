@@ -4,6 +4,7 @@ import { useToast } from '../../components/ui/Toast';
 import { createEmployee, updateEmployee, Employee } from './employee.service';
 import { ImageCropperModal } from '../../components/ui/ImageCropperModal';
 import { SalaryHistory } from './SalaryHistory';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 
 interface HireEmployeeModalProps {
     isOpen: boolean;
@@ -399,9 +400,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">Birthday</label>
-                                        <input
-                                            type="date"
-                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400 transition-all [color-scheme:light]"
+                                        <IndianDateInput
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-3 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400 transition-all"
+                                            containerClassName="w-full"
                                             value={birthday}
                                             onChange={e => setBirthday(e.target.value)}
                                             max={new Date().toISOString().split('T')[0]}
@@ -506,11 +507,11 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                                         <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2 flex items-center gap-1">
                                             <Icons.Calendar className="w-3.5 h-3.5 text-slate-400" /> Effective Date
                                         </label>
-                                        <input
-                                            type="date"
+                                        <IndianDateInput
                                             value={effectiveDate}
                                             onChange={e => setEffectiveDate(e.target.value)}
-                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2.5 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400 transition-all [color-scheme:light]"
+                                            containerClassName="w-full"
+                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2.5 text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400 transition-all"
                                         />
                                         <p className="text-[10px] text-slate-500 dark:text-dark-muted mt-1">If changing salary, apply from this date.</p>
                                     </div>

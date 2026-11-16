@@ -4,6 +4,7 @@ import { saveAs } from 'file-saver';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import api from '../../../services/api';
+import { formatIndianDate } from '../../../utils/dateUtils';
 
 interface ArchiveOptions {
     employeeId: string;
@@ -52,7 +53,7 @@ export const useArchiveGenerator = () => {
                 const report = `FINAL SETTLEMENT REPORT
 ----------------------------------------
 Employee: ${employeeName}
-Date: ${new Date().toLocaleDateString()}
+Date: ${formatIndianDate(new Date())}
 ----------------------------------------
 Last Salary (Pending):  ${s.currentMonthSalary ?? 0}
 Unpaid Bonus:           ${s.unpaidBonus ?? 0}

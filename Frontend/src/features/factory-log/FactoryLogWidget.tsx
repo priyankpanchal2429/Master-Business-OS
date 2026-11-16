@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 import {
@@ -391,12 +392,11 @@ export const FactoryLogWidget: React.FC = () => {
                                     <option value="VISITOR">Visitor</option>
                                     <option value="EVENT">Event</option>
                                 </select>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={quickDueDate}
                                     onChange={e => setQuickDueDate(e.target.value)}
-                                    className="bg-zinc-800 text-zinc-300 text-xs rounded-lg px-2 py-1 outline-none border border-zinc-700 cursor-pointer"
-                                    title="Due Date"
+                                    className="bg-zinc-800 text-zinc-300 text-xs rounded-lg px-2 py-1 outline-none border border-zinc-700 cursor-pointer w-28"
+                                    title="Due Date (DD/MM/YYYY)"
                                 />
                                 {quickCategory === 'LABOUR' && (
                                     <input

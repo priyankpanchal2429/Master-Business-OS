@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { format, addDays } from 'date-fns';
 import { Icons } from '../../components/Icons';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 
 export const AttendanceRegister: React.FC = () => {
     // Default start date to previous Monday or today if Monday
@@ -56,11 +57,10 @@ export const AttendanceRegister: React.FC = () => {
             <div className="no-print p-4 border-b border-gray-100 flex flex-wrap items-center gap-4 bg-gray-50/50">
                 <div className="flex flex-col gap-1">
                     <label className="text-xs font-bold text-gray-500 uppercase">Start Date</label>
-                    <input
-                        type="date"
+                    <IndianDateInput
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="border border-gray-300 rounded px-2 py-1 text-sm"
+                        className="border border-gray-300 rounded-lg px-2.5 py-1 text-sm bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text"
                     />
                 </div>
 

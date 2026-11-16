@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import {
     AlertTriangle,
     CheckSquare,
@@ -295,10 +296,10 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
                                 )}
                             </div>
                         </div>
-                        <input
-                            type="date"
+                        <IndianDateInput
                             value={formData.dueDate || ''}
                             onChange={e => updateField('dueDate', e.target.value)}
+                            containerClassName="w-full"
                             className={inputClass}
                         />
                     </div>

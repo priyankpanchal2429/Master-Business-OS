@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import { useToast } from '../../components/ui/Toast';
 import { STANDARD_GST_RATES } from '../../utils/taxUtils';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 // --- Calculation Logic ---
 interface CalculationResult {
@@ -508,7 +509,7 @@ export const MotorPriceCalculator: React.FC = () => {
                                 </div>
                                 <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-dark-card">
                                     <span className="text-xs text-slate-400">
-                                        {new Date(calc.date).toLocaleDateString('en-IN')}
+                                        {formatIndianDate(calc.date)}
                                     </span>
                                     <span className="font-bold text-slate-900 dark:text-dark-text">
                                         {formatCurrency(calc.finalTotal)}

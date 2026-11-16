@@ -11,6 +11,7 @@ import { getEmployees } from '../employees/employee.service';
 import { getEmployeePayslipsHistory } from '../payroll/payroll.service';
 import { isDayPresent, DAILY_BONUS_RATE, calculatePeriodBonus } from '../payroll/salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
+import { IndianDateRangePicker } from '../../components/ui/IndianDateRangePicker';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
 import { formatIndianDate } from '../../utils/dateUtils';
 
@@ -565,27 +566,19 @@ export const Reports: React.FC = () => {
                     <div className="flex flex-col gap-2 lg:col-span-2">
                         <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase tracking-widest">Select Date Range</label>
                         <div className="flex flex-col md:flex-row gap-4 items-center">
-                            <div className="flex items-center gap-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl p-1.5 w-full md:w-auto shadow-sm">
-                                <input
-                                    type="date"
-                                    value={startDate}
-                                    onChange={(e) => {
-                                        setStartDate(e.target.value);
-                                        setPresetActive('custom');
-                                    }}
-                                    className="bg-transparent text-slate-900 dark:text-dark-text text-sm border-none focus:ring-0 px-3 outline-none"
-                                />
-                                <span className="text-slate-400 font-bold">to</span>
-                                <input
-                                    type="date"
-                                    value={endDate}
-                                    onChange={(e) => {
-                                        setEndDate(e.target.value);
-                                        setPresetActive('custom');
-                                    }}
-                                    className="bg-transparent text-slate-900 dark:text-dark-text text-sm border-none focus:ring-0 px-3 outline-none"
-                                />
-                            </div>
+                            <IndianDateRangePicker
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={(val) => {
+                                    setStartDate(val);
+                                    setPresetActive('custom');
+                                }}
+                                onEndDateChange={(val) => {
+                                    setEndDate(val);
+                                    setPresetActive('custom');
+                                }}
+                                className="w-full md:w-auto"
+                            />
 
                             {/* Presets Segment Pills */}
                             <div className="flex flex-wrap gap-1.5">

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import api from '../../services/api';
 import { useToast } from '../../components/ui/Toast';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 interface Loan {
     _id: string;
@@ -203,30 +205,17 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                 </div>
                                 <div>
                                     <label className="block text-[10px] uppercase font-bold text-slate-550 mb-1.5">Loan Date</label>
-                                    <div className="relative">
-                                        <input
-                                            type="date"
-                                            required
-                                            value={editingLoan ? editingLoan.date.split('T')[0] : date}
-                                            onChange={e => {
-                                                const val = e.target.value;
-                                                if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
-                                                else setDate(val);
-                                            }}
-                                            className="absolute inset-0 w-full opacity-0 cursor-pointer z-10"
-                                        />
-                                        <div className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-slate-900 dark:text-dark-text font-bold focus-within:ring-2 focus-within:ring-slate-950/10 focus-within:border-slate-400 pointer-events-none">
-                                            {(() => {
-                                                const dateVal = editingLoan ? editingLoan.date.split('T')[0] : date;
-                                                if (!dateVal) return <span className="text-slate-400">Select date</span>;
-                                                const d = new Date(dateVal);
-                                                const day = d.getDate().toString().padStart(2, '0');
-                                                const month = d.toLocaleString('en-GB', { month: 'short' });
-                                                const year = d.getFullYear();
-                                                return `${day}/${month}/${year}`;
-                                            })()}
-                                        </div>
-                                    </div>
+                                    <IndianDateInput
+                                        required
+                                        value={editingLoan ? editingLoan.date.split('T')[0] : date}
+                                        onChange={e => {
+                                            const val = e.target.value;
+                                            if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
+                                            else setDate(val);
+                                        }}
+                                        containerClassName="w-full"
+                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-slate-900 dark:text-dark-text font-bold focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400"
+                                    />
                                 </div>
                             </div>
 
@@ -266,13 +255,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
                                         <div>
                                             <div className="font-bold text-slate-900 dark:text-dark-text">₹{loan.amount.toLocaleString()}</div>
                                             <div className="text-xs text-slate-500 dark:text-dark-muted">
-                                                {(() => {
-                                                    const d = new Date(loan.date);
-                                                    const day = d.getDate().toString().padStart(2, '0');
-                                                    const month = d.toLocaleString('en-GB', { month: 'short' });
-                                                    const year = d.getFullYear();
-                                                    return `${day}/${month}/${year}`;
-                                                })()}
+                                                {formatIndianDate(loan.date)}
                                             </div>
                                         </div>
                                     </div>

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { Icons } from '../../components/Icons';
+import { formatIndianDate } from '../../utils/dateUtils';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 
 interface SalaryRecord {
     amount: number;
@@ -62,9 +64,7 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSa
     );
 
     const formatDate = (dateString: string) => {
-        if (!dateString) return '-';
-        const d = new Date(dateString);
-        return `${d.getDate()}.${d.toLocaleString('en-GB', { month: 'short' })}.${d.getFullYear()}`;
+        return formatIndianDate(dateString);
     };
 
     const handleAdd = () => {
@@ -159,19 +159,19 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({ history, currentSa
                         </div>
                         <div className="space-y-1">
                             <label className="text-xs text-slate-500 dark:text-dark-muted ml-1">Effective Date (Start)</label>
-                            <input
-                                type="date"
+                            <IndianDateInput
                                 value={formState.effective_date}
                                 onChange={e => setFormState({ ...formState, effective_date: e.target.value })}
+                                containerClassName="w-full"
                                 className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
                             />
                         </div>
                         <div className="col-span-2 space-y-1">
                             <label className="text-xs text-slate-500 dark:text-dark-muted ml-1">End Date (Optional) - <span className="text-slate-400 italic">Leave empty for open-ended</span></label>
-                            <input
-                                type="date"
+                            <IndianDateInput
                                 value={formState.end_date}
                                 onChange={e => setFormState({ ...formState, end_date: e.target.value })}
+                                containerClassName="w-full"
                                 className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-slate-900 dark:text-dark-text focus:outline-none focus:border-slate-400"
                             />
                         </div>

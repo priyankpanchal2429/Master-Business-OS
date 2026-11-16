@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useBusinessYear } from '../../contexts/BusinessYearContext';
 import { formatIndianDate } from '../../utils/dateUtils';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/Toast';
 import { BusinessYearItem } from '../../services/businessYear.service';
@@ -272,17 +273,12 @@ export const BusinessYearSettingsTab: React.FC = () => {
                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                 Operating End Date (Leave blank if ongoing)
                             </label>
-                            <input
-                                type="date"
+                            <IndianDateInput
                                 value={editEndDate}
                                 onChange={(e) => setEditEndDate(e.target.value)}
+                                containerClassName="w-full"
                                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
-                            {editEndDate && (
-                                <span className="text-[11px] font-medium text-slate-500 mt-1 block">
-                                    Indian format: <strong>{formatIndianDate(editEndDate)}</strong>
-                                </span>
-                            )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 pt-2">
@@ -290,34 +286,24 @@ export const BusinessYearSettingsTab: React.FC = () => {
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     Vacation Freeze Start
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={editFreezeStart}
                                     onChange={(e) => setEditFreezeStart(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
-                                {editFreezeStart && (
-                                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                                        {formatIndianDate(editFreezeStart)}
-                                    </span>
-                                )}
                             </div>
 
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     Vacation Freeze End
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={editFreezeEnd}
                                     onChange={(e) => setEditFreezeEnd(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
-                                {editFreezeEnd && (
-                                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                                        {formatIndianDate(editFreezeEnd)}
-                                    </span>
-                                )}
                             </div>
                         </div>
 
@@ -382,35 +368,25 @@ export const BusinessYearSettingsTab: React.FC = () => {
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     Start Date *
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     required
                                     value={newStartDate}
                                     onChange={(e) => setNewStartDate(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
-                                {newStartDate && (
-                                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                                        Indian: {formatIndianDate(newStartDate)}
-                                    </span>
-                                )}
                             </div>
 
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     End Date (Optional)
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={newEndDate}
                                     onChange={(e) => setNewEndDate(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
-                                {newEndDate && (
-                                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                                        Indian: {formatIndianDate(newEndDate)}
-                                    </span>
-                                )}
                             </div>
                         </div>
 
@@ -419,10 +395,10 @@ export const BusinessYearSettingsTab: React.FC = () => {
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     Vacation Freeze Start
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={newFreezeStart}
                                     onChange={(e) => setNewFreezeStart(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
                             </div>
@@ -431,10 +407,10 @@ export const BusinessYearSettingsTab: React.FC = () => {
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                     Vacation Freeze End
                                 </label>
-                                <input
-                                    type="date"
+                                <IndianDateInput
                                     value={newFreezeEnd}
                                     onChange={(e) => setNewFreezeEnd(e.target.value)}
+                                    containerClassName="w-full"
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-white text-xs"
                                 />
                             </div>

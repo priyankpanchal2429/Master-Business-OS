@@ -5,6 +5,7 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { getSettlement, getArchiveStats, getEmployeeAttendanceHistory, getEmployeePayslipsHistory, getPayrollRecord } from '../payroll/payroll.service';
 import { PayslipModal } from '../payroll/PayslipModal';
 import { isDayPresent } from '../payroll/salary-utils';
+import { formatIndianDate } from '../../utils/dateUtils';
 import { useArchiveGenerator } from './hooks/useArchiveGenerator';
 
 interface SettlementData {
@@ -436,7 +437,7 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                                 </span>
                                             </div>
                                             <h4 className="text-white font-bold text-lg mb-1">{slip.periodName}</h4>
-                                            <p className="text-slate-500 dark:text-dark-muted text-xs mb-4">Generated: {new Date(slip.generatedAt).toLocaleDateString()}</p>
+                                            <p className="text-slate-500 dark:text-dark-muted text-xs mb-4">Generated: {formatIndianDate(slip.generatedAt)}</p>
                                             <div className="flex justify-between items-center pt-4 border-t border-white/5">
                                                 <span className="text-slate-400 font-medium text-sm">Net Pay</span>
                                                 <span className="text-white font-bold text-lg">₹ {slip.netPay.toLocaleString()}</span>

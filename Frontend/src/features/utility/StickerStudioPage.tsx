@@ -12,6 +12,7 @@ import {
     IStickerBatch 
 } from '../../services/stickerBatch.service';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { formatIndianDate } from '../../utils/dateUtils';
 
 export const StickerStudioPage: React.FC = () => {
     const navigate = useNavigate();
@@ -278,7 +279,7 @@ export const StickerStudioPage: React.FC = () => {
                                                 </span>
                                             </td>
                                             <td className="py-3.5 text-slate-500 dark:text-dark-muted font-medium">
-                                                {batch.createdAt ? new Date(batch.createdAt).toLocaleDateString() : '—'}
+                                                {formatIndianDate(batch.createdAt)}
                                             </td>
                                             <td className="py-3.5 pr-4 text-right">
                                                 <div className="flex items-center justify-end gap-2">

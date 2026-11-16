@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Icons } from '../../../../components/Icons';
 import { InventoryItem } from '../../../inventory/inventory.service';
+import { IndianDateInput } from '../../../../components/ui/IndianDateInput';
 import {
     QuotationRowItem,
     MachineSection,
@@ -185,10 +186,10 @@ export const PriceListBuilderForm: React.FC<PriceListBuilderFormProps> = ({
                         <label className="block text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-2">
                             Date
                         </label>
-                        <input
-                            type="date"
+                        <IndianDateInput
                             value={priceListDate}
                             onChange={e => setPriceListDate(e.target.value)}
+                            containerClassName="w-full"
                             className={inputCls}
                         />
                     </div>

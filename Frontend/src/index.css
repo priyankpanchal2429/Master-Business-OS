@@ -60,12 +60,20 @@
     --chart-white: #ffffff;
 }
 
-/* Force specific inputs to use dark color scheme */
+/* Respect active theme color-scheme on date and time pickers */
 input[type="date"],
 input[type="time"],
 input[type="datetime-local"],
 input[type="month"],
 input[type="number"] {
+    color-scheme: light;
+}
+
+.dark input[type="date"],
+.dark input[type="time"],
+.dark input[type="datetime-local"],
+.dark input[type="month"],
+.dark input[type="number"] {
     color-scheme: dark;
 }
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Icons } from '../../../components/Icons';
 import { format } from 'date-fns';
+import { IndianDateInput } from '../../../components/ui/IndianDateInput';
 import { AdvanceEntry } from '../types';
 
 interface TimesheetAdvanceSectionProps {
@@ -100,11 +101,11 @@ export const TimesheetAdvanceSection: React.FC<TimesheetAdvanceSectionProps> = (
                         placeholder="Reason"
                         className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                     />
-                    <input
-                        type="date"
+                    <IndianDateInput
                         value={newAdvanceDate}
                         onChange={e => setNewAdvanceDate(e.target.value)}
-                        className="w-full mb-3 px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
+                        containerClassName="w-full mb-3"
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text placeholder:text-slate-400"
                     />
                     <div className="flex gap-2">
                         <button
@@ -143,10 +144,10 @@ export const TimesheetAdvanceSection: React.FC<TimesheetAdvanceSectionProps> = (
                                         placeholder="Reason"
                                         className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text"
                                     />
-                                    <input
-                                        type="date"
+                                    <IndianDateInput
                                         value={editAdvanceDate}
                                         onChange={e => setEditAdvanceDate(e.target.value)}
+                                        containerClassName="w-full"
                                         className="w-full px-3 py-2 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-slate-900 dark:text-dark-text"
                                     />
                                     <div className="flex gap-2">

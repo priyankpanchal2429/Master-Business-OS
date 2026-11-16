@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useToast } from '../../components/ui/Toast';
+import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import {
     Banknote,
     Coins,
@@ -346,11 +347,10 @@ export const DailyCashWidget: React.FC = () => {
                             >
                                 Today
                             </button>
-                            <input
-                                type="date"
+                            <IndianDateInput
                                 value={selectedDate}
                                 onChange={e => e.target.value && setSelectedDate(e.target.value)}
-                                className="bg-transparent border-0 outline-none text-xs font-bold text-slate-700 dark:text-dark-text px-1 cursor-pointer"
+                                className="bg-transparent border-0 outline-none text-xs font-bold text-slate-700 dark:text-dark-text px-1 w-28 cursor-pointer"
                             />
                             <button
                                 type="button"
