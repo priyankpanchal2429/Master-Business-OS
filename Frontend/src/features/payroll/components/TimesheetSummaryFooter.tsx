@@ -6,8 +6,8 @@ interface TimesheetSummaryFooterProps {
     totals: PayslipTotals;
     manualReason?: string;
     liveBonusAmount: number;
-    liveBonusDays: number;
-    bonusStrategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE' | 'SPLIT';
+    liveBonusDays?: number;
+    bonusStrategyType?: 'DAILY_RATE' | 'SALARY_PERCENTAGE' | 'SPLIT';
     splitDetails?: { oldDays: number; newDays: number };
     isFinalized: boolean;
     isSaving: boolean;
@@ -19,9 +19,7 @@ export const TimesheetSummaryFooter: React.FC<TimesheetSummaryFooterProps> = ({
     totals,
     manualReason,
     liveBonusAmount,
-    liveBonusDays,
-    bonusStrategyType,
-    splitDetails,
+    liveBonusDays = 0,
     isFinalized,
     isSaving,
     onSave,
@@ -97,22 +95,13 @@ export const TimesheetSummaryFooter: React.FC<TimesheetSummaryFooterProps> = ({
                 <div className="mt-6">
                     <h3 className="font-bold text-slate-900 dark:text-dark-text mb-4">Bonus Program</h3>
                     <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 shadow-sm dark:bg-purple-950/20 dark:border-purple-900/30">
-                        <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-8 h-8 rounded-lg bg-white dark:bg-purple-900/20 flex items-center justify-center border border-purple-100 dark:border-purple-900/30">
                                     <Icons.Zap className="w-4 h-4 text-purple-500" />
                                 </div>
-                                <div>
-                                    <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
-                                    <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                        {liveBonusDays} Days
-                                        {bonusStrategyType === 'DAILY_RATE' && (
-                                            <span className="text-slate-400"> (₹35/day)</span>
-                                        )}
-                                        {bonusStrategyType === 'SPLIT' && splitDetails && splitDetails.oldDays > 0 && (
-                                            <span className="text-slate-400"> ({splitDetails.oldDays}d @ ₹35)</span>
-                                        )}
-                                    </div>
+                                <div className="text-xs text-purple-600 dark:text-purple-400 font-bold uppercase tracking-wider">
+                                    Bonus (Till Date)
                                 </div>
                             </div>
                             <div className="text-xl font-black text-slate-900 dark:text-dark-text">
