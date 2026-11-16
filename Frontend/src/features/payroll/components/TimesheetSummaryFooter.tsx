@@ -7,7 +7,8 @@ interface TimesheetSummaryFooterProps {
     manualReason?: string;
     liveBonusAmount: number;
     liveBonusDays: number;
-    bonusStrategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE';
+    bonusStrategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE' | 'SPLIT';
+    splitDetails?: { oldDays: number; newDays: number };
     isFinalized: boolean;
     isSaving: boolean;
     onSave?: () => void;
@@ -20,6 +21,7 @@ export const TimesheetSummaryFooter: React.FC<TimesheetSummaryFooterProps> = ({
     liveBonusAmount,
     liveBonusDays,
     bonusStrategyType,
+    splitDetails,
     isFinalized,
     isSaving,
     onSave,
@@ -103,7 +105,14 @@ export const TimesheetSummaryFooter: React.FC<TimesheetSummaryFooterProps> = ({
                                 <div>
                                     <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
                                     <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                        {liveBonusDays} Days <span className="text-slate-400">{bonusStrategyType === 'SALARY_PERCENTAGE' ? '(2.89% rate)' : '(₹35/day)'}</span>
+                                        {liveBonusDays} Days{' '}
+                                        <span className="text-slate-400">
+                                            {bonusStrategyType === 'SPLIT' && splitDetails && (splitDetails.oldDays > 0 || splitDetails.newDays > 0)
+                                                ? `(${splitDetails.oldDays}d @ ₹35 + ${splitDetails.newDays}d @ 2.89%)`
+                                                : bonusStrategyType === 'SALARY_PERCENTAGE'
+                                                ? '(2.89% rate)'
+                                                : '(₹35/day)'}
+                                        </span>
                                     </div>
                                 </div>
                             </div>

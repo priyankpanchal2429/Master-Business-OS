@@ -285,6 +285,44 @@ export const isDayPresent = (record?: { startTime?: string; travelStartTime?: st
     );
 };
 
+/**
+ * Calculates bonus for a period by splitting at NEW_OPERATING_YEAR_START boundary.
+ * Days before boundary: DAILY_RATE × DAILY_BONUS_RATE
+ * Days from boundary onward: SALARY_PERCENTAGE × daily earnings
+ * This is the correct approach for periods that straddle the boundary.
+ */
+export const calculateSplitBonus = (
+    records: Array<{ date: string; normalHours: number; otHours: number; dailyEarnings: number; startTime?: string; travelStartTime?: string; otStartTime?: string }>
+): { bonusAmount: number; oldDays: number; newDays: number; strategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE' | 'SPLIT' } => {
+    const boundary = new Date(NEW_OPERATING_YEAR_START);
+    let oldDays = 0;
+    let newDays = 0;
+    let oldBonus = 0;
+    let newBonus = 0;
+
+    records.forEach(r => {
+        if (!isDayPresent(r)) return;
+
+        const recordDate = new Date(r.date);
+        if (recordDate >= boundary) {
+            newDays++;
+            newBonus += Math.round((r.dailyEarnings || 0) * BONUS_PERCENTAGE_RATE);
+        } else {
+            oldDays++;
+            oldBonus += DAILY_BONUS_RATE;
+        }
+    });
+
+    let strategyType: 'DAILY_RATE' | 'SALARY_PERCENTAGE' | 'SPLIT' = 'DAILY_RATE';
+    if (newDays > 0 && oldDays > 0) {
+        strategyType = 'SPLIT';
+    } else if (newDays > 0 || (records.length > 0 && new Date(records[records.length - 1].date) >= boundary)) {
+        strategyType = 'SALARY_PERCENTAGE';
+    }
+
+    return { bonusAmount: oldBonus + newBonus, oldDays, newDays, strategyType };
+};
+
 export const calculatePayrollTotals = (
     dailyRecords: DailyWorkRecord[],
     hourlyRate: number,

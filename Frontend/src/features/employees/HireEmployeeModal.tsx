@@ -244,6 +244,9 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({ isOpen, on
                 result = await updateEmployee(initialData.id, payload);
                 showToast('Employee updated successfully!', 'success');
 
+                // Invalidate payroll employee cache so Payroll.tsx picks up the new salary
+                localStorage.setItem('payroll_emp_cache_version', Date.now().toString());
+
                 // Map the backend response to UI format (removed for brevity, keeping existing logic in spirit)
 
                 // Fix: Pass the raw result to match type (Employee)

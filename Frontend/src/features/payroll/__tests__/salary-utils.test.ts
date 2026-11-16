@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     getBonusStrategyForDate,
     calculatePeriodBonus,
+    calculateSplitBonus,
     isDayPresent,
     formatDecimalAsTime,
     formatTimeEquation,
@@ -99,6 +100,61 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
         it('returns "-" when start or end time is missing', () => {
             expect(formatTimeEquation(undefined, '18:00', 60, 8, 0)).toBe('-');
             expect(formatTimeEquation('08:00', undefined, 60, 8, 0)).toBe('-');
+        });
+    });
+
+    describe('calculateSplitBonus Boundary-Crossing Tests', () => {
+        it('calculates pure legacy period (all days before Nov 16) at ₹35/day', () => {
+            const records = [
+                { date: '2026-11-09', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                { date: '2026-11-10', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                { date: '2026-11-11', startTime: '', normalHours: 0, otHours: 0, dailyEarnings: 0 }, // absent
+            ];
+            const result = calculateSplitBonus(records);
+            expect(result.oldDays).toBe(2);
+            expect(result.newDays).toBe(0);
+            expect(result.bonusAmount).toBe(2 * 35); // 70
+            expect(result.strategyType).toBe('DAILY_RATE');
+        });
+
+        it('calculates pure new period (all days on/after Nov 16) at 2.89% of earnings', () => {
+            const records = [
+                { date: '2026-11-16', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
+                { date: '2026-11-17', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
+            ];
+            const result = calculateSplitBonus(records);
+            expect(result.oldDays).toBe(0);
+            expect(result.newDays).toBe(2);
+            // 2000 * 0.0289 = 57.8 -> rounded per day: 29 + 29 = 58
+            expect(result.bonusAmount).toBe(58);
+            expect(result.strategyType).toBe('SALARY_PERCENTAGE');
+        });
+
+        it('splits straddling periods (e.g. Week 46-47: 09/Nov to 22/Nov)', () => {
+            const records = [
+                // Day before Nov 16 -> ₹35
+                { date: '2026-11-15', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                // Day on Nov 16 -> 2.89% of 600 = 17
+                { date: '2026-11-16', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+            ];
+            const result = calculateSplitBonus(records);
+            expect(result.oldDays).toBe(1);
+            expect(result.newDays).toBe(1);
+            // 35 + round(600 * 0.0289) = 35 + 17 = 52
+            expect(result.bonusAmount).toBe(52);
+            expect(result.strategyType).toBe('SPLIT');
+        });
+
+        it('handles empty / zero-work records without errors', () => {
+            const records = [
+                { date: '2026-11-16', normalHours: 0, otHours: 0, dailyEarnings: 0 },
+            ];
+            const result = calculateSplitBonus(records);
+            expect(result.oldDays).toBe(0);
+            expect(result.newDays).toBe(0);
+            expect(result.bonusAmount).toBe(0);
+            // Reaches into new operating year, so strategy is SALARY_PERCENTAGE
+            expect(result.strategyType).toBe('SALARY_PERCENTAGE');
         });
     });
 });

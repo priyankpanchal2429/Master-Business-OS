@@ -63,13 +63,28 @@ export const Payroll: React.FC = () => {
     const CACHE_KEY_DATA = 'payroll_data_cache';
     const CACHE_KEY_PERIOD = 'payroll_period_cache';
     const CACHE_KEY_PAID_IDS = 'payroll_paid_ids';
+    const CACHE_KEY_EMP_VERSION = 'payroll_emp_cache_version';
+    const CACHE_KEY_EMP_VERSION_STORED = 'payroll_emp_cache_version_stored';
 
     const [periodOffset, setPeriodOffset] = useState(0);
     const period = useMemo(() => getBiWeeklyPeriod(periodOffset), [periodOffset]);
 
     // Fast Cache Restoration
     const cachedEmps = useMemo(() => {
-        try { return JSON.parse(localStorage.getItem(CACHE_KEY_EMP) || '[]'); } catch { return []; }
+        try {
+            const currentVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION) || '0';
+            const storedVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION_STORED) || '0';
+            // If salary was updated after cache was written, bust the cache
+            if (Number(currentVersion) > Number(storedVersion)) {
+                localStorage.removeItem(CACHE_KEY_EMP);
+                localStorage.setItem(CACHE_KEY_EMP_VERSION_STORED, currentVersion);
+                // Clear all period-specific payroll caches too (they have stale hourlyRate baked in)
+                Object.keys(localStorage).filter(k => k.startsWith('payroll_data_')).forEach(k => localStorage.removeItem(k));
+                localStorage.removeItem(CACHE_KEY_DATA);
+                return [];
+            }
+            return JSON.parse(localStorage.getItem(CACHE_KEY_EMP) || '[]');
+        } catch { return []; }
     }, []);
     const cachedPeriod = useMemo(() => localStorage.getItem(CACHE_KEY_PERIOD) || '', []);
     const cachedData = useMemo(() => {
@@ -122,6 +137,7 @@ export const Payroll: React.FC = () => {
             await reorderEmployeesApi(newEmployees.map(e => e.id));
             try {
                 localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(newEmployees));
+                localStorage.setItem(CACHE_KEY_EMP_VERSION_STORED, localStorage.getItem(CACHE_KEY_EMP_VERSION) || '0');
             } catch { /* ignore */ }
         } catch {
             showToast("Failed to save employee order", "error");
@@ -347,6 +363,7 @@ export const Payroll: React.FC = () => {
                 setEmployees(mapped);
                 try {
                     localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
+                    localStorage.setItem(CACHE_KEY_EMP_VERSION_STORED, localStorage.getItem(CACHE_KEY_EMP_VERSION) || '0');
                 } catch { /* ignore */ }
             }
 

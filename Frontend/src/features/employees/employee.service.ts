@@ -60,11 +60,17 @@ export const getEmployeeById = async (id: string) => {
 
 export const createEmployee = async (data: Partial<Employee>) => {
     const response = await api.post('/employees', data);
+    try {
+        localStorage.setItem('payroll_emp_cache_version', Date.now().toString());
+    } catch { /* ignore */ }
     return response.data.data;
 };
 
 export const updateEmployee = async (id: string, data: Partial<Employee>) => {
     const response = await api.put(`/employees/${id}`, data);
+    try {
+        localStorage.setItem('payroll_emp_cache_version', Date.now().toString());
+    } catch { /* ignore */ }
     return response.data.data;
 };
 

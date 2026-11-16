@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { Icons } from '../../components/Icons';
 import { AttendanceRow } from './AttendanceRow';
-import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime, DAILY_BONUS_RATE, getBonusStrategyForDate, calculatePeriodBonus } from './salary-utils';
+import { DailyWorkRecord, PayslipTotals, formatDecimalAsTime, calculateSplitBonus } from './salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { format, getISOWeek } from 'date-fns';
 import api from '../../services/api';
@@ -54,28 +54,46 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
 
-    // Dynamic bonus calculation responsive to timesheet edits
-    const periodStartDate = dailyRecords.length > 0 ? dailyRecords[0].date : undefined;
-    const bonusStrategy = useMemo(() => getBonusStrategyForDate(periodStartDate), [periodStartDate]);
+    // Dynamic split-bonus calculation responsive to timesheet edits
+    const initialSplitBonusRef = React.useRef(
+        calculateSplitBonus(
+            dailyRecords.map(r => ({
+                date: r.date,
+                normalHours: r.normalHours,
+                otHours: r.otHours,
+                dailyEarnings: r.dailyEarnings,
+                startTime: r.startTime,
+                travelStartTime: r.travelStartTime,
+                otStartTime: r.otStartTime,
+            }))
+        )
+    );
 
-    const initialPeriodDaysRef = React.useRef(totals.presentDays);
-    const initialGrossEarnings = totals.totalBasicPay + totals.totalOTPay;
-    const initialPeriodBonusRef = React.useRef(calculatePeriodBonus(periodStartDate, totals.presentDays, initialGrossEarnings));
+    const currentSplitBonus = useMemo(() => {
+        return calculateSplitBonus(
+            dailyRecords.map(r => ({
+                date: r.date,
+                normalHours: r.normalHours,
+                otHours: r.otHours,
+                dailyEarnings: r.dailyEarnings,
+                startTime: r.startTime,
+                travelStartTime: r.travelStartTime,
+                otStartTime: r.otStartTime,
+            }))
+        );
+    }, [dailyRecords]);
 
     const liveBonusDays = useMemo(() => {
-        const pastDays = Math.max(0, bonusDays - initialPeriodDaysRef.current);
-        return pastDays + totals.presentDays;
-    }, [bonusDays, totals.presentDays]);
+        const currentPeriodDays = currentSplitBonus.oldDays + currentSplitBonus.newDays;
+        const initialPeriodDays = initialSplitBonusRef.current.oldDays + initialSplitBonusRef.current.newDays;
+        const pastDays = Math.max(0, bonusDays - initialPeriodDays);
+        return pastDays + currentPeriodDays;
+    }, [bonusDays, currentSplitBonus.oldDays, currentSplitBonus.newDays]);
 
     const liveBonusAmount = useMemo(() => {
-        const currentGrossEarnings = totals.totalBasicPay + totals.totalOTPay;
-        const currentPeriodBonus = calculatePeriodBonus(periodStartDate, totals.presentDays, currentGrossEarnings);
-        if (bonusStrategy.type === 'SALARY_PERCENTAGE') {
-            const pastBonus = Math.max(0, bonusAmount - initialPeriodBonusRef.current);
-            return pastBonus + currentPeriodBonus;
-        }
-        return liveBonusDays > 0 ? liveBonusDays * DAILY_BONUS_RATE : bonusAmount;
-    }, [bonusStrategy.type, periodStartDate, totals.presentDays, totals.totalBasicPay, totals.totalOTPay, bonusAmount, liveBonusDays]);
+        const pastBonus = Math.max(0, bonusAmount - initialSplitBonusRef.current.bonusAmount);
+        return pastBonus + currentSplitBonus.bonusAmount;
+    }, [bonusAmount, currentSplitBonus.bonusAmount]);
 
     // Period calculation
     const startDate = dailyRecords.length > 0 ? new Date(dailyRecords[0].date) : new Date();
@@ -285,18 +303,25 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                         </div>
 
                         <div className="border border-slate-200 dark:border-dark-border rounded-xl overflow-hidden shadow-sm">
-                            <table className="w-full border-collapse">
-                                <thead className="bg-slate-50 dark:bg-dark-bg border-b border-slate-200 dark:border-dark-border">
-                                    <tr className="text-left text-[11px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">
-                                        <th className="py-3 px-4">Date</th>
-                                        <th className="py-3 px-4 text-center">Regular Hours</th>
-                                        <th className="py-3 px-4 text-center">Travel</th>
-                                        <th className="py-3 px-4 text-center">Overtime</th>
-                                        <th className="py-3 px-4 text-center">Total Time</th>
-                                        <th className="py-3 px-4 text-right">Daily Earnings</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-dark-border text-sm">
+                            <div className="flex flex-col">
+                                {/* Header row — matches AttendanceRow's 9-column grid with identical padding/border nesting */}
+                                <div className="bg-slate-50 dark:bg-dark-bg border-b border-slate-200 dark:border-dark-border px-2 pt-2 pb-0">
+                                    <div className="px-2 py-2 border border-transparent">
+                                        <div className="grid grid-cols-[0.8fr_1.15fr_1.15fr_0.7fr_0.8fr_1.6fr_0.7fr_0.6fr_1fr] gap-2 items-center w-full text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider">
+                                            <div className="text-left pl-1">Date</div>
+                                            <div className="text-center">In</div>
+                                            <div className="text-center">Out</div>
+                                            <div className="text-center">Break</div>
+                                            <div className="text-center">Actions</div>
+                                            <div className="text-center">Add / Remove</div>
+                                            <div className="text-center">Total Time</div>
+                                            <div className="text-right pr-2">Overtime</div>
+                                            <div className="text-right pr-2">Daily Earnings</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {/* Rows */}
+                                <div className="flex flex-col gap-2 p-2">
                                     {dailyRecords.map((record, index) => (
                                         <AttendanceRow
                                             key={record.date}
@@ -311,8 +336,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                                             defaultBreakMinutes={employee.break_time}
                                         />
                                     ))}
-                                </tbody>
-                            </table>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -376,7 +401,8 @@ export const TimesheetModal: React.FC<TimesheetModalProps> = ({
                             manualReason={manualReason}
                             liveBonusAmount={liveBonusAmount}
                             liveBonusDays={liveBonusDays}
-                            bonusStrategyType={bonusStrategy.type}
+                            bonusStrategyType={currentSplitBonus.strategyType}
+                            splitDetails={{ oldDays: currentSplitBonus.oldDays, newDays: currentSplitBonus.newDays }}
                             isFinalized={isFinalized}
                             isSaving={isSaving}
                             onSave={onSave}
