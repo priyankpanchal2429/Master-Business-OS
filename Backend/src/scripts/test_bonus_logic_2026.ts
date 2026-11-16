@@ -17,13 +17,13 @@ async function runTests() {
     assert(stratLegacy.dailyRate === 35, '2026-02-01 daily rate is 35');
 
     // 2. Strategy for freeze boundary
-    const stratFreezeEnd = BonusService.getStrategyForDate('2026-11-15');
-    assert(stratFreezeEnd.type === 'DAILY_RATE', '2026-11-15 resolves to DAILY_RATE');
+    const stratFreezeEnd = BonusService.getStrategyForDate('2026-11-08');
+    assert(stratFreezeEnd.type === 'DAILY_RATE', '2026-11-08 resolves to DAILY_RATE');
 
     // 3. Strategy for 2026-2027 start
-    const stratNewYear = BonusService.getStrategyForDate('2026-11-16');
-    assert(stratNewYear.type === 'SALARY_PERCENTAGE', '2026-11-16 resolves to SALARY_PERCENTAGE');
-    assert(stratNewYear.percentage === 0.0289, '2026-11-16 percentage is 0.0289 (2.89%)');
+    const stratNewYear = BonusService.getStrategyForDate('2026-11-09');
+    assert(stratNewYear.type === 'SALARY_PERCENTAGE', '2026-11-09 resolves to SALARY_PERCENTAGE');
+    assert(stratNewYear.percentage === 0.0289, '2026-11-09 percentage is 0.0289 (2.89%)');
 
     // 4. Strategy for future period in 2027
     const strat2027 = BonusService.getStrategyForDate('2027-01-10');

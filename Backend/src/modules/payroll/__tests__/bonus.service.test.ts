@@ -3,7 +3,7 @@ import { BonusService, BONUS_STRATEGIES, BonusStrategy } from '../bonus.service'
 
 describe('BonusService - Enterprise Strategy & Calculation Tests', () => {
     describe('Strategy Resolution by Date', () => {
-        it('resolves 2025–2026 DAILY_RATE strategy for dates prior to Nov 16, 2026', () => {
+        it('resolves 2025–2026 DAILY_RATE strategy for dates prior to Nov 09, 2026', () => {
             const strategy1 = BonusService.getStrategyForDate('2025-11-01');
             expect(strategy1.yearName).toBe('2025–2026');
             expect(strategy1.type).toBe('DAILY_RATE');
@@ -14,15 +14,15 @@ describe('BonusService - Enterprise Strategy & Calculation Tests', () => {
             expect(strategy2.type).toBe('DAILY_RATE');
         });
 
-        it('resolves DAILY_RATE for the final millisecond of 2025–2026 freeze (2026-11-15T23:59:59.999Z)', () => {
-            const freezeEdge = new Date('2026-11-15T23:59:59.999Z');
+        it('resolves DAILY_RATE for the final millisecond of 2025–2026 freeze (2026-11-08T23:59:59.999Z)', () => {
+            const freezeEdge = new Date('2026-11-08T23:59:59.999Z');
             const strategy = BonusService.getStrategyForDate(freezeEdge);
             expect(strategy.yearName).toBe('2025–2026');
             expect(strategy.type).toBe('DAILY_RATE');
         });
 
-        it('resolves 2026–2027 SALARY_PERCENTAGE strategy on exactly 2026-11-16T00:00:00.000Z', () => {
-            const cutoverDate = new Date('2026-11-16T00:00:00.000Z');
+        it('resolves 2026–2027 SALARY_PERCENTAGE strategy on exactly 2026-11-09T00:00:00.000Z', () => {
+            const cutoverDate = new Date('2026-11-09T00:00:00.000Z');
             const strategy = BonusService.getStrategyForDate(cutoverDate);
             expect(strategy.yearName).toBe('2026–2027');
             expect(strategy.type).toBe('SALARY_PERCENTAGE');
@@ -37,10 +37,10 @@ describe('BonusService - Enterprise Strategy & Calculation Tests', () => {
         });
 
         it('handles date strings in YYYY-MM-DD format accurately without timezone skew', () => {
-            const s1 = BonusService.getStrategyForDate('2026-11-15');
+            const s1 = BonusService.getStrategyForDate('2026-11-08');
             expect(s1.type).toBe('DAILY_RATE');
 
-            const s2 = BonusService.getStrategyForDate('2026-11-16');
+            const s2 = BonusService.getStrategyForDate('2026-11-09');
             expect(s2.type).toBe('SALARY_PERCENTAGE');
         });
 
@@ -98,13 +98,13 @@ describe('BonusService - Enterprise Strategy & Calculation Tests', () => {
         it('correctly evaluates boundary bounds for 2025–2026', () => {
             expect(BonusService.isInBonusWindow(strategy2025, new Date('2025-10-26T23:59:59.999Z'))).toBe(false);
             expect(BonusService.isInBonusWindow(strategy2025, new Date('2025-10-27T00:00:00.000Z'))).toBe(true);
-            expect(BonusService.isInBonusWindow(strategy2025, new Date('2026-11-15T23:59:59.999Z'))).toBe(true);
-            expect(BonusService.isInBonusWindow(strategy2025, new Date('2026-11-16T00:00:00.000Z'))).toBe(false);
+            expect(BonusService.isInBonusWindow(strategy2025, new Date('2026-11-08T23:59:59.999Z'))).toBe(true);
+            expect(BonusService.isInBonusWindow(strategy2025, new Date('2026-11-09T00:00:00.000Z'))).toBe(false);
         });
 
         it('correctly evaluates open-ended boundary bounds for 2026–2027', () => {
-            expect(BonusService.isInBonusWindow(strategy2026, new Date('2026-11-15T23:59:59.999Z'))).toBe(false);
-            expect(BonusService.isInBonusWindow(strategy2026, new Date('2026-11-16T00:00:00.000Z'))).toBe(true);
+            expect(BonusService.isInBonusWindow(strategy2026, new Date('2026-11-08T23:59:59.999Z'))).toBe(false);
+            expect(BonusService.isInBonusWindow(strategy2026, new Date('2026-11-09T00:00:00.000Z'))).toBe(true);
             expect(BonusService.isInBonusWindow(strategy2026, new Date('2027-08-01T00:00:00.000Z'))).toBe(true);
         });
     });

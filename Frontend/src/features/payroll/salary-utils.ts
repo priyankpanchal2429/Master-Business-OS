@@ -237,7 +237,7 @@ export const calculateDailyStats = (
  */
 export const DAILY_BONUS_RATE = 35;
 export const BONUS_PERCENTAGE_RATE = 0.0289;
-export const NEW_OPERATING_YEAR_START = '2026-11-16';
+export const NEW_OPERATING_YEAR_START = '2026-11-09';
 
 export interface BonusStrategyFrontend {
     type: 'DAILY_RATE' | 'SALARY_PERCENTAGE';

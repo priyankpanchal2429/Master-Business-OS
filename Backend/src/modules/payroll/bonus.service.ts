@@ -14,13 +14,13 @@ export const BONUS_STRATEGIES: BonusStrategy[] = [
     {
         yearName: '2025–2026',
         startDate: new Date('2025-10-27T00:00:00.000Z'),
-        endDate: new Date('2026-11-15T23:59:59.999Z'),
+        endDate: new Date('2026-11-08T23:59:59.999Z'),
         type: 'DAILY_RATE',
         dailyRate: 35,
     },
     {
         yearName: '2026–2027',
-        startDate: new Date('2026-11-16T00:00:00.000Z'),
+        startDate: new Date('2026-11-09T00:00:00.000Z'),
         endDate: null,
         type: 'SALARY_PERCENTAGE',
         percentage: 0.0289,
@@ -38,8 +38,8 @@ export const BONUS_CONSTANTS = {
 export class BonusService {
     /**
      * Resolves the authoritative bonus strategy for a given date.
-     * Periods on or after 2026-11-16 use 2.89% of Base Salary.
-     * Periods before 2026-11-16 use legacy ₹35/day.
+     * Periods on or after 2026-11-09 use 2.89% of Base Salary.
+     * Periods before 2026-11-09 use legacy ₹35/day.
      */
     static getStrategyForDate(date: string | Date): BonusStrategy {
         let d: Date;
@@ -66,6 +66,7 @@ export class BonusService {
      * Calculates single-period bonus amount based on strategy.
      */
     static calculatePeriodBonus(strategy: BonusStrategy, presentDays: number, periodSalary: number = 0): number {
+        if (presentDays === 0) return 0;
         if (strategy.type === 'SALARY_PERCENTAGE') {
             const pct = strategy.percentage ?? 0.0289;
             return Number(((periodSalary || 0) * pct).toFixed(2));

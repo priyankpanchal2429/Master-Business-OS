@@ -24,8 +24,8 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
             expect(strategy.rate).toBe(35);
         });
 
-        it('resolves SALARY_PERCENTAGE on or after 2026-11-16', () => {
-            const strategy1 = getBonusStrategyForDate('2026-11-16');
+        it('resolves SALARY_PERCENTAGE on or after 2026-11-09', () => {
+            const strategy1 = getBonusStrategyForDate('2026-11-09');
             expect(strategy1.type).toBe('SALARY_PERCENTAGE');
             expect(strategy1.rate).toBe(BONUS_PERCENTAGE_RATE);
 
@@ -104,11 +104,11 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
     });
 
     describe('calculateSplitBonus Boundary-Crossing Tests', () => {
-        it('calculates pure legacy period (all days before Nov 16) at ₹35/day', () => {
+        it('calculates pure legacy period (all days before Nov 09) at ₹35/day', () => {
             const records = [
-                { date: '2026-11-09', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
-                { date: '2026-11-10', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
-                { date: '2026-11-11', startTime: '', normalHours: 0, otHours: 0, dailyEarnings: 0 }, // absent
+                { date: '2026-11-06', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                { date: '2026-11-07', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                { date: '2026-11-08', startTime: '', normalHours: 0, otHours: 0, dailyEarnings: 0 }, // absent
             ];
             const result = calculateSplitBonus(records);
             expect(result.oldDays).toBe(2);
@@ -117,10 +117,10 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
             expect(result.strategyType).toBe('DAILY_RATE');
         });
 
-        it('calculates pure new period (all days on/after Nov 16) at 2.89% of earnings without integer rounding', () => {
+        it('calculates pure new period (all days on/after Nov 09) at 2.89% of earnings without integer rounding', () => {
             const records = [
-                { date: '2026-11-16', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
-                { date: '2026-11-17', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
+                { date: '2026-11-09', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
+                { date: '2026-11-10', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 1000 },
             ];
             const result = calculateSplitBonus(records);
             expect(result.oldDays).toBe(0);
@@ -130,12 +130,12 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
             expect(result.strategyType).toBe('SALARY_PERCENTAGE');
         });
 
-        it('splits straddling periods (e.g. Week 46-47: 09/Nov to 22/Nov) preserving decimals', () => {
+        it('splits straddling periods (e.g. crossing 08/Nov to 09/Nov) preserving decimals', () => {
             const records = [
-                // Day before Nov 16 -> ₹35
-                { date: '2026-11-15', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
-                // Day on Nov 16 -> 2.89% of 600 = 17.34
-                { date: '2026-11-16', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                // Day before Nov 09 -> ₹35
+                { date: '2026-11-08', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
+                // Day on Nov 09 -> 2.89% of 600 = 17.34
+                { date: '2026-11-09', startTime: '09:00', normalHours: 8, otHours: 0, dailyEarnings: 600 },
             ];
             const result = calculateSplitBonus(records);
             expect(result.oldDays).toBe(1);
@@ -147,7 +147,7 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
 
         it('handles empty / zero-work records without errors', () => {
             const records = [
-                { date: '2026-11-16', normalHours: 0, otHours: 0, dailyEarnings: 0 },
+                { date: '2026-11-09', normalHours: 0, otHours: 0, dailyEarnings: 0 },
             ];
             const result = calculateSplitBonus(records);
             expect(result.oldDays).toBe(0);
