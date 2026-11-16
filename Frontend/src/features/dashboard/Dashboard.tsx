@@ -11,7 +11,6 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
-import api from '../../services/api';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -76,33 +75,6 @@ export const Dashboard: React.FC = () => {
     });
 
     const [calendarDate, setCalendarDate] = React.useState(new Date());
-
-    // Operations Radar State
-    const [lowStockCount, setLowStockCount] = React.useState<number | null>(null);
-    const [jobCardCount, setJobCardCount] = React.useState<number | null>(null);
-
-    // Fetch Radar Data (Low stock & Job cards count)
-    React.useEffect(() => {
-        const fetchRadarData = async () => {
-            try {
-                const [repRes, jcRes] = await Promise.allSettled([
-                    api.get('/reports/inventory'),
-                    api.get('/customer-parts')
-                ]);
-                if (repRes.status === 'fulfilled' && repRes.value.data?.data?.details) {
-                    const details = repRes.value.data.data.details;
-                    const low = details.filter((d: any) => d.stock_status === 'LOW_STOCK').length;
-                    setLowStockCount(low);
-                }
-                if (jcRes.status === 'fulfilled' && Array.isArray(jcRes.value.data?.data)) {
-                    setJobCardCount(jcRes.value.data.data.length);
-                }
-            } catch {
-                // Non-blocking radar fetch
-            }
-        };
-        fetchRadarData();
-    }, []);
 
     // Fetch Stats
     const fetchStats = React.useCallback(async () => {
@@ -267,66 +239,6 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
             )})}
-
-            {/* Operations Radar Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                {/* Low Stock Alert */}
-                <div 
-                    onClick={() => navigate('/inventory')}
-                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-amber-300 dark:hover:border-amber-700/50 transition-all cursor-pointer flex items-center justify-between group"
-                >
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Icons.AlertTriangle className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Inventory Shortages</p>
-                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
-                                {lowStockCount !== null ? `${lowStockCount} Items Low` : 'Checking...'}
-                            </h4>
-                        </div>
-                    </div>
-                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
-                </div>
-
-                {/* Active Job Cards */}
-                <div 
-                    onClick={() => navigate('/customer-parts')}
-                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-blue-300 dark:hover:border-blue-700/50 transition-all cursor-pointer flex items-center justify-between group"
-                >
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Icons.Grid className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Workshop Job Cards</p>
-                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
-                                {jobCardCount !== null ? `${jobCardCount} Active Sheets` : 'Checking...'}
-                            </h4>
-                        </div>
-                    </div>
-                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
-                </div>
-
-                {/* Daily Cash Drawer */}
-                <div 
-                    onClick={() => navigate('/daily-cash')}
-                    className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 shadow-2xs hover:shadow-sm hover:border-emerald-300 dark:hover:border-emerald-700/50 transition-all cursor-pointer flex items-center justify-between group"
-                >
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Icons.Rupee className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Today's Cash Bag</p>
-                            <h4 className="text-lg font-black text-slate-900 dark:text-dark-text mt-0.5">
-                                Daily Register
-                            </h4>
-                        </div>
-                    </div>
-                    <Icons.ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
-                </div>
-            </div>
 
             {/* Metric Cards Grid Row 1 */}
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
