@@ -59,10 +59,10 @@ const getBiWeeklyPeriod = (offset: number = 0): PayrollPeriodInfo => {
 export const Payroll: React.FC = () => {
     const { showToast } = useToast();
 
-    const CACHE_KEY_EMP = 'payroll_emp_cache';
-    const CACHE_KEY_DATA = 'payroll_data_cache';
-    const CACHE_KEY_PERIOD = 'payroll_period_cache';
-    const CACHE_KEY_PAID_IDS = 'payroll_paid_ids';
+    const CACHE_KEY_EMP = 'payroll_emp_cache_v2';
+    const CACHE_KEY_DATA = 'payroll_data_cache_v2';
+    const CACHE_KEY_PERIOD = 'payroll_period_cache_v2';
+    const CACHE_KEY_PAID_IDS = 'payroll_paid_ids_v2';
     const CACHE_KEY_EMP_VERSION = 'payroll_emp_cache_version';
     const CACHE_KEY_EMP_VERSION_STORED = 'payroll_emp_cache_version_stored';
 
@@ -331,35 +331,33 @@ export const Payroll: React.FC = () => {
             const periodsList: any[] = periods || [];
             const match = periodsList.find((p: any) => p.start_date?.split('T')[0] === startStr);
 
-            // 2. Parallel: fetch attendance logs (if period exists) and employees (if not loaded) concurrently
+            // 2. Parallel: fetch attendance logs (if period exists) and fresh employees for this period
             const logsPromise = match ? getAttendanceLogs(match._id) : Promise.resolve(null);
-            const empPromise = employees.length > 0
-                ? Promise.resolve(employees)
-                : getPayrollEmployees(startStr);
+            const empPromise = getPayrollEmployees(startStr);
 
             const [logsRes, empRes] = await Promise.all([logsPromise, empPromise]);
 
-            let mapped: UIEmployee[] = employees;
-            if (employees.length === 0) {
-                const list = Array.isArray(empRes) ? empRes : ((empRes as any)?.data || []);
-                mapped = list.map((e: any) => ({
-                    id: String(e.id || e._id),
-                    name: e.name,
-                    first_name: e.first_name,
-                    last_name: e.last_name,
-                    role: e.job_title,
-                    status: e.status,
-                    department: e.department,
-                    per_day_salary: e.per_day_salary,
-                    base_salary: e.base_salary,
-                    shift_start_time: e.shift_start_time,
-                    shift_end_time: e.shift_end_time,
-                    break_time: e.break_time,
-                    loan_weekly_deduction: e.loan_weekly_deduction || 0,
-                    loan_balance_amount: e.loan_balance_amount || 0,
-                    loan_total_amount: e.loan_total_amount || 0,
-                    mobile_number: e.mobile_number,
-                })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
+            const list = Array.isArray(empRes) ? empRes : ((empRes as any)?.data || []);
+            const mapped: UIEmployee[] = list.map((e: any) => ({
+                id: String(e.id || e._id),
+                name: e.name,
+                first_name: e.first_name,
+                last_name: e.last_name,
+                role: e.job_title,
+                status: e.status,
+                department: e.department,
+                per_day_salary: e.per_day_salary,
+                base_salary: e.base_salary,
+                shift_start_time: e.shift_start_time,
+                shift_end_time: e.shift_end_time,
+                break_time: e.break_time,
+                loan_weekly_deduction: e.loan_weekly_deduction || 0,
+                loan_balance_amount: e.loan_balance_amount || 0,
+                loan_total_amount: e.loan_total_amount || 0,
+                mobile_number: e.mobile_number,
+            })).filter((e: UIEmployee) => e.status && (e.status as string).toUpperCase() === 'ACTIVE');
+
+            if (mapped.length > 0) {
                 setEmployees(mapped);
                 try {
                     localStorage.setItem(CACHE_KEY_EMP, JSON.stringify(mapped));
@@ -475,7 +473,7 @@ export const Payroll: React.FC = () => {
         } finally {
             if (!silent) setLoading(false);
         }
-    }, [period.startStr, period.endStr, employees, showToast]);
+    }, [period.startStr, period.endStr, showToast]);
 
     const editingEmployeeIdRef = React.useRef(editingEmployeeId);
     useEffect(() => {
