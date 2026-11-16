@@ -37,12 +37,12 @@ async function runTests() {
 
     // 6. Calculation under percentage strategy (User's example: ₹7,000 salary)
     const newBonus7000 = BonusService.calculatePeriodBonus(stratNewYear, 12, 7000);
-    const expected7000 = Math.round(7000 * 0.0289); // 202
+    const expected7000 = Number((7000 * 0.0289).toFixed(2)); // 202.3
     assert(newBonus7000 === expected7000, `2026-2027 bonus for ₹7,000 is ${expected7000} (got ${newBonus7000})`);
 
     // 7. Calculation with other salary amounts
     const newBonus14250 = BonusService.calculatePeriodBonus(stratNewYear, 12, 14250);
-    const expected14250 = Math.round(14250 * 0.0289); // 412
+    const expected14250 = Number((14250 * 0.0289).toFixed(2)); // 411.83
     assert(newBonus14250 === expected14250, `2026-2027 bonus for ₹14,250 is ${expected14250} (got ${newBonus14250})`);
 
     // 8. 0 salary

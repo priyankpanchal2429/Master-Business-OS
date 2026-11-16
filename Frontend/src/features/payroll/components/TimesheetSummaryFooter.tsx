@@ -105,18 +105,22 @@ export const TimesheetSummaryFooter: React.FC<TimesheetSummaryFooterProps> = ({
                                 <div>
                                     <div className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-0.5">Bonus (Till Date)</div>
                                     <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                        {liveBonusDays} Days{' '}
-                                        <span className="text-slate-400">
-                                            {bonusStrategyType === 'SPLIT' && splitDetails && (splitDetails.oldDays > 0 || splitDetails.newDays > 0)
-                                                ? `(${splitDetails.oldDays}d @ ₹35 + ${splitDetails.newDays}d @ 2.89%)`
-                                                : bonusStrategyType === 'SALARY_PERCENTAGE'
-                                                ? '(2.89% rate)'
-                                                : '(₹35/day)'}
-                                        </span>
+                                        {liveBonusDays} Days
+                                        {bonusStrategyType === 'DAILY_RATE' && (
+                                            <span className="text-slate-400"> (₹35/day)</span>
+                                        )}
+                                        {bonusStrategyType === 'SPLIT' && splitDetails && splitDetails.oldDays > 0 && (
+                                            <span className="text-slate-400"> ({splitDetails.oldDays}d @ ₹35)</span>
+                                        )}
                                     </div>
                                 </div>
                             </div>
-                            <div className="text-xl font-black text-slate-900 dark:text-dark-text">₹{liveBonusAmount.toLocaleString()}</div>
+                            <div className="text-xl font-black text-slate-900 dark:text-dark-text">
+                                ₹{Number(liveBonusAmount || 0).toLocaleString('en-IN', {
+                                    minimumFractionDigits: (liveBonusAmount || 0) % 1 !== 0 ? 2 : 0,
+                                    maximumFractionDigits: 2
+                                })}
+                            </div>
                         </div>
                     </div>
                 </div>

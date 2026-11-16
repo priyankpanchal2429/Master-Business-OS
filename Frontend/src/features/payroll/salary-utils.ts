@@ -267,7 +267,7 @@ export const calculatePeriodBonus = (
 ): number => {
     const strategy = getBonusStrategyForDate(dateStr);
     if (strategy.type === 'SALARY_PERCENTAGE') {
-        return Math.round((periodEarnings || 0) * strategy.rate);
+        return Number(((periodEarnings || 0) * strategy.rate).toFixed(2));
     }
     return presentDays * strategy.rate;
 };
@@ -306,7 +306,7 @@ export const calculateSplitBonus = (
         const recordDate = new Date(r.date);
         if (recordDate >= boundary) {
             newDays++;
-            newBonus += Math.round((r.dailyEarnings || 0) * BONUS_PERCENTAGE_RATE);
+            newBonus += Number(((r.dailyEarnings || 0) * BONUS_PERCENTAGE_RATE).toFixed(2));
         } else {
             oldDays++;
             oldBonus += DAILY_BONUS_RATE;
@@ -320,7 +320,7 @@ export const calculateSplitBonus = (
         strategyType = 'SALARY_PERCENTAGE';
     }
 
-    return { bonusAmount: oldBonus + newBonus, oldDays, newDays, strategyType };
+    return { bonusAmount: Number((oldBonus + newBonus).toFixed(2)), oldDays, newDays, strategyType };
 };
 
 export const calculatePayrollTotals = (

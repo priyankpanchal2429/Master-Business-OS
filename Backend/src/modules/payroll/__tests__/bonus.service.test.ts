@@ -74,15 +74,15 @@ describe('BonusService - Enterprise Strategy & Calculation Tests', () => {
             expect(BonusService.calculatePeriodBonus(dailyStrategy, 0, 25000)).toBe(0);
         });
 
-        it('calculates 2026–2027 bonus as 2.89% of period base salary rounded to nearest rupee', () => {
-            // ₹15,000 * 2.89% = 433.5 -> 434
-            expect(BonusService.calculatePeriodBonus(pctStrategy, 14, 15000)).toBe(434);
+        it('calculates 2026–2027 bonus as 2.89% of period base salary without integer rounding', () => {
+            // ₹15,000 * 2.89% = 433.5
+            expect(BonusService.calculatePeriodBonus(pctStrategy, 14, 15000)).toBe(433.5);
 
-            // ₹10,000 * 2.89% = 289 -> 289
+            // ₹10,000 * 2.89% = 289
             expect(BonusService.calculatePeriodBonus(pctStrategy, 12, 10000)).toBe(289);
 
-            // ₹21,345 * 2.89% = 616.87 -> 617
-            expect(BonusService.calculatePeriodBonus(pctStrategy, 14, 21345)).toBe(617);
+            // ₹21,345 * 2.89% = 616.87
+            expect(BonusService.calculatePeriodBonus(pctStrategy, 14, 21345)).toBe(616.87);
         });
 
         it('handles zero or missing salary gracefully in SALARY_PERCENTAGE mode', () => {

@@ -68,7 +68,7 @@ export class BonusService {
     static calculatePeriodBonus(strategy: BonusStrategy, presentDays: number, periodSalary: number = 0): number {
         if (strategy.type === 'SALARY_PERCENTAGE') {
             const pct = strategy.percentage ?? 0.0289;
-            return Math.round((periodSalary || 0) * pct);
+            return Number(((periodSalary || 0) * pct).toFixed(2));
         }
         const rate = strategy.dailyRate ?? 35;
         return presentDays * rate;
