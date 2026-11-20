@@ -11,6 +11,7 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
+import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -492,6 +493,9 @@ export const Dashboard: React.FC = () => {
                     <CourierRateWidget />
                 </div>
             </div>
+
+            {/* Vehicle Insurance & Fleet Compliance Section */}
+            <VehicleInsuranceWidget />
         </div>
     );
 };

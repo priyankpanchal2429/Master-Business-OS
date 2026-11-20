@@ -13,6 +13,7 @@ import aiAuditorRoutes from '../modules/aiAuditor/aiAuditor.routes';
 import factoryLogRoutes from '../modules/factoryLog/factoryLog.routes';
 import dailyCashRoutes from '../modules/dailyCash/dailyCash.routes';
 import businessYearRoutes from '../modules/businessYear/businessYear.routes';
+import vehicleRoutes from '../modules/vehicles/vehicle.routes';
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.use('/ai-auditor', aiAuditorRoutes);
 router.use('/factory-log', factoryLogRoutes);
 router.use('/daily-cash', dailyCashRoutes);
 router.use('/business-years', businessYearRoutes);
+router.use('/vehicles', vehicleRoutes);
 
 export default router;
 
