@@ -25,7 +25,7 @@ export const getVehicle = async (req: Request, res: Response): Promise<void> => 
 
 export const createVehicle = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { registration_number, nickname, vehicle_type, puc_expiry_date, fitness_expiry_date, current_insurance } = req.body;
+        const { registration_number, nickname, vehicle_type, puc_expiry_date, fitness_expiry_date, current_insurance, renewal_history } = req.body;
         if (!registration_number || !nickname) {
             res.status(400).json({ success: false, message: 'Registration number and nickname are required.' });
             return;
@@ -36,7 +36,8 @@ export const createVehicle = async (req: Request, res: Response): Promise<void> 
             vehicle_type,
             puc_expiry_date,
             fitness_expiry_date,
-            current_insurance
+            current_insurance,
+            renewal_history
         });
         res.status(201).json({ success: true, data: vehicle });
     } catch (error: any) {

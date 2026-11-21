@@ -25,6 +25,7 @@ export class VehicleService {
         puc_expiry_date?: string;
         fitness_expiry_date?: string;
         current_insurance?: IInsuranceRenewal;
+        renewal_history?: IInsuranceRenewal[];
     }): Promise<IVehicle> {
         const normalizedReg = data.registration_number.toUpperCase().trim().replace(/[\s-]/g, '');
         const existing = await Vehicle.findOne({ registration_number: normalizedReg });
@@ -32,10 +33,14 @@ export class VehicleService {
             throw new Error(`Vehicle with registration ${normalizedReg} already exists.`);
         }
 
+        const history = data.renewal_history && data.renewal_history.length > 0 
+            ? data.renewal_history 
+            : (data.current_insurance ? [data.current_insurance] : []);
+
         const vehicle = new Vehicle({
             ...data,
             registration_number: normalizedReg,
-            renewal_history: data.current_insurance ? [data.current_insurance] : []
+            renewal_history: history
         });
 
         return vehicle.save();

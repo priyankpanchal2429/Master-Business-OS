@@ -39,6 +39,7 @@ export interface VehicleFormData {
     initial_start_date?: string;
     initial_expiry_date?: string;
     initial_premium_paid?: number;
+    prior_year_premium_paid?: number;
     initial_idv_value?: number;
     initial_ncb_percentage?: number;
     initial_notes?: string;
@@ -77,7 +78,7 @@ export const createVehicle = async (data: VehicleFormData): Promise<IVehicle> =>
     };
 
     if (data.initial_policy_number && data.initial_insurance_company && data.initial_expiry_date) {
-        payload.current_insurance = {
+        const currentIns = {
             policy_number: data.initial_policy_number,
             insurance_company: data.initial_insurance_company,
             policy_type: data.initial_policy_type || 'COMPREHENSIVE',
@@ -88,6 +89,25 @@ export const createVehicle = async (data: VehicleFormData): Promise<IVehicle> =>
             ncb_percentage: Number(data.initial_ncb_percentage || 0),
             notes: data.initial_notes || ''
         };
+        payload.current_insurance = currentIns;
+
+        if (data.prior_year_premium_paid && Number(data.prior_year_premium_paid) > 0) {
+            const [y, m, d] = data.initial_expiry_date.split('-').map(Number);
+            const priorExp = `${y - 1}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const priorStart = `${y - 2}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            payload.renewal_history = [
+                {
+                    policy_number: 'PRIOR-YEAR',
+                    insurance_company: data.initial_insurance_company,
+                    policy_type: 'COMPREHENSIVE',
+                    start_date: priorStart,
+                    expiry_date: priorExp,
+                    premium_paid: Number(data.prior_year_premium_paid),
+                    notes: 'Prior year recorded baseline'
+                },
+                currentIns
+            ];
+        }
     }
 
     const res = await api.post('/vehicles', payload);
