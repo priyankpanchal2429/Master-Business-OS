@@ -27,16 +27,16 @@ export interface IVehicle extends Document {
 }
 
 const InsuranceRenewalSchema = new Schema({
-    policy_number: { type: String, required: true, trim: true },
-    insurance_company: { type: String, required: true, trim: true },
+    policy_number: { type: String, default: '', trim: true },
+    insurance_company: { type: String, default: '', trim: true },
     policy_type: { 
         type: String, 
         enum: ['COMPREHENSIVE', 'THIRD_PARTY', 'ZERO_DEP'], 
         default: 'COMPREHENSIVE' 
     },
-    start_date: { type: String, required: true },
+    start_date: { type: String, default: '' },
     expiry_date: { type: String, required: true },
-    premium_paid: { type: Number, required: true, min: 0 },
+    premium_paid: { type: Number, default: 0, min: 0 },
     idv_value: { type: Number, default: 0 },
     ncb_percentage: { type: Number, default: 0, min: 0, max: 100 },
     notes: { type: String, default: '' },

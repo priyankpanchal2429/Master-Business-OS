@@ -61,13 +61,13 @@ export const updateVehicle = async (req: Request, res: Response): Promise<void> 
 export const logRenewal = async (req: Request, res: Response): Promise<void> => {
     try {
         const { policy_number, insurance_company, policy_type, start_date, expiry_date, premium_paid, idv_value, ncb_percentage, notes } = req.body;
-        if (!policy_number || !insurance_company || !expiry_date || premium_paid === undefined) {
-            res.status(400).json({ success: false, message: 'Policy number, insurance company, expiry date, and premium paid are required.' });
+        if (!expiry_date || premium_paid === undefined) {
+            res.status(400).json({ success: false, message: 'Expiry date and premium paid are required.' });
             return;
         }
         const vehicle = await VehicleService.logRenewal(req.params.id, {
-            policy_number,
-            insurance_company,
+            policy_number: policy_number || '',
+            insurance_company: insurance_company || '',
             policy_type: policy_type || 'COMPREHENSIVE',
             start_date: start_date || new Date().toISOString().split('T')[0],
             expiry_date,

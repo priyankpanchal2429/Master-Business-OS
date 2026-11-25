@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, RefreshCw, AlertCircle, ArrowUpRight, ArrowDownRight, Minus, ShieldCheck } from 'lucide-react';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
-import { IVehicle, RenewalFormData, logVehicleRenewal } from './vehicleInsurance.service';
+import { IVehicle, RenewalFormData, logVehicleRenewal, extractApiErrorMessage } from './vehicleInsurance.service';
 import { useToast } from '../../components/ui/Toast';
 
 interface VehicleRenewalModalProps {
@@ -63,6 +63,23 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
+    // Reset and pre-fill form whenever modal opens or vehicle changes
+    useEffect(() => {
+        if (!isOpen || !vehicle) return;
+        const curr = vehicle.current_insurance;
+        const nextStart = curr?.expiry_date || new Date().toISOString().split('T')[0];
+        setPolicyNumber('');
+        setInsurer(curr?.insurance_company || '');
+        setPolicyType(curr?.policy_type || 'COMPREHENSIVE');
+        setStartDate(nextStart);
+        setExpiryDate(computeNextYearDate(nextStart));
+        setPremiumPaid('');
+        setIdvValue(curr?.idv_value ? String(curr.idv_value) : '');
+        setNcbPercentage(curr?.ncb_percentage ? String(curr.ncb_percentage) : '');
+        setNotes('');
+        setErrorMsg('');
+    }, [isOpen, vehicle]);
+
     if (!isOpen || !vehicle) return null;
 
     // Live YoY Diff Calculation
@@ -110,7 +127,7 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
             onSuccess();
             onClose();
         } catch (err: any) {
-            setErrorMsg(err.response?.data?.message || err.message || 'Failed to log renewal');
+            setErrorMsg(extractApiErrorMessage(err, 'Failed to log renewal'));
         } finally {
             setIsSaving(false);
         }

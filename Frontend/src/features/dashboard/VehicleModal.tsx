@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { X, Car, Truck, Bike, Shield, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Car, Truck, Bike, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
-import { IVehicle, VehicleFormData, createVehicle, updateVehicle } from './vehicleInsurance.service';
+import { IVehicle, VehicleFormData, createVehicle, updateVehicle, extractApiErrorMessage } from './vehicleInsurance.service';
 import { useToast } from '../../components/ui/Toast';
 
 interface VehicleModalProps {
@@ -57,6 +57,27 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
+    // Synchronize form state whenever modal opens or target vehicle changes
+    useEffect(() => {
+        if (!isOpen) return;
+        setRegNumber(vehicle?.registration_number || '');
+        setNickname(vehicle?.nickname || '');
+        setVehicleType(vehicle?.vehicle_type || 'CAR');
+        setInsurer(vehicle?.current_insurance?.insurance_company || '');
+        setPolicyNumber(vehicle?.current_insurance?.policy_number || '');
+        setExpiryDate(vehicle?.current_insurance?.expiry_date || '');
+        setPremiumPaid(
+            vehicle?.current_insurance?.premium_paid !== undefined
+                ? String(vehicle.current_insurance.premium_paid)
+                : ''
+        );
+        setPriorYearPremium('');
+        setPucExpiry(vehicle?.puc_expiry_date || '');
+        setNotes(vehicle?.current_insurance?.notes || '');
+        setShowOptionalFields(Boolean(vehicle?.puc_expiry_date || vehicle?.current_insurance?.notes));
+        setErrorMsg('');
+    }, [isOpen, vehicle]);
+
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -72,25 +93,33 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             setErrorMsg('Vehicle nickname is required.');
             return;
         }
+        if (!expiryDate) {
+            setErrorMsg('Please enter or select a valid Expiry Date (DD/MM/YYYY).');
+            return;
+        }
 
         setIsSaving(true);
         try {
             if (isEdit && vehicle) {
+                const updatedInsurance = {
+                    policy_number: policyNumber.trim(),
+                    insurance_company: insurer.trim(),
+                    policy_type: vehicle.current_insurance?.policy_type || ('COMPREHENSIVE' as const),
+                    start_date: vehicle.current_insurance?.start_date || new Date().toISOString().split('T')[0],
+                    expiry_date: expiryDate,
+                    premium_paid: Number(premiumPaid) || 0,
+                    idv_value: vehicle.current_insurance?.idv_value || 0,
+                    ncb_percentage: vehicle.current_insurance?.ncb_percentage || 0,
+                    notes: notes.trim(),
+                    recorded_at: vehicle.current_insurance?.recorded_at || new Date().toISOString()
+                };
+
                 await updateVehicle(vehicle._id, {
                     registration_number: cleanReg,
                     nickname: nickname.trim(),
                     vehicle_type: vehicleType,
                     puc_expiry_date: pucExpiry,
-                    ...(vehicle.current_insurance ? {
-                        current_insurance: {
-                            ...vehicle.current_insurance,
-                            policy_number: policyNumber.trim(),
-                            insurance_company: insurer.trim(),
-                            expiry_date: expiryDate,
-                            premium_paid: Number(premiumPaid) || 0,
-                            notes: notes.trim()
-                        }
-                    } : {})
+                    current_insurance: updatedInsurance
                 });
                 showToast('Vehicle updated successfully', 'success');
             } else {
@@ -112,7 +141,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             onSuccess();
             onClose();
         } catch (err: any) {
-            setErrorMsg(err.response?.data?.message || err.message || 'Operation failed');
+            setErrorMsg(extractApiErrorMessage(err, 'Failed to save vehicle. Please try again.'));
         } finally {
             setIsSaving(false);
         }
@@ -261,6 +290,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                                 value={expiryDate}
                                 onDateChange={setExpiryDate}
                                 placeholder="DD/MM/YYYY"
+                                containerClassName="w-full"
                                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                             />
                         </div>
@@ -326,6 +356,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                                             value={pucExpiry}
                                             onDateChange={setPucExpiry}
                                             placeholder="DD/MM/YYYY"
+                                            containerClassName="w-full"
                                             className="w-full px-3 py-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                                         />
                                     </div>

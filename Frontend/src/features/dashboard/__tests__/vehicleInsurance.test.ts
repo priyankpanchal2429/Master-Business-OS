@@ -1,5 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { calculateInsuranceStatus, getYoYComparison, IVehicle } from '../vehicleInsurance.service';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+    calculateInsuranceStatus,
+    getYoYComparison,
+    extractApiErrorMessage,
+    createVehicle,
+    IVehicle
+} from '../vehicleInsurance.service';
+import api from '../../../services/api';
 
 describe('Vehicle Insurance Service & YoY Logic', () => {
     describe('calculateInsuranceStatus', () => {
@@ -148,6 +155,45 @@ describe('Vehicle Insurance Service & YoY Logic', () => {
             expect(yoy.lastYearPaid).toBe(2000);
             expect(yoy.diffAmount).toBe(-200);
             expect(yoy.diffPercent).toBe(-10); // -10%
+        });
+    });
+
+    describe('extractApiErrorMessage', () => {
+        it('extracts nested error.message from app.ts 404/AppError envelope', () => {
+            const err = { response: { data: { success: false, error: { message: 'Route not found: POST /api/vehicles' } } } };
+            expect(extractApiErrorMessage(err, 'Fallback')).toBe('Route not found: POST /api/vehicles');
+        });
+
+        it('extracts flat message from controller responses', () => {
+            const err = { response: { data: { success: false, message: 'Vehicle already exists' } } };
+            expect(extractApiErrorMessage(err, 'Fallback')).toBe('Vehicle already exists');
+        });
+    });
+
+    describe('createVehicle payload construction', () => {
+        beforeEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('preserves current_insurance when policy number is omitted but expiry date and premium are given', async () => {
+            const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+                data: { success: true, data: { _id: 'v1', registration_number: 'GJ05AB1234', nickname: 'Creta' } }
+            });
+
+            await createVehicle({
+                registration_number: 'GJ05AB1234',
+                nickname: 'Creta',
+                vehicle_type: 'CAR',
+                initial_expiry_date: '2027-08-15',
+                initial_premium_paid: 12450
+            });
+
+            expect(postSpy).toHaveBeenCalledTimes(1);
+            const sentPayload = postSpy.mock.calls[0][1] as any;
+            expect(sentPayload.current_insurance).toBeDefined();
+            expect(sentPayload.current_insurance.expiry_date).toBe('2027-08-15');
+            expect(sentPayload.current_insurance.premium_paid).toBe(12450);
+            expect(sentPayload.current_insurance.policy_number).toBe('');
         });
     });
 });

@@ -23,7 +23,8 @@ import {
     getVehicles, 
     deleteVehicle, 
     calculateInsuranceStatus, 
-    getYoYComparison 
+    getYoYComparison,
+    extractApiErrorMessage
 } from './vehicleInsurance.service';
 import { VehicleModal } from './VehicleModal';
 import { VehicleRenewalModal } from './VehicleRenewalModal';
@@ -36,6 +37,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
     const [vehicles, setVehicles] = useState<IVehicle[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [copiedPolicyId, setCopiedPolicyId] = useState<string | null>(null);
 
     // Modal States
@@ -48,10 +50,12 @@ export const VehicleInsuranceWidget: React.FC = () => {
     const fetchVehiclesList = useCallback(async () => {
         try {
             setLoading(true);
+            setLoadError(null);
             const data = await getVehicles();
             setVehicles(data || []);
         } catch (err: any) {
             console.error('Failed to load vehicles', err);
+            setLoadError(extractApiErrorMessage(err, 'Unable to load vehicle insurance records.'));
         } finally {
             setLoading(false);
         }
@@ -76,7 +80,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
             setDeletingVehicleId(null);
             fetchVehiclesList();
         } catch (err: any) {
-            showToast(err.message || 'Failed to delete vehicle', 'error');
+            showToast(extractApiErrorMessage(err, 'Failed to delete vehicle'), 'error');
         }
     };
 
@@ -162,8 +166,24 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             )}
 
+            {/* Error State */}
+            {!loading && loadError && (
+                <div className="p-4 mb-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 rounded-2xl flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-red-600 dark:text-red-400">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>{loadError}</span>
+                    </div>
+                    <button
+                        onClick={fetchVehiclesList}
+                        className="px-3 py-1 bg-white dark:bg-dark-card border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-100/50 transition-colors shrink-0"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
             {/* Empty State */}
-            {!loading && vehicles.length === 0 && (
+            {!loading && !loadError && vehicles.length === 0 && (
                 <div className="text-center py-12 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/40">
                     <Car className="w-10 h-10 text-slate-300 dark:text-zinc-600 mx-auto mb-2" />
                     <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Vehicles in Vault</h4>

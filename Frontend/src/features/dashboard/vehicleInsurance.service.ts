@@ -58,6 +58,19 @@ export interface RenewalFormData {
 }
 
 // API Functions
+/**
+ * Extracts a human-readable error message from Axios/API responses
+ * across both { message } and { error: { message } } envelope formats.
+ */
+export const extractApiErrorMessage = (err: any, fallback: string): string => {
+    return (
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.message ||
+        err?.message ||
+        fallback
+    );
+};
+
 export const getVehicles = async (): Promise<IVehicle[]> => {
     const res = await api.get('/vehicles');
     return res.data.data;
@@ -77,10 +90,17 @@ export const createVehicle = async (data: VehicleFormData): Promise<IVehicle> =>
         fitness_expiry_date: data.fitness_expiry_date || '',
     };
 
-    if (data.initial_policy_number && data.initial_insurance_company && data.initial_expiry_date) {
+    const hasInsuranceData = Boolean(
+        data.initial_expiry_date ||
+        data.initial_policy_number ||
+        data.initial_insurance_company ||
+        (data.initial_premium_paid && Number(data.initial_premium_paid) > 0)
+    );
+
+    if (hasInsuranceData && data.initial_expiry_date) {
         const currentIns = {
-            policy_number: data.initial_policy_number,
-            insurance_company: data.initial_insurance_company,
+            policy_number: data.initial_policy_number || '',
+            insurance_company: data.initial_insurance_company || '',
             policy_type: data.initial_policy_type || 'COMPREHENSIVE',
             start_date: data.initial_start_date || new Date().toISOString().split('T')[0],
             expiry_date: data.initial_expiry_date,
@@ -92,13 +112,16 @@ export const createVehicle = async (data: VehicleFormData): Promise<IVehicle> =>
         payload.current_insurance = currentIns;
 
         if (data.prior_year_premium_paid && Number(data.prior_year_premium_paid) > 0) {
-            const [y, m, d] = data.initial_expiry_date.split('-').map(Number);
+            const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.initial_expiry_date);
+            const [y, m, d] = isoMatch
+                ? [Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3])]
+                : [new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()];
             const priorExp = `${y - 1}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const priorStart = `${y - 2}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             payload.renewal_history = [
                 {
                     policy_number: 'PRIOR-YEAR',
-                    insurance_company: data.initial_insurance_company,
+                    insurance_company: data.initial_insurance_company || '',
                     policy_type: 'COMPREHENSIVE',
                     start_date: priorStart,
                     expiry_date: priorExp,

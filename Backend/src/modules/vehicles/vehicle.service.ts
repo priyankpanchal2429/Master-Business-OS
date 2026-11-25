@@ -67,8 +67,8 @@ export class VehicleService {
             throw new Error('Vehicle not found.');
         }
 
-        // If there was an existing current insurance and it has a policy number, ensure it's in history
-        if (vehicle.current_insurance && vehicle.current_insurance.policy_number) {
+        // If there was an existing current insurance, ensure it's in history before overwriting
+        if (vehicle.current_insurance && (vehicle.current_insurance.expiry_date || vehicle.current_insurance.policy_number)) {
             const alreadyInHistory = vehicle.renewal_history.some(
                 h => h.policy_number === vehicle.current_insurance?.policy_number &&
                      h.expiry_date === vehicle.current_insurance?.expiry_date
