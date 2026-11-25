@@ -89,12 +89,23 @@ const InsurerLogoBadge: React.FC<{ companyName?: string }> = ({ companyName }) =
 };
 
 // Prominent Indian HSRP License Plate pill
-const IndianLicensePlate: React.FC<{ registrationNumber: string }> = ({ registrationNumber }) => (
-    <div className="inline-flex items-stretch rounded-md overflow-hidden border border-slate-300 dark:border-slate-600 bg-white shadow-2xs select-all shrink-0">
-        <div className="bg-blue-700 px-1.5 flex flex-col items-center justify-center text-[6px] font-black text-white leading-none tracking-tighter">
+const IndianLicensePlate: React.FC<{ registrationNumber: string; compact?: boolean }> = ({
+    registrationNumber,
+    compact = false
+}) => (
+    <div className="inline-flex items-stretch rounded-lg overflow-hidden border border-slate-300 dark:border-slate-500 bg-white shadow-sm select-all shrink-0">
+        <div
+            className={`bg-blue-700 flex flex-col items-center justify-center font-black text-white leading-none tracking-tighter ${
+                compact ? 'px-1.5 text-[7px]' : 'px-2 text-[9px]'
+            }`}
+        >
             <span>IND</span>
         </div>
-        <div className="px-2 py-0.5 text-xs font-black font-mono tracking-widest text-slate-900">
+        <div
+            className={`font-black font-mono tracking-widest text-slate-900 ${
+                compact ? 'px-2.5 py-0.5 text-sm' : 'px-3 py-1 text-base sm:text-lg'
+            }`}
+        >
             {formatIndianPlate(registrationNumber)}
         </div>
     </div>
@@ -201,35 +212,77 @@ export const VehicleInsuranceWidget: React.FC = () => {
         { active: 0, expiringSoon: 0, expired: 0 }
     );
 
-    const renderStatusPill = (statusInfo: ReturnType<typeof calculateInsuranceStatus>) => {
-        if (statusInfo.status === 'ACTIVE') {
-            return (
-                <span className="px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-bold whitespace-nowrap">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    {statusInfo.label}
-                </span>
-            );
-        }
-        if (statusInfo.status === 'EXPIRING_SOON') {
-            return (
-                <span className="px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-black animate-pulse whitespace-nowrap">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    {statusInfo.label}
-                </span>
-            );
-        }
-        if (statusInfo.status === 'EXPIRED') {
-            return (
-                <span className="px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-black whitespace-nowrap">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                    {statusInfo.label}
-                </span>
-            );
-        }
+    const renderStatusFocusBlock = (
+        statusInfo: ReturnType<typeof calculateInsuranceStatus>,
+        expiryDate?: string,
+        compact = false
+    ) => {
+        const badgeStyles =
+            statusInfo.status === 'ACTIVE'
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                : statusInfo.status === 'EXPIRING_SOON'
+                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35 animate-pulse'
+                : statusInfo.status === 'EXPIRED'
+                ? 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/35'
+                : 'bg-slate-200/70 dark:bg-dark-hover text-slate-500 border-slate-300/60 dark:border-dark-border';
+
+        const dotColor =
+            statusInfo.status === 'ACTIVE'
+                ? 'bg-emerald-500'
+                : statusInfo.status === 'EXPIRING_SOON'
+                ? 'bg-amber-500'
+                : statusInfo.status === 'EXPIRED'
+                ? 'bg-red-500'
+                : 'bg-slate-400';
+
+        const statusHeadline =
+            statusInfo.status === 'ACTIVE'
+                ? `${statusInfo.daysLeft} Days Left`
+                : statusInfo.status === 'EXPIRING_SOON'
+                ? statusInfo.daysLeft === 0
+                    ? 'Expires Today'
+                    : `${statusInfo.daysLeft} Days Left`
+                : statusInfo.status === 'EXPIRED'
+                ? `Lapsed ${Math.abs(statusInfo.daysLeft)}d Ago`
+                : 'No Policy';
+
+        const statusTag =
+            statusInfo.status === 'ACTIVE'
+                ? 'ACTIVE'
+                : statusInfo.status === 'EXPIRING_SOON'
+                ? 'EXPIRING SOON'
+                : statusInfo.status === 'EXPIRED'
+                ? 'EXPIRED'
+                : 'MISSING';
+
+        const headlineColor =
+            statusInfo.status === 'ACTIVE'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : statusInfo.status === 'EXPIRING_SOON'
+                ? 'text-amber-600 dark:text-amber-400'
+                : statusInfo.status === 'EXPIRED'
+                ? 'text-red-600 dark:text-red-400'
+                : 'text-slate-400';
+
         return (
-            <span className="px-2.5 py-0.5 text-[11px] inline-flex items-center rounded-full bg-slate-100 dark:bg-dark-hover text-slate-400 font-bold whitespace-nowrap">
-                No Policy
-            </span>
+            <div className="flex flex-col items-start gap-1">
+                <span
+                    className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${badgeStyles}`}
+                >
+                    <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                    {statusTag}
+                </span>
+                <div
+                    className={`${
+                        compact ? 'text-lg' : 'text-xl sm:text-2xl'
+                    } font-black tracking-tight leading-tight ${headlineColor}`}
+                >
+                    {statusHeadline}
+                </div>
+                <div className="text-xs font-bold text-slate-500 dark:text-dark-muted">
+                    Expires: <span className="text-slate-800 dark:text-slate-200">{formatReadableDate(expiryDate)}</span>
+                </div>
+            </div>
         );
     };
 
@@ -434,10 +487,10 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     key={v._id}
                                     className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-slate-50/50 dark:bg-dark-bg/35 p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-4 xl:gap-5 group"
                                 >
-                                    {/* Zone 1: Side-by-side 3D Car Render + Plate & Model Name */}
-                                    <div className="flex items-center gap-3.5 min-w-0 xl:flex-[1.3]">
-                                        <Vehicle3DShowcaseFrame vehicle={v} sizeClass="w-36 sm:w-40 h-22 sm:h-24" />
-                                        <div className="min-w-0 flex flex-col items-start gap-1.5">
+                                    {/* Zone 1: Side-by-side 3D Car Render + Big Plate & Model Name */}
+                                    <div className="flex items-center gap-4 min-w-0 xl:flex-[1.3]">
+                                        <Vehicle3DShowcaseFrame vehicle={v} sizeClass="w-36 sm:w-40 h-24" />
+                                        <div className="min-w-0 flex flex-col items-start gap-2">
                                             <IndianLicensePlate registrationNumber={v.registration_number} />
                                             <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight line-clamp-2">
                                                 {displayTitle}
@@ -465,17 +518,9 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
                                     <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
 
-                                    {/* Zone 3: Expiry Date + Status Countdown */}
-                                    <div className="flex xl:flex-col items-center xl:items-start justify-between xl:justify-center gap-1.5 shrink-0">
-                                        <div>
-                                            <span className="text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider block">
-                                                Expires On
-                                            </span>
-                                            <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                                                {formatReadableDate(insurance?.expiry_date)}
-                                            </div>
-                                        </div>
-                                        {renderStatusPill(statusInfo)}
+                                    {/* Zone 3: Status & Days Left Focus Block */}
+                                    <div className="shrink-0">
+                                        {renderStatusFocusBlock(statusInfo, insurance?.expiry_date)}
                                     </div>
 
                                     <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
@@ -509,7 +554,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     <Vehicle3DShowcaseFrame vehicle={v} sizeClass="w-32 h-20" />
                                     <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5">
                                         <div className="w-full flex items-center justify-between gap-2">
-                                            <IndianLicensePlate registrationNumber={v.registration_number} />
+                                            <IndianLicensePlate registrationNumber={v.registration_number} compact />
                                         </div>
                                         <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-snug line-clamp-2">
                                             {displayTitle}
@@ -517,7 +562,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Middle Insurer + Status */}
+                                {/* Middle Insurer */}
                                 <div className="flex items-center justify-between gap-2 py-2.5 border-y border-slate-200/70 dark:border-dark-border/70">
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <InsurerLogoBadge companyName={insurance?.insurance_company} />
@@ -528,20 +573,11 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                             {renderPolicyCopyButton(insurance?.policy_number)}
                                         </div>
                                     </div>
-                                    {renderStatusPill(statusInfo)}
                                 </div>
 
-                                {/* Bottom Expiry + Premium + Actions */}
+                                {/* Bottom Status Focus + Premium */}
                                 <div className="flex items-end justify-between gap-3">
-                                    <div>
-                                        <span className="text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider block">
-                                            Expires On
-                                        </span>
-                                        <div className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-                                            {formatReadableDate(insurance?.expiry_date)}
-                                        </div>
-                                        {renderYoYText(v)}
-                                    </div>
+                                    {renderStatusFocusBlock(statusInfo, insurance?.expiry_date, true)}
 
                                     <div className="text-right">
                                         <span className="text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider block">
@@ -550,6 +586,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                         <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
                                             ₹{yoy.thisYearPaid.toLocaleString('en-IN')}
                                         </div>
+                                        {renderYoYText(v)}
                                     </div>
                                 </div>
 
