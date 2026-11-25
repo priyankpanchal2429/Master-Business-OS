@@ -5,6 +5,7 @@ import {
     Truck,
     Bike,
     Shield,
+    Zap,
     Plus,
     Copy,
     Check,
@@ -38,6 +39,18 @@ import {
 import { VehicleModal } from './VehicleModal';
 import { VehicleRenewalModal } from './VehicleRenewalModal';
 import { VehicleHistoryModal } from './VehicleHistoryModal';
+import {
+    IElectricityMeter,
+    getElectricityMeters,
+    markElectricityBillPaid,
+    deleteElectricityMeter,
+    calculateBillStatus,
+    getElectricityAlerts
+} from './electricity.service';
+import { ElectricityMeterRows } from './ElectricityMeterRows';
+import { ElectricityMeterModal } from './ElectricityMeterModal';
+import { LogElectricityBillModal } from './LogElectricityBillModal';
+import { ElectricityBillHistoryModal } from './ElectricityBillHistoryModal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
 
@@ -155,26 +168,47 @@ export const VehicleInsuranceWidget: React.FC = () => {
     const { showToast } = useToast();
 
     const [vehicles, setVehicles] = useState<IVehicle[]>([]);
+    const [meters, setMeters] = useState<IElectricityMeter[]>([]);
+    const [activeFilter, setActiveFilter] = useState<'ALL' | 'VEHICLES' | 'ELECTRICITY'>('ALL');
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [copiedPolicyId, setCopiedPolicyId] = useState<string | null>(null);
 
-    // Modal States
+    // Vehicle Modal States
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [editingVehicle, setEditingVehicle] = useState<IVehicle | null>(null);
     const [renewingVehicle, setRenewingVehicle] = useState<IVehicle | null>(null);
     const [historyVehicle, setHistoryVehicle] = useState<IVehicle | null>(null);
     const [deletingVehicleId, setDeletingVehicleId] = useState<string | null>(null);
 
+    // Electricity Modal States
+    const [isAddMeterOpen, setIsAddMeterOpen] = useState(false);
+    const [editingMeter, setEditingMeter] = useState<IElectricityMeter | null>(null);
+    const [loggingBillMeter, setLoggingBillMeter] = useState<IElectricityMeter | null>(null);
+    const [historyMeter, setHistoryMeter] = useState<IElectricityMeter | null>(null);
+    const [deletingMeterId, setDeletingMeterId] = useState<string | null>(null);
+
     const fetchVehiclesList = useCallback(async () => {
         try {
             setLoading(true);
             setLoadError(null);
-            const data = await getVehicles();
-            setVehicles(data || []);
-        } catch (err: any) {
-            console.error('Failed to load vehicles', err);
-            setLoadError(extractApiErrorMessage(err, 'Unable to load vehicle insurance records.'));
+            const [vehRes, meterRes] = await Promise.allSettled([
+                getVehicles(),
+                getElectricityMeters()
+            ]);
+
+            if (vehRes.status === 'fulfilled') {
+                setVehicles(vehRes.value || []);
+            } else {
+                console.error('Failed to load vehicles', vehRes.reason);
+                setLoadError(extractApiErrorMessage(vehRes.reason, 'Unable to load vehicle insurance records.'));
+            }
+
+            if (meterRes.status === 'fulfilled') {
+                setMeters(meterRes.value || []);
+            } else {
+                console.error('Failed to load electricity meters', meterRes.reason);
+            }
         } finally {
             setLoading(false);
         }
@@ -184,22 +218,44 @@ export const VehicleInsuranceWidget: React.FC = () => {
         fetchVehiclesList();
     }, [fetchVehiclesList]);
 
-    const handleCopyPolicy = (policyNo: string) => {
-        navigator.clipboard.writeText(policyNo);
-        setCopiedPolicyId(policyNo);
-        showToast('Policy number copied to clipboard', 'success');
+    const handleCopyPolicy = (text: string, label = 'Policy number') => {
+        navigator.clipboard.writeText(text);
+        setCopiedPolicyId(text);
+        showToast(`${label} copied to clipboard`, 'success');
         setTimeout(() => setCopiedPolicyId(null), 2000);
     };
 
-    const handleDeleteConfirm = async () => {
-        if (!deletingVehicleId) return;
+    const handleMarkMeterPaid = async (meter: IElectricityMeter) => {
         try {
-            await deleteVehicle(deletingVehicleId);
-            showToast('Vehicle removed from vault', 'success');
-            setDeletingVehicleId(null);
+            await markElectricityBillPaid(meter._id);
+            showToast(`${meter.meter_name} bill marked as PAID`, 'success');
             fetchVehiclesList();
         } catch (err: any) {
-            showToast(extractApiErrorMessage(err, 'Failed to delete vehicle'), 'error');
+            showToast(extractApiErrorMessage(err, 'Failed to mark bill paid'), 'error');
+        }
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (deletingVehicleId) {
+            try {
+                await deleteVehicle(deletingVehicleId);
+                showToast('Vehicle removed from vault', 'success');
+                setDeletingVehicleId(null);
+                fetchVehiclesList();
+            } catch (err: any) {
+                showToast(extractApiErrorMessage(err, 'Failed to delete vehicle'), 'error');
+            }
+            return;
+        }
+        if (deletingMeterId) {
+            try {
+                await deleteElectricityMeter(deletingMeterId);
+                showToast('Electricity meter removed', 'success');
+                setDeletingMeterId(null);
+                fetchVehiclesList();
+            } catch (err: any) {
+                showToast(extractApiErrorMessage(err, 'Failed to delete electricity meter'), 'error');
+            }
         }
     };
 
@@ -218,6 +274,8 @@ export const VehicleInsuranceWidget: React.FC = () => {
     );
 
     const complianceAlerts = getVehicleComplianceAlerts(vehicles);
+    const electricityAlerts = getElectricityAlerts(meters);
+    const unpaidBillsCount = meters.filter(m => calculateBillStatus(m.current_bill).status !== 'PAID' && calculateBillStatus(m.current_bill).status !== 'NO_BILL').length;
 
     const renderPucPill = (pucExpiryDate?: string) => {
         const puc = calculatePucStatus(pucExpiryDate);
@@ -421,14 +479,38 @@ export const VehicleInsuranceWidget: React.FC = () => {
     return (
         <div className="bg-white dark:bg-dark-card rounded-3xl p-4 sm:p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card mb-6">
             {/* Compact Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0">
-                        <Shield className="w-4 h-4" />
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3.5">
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0">
+                            <Shield className="w-4 h-4" />
+                        </div>
+                        <h3 className="text-zinc-800 dark:text-white font-light text-lg tracking-tight leading-none">
+                            Fleet &amp; <span className="font-bold">Utility Bills</span>
+                        </h3>
                     </div>
-                    <h3 className="text-zinc-800 dark:text-white font-light text-lg tracking-tight leading-none">
-                        Vehicle <span className="font-bold">Insurance</span>
-                    </h3>
+
+                    {/* Quick Section Filter Pills */}
+                    <div className="inline-flex p-0.5 rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200/70 dark:border-dark-border">
+                        {[
+                            { id: 'ALL', label: 'All' },
+                            { id: 'VEHICLES', label: `Vehicles (${vehicles.length})` },
+                            { id: 'ELECTRICITY', label: `Electricity (${meters.length})` }
+                        ].map(tab => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setActiveFilter(tab.id as any)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                                    activeFilter === tab.id
+                                        ? 'bg-white dark:bg-dark-card text-slate-900 dark:text-white shadow-2xs'
+                                        : 'text-slate-500 dark:text-dark-muted hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -460,6 +542,13 @@ export const VehicleInsuranceWidget: React.FC = () => {
                         </span>
                     )}
 
+                    {unpaidBillsCount > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
+                            <Zap className="w-3 h-3" />
+                            {unpaidBillsCount} Bill Due
+                        </span>
+                    )}
+
                     <button
                         onClick={() => setIsAddModalOpen(true)}
                         className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-xs shadow-blue-500/20 transition-all flex items-center gap-1 active:scale-95"
@@ -467,11 +556,18 @@ export const VehicleInsuranceWidget: React.FC = () => {
                         <Plus className="w-3.5 h-3.5" />
                         Add Vehicle
                     </button>
+                    <button
+                        onClick={() => setIsAddMeterOpen(true)}
+                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black shadow-xs shadow-amber-500/20 transition-all flex items-center gap-1 active:scale-95"
+                    >
+                        <Zap className="w-3.5 h-3.5" />
+                        Add Meter
+                    </button>
                 </div>
             </div>
 
-            {/* Actionable 30-Day Renewal, NCB Grace & PUC Alert Strip (Only shown when urgent) */}
-            {!loading && !loadError && complianceAlerts.length > 0 && (
+            {/* Actionable Alerts Strip (Vehicle 30d Renewal / NCB Grace / PUC / Unpaid Electric Bills) */}
+            {!loading && !loadError && (complianceAlerts.length > 0 || electricityAlerts.length > 0) && (
                 <div className="mb-3.5 space-y-2">
                     {complianceAlerts.map(alert => {
                         const isCritical = alert.severity === 'CRITICAL';
@@ -518,6 +614,35 @@ export const VehicleInsuranceWidget: React.FC = () => {
                             </div>
                         );
                     })}
+
+                    {electricityAlerts.map(alert => {
+                        const isCritical = alert.severity === 'CRITICAL';
+                        return (
+                            <div
+                                key={alert.id}
+                                className={`px-3.5 py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                                    isCritical
+                                        ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
+                                        : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                                }`}
+                            >
+                                <div className="flex items-center gap-2 text-xs font-bold">
+                                    <Zap className="w-4 h-4 shrink-0" />
+                                    <span>{alert.message}</span>
+                                </div>
+                                <button
+                                    onClick={() => handleMarkMeterPaid(alert.meter)}
+                                    className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                        isCritical
+                                            ? 'bg-red-600 hover:bg-red-500 text-white'
+                                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                    }`}
+                                >
+                                    Mark Paid
+                                </button>
+                            </div>
+                        );
+                    })}
                 </div>
             )}
 
@@ -543,25 +668,34 @@ export const VehicleInsuranceWidget: React.FC = () => {
             )}
 
             {/* Empty State */}
-            {!loading && !loadError && vehicles.length === 0 && (
+            {!loading && !loadError && vehicles.length === 0 && meters.length === 0 && (
                 <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/40">
                     <Car className="w-8 h-8 text-slate-300 dark:text-zinc-600 mx-auto mb-1.5" />
-                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Vehicles in Vault</h4>
+                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Vehicles or Meters Added</h4>
                     <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-1 mb-3">
-                        Store registration numbers, insurer, policy #, and track year-over-year payments.
+                        Track vehicle insurance, PUC expiry, and monthly electricity bills in one compact spot.
                     </p>
-                    <button
-                        onClick={() => setIsAddModalOpen(true)}
-                        className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1"
-                    >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add First Vehicle
-                    </button>
+                    <div className="flex items-center justify-center gap-2">
+                        <button
+                            onClick={() => setIsAddModalOpen(true)}
+                            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            Add Vehicle
+                        </button>
+                        <button
+                            onClick={() => setIsAddMeterOpen(true)}
+                            className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
+                        >
+                            <Zap className="w-3.5 h-3.5" />
+                            Add Meter
+                        </button>
+                    </div>
                 </div>
             )}
 
             {/* Adaptive Compact Vehicles Layout */}
-            {!loading && vehicles.length > 0 && (
+            {!loading && activeFilter !== 'ELECTRICITY' && vehicles.length > 0 && (
                 <div className={gridLayoutClass}>
                     {vehicles.map(v => {
                         const insurance = v.current_insurance;
@@ -691,7 +825,41 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             )}
 
-            {/* Modals */}
+            {/* Electricity Empty State (when user clicks Electricity tab directly with 0 meters) */}
+            {!loading && !loadError && activeFilter === 'ELECTRICITY' && meters.length === 0 && (
+                <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/40">
+                    <Zap className="w-8 h-8 text-amber-400/70 mx-auto mb-1.5" />
+                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Electricity Meters Added</h4>
+                    <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-1 mb-3">
+                        Add your factory, office, or home consumer numbers to track monthly bills and due dates.
+                    </p>
+                    <button
+                        onClick={() => setIsAddMeterOpen(true)}
+                        className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
+                    >
+                        <Zap className="w-3.5 h-3.5" />
+                        Add Electricity Meter
+                    </button>
+                </div>
+            )}
+
+            {/* Electricity Meter Rows */}
+            {!loading && activeFilter !== 'VEHICLES' && meters.length > 0 && (
+                <div className={activeFilter === 'ALL' && vehicles.length > 0 ? 'mt-3 pt-3 border-t border-slate-200/70 dark:border-dark-border/70' : ''}>
+                    <ElectricityMeterRows
+                        meters={meters}
+                        copiedId={copiedPolicyId}
+                        onCopyConsumerNo={c => handleCopyPolicy(c, 'Consumer number')}
+                        onMarkPaid={handleMarkMeterPaid}
+                        onLogNewBill={setLoggingBillMeter}
+                        onViewHistory={setHistoryMeter}
+                        onEdit={setEditingMeter}
+                        onDelete={setDeletingMeterId}
+                    />
+                </div>
+            )}
+
+            {/* Vehicle Modals */}
             <VehicleModal
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
@@ -718,14 +886,48 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 onClose={() => setHistoryVehicle(null)}
             />
 
+            {/* Electricity Modals */}
+            <ElectricityMeterModal
+                isOpen={isAddMeterOpen}
+                onClose={() => setIsAddMeterOpen(false)}
+                onSuccess={fetchVehiclesList}
+            />
+
+            <ElectricityMeterModal
+                isOpen={!!editingMeter}
+                meter={editingMeter}
+                onClose={() => setEditingMeter(null)}
+                onSuccess={fetchVehiclesList}
+            />
+
+            <LogElectricityBillModal
+                isOpen={!!loggingBillMeter}
+                meter={loggingBillMeter}
+                onClose={() => setLoggingBillMeter(null)}
+                onSuccess={fetchVehiclesList}
+            />
+
+            <ElectricityBillHistoryModal
+                isOpen={!!historyMeter}
+                meter={historyMeter}
+                onClose={() => setHistoryMeter(null)}
+            />
+
             <ConfirmDialog
-                isOpen={!!deletingVehicleId}
-                title="Delete Vehicle?"
-                message="Are you sure you want to remove this vehicle from your vault? All renewal and payment records for this vehicle will be deleted."
+                isOpen={!!deletingVehicleId || !!deletingMeterId}
+                title={deletingMeterId ? 'Delete Electricity Meter?' : 'Delete Vehicle?'}
+                message={
+                    deletingMeterId
+                        ? 'Are you sure you want to remove this electricity meter? All logged monthly bills for it will be deleted.'
+                        : 'Are you sure you want to remove this vehicle from your vault? All renewal and payment records for this vehicle will be deleted.'
+                }
                 confirmLabel="Delete"
                 variant="danger"
                 onConfirm={handleDeleteConfirm}
-                onCancel={() => setDeletingVehicleId(null)}
+                onCancel={() => {
+                    setDeletingVehicleId(null);
+                    setDeletingMeterId(null);
+                }}
             />
         </div>
     );

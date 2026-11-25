@@ -1,0 +1,107 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import request from 'supertest';
+import app from '../../../app';
+import User from '../../../models/User';
+import { ElectricityService } from '../electricity.service';
+import { createTestAuthHeader, DEFAULT_TEST_USER } from '../../../tests/helpers/auth.helper';
+
+describe('Electricity Meter Routes (Integration via app.ts)', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        vi.spyOn(User, 'findById').mockReturnValue({
+            select: vi.fn().mockResolvedValue({
+                _id: DEFAULT_TEST_USER.id,
+                email: DEFAULT_TEST_USER.email,
+                status: 'ACTIVE',
+                deleted_at: null
+            })
+        } as any);
+    });
+
+    it('rejects unauthenticated access to GET /api/electricity', async () => {
+        const res = await request(app).get('/api/electricity');
+        expect(res.status).toBe(401);
+    });
+
+    it('GET /api/electricity responds with 200 and meter list when authenticated', async () => {
+        const mockMeters = [
+            {
+                _id: '678300000000000000000001',
+                meter_name: 'Factory Shed',
+                provider: 'DGVCL',
+                consumer_number: '104928172',
+                connection_type: 'INDUSTRIAL',
+                current_bill: {
+                    bill_month: '2026-11',
+                    due_date: '2026-12-05',
+                    amount: 18450,
+                    units_kwh: 1820,
+                    status: 'UNPAID'
+                },
+                bill_history: []
+            }
+        ];
+
+        vi.spyOn(ElectricityService, 'getAllMeters').mockResolvedValue(mockMeters as any);
+
+        const res = await request(app)
+            .get('/api/electricity')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data).toHaveLength(1);
+        expect(res.body.data[0].consumer_number).toBe('104928172');
+    });
+
+    it('POST /api/electricity creates a meter and returns 201', async () => {
+        const created = {
+            _id: '678300000000000000000002',
+            meter_name: 'Office',
+            provider: 'Torrent Power',
+            consumer_number: '998877665',
+            connection_type: 'COMMERCIAL',
+            bill_history: []
+        };
+
+        vi.spyOn(ElectricityService, 'createMeter').mockResolvedValue(created as any);
+
+        const res = await request(app)
+            .post('/api/electricity')
+            .set(createTestAuthHeader())
+            .send({
+                meter_name: 'Office',
+                provider: 'Torrent Power',
+                consumer_number: '998877665',
+                connection_type: 'COMMERCIAL'
+            });
+
+        expect(res.status).toBe(201);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.provider).toBe('Torrent Power');
+    });
+
+    it('PATCH /api/electricity/:id/pay marks current bill as PAID', async () => {
+        const paidMeter = {
+            _id: '678300000000000000000001',
+            meter_name: 'Factory Shed',
+            provider: 'DGVCL',
+            consumer_number: '104928172',
+            current_bill: {
+                bill_month: '2026-11',
+                due_date: '2026-12-05',
+                amount: 18450,
+                status: 'PAID'
+            }
+        };
+
+        vi.spyOn(ElectricityService, 'markBillPaid').mockResolvedValue(paidMeter as any);
+
+        const res = await request(app)
+            .patch('/api/electricity/678300000000000000000001/pay')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.current_bill.status).toBe('PAID');
+    });
+});
