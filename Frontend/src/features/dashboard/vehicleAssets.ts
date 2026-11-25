@@ -51,7 +51,7 @@ export const resolveVehicleAsset = (
         return {
             imageUrl: '/vehicles/kia-sonet.jpg',
             modelLabel: 'Kia Sonet',
-            objectPosition: '78% 68%'
+            objectPosition: 'center center'
         };
     }
 
