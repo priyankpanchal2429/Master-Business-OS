@@ -6,6 +6,12 @@ import {
     createVehicle,
     IVehicle
 } from '../vehicleInsurance.service';
+import {
+    formatIndianPlate,
+    cleanVehicleDisplayName,
+    resolveVehicleAsset,
+    resolveInsurerLogo
+} from '../vehicleAssets';
 import api from '../../../services/api';
 
 describe('Vehicle Insurance Service & YoY Logic', () => {
@@ -194,6 +200,39 @@ describe('Vehicle Insurance Service & YoY Logic', () => {
             expect(sentPayload.current_insurance.expiry_date).toBe('2027-08-15');
             expect(sentPayload.current_insurance.premium_paid).toBe(12450);
             expect(sentPayload.current_insurance.policy_number).toBe('');
+        });
+    });
+
+    describe('vehicleAssets resolvers', () => {
+        it('formats standard Indian registration plates cleanly', () => {
+            expect(formatIndianPlate('GJ19BA6427')).toBe('GJ 19 BA 6427');
+            expect(formatIndianPlate('gj05ab123')).toBe('GJ 05 AB 123');
+        });
+
+        it('cleans slash-separated RTO vehicle names', () => {
+            expect(cleanVehicleDisplayName('KIA/ SONET/GTX PLUS 1.5 AT')).toBe('KIA SONET GTX PLUS 1.5 AT');
+        });
+
+        it('matches Kia Sonet model photo and falls back gracefully for unknown models', () => {
+            const sonet = resolveVehicleAsset('KIA/ SONET/GTX PLUS 1.5 AT', 'CAR');
+            expect(sonet.imageUrl).toBe('/vehicles/kia-sonet.jpg');
+            expect(sonet.modelLabel).toBe('Kia Sonet');
+
+            const other = resolveVehicleAsset('Custom Truck', 'TEMPO');
+            expect(other.imageUrl).toBeNull();
+            expect(other.modelLabel).toBe('Commercial Tempo');
+        });
+
+        it('matches Tata AIG and other Indian insurer logos with monogram fallback', () => {
+            const tata = resolveInsurerLogo('Tata AIG');
+            expect(tata.logoUrl).toBe('/insurers/tata-aig.png');
+
+            const hdfc = resolveInsurerLogo('HDFC ERGO General');
+            expect(hdfc.logoUrl).toBe('/insurers/hdfc-ergo.png');
+
+            const custom = resolveInsurerLogo('Some Local Broker');
+            expect(custom.logoUrl).toBeNull();
+            expect(custom.initials).toBe('SL');
         });
     });
 });
