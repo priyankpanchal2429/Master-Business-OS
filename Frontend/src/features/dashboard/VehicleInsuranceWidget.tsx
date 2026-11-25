@@ -24,6 +24,8 @@ import {
     getVehicles,
     deleteVehicle,
     calculateInsuranceStatus,
+    calculatePucStatus,
+    getVehicleComplianceAlerts,
     getYoYComparison,
     extractApiErrorMessage
 } from './vehicleInsurance.service';
@@ -207,10 +209,40 @@ export const VehicleInsuranceWidget: React.FC = () => {
             if (status === 'ACTIVE') acc.active++;
             else if (status === 'EXPIRING_SOON') acc.expiringSoon++;
             else if (status === 'EXPIRED') acc.expired++;
+
+            const puc = calculatePucStatus(v.puc_expiry_date);
+            if (puc.status === 'EXPIRING_SOON' || puc.status === 'EXPIRED') acc.pucUrgent++;
             return acc;
         },
-        { active: 0, expiringSoon: 0, expired: 0 }
+        { active: 0, expiringSoon: 0, expired: 0, pucUrgent: 0 }
     );
+
+    const complianceAlerts = getVehicleComplianceAlerts(vehicles);
+
+    const renderPucPill = (pucExpiryDate?: string) => {
+        const puc = calculatePucStatus(pucExpiryDate);
+        if (puc.status === 'NONE') return null;
+
+        if (puc.status === 'EXPIRED') {
+            return (
+                <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 text-[10px] font-black whitespace-nowrap">
+                    {puc.label}
+                </span>
+            );
+        }
+        if (puc.status === 'EXPIRING_SOON') {
+            return (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-black animate-pulse whitespace-nowrap">
+                    {puc.label}
+                </span>
+            );
+        }
+        return (
+            <span className="px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-dark-hover text-slate-600 dark:text-slate-300 text-[10px] font-bold whitespace-nowrap">
+                PUC: {formatReadableDate(pucExpiryDate)}
+            </span>
+        );
+    };
 
     const renderStatusFocusBlock = (
         statusInfo: ReturnType<typeof calculateInsuranceStatus>,
@@ -421,6 +453,13 @@ export const VehicleInsuranceWidget: React.FC = () => {
                         </span>
                     )}
 
+                    {counts.pucUrgent > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            {counts.pucUrgent} PUC Due
+                        </span>
+                    )}
+
                     <button
                         onClick={() => setIsAddModalOpen(true)}
                         className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-xs shadow-blue-500/20 transition-all flex items-center gap-1 active:scale-95"
@@ -430,6 +469,57 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     </button>
                 </div>
             </div>
+
+            {/* Actionable 30-Day Renewal, NCB Grace & PUC Alert Strip (Only shown when urgent) */}
+            {!loading && !loadError && complianceAlerts.length > 0 && (
+                <div className="mb-3.5 space-y-2">
+                    {complianceAlerts.map(alert => {
+                        const isCritical = alert.severity === 'CRITICAL';
+                        return (
+                            <div
+                                key={alert.id}
+                                className={`px-3.5 py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                                    isCritical
+                                        ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
+                                        : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                                }`}
+                            >
+                                <div className="flex items-center gap-2 text-xs font-bold">
+                                    {isCritical ? (
+                                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                                    ) : (
+                                        <Clock className="w-4 h-4 shrink-0" />
+                                    )}
+                                    <span>{alert.message}</span>
+                                </div>
+                                {alert.kind === 'INSURANCE' ? (
+                                    <button
+                                        onClick={() => setRenewingVehicle(alert.vehicle)}
+                                        className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                            isCritical
+                                                ? 'bg-red-600 hover:bg-red-500 text-white'
+                                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                                        }`}
+                                    >
+                                        Renew Now
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => setEditingVehicle(alert.vehicle)}
+                                        className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                            isCritical
+                                                ? 'bg-red-600 hover:bg-red-500 text-white'
+                                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                                        }`}
+                                    >
+                                        Update PUC
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* Loading Skeleton */}
             {loading && (
@@ -518,9 +608,10 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
                                     <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
 
-                                    {/* Zone 3: Status & Days Left Focus Block */}
-                                    <div className="shrink-0">
+                                    {/* Zone 3: Status & Days Left Focus Block + Optional PUC Pill */}
+                                    <div className="shrink-0 flex flex-col items-start gap-1.5">
                                         {renderStatusFocusBlock(statusInfo, insurance?.expiry_date)}
+                                        {renderPucPill(v.puc_expiry_date)}
                                     </div>
 
                                     <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
@@ -562,7 +653,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Middle Insurer */}
+                                {/* Middle Insurer + Optional PUC Pill */}
                                 <div className="flex items-center justify-between gap-2 py-2.5 border-y border-slate-200/70 dark:border-dark-border/70">
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <InsurerLogoBadge companyName={insurance?.insurance_company} />
@@ -573,6 +664,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                             {renderPolicyCopyButton(insurance?.policy_number)}
                                         </div>
                                     </div>
+                                    {renderPucPill(v.puc_expiry_date)}
                                 </div>
 
                                 {/* Bottom Status Focus + Premium */}

@@ -322,7 +322,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                             className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 transition-colors"
                         >
                             {showOptionalFields ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                            {showOptionalFields ? 'Hide extra fields' : '+ Add Last Year\'s Cost, PUC or Notes (Optional)'}
+                            {showOptionalFields ? 'Hide extra fields' : '+ Add PUC Expiry, Last Year\'s Cost or Notes (Optional)'}
                         </button>
 
                         {showOptionalFields && (

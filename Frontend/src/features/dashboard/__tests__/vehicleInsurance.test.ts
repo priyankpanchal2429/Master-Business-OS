@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     calculateInsuranceStatus,
+    calculatePucStatus,
+    getVehicleComplianceAlerts,
     getYoYComparison,
     extractApiErrorMessage,
     createVehicle,
@@ -233,6 +235,87 @@ describe('Vehicle Insurance Service & YoY Logic', () => {
             const custom = resolveInsurerLogo('Some Local Broker');
             expect(custom.logoUrl).toBeNull();
             expect(custom.initials).toBe('SL');
+        });
+    });
+
+    describe('PUC status & renewal/NCB grace alerts', () => {
+        const isoOffset = (days: number) => {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        it('evaluates PUC status across NONE, VALID, EXPIRING_SOON (<=15d), and EXPIRED', () => {
+            expect(calculatePucStatus().status).toBe('NONE');
+            expect(calculatePucStatus(isoOffset(45)).status).toBe('VALID');
+            expect(calculatePucStatus(isoOffset(10)).status).toBe('EXPIRING_SOON');
+            expect(calculatePucStatus(isoOffset(-5)).status).toBe('EXPIRED');
+        });
+
+        it('returns no alerts when insurance (>30d) and PUC (>15d) are healthy', () => {
+            const vehicle: IVehicle = {
+                _id: 'v-ok',
+                registration_number: 'GJ19BA6427',
+                nickname: 'KIA/ SONET/GTX PLUS 1.5 AT',
+                vehicle_type: 'CAR',
+                puc_expiry_date: isoOffset(90),
+                current_insurance: {
+                    policy_number: '3102254965',
+                    insurance_company: 'Tata AIG',
+                    policy_type: 'COMPREHENSIVE',
+                    start_date: isoOffset(-5),
+                    expiry_date: isoOffset(360),
+                    premium_paid: 20055
+                },
+                renewal_history: []
+            };
+
+            expect(getVehicleComplianceAlerts([vehicle])).toHaveLength(0);
+        });
+
+        it('generates 30-day renewal warning, 90-day NCB grace countdown, and PUC alerts', () => {
+            const expiringSoonVehicle: IVehicle = {
+                _id: 'v-warn',
+                registration_number: 'GJ05AB1111',
+                nickname: 'Creta',
+                vehicle_type: 'CAR',
+                puc_expiry_date: isoOffset(5),
+                current_insurance: {
+                    policy_number: 'P1',
+                    insurance_company: 'Acko',
+                    policy_type: 'COMPREHENSIVE',
+                    start_date: isoOffset(-340),
+                    expiry_date: isoOffset(20),
+                    premium_paid: 12000
+                },
+                renewal_history: []
+            };
+
+            const lapsedInGraceVehicle: IVehicle = {
+                _id: 'v-lapsed',
+                registration_number: 'GJ05CD2222',
+                nickname: 'Bolero',
+                vehicle_type: 'TEMPO',
+                puc_expiry_date: isoOffset(-3),
+                current_insurance: {
+                    policy_number: 'P2',
+                    insurance_company: 'HDFC ERGO',
+                    policy_type: 'COMPREHENSIVE',
+                    start_date: isoOffset(-380),
+                    expiry_date: isoOffset(-15),
+                    premium_paid: 18000
+                },
+                renewal_history: []
+            };
+
+            const alerts = getVehicleComplianceAlerts([expiringSoonVehicle, lapsedInGraceVehicle]);
+            expect(alerts).toHaveLength(4);
+            // Critical alerts sorted first
+            expect(alerts[0].severity).toBe('CRITICAL');
+            expect(alerts.some(a => a.kind === 'INSURANCE' && a.message.includes('90-day NCB protection window'))).toBe(true);
+            expect(alerts.some(a => a.kind === 'INSURANCE' && a.message.includes('expires in 20 days'))).toBe(true);
+            expect(alerts.some(a => a.kind === 'PUC' && a.message.includes('PUC expired 3d ago'))).toBe(true);
+            expect(alerts.some(a => a.kind === 'PUC' && a.message.includes('PUC expires in 5d'))).toBe(true);
         });
     });
 });
