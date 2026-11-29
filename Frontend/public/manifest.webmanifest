@@ -1,0 +1,19 @@
+{
+  "name": "Floor Quick Order — Rajesh Engineering Works",
+  "short_name": "Floor Order",
+  "description": "Fast workshop floor inventory ordering synced to Rajesh Engineering Works web dashboard.",
+  "start_url": "/quick-order",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

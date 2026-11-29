@@ -1,0 +1,23 @@
+import { Router } from 'express';
+import {
+    searchCatalog,
+    listFloorOrders,
+    createFloorOrderBatch,
+    updateFloorOrder,
+    markVendorOrdered,
+    deleteFloorOrder
+} from './floorOrder.controller';
+import { protect } from '../../middlewares/auth.middleware';
+
+const router = Router();
+
+router.use(protect);
+
+router.get('/catalog', searchCatalog);
+router.get('/', listFloorOrders);
+router.post('/batch', createFloorOrderBatch);
+router.patch('/vendor-ordered', markVendorOrdered);
+router.patch('/:id', updateFloorOrder);
+router.delete('/:id', deleteFloorOrder);
+
+export default router;

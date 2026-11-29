@@ -1,0 +1,75 @@
+import { Request, Response } from 'express';
+import { FloorOrderService } from './floorOrder.service';
+
+export const searchCatalog = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const query = typeof req.query.q === 'string' ? req.query.q : '';
+        const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 40;
+        const items = await FloorOrderService.searchCatalog(query, limit);
+        res.json({ success: true, data: items });
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: error.message || 'Failed to search inventory catalog' });
+    }
+};
+
+export const listFloorOrders = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+        const vendor = typeof req.query.vendor === 'string' ? req.query.vendor : undefined;
+        const orders = await FloorOrderService.listOrders({ status, vendor });
+        res.json({ success: true, data: orders });
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: error.message || 'Failed to fetch floor orders' });
+    }
+};
+
+export const createFloorOrderBatch = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const items = Array.isArray(req.body?.items) ? req.body.items : req.body ? [req.body] : [];
+        const requestedBy = req.body?.requested_by || req.user?.email || 'Workshop Manager';
+        const created = await FloorOrderService.createBatch(items, requestedBy);
+        res.status(201).json({ success: true, data: created });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to create floor orders' });
+    }
+};
+
+export const updateFloorOrder = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const updated = await FloorOrderService.updateOrder(req.params.id, req.body);
+        if (!updated) {
+            res.status(404).json({ success: false, message: 'Floor order not found' });
+            return;
+        }
+        res.json({ success: true, data: updated });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to update floor order' });
+    }
+};
+
+export const markVendorOrdered = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const vendorName = req.body?.vendor_name;
+        if (!vendorName || typeof vendorName !== 'string') {
+            res.status(400).json({ success: false, message: 'vendor_name is required.' });
+            return;
+        }
+        const result = await FloorOrderService.markVendorOrdered(vendorName);
+        res.json({ success: true, data: result });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to mark vendor orders as ordered' });
+    }
+};
+
+export const deleteFloorOrder = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const deleted = await FloorOrderService.deleteOrder(req.params.id);
+        if (!deleted) {
+            res.status(404).json({ success: false, message: 'Floor order not found' });
+            return;
+        }
+        res.json({ success: true, message: 'Floor order deleted successfully' });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to delete floor order' });
+    }
+};

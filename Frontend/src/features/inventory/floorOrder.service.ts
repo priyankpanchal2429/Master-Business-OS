@@ -1,0 +1,171 @@
+import api from '../../services/api';
+import { extractApiErrorMessage } from '../dashboard/vehicleInsurance.service';
+
+export { extractApiErrorMessage };
+
+export type FloorOrderStatus = 'PENDING' | 'ORDERED';
+
+export interface CatalogSearchItem {
+    _id: string;
+    name: string;
+    sku?: string;
+    model_number?: string;
+    size?: string;
+    category?: string;
+    vendor_name?: string;
+    current_stock?: number;
+    reorder_level?: number;
+    in_use?: string;
+    description?: string;
+}
+
+export interface FloorOrder {
+    _id: string;
+    inventory_item_id?: string | null;
+    item_name: string;
+    sku: string;
+    model_number: string;
+    size: string;
+    vendor_name: string;
+    quantity: number;
+    notes: string;
+    status: FloorOrderStatus;
+    requested_by: string;
+    ordered_at?: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface FloorOrderCreateInput {
+    inventory_item_id?: string | null;
+    item_name: string;
+    sku?: string;
+    model_number?: string;
+    size?: string;
+    vendor_name?: string;
+    quantity: number;
+    notes?: string;
+}
+
+export interface FloorOrderUpdateInput {
+    item_name?: string;
+    sku?: string;
+    model_number?: string;
+    size?: string;
+    vendor_name?: string;
+    quantity?: number;
+    notes?: string;
+    status?: FloorOrderStatus;
+}
+
+export interface VendorOrderGroup {
+    vendorName: string;
+    orders: FloorOrder[];
+    totalQty: number;
+    pendingCount: number;
+    orderedCount: number;
+}
+
+export function normalizeSearchText(value?: string | null): string {
+    return (value || '').toLowerCase().replace(/[\s\-_./]+/g, '');
+}
+
+export function normalizeVendorName(vendorName?: string | null): string {
+    const cleaned = (vendorName || '').trim();
+    return cleaned || 'Unassigned Vendor';
+}
+
+export function formatItemSpec(item: { model_number?: string; size?: string; sku?: string }): string {
+    const parts = [item.model_number, item.size, item.sku]
+        .map(v => (v || '').trim())
+        .filter(v => v && v !== '-');
+    // Deduplicate case-insensitively while preserving order
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    for (const part of parts) {
+        const key = part.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            unique.push(part);
+        }
+    }
+    return unique.join(' / ') || '-';
+}
+
+export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup[] {
+    const map = new Map<string, FloorOrder[]>();
+    for (const order of orders) {
+        const vendor = normalizeVendorName(order.vendor_name);
+        const existing = map.get(vendor);
+        if (existing) {
+            existing.push(order);
+        } else {
+            map.set(vendor, [order]);
+        }
+    }
+
+    const groups: VendorOrderGroup[] = Array.from(map.entries()).map(([vendorName, vendorOrders]) => {
+        const sorted = vendorOrders.slice().sort((a, b) => {
+            if (a.status !== b.status) return a.status === 'PENDING' ? -1 : 1;
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        return {
+            vendorName,
+            orders: sorted,
+            totalQty: sorted.reduce((sum, o) => sum + (Number(o.quantity) || 0), 0),
+            pendingCount: sorted.filter(o => o.status === 'PENDING').length,
+            orderedCount: sorted.filter(o => o.status === 'ORDERED').length
+        };
+    });
+
+    return groups.sort((a, b) => {
+        if (a.vendorName === 'Unassigned Vendor' && b.vendorName !== 'Unassigned Vendor') return 1;
+        if (b.vendorName === 'Unassigned Vendor' && a.vendorName !== 'Unassigned Vendor') return -1;
+        if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
+        if (b.pendingCount > 0 && a.pendingCount === 0) return 1;
+        return a.vendorName.localeCompare(b.vendorName);
+    });
+}
+
+export const searchFloorCatalog = async (query: string, limit = 40): Promise<CatalogSearchItem[]> => {
+    const response = await api.get('/floor-orders/catalog', {
+        params: { q: query, limit }
+    });
+    return response.data?.data || [];
+};
+
+export const getFloorOrders = async (status?: FloorOrderStatus | 'ALL'): Promise<FloorOrder[]> => {
+    const params = status && status !== 'ALL' ? { status } : undefined;
+    const response = await api.get('/floor-orders', { params });
+    return response.data?.data || [];
+};
+
+export const submitFloorOrderBatch = async (
+    items: FloorOrderCreateInput[],
+    requestedBy?: string
+): Promise<FloorOrder[]> => {
+    const response = await api.post('/floor-orders/batch', {
+        items,
+        requested_by: requestedBy
+    });
+    return response.data?.data || [];
+};
+
+export const updateFloorOrder = async (
+    id: string,
+    updates: FloorOrderUpdateInput
+): Promise<FloorOrder> => {
+    const response = await api.patch(`/floor-orders/${id}`, updates);
+    return response.data?.data;
+};
+
+export const markVendorOrdersOrdered = async (vendorName: string): Promise<{ modifiedCount: number }> => {
+    const response = await api.patch('/floor-orders/vendor-ordered', {
+        vendor_name: normalizeVendorName(vendorName)
+    });
+    return response.data?.data || { modifiedCount: 0 };
+};
+
+export const deleteFloorOrder = async (id: string): Promise<void> => {
+    await api.delete(`/floor-orders/${id}`);
+};

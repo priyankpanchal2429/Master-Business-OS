@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +13,8 @@ import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } 
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
 import { CatalogImportModal } from './CatalogImportModal';
+import { FloorOrdersPanel } from './FloorOrdersPanel';
+import { getFloorOrders } from './floorOrder.service';
 
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
 
@@ -36,6 +39,15 @@ export const Inventory: React.FC = () => {
         'vendors',
         fetchVendors
     );
+
+    const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders'>('catalog');
+    const [pendingFloorCount, setPendingFloorCount] = useState<number>(0);
+
+    useEffect(() => {
+        getFloorOrders('PENDING')
+            .then(pending => setPendingFloorCount(pending.length))
+            .catch(() => {});
+    }, []);
 
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
@@ -238,9 +250,17 @@ export const Inventory: React.FC = () => {
 
             <PageHeader
                 title="Inventory Management"
-                subtitle="Track stock, classifications, and vendors."
+                subtitle="Track stock, classifications, vendors, and floor purchase orders."
                 actions={
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                            to="/quick-order"
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-sm font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                            title="Open installable mobile PWA for workshop floor ordering"
+                        >
+                            <Icons.Phone className="w-4 h-4" />
+                            <span>Mobile Floor PWA</span>
+                        </Link>
                         <Button variant="secondary" onClick={() => setShowImportModal(true)} icon={<Icons.Upload className="w-4 h-4" />}>
                             Import Catalog
                         </Button>
@@ -253,6 +273,49 @@ export const Inventory: React.FC = () => {
 
             {/* Main Content Area */}
             <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border flex-1 shadow-sm flex flex-col min-h-0">
+                {/* Tab Header */}
+                <div className="px-5 pt-4 border-b border-slate-100 dark:border-dark-border flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('catalog')}
+                            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+                                activeTab === 'catalog'
+                                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Icons.Inventory className="w-4 h-4" />
+                            <span>Catalog Stock</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('floor_orders')}
+                            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+                                activeTab === 'floor_orders'
+                                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Icons.File className="w-4 h-4" />
+                            <span>Floor Orders</span>
+                            {pendingFloorCount > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                                    {pendingFloorCount}
+                                </span>
+                            )}
+                        </button>
+                    </div>
+                </div>
+
+                {activeTab === 'floor_orders' ? (
+                    <FloorOrdersPanel
+                        inventoryItems={itemList}
+                        vendors={vendorList}
+                        onPendingCountChange={setPendingFloorCount}
+                    />
+                ) : (
+                    <>
                 <div className="p-5 border-b border-slate-100 dark:border-dark-border flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
 
                     {/* Left: Title, Search, Filters */}
@@ -576,6 +639,8 @@ export const Inventory: React.FC = () => {
                         </div>
                     )}
                 </div>
+                    </>
+                )}
             </div>
 
             {/* Modals */}

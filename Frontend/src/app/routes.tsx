@@ -26,6 +26,7 @@ const Vendors = lazyWithRetry(() => import('../features/vendors/Vendors').then(m
 const EmployeeList = lazyWithRetry(() => import('../features/employees/EmployeeList').then(m => ({ default: m.EmployeeList })));
 const Payroll = lazyWithRetry(() => import('../features/payroll/Payroll').then(m => ({ default: m.Payroll })));
 const Inventory = lazyWithRetry(() => import('../features/inventory/Inventory').then(m => ({ default: m.Inventory })));
+const QuickOrderMobile = lazyWithRetry(() => import('../features/inventory/QuickOrderMobile').then(m => ({ default: m.QuickOrderMobile })));
 const Reports = lazyWithRetry(() => import('../features/reports/Reports').then(m => ({ default: m.Reports })));
 const Payslip = lazyWithRetry(() => import('../features/payroll/Payslip').then(m => ({ default: m.Payslip })));
 const UtilityHub = lazyWithRetry(() => import('../features/utility/UtilityHub').then(m => ({ default: m.UtilityHub })));
@@ -47,6 +48,7 @@ export const AppRoutes: React.FC = () => {
 
                 {/* Protected Area */}
                 <Route element={<ProtectedRoute />}>
+                    <Route path="/quick-order" element={<QuickOrderMobile />} />
                     <Route element={<MainLayout />}>
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/dashboard" element={<Dashboard />} />

@@ -1,0 +1,647 @@
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Icons } from '../../components/Icons';
+import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../../components/ui/Toast';
+import {
+    CatalogSearchItem,
+    FloorOrder,
+    FloorOrderCreateInput,
+    extractApiErrorMessage,
+    formatItemSpec,
+    getFloorOrders,
+    normalizeVendorName,
+    searchFloorCatalog,
+    submitFloorOrderBatch
+} from './floorOrder.service';
+
+interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface CartEntry extends FloorOrderCreateInput {
+    localKey: string;
+}
+
+export const QuickOrderMobile: React.FC = () => {
+    const navigate = useNavigate();
+    const { user } = useAuth();
+    const { showToast } = useToast();
+
+    const [query, setQuery] = useState('');
+    const [catalog, setCatalog] = useState<CatalogSearchItem[]>([]);
+    const [loadingCatalog, setLoadingCatalog] = useState(true);
+    const [catalogError, setCatalogError] = useState<string | null>(null);
+
+    const [cart, setCart] = useState<CartEntry[]>([]);
+    const [cartOpen, setCartOpen] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    const [recentOrders, setRecentOrders] = useState<FloorOrder[]>([]);
+    const [showSyncedDrawer, setShowSyncedDrawer] = useState(false);
+
+    const [showCustomForm, setShowCustomForm] = useState(false);
+    const [customName, setCustomName] = useState('');
+    const [customSpec, setCustomSpec] = useState('');
+    const [customVendor, setCustomVendor] = useState('');
+    const [customQty, setCustomQty] = useState('1');
+    const [customNotes, setCustomNotes] = useState('');
+
+    const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const handler = (e: Event) => {
+            e.preventDefault();
+            setInstallPrompt(e as BeforeInstallPromptEvent);
+        };
+        window.addEventListener('beforeinstallprompt', handler);
+        return () => window.removeEventListener('beforeinstallprompt', handler);
+    }, []);
+
+    const loadRecentPending = useCallback(async () => {
+        try {
+            const pending = await getFloorOrders('PENDING');
+            setRecentOrders(pending);
+        } catch {
+            // Non-blocking badge refresh
+        }
+    }, []);
+
+    const runSearch = useCallback(async (searchTerm: string) => {
+        setLoadingCatalog(true);
+        setCatalogError(null);
+        try {
+            const items = await searchFloorCatalog(searchTerm, 50);
+            setCatalog(items);
+        } catch (err) {
+            setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
+        } finally {
+            setLoadingCatalog(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadRecentPending();
+    }, [loadRecentPending]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            runSearch(query);
+        }, 180);
+        return () => clearTimeout(timer);
+    }, [query, runSearch]);
+
+    const cartByCatalogId = useMemo(() => {
+        const map = new Map<string, CartEntry>();
+        for (const entry of cart) {
+            if (entry.inventory_item_id) {
+                map.set(entry.inventory_item_id, entry);
+            }
+        }
+        return map;
+    }, [cart]);
+
+    const totalCartQty = useMemo(
+        () => cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
+        [cart]
+    );
+
+    const addOrIncrementCatalogItem = (item: CatalogSearchItem) => {
+        setCart(prev => {
+            const existingIdx = prev.findIndex(c => c.inventory_item_id === item._id);
+            if (existingIdx >= 0) {
+                return prev.map((c, idx) =>
+                    idx === existingIdx ? { ...c, quantity: c.quantity + 1 } : c
+                );
+            }
+            return [
+                ...prev,
+                {
+                    localKey: `cat_${item._id}`,
+                    inventory_item_id: item._id,
+                    item_name: item.name,
+                    sku: item.sku || '',
+                    model_number: item.model_number || '',
+                    size: item.size || '',
+                    vendor_name: normalizeVendorName(item.vendor_name),
+                    quantity: 1,
+                    notes: ''
+                }
+            ];
+        });
+    };
+
+    const updateCartQty = (localKey: string, nextQty: number) => {
+        if (nextQty <= 0) {
+            setCart(prev => prev.filter(c => c.localKey !== localKey));
+            return;
+        }
+        setCart(prev =>
+            prev.map(c => (c.localKey === localKey ? { ...c, quantity: Math.round(nextQty) } : c))
+        );
+    };
+
+    const updateCartField = (localKey: string, field: 'notes' | 'vendor_name', value: string) => {
+        setCart(prev => prev.map(c => (c.localKey === localKey ? { ...c, [field]: value } : c)));
+    };
+
+    const handleAddCustomItem = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmedName = customName.trim();
+        if (!trimmedName) {
+            showToast('Enter item name first', 'warning');
+            return;
+        }
+        const qty = Math.max(1, parseInt(customQty, 10) || 1);
+        setCart(prev => [
+            ...prev,
+            {
+                localKey: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                inventory_item_id: null,
+                item_name: trimmedName,
+                model_number: customSpec.trim(),
+                vendor_name: normalizeVendorName(customVendor),
+                quantity: qty,
+                notes: customNotes.trim()
+            }
+        ]);
+        setCustomName('');
+        setCustomSpec('');
+        setCustomVendor('');
+        setCustomQty('1');
+        setCustomNotes('');
+        setShowCustomForm(false);
+        showToast(`Added "${trimmedName}" to order list`, 'success');
+    };
+
+    const handleSubmitOrder = async () => {
+        if (cart.length === 0 || submitting) return;
+        setSubmitting(true);
+        try {
+            const payload: FloorOrderCreateInput[] = cart.map(({ localKey: _k, ...rest }) => ({
+                ...rest,
+                vendor_name: normalizeVendorName(rest.vendor_name)
+            }));
+            const created = await submitFloorOrderBatch(payload, user?.email || 'Workshop Manager');
+            showToast(`Sent ${created.length} item(s) to Office Inventory`, 'success');
+            setCart([]);
+            setCartOpen(false);
+            loadRecentPending();
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to submit floor orders'), 'error');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleInstallApp = async () => {
+        if (!installPrompt) return;
+        await installPrompt.prompt();
+        await installPrompt.userChoice;
+        setInstallPrompt(null);
+    };
+
+    return (
+        <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32">
+            {/* Sticky Mobile Top Bar */}
+            <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => navigate('/inventory')}
+                            className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
+                            title="Back to Office Inventory"
+                        >
+                            <Icons.ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <div className="min-w-0">
+                            <h1 className="text-base font-black tracking-tight truncate">
+                                Floor Quick Order
+                            </h1>
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                                Rajesh Engineering Works
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                        {installPrompt && (
+                            <button
+                                type="button"
+                                onClick={handleInstallApp}
+                                className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                            >
+                                Install App
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setShowSyncedDrawer(prev => !prev)}
+                            className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5"
+                        >
+                            <Icons.Clock className="w-3.5 h-3.5" />
+                            <span>Pending: {recentOrders.length}</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Large Thumb-Friendly Search Bar */}
+                <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                        <Icons.Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            ref={searchInputRef}
+                            type="search"
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            placeholder="Search bearing no, SKU, vendor (UCP 208)..."
+                            className="w-full h-12 pl-11 pr-10 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                        />
+                        {query && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setQuery('');
+                                    searchInputRef.current?.focus();
+                                }}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
+                                aria-label="Clear search"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowCustomForm(prev => !prev)}
+                        className={`h-12 px-3.5 rounded-2xl font-bold text-xs flex items-center gap-1.5 border transition-colors shrink-0 ${
+                            showCustomForm
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : 'bg-white dark:bg-dark-bg text-slate-700 dark:text-slate-200 border-slate-200 dark:border-dark-border'
+                        }`}
+                    >
+                        <Icons.Plus className="w-4 h-4" />
+                        <span>Custom</span>
+                    </button>
+                </div>
+            </header>
+
+            <main className="max-w-2xl mx-auto px-4 pt-4 space-y-3">
+                {/* Collapsible Synced Office Queue Drawer */}
+                {showSyncedDrawer && (
+                    <section className="bg-white dark:bg-dark-card rounded-2xl border border-amber-200 dark:border-amber-800/50 p-4 shadow-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h2 className="text-sm font-black text-slate-900 dark:text-dark-text">
+                                    Already Sent to Office ({recentOrders.length})
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-dark-muted">
+                                    Visible on Web App under Inventory → Floor Orders
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowSyncedDrawer(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-hover"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        {recentOrders.length === 0 ? (
+                            <p className="text-xs text-slate-500 dark:text-dark-muted py-2">
+                                No pending floor orders right now.
+                            </p>
+                        ) : (
+                            <div className="divide-y divide-slate-100 dark:divide-dark-border max-h-56 overflow-y-auto">
+                                {recentOrders.map(ord => (
+                                    <div key={ord._id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                                        <div className="min-w-0">
+                                            <div className="font-bold text-slate-900 dark:text-dark-text truncate">
+                                                {ord.item_name}
+                                            </div>
+                                            <div className="text-slate-500 dark:text-dark-muted truncate">
+                                                {ord.vendor_name} · {formatItemSpec(ord)}
+                                            </div>
+                                        </div>
+                                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
+                                            Qty: {ord.quantity}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* Collapsible Non-Catalog Custom Item Form */}
+                {showCustomForm && (
+                    <form
+                        onSubmit={handleAddCustomItem}
+                        className="bg-white dark:bg-dark-card rounded-2xl border border-blue-200 dark:border-blue-800/60 p-4 shadow-sm space-y-3"
+                    >
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-sm font-black text-blue-700 dark:text-blue-400">
+                                Add Custom / Non-Catalog Part
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setShowCustomForm(false)}
+                                className="text-slate-400 p-1"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                                type="text"
+                                required
+                                placeholder="Item Name *"
+                                value={customName}
+                                onChange={e => setCustomName(e.target.value)}
+                                className="h-11 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            />
+                            <input
+                                type="text"
+                                placeholder="Model / Size / Bearing No."
+                                value={customSpec}
+                                onChange={e => setCustomSpec(e.target.value)}
+                                className="h-11 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            />
+                            <input
+                                type="text"
+                                placeholder="Vendor / Supplier Name"
+                                value={customVendor}
+                                onChange={e => setCustomVendor(e.target.value)}
+                                className="h-11 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            />
+                            <input
+                                type="number"
+                                min={1}
+                                placeholder="Qty *"
+                                value={customQty}
+                                onChange={e => setCustomQty(e.target.value)}
+                                className="h-11 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            />
+                        </div>
+                        <input
+                            type="text"
+                            placeholder="Worker / Machine Note (optional)"
+                            value={customNotes}
+                            onChange={e => setCustomNotes(e.target.value)}
+                            className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                        />
+                        <button
+                            type="submit"
+                            className="w-full h-11 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-transform"
+                        >
+                            + Add Custom Item to Cart
+                        </button>
+                    </form>
+                )}
+
+                {/* Catalog Search Results */}
+                {catalogError ? (
+                    <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-2xl p-4 text-center space-y-2">
+                        <p className="text-sm font-bold text-red-700 dark:text-red-300">{catalogError}</p>
+                        <button
+                            type="button"
+                            onClick={() => runSearch(query)}
+                            className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold"
+                        >
+                            Retry
+                        </button>
+                    </div>
+                ) : loadingCatalog && catalog.length === 0 ? (
+                    <div className="space-y-3">
+                        {[1, 2, 3, 4].map(n => (
+                            <div
+                                key={n}
+                                className="h-24 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
+                            />
+                        ))}
+                    </div>
+                ) : catalog.length === 0 ? (
+                    <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-8 text-center space-y-3">
+                        <Icons.Search className="w-8 h-8 text-slate-300 mx-auto" />
+                        <div>
+                            <p className="text-sm font-bold text-slate-800 dark:text-dark-text">
+                                No catalog match for &ldquo;{query}&rdquo;
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-dark-muted mt-1">
+                                Try bearing number, SKU, vendor name, or add it as a custom part.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setCustomName(query);
+                                setShowCustomForm(true);
+                            }}
+                            className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
+                        >
+                            + Add &ldquo;{query || 'New Part'}&rdquo; as Custom Item
+                        </button>
+                    </div>
+                ) : (
+                    <div className="space-y-2.5">
+                        {catalog.map(item => {
+                            const inCart = cartByCatalogId.get(item._id);
+                            const spec = formatItemSpec(item);
+                            const vendorLabel = normalizeVendorName(item.vendor_name);
+                            const stockCount = item.current_stock ?? 0;
+                            const isLowStock =
+                                item.reorder_level !== undefined && stockCount <= item.reorder_level;
+
+                            return (
+                                <div
+                                    key={item._id}
+                                    className={`bg-white dark:bg-dark-card rounded-2xl border p-3.5 transition-all shadow-2xs ${
+                                        inCart
+                                            ? 'border-blue-500 ring-2 ring-blue-500/15'
+                                            : 'border-slate-200 dark:border-dark-border'
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                            <div className="text-[15px] font-black text-slate-900 dark:text-dark-text leading-snug">
+                                                {item.name}
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                                {spec !== '-' && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-hover font-bold text-slate-700 dark:text-slate-300">
+                                                        {spec}
+                                                    </span>
+                                                )}
+                                                <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 font-bold text-blue-700 dark:text-blue-300">
+                                                    {vendorLabel}
+                                                </span>
+                                                <span
+                                                    className={`px-2 py-0.5 rounded-md font-bold ${
+                                                        isLowStock
+                                                            ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+                                                            : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
+                                                    }`}
+                                                >
+                                                    Stock: {stockCount}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {!inCart ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => addOrIncrementCatalogItem(item)}
+                                                className="h-11 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform shadow-sm"
+                                            >
+                                                <Icons.Plus className="w-4 h-4" />
+                                                <span>Add</span>
+                                            </button>
+                                        ) : (
+                                            <div className="flex items-center gap-1.5 shrink-0 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateCartQty(inCart.localKey, inCart.quantity - 1)}
+                                                    className="w-9 h-9 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-lg flex items-center justify-center shadow-2xs active:scale-95"
+                                                    aria-label="Decrease quantity"
+                                                >
+                                                    −
+                                                </button>
+                                                <input
+                                                    type="number"
+                                                    min={1}
+                                                    value={inCart.quantity}
+                                                    onChange={e =>
+                                                        updateCartQty(
+                                                            inCart.localKey,
+                                                            Math.max(1, parseInt(e.target.value, 10) || 1)
+                                                        )
+                                                    }
+                                                    className="w-11 text-center font-black text-base bg-transparent focus:outline-none"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateCartQty(inCart.localKey, inCart.quantity + 1)}
+                                                    className="w-9 h-9 rounded-lg bg-blue-600 text-white font-black text-lg flex items-center justify-center shadow-2xs active:scale-95"
+                                                    aria-label="Increase quantity"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {inCart && (
+                                        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-dark-border flex flex-col sm:flex-row gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Worker / machine note (optional)..."
+                                                value={inCart.notes || ''}
+                                                onChange={e => updateCartField(inCart.localKey, 'notes', e.target.value)}
+                                                className="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </main>
+
+            {/* Expandable Draft Review Sheet + Sticky Bottom Submit Bar */}
+            {cart.length > 0 && (
+                <div className="fixed bottom-0 inset-x-0 z-40">
+                    {cartOpen && (
+                        <div className="bg-white dark:bg-dark-card border-t border-slate-200 dark:border-dark-border shadow-2xl max-w-2xl mx-auto rounded-t-3xl p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-sm font-black">
+                                    Draft Floor Order ({cart.length} items · {totalCartQty} qty)
+                                </h2>
+                                <button
+                                    type="button"
+                                    onClick={() => setCartOpen(false)}
+                                    className="text-xs font-bold text-slate-500 px-2 py-1"
+                                >
+                                    Minimize
+                                </button>
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-dark-border">
+                                {cart.map(entry => (
+                                    <div key={entry.localKey} className="py-2.5 flex items-center justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="text-sm font-bold truncate">{entry.item_name}</div>
+                                            <input
+                                                type="text"
+                                                value={entry.vendor_name || ''}
+                                                onChange={e => updateCartField(entry.localKey, 'vendor_name', e.target.value)}
+                                                placeholder="Vendor Name"
+                                                className="mt-1 text-xs font-semibold text-blue-700 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-900/20 px-2 py-1 rounded-md border border-blue-200/70 dark:border-blue-800/50 w-full max-w-[220px]"
+                                            />
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => updateCartQty(entry.localKey, entry.quantity - 1)}
+                                                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-dark-hover font-black"
+                                            >
+                                                −
+                                            </button>
+                                            <span className="w-7 text-center text-sm font-black">{entry.quantity}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateCartQty(entry.localKey, entry.quantity + 1)}
+                                                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-dark-hover font-black"
+                                            >
+                                                +
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateCartQty(entry.localKey, 0)}
+                                                className="w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center"
+                                                aria-label="Remove item"
+                                            >
+                                                <Icons.Trash className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="bg-slate-900 dark:bg-slate-950 text-white border-t border-slate-800 px-4 py-3 shadow-2xl">
+                        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setCartOpen(prev => !prev)}
+                                className="text-left min-w-0"
+                            >
+                                <div className="text-xs font-semibold text-slate-300">
+                                    {cartOpen ? 'Tap to hide draft' : 'Tap to review draft'}
+                                </div>
+                                <div className="text-base font-black">
+                                    {cart.length} {cart.length === 1 ? 'Item' : 'Items'} · Qty {totalCartQty}
+                                </div>
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={handleSubmitOrder}
+                                className="h-12 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-black text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all shrink-0"
+                            >
+                                <Icons.Check className="w-4 h-4" />
+                                <span>{submitting ? 'Sending...' : 'Send to Office'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
