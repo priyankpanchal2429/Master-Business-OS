@@ -8,7 +8,7 @@ import {
     FloorOrder,
     FloorOrderCreateInput,
     extractApiErrorMessage,
-    formatItemSpec,
+    formatModelAndSize,
     getFloorOrders,
     normalizeVendorName,
     searchFloorCatalog,
@@ -57,6 +57,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [customVendor, setCustomVendor] = useState('');
     const [customQty, setCustomQty] = useState('1');
     const [customNotes, setCustomNotes] = useState('');
+    const [zoomedImage, setZoomedImage] = useState<{ url: string; name: string } | null>(null);
 
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -232,6 +233,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         >
             {/* Sticky Top Bar */}
             <header
+                style={!embedded ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' } : undefined}
                 className={`sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-3 shadow-2xs ${
                     embedded ? 'max-w-2xl w-full mx-auto rounded-b-2xl border-x' : ''
                 }`}
@@ -291,7 +293,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             type="search"
                             value={query}
                             onChange={e => setQuery(e.target.value)}
-                            placeholder="Search bearing no, SKU, vendor (UCP 208)..."
+                            placeholder="Search bearing, model, vendor..."
                             className="w-full h-12 pl-11 pr-10 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                         />
                         {query && (
@@ -358,7 +360,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                 {ord.item_name}
                                             </div>
                                             <div className="text-slate-500 dark:text-dark-muted truncate">
-                                                {ord.vendor_name} · {formatItemSpec(ord)}
+                                                {ord.vendor_name}
+                                                {formatModelAndSize(ord) !== '-' ? ` · ${formatModelAndSize(ord)}` : ''}
                                             </div>
                                         </div>
                                         <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
@@ -485,11 +488,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     <div className="space-y-2.5">
                         {catalog.map(item => {
                             const inCart = cartByCatalogId.get(item._id);
-                            const spec = formatItemSpec(item);
+                            const spec = formatModelAndSize(item);
                             const vendorLabel = normalizeVendorName(item.vendor_name);
-                            const stockCount = item.current_stock ?? 0;
-                            const isLowStock =
-                                item.reorder_level !== undefined && stockCount <= item.reorder_level;
 
                             return (
                                 <div
@@ -501,7 +501,31 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     }`}
                                 >
                                     <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0 flex-1 space-y-1">
+                                        <button
+                                            type="button"
+                                            disabled={!item.image_url}
+                                            onClick={() =>
+                                                item.image_url &&
+                                                setZoomedImage({ url: item.image_url, name: item.name })
+                                            }
+                                            className={`w-14 h-14 rounded-xl bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center overflow-hidden shrink-0 p-1 ${
+                                                item.image_url ? 'cursor-zoom-in active:scale-95 transition-transform' : 'cursor-default'
+                                            }`}
+                                            aria-label={item.image_url ? `Preview ${item.name}` : item.name}
+                                        >
+                                            {item.image_url ? (
+                                                <img
+                                                    src={item.image_url}
+                                                    alt={item.name}
+                                                    loading="lazy"
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            ) : (
+                                                <Icons.Inventory className="w-6 h-6 text-slate-300 dark:text-slate-600" />
+                                            )}
+                                        </button>
+
+                                        <div className="min-w-0 flex-1 space-y-1.5">
                                             <div className="text-[15px] font-black text-slate-900 dark:text-dark-text leading-snug">
                                                 {item.name}
                                             </div>
@@ -513,15 +537,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                 )}
                                                 <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 font-bold text-blue-700 dark:text-blue-300">
                                                     {vendorLabel}
-                                                </span>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded-md font-bold ${
-                                                        isLowStock
-                                                            ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
-                                                            : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
-                                                    }`}
-                                                >
-                                                    Stock: {stockCount}
                                                 </span>
                                             </div>
                                         </div>
@@ -648,7 +663,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         </div>
                     )}
 
-                    <div className="bg-slate-900 dark:bg-slate-950 text-white border-t border-slate-800 px-4 py-3 shadow-2xl">
+                    <div
+                        style={!embedded ? { paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' } : undefined}
+                        className="bg-slate-900 dark:bg-slate-950 text-white border-t border-slate-800 px-4 py-3 shadow-2xl"
+                    >
                         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
                             <button
                                 type="button"
@@ -673,6 +691,38 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 <span>{submitting ? 'Sending...' : 'Send to Office'}</span>
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Tap-to-Zoom Product Image Lightbox */}
+            {zoomedImage && (
+                <div
+                    onClick={() => setZoomedImage(null)}
+                    className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-6"
+                >
+                    <div
+                        onClick={e => e.stopPropagation()}
+                        className="relative max-w-sm w-full bg-white dark:bg-dark-card rounded-2xl p-3 border border-slate-200 dark:border-dark-border shadow-2xl space-y-2"
+                    >
+                        <div className="flex items-center justify-between gap-2 px-1">
+                            <p className="text-xs font-bold text-slate-900 dark:text-dark-text truncate">
+                                {zoomedImage.name}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setZoomedImage(null)}
+                                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
+                                aria-label="Close image preview"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <img
+                            src={zoomedImage.url}
+                            alt={zoomedImage.name}
+                            className="w-full max-h-[65vh] object-contain rounded-xl bg-white"
+                        />
                     </div>
                 </div>
             )}

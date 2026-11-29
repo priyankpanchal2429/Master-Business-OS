@@ -86,7 +86,7 @@ export class FloorOrderService {
     static async searchCatalog(query: string, limit = 40) {
         const safeLimit = Math.min(Math.max(Number(limit) || 40, 1), 100);
         const items = await InventoryItem.find({ deleted_at: null })
-            .select('_id name sku model_number size category vendor_name current_stock reorder_level in_use description')
+            .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
             .sort({ name: 1 })
             .lean();
 

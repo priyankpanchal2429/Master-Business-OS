@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     FloorOrder,
     formatItemSpec,
+    formatModelAndSize,
     groupFloorOrdersByVendor,
     normalizeSearchText,
     normalizeVendorName
@@ -40,6 +41,8 @@ describe('floorOrder helpers & A4 PDF builder', () => {
     it('formats unique Item Model / Size / SKU specs cleanly', () => {
         expect(formatItemSpec({ model_number: 'UCP 208', size: '40mm', sku: 'UCP 208' })).toBe('UCP 208 / 40mm');
         expect(formatItemSpec({ model_number: '', size: '', sku: '-' })).toBe('-');
+        expect(formatModelAndSize({ model_number: 'UCP 208', size: '40mm' })).toBe('UCP 208 / 40mm');
+        expect(formatModelAndSize({ model_number: '', size: '-' })).toBe('-');
     });
 
     it('groups floor orders per vendor and sorts Unassigned Vendor last', () => {

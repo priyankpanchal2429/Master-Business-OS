@@ -13,6 +13,7 @@ export interface CatalogSearchItem {
     size?: string;
     category?: string;
     vendor_name?: string;
+    image_url?: string;
     current_stock?: number;
     reorder_level?: number;
     in_use?: string;
@@ -73,6 +74,22 @@ export function normalizeSearchText(value?: string | null): string {
 export function normalizeVendorName(vendorName?: string | null): string {
     const cleaned = (vendorName || '').trim();
     return cleaned || 'Unassigned Vendor';
+}
+
+export function formatModelAndSize(item: { model_number?: string; size?: string }): string {
+    const parts = [item.model_number, item.size]
+        .map(v => (v || '').trim())
+        .filter(v => v && v !== '-');
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    for (const part of parts) {
+        const key = part.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            unique.push(part);
+        }
+    }
+    return unique.join(' / ') || '-';
 }
 
 export function formatItemSpec(item: { model_number?: string; size?: string; sku?: string }): string {
