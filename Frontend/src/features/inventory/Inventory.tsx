@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -270,30 +271,16 @@ export const Inventory: React.FC = () => {
                 subtitle="Track stock, classifications, vendors, and floor purchase orders."
                 actions={
                     <div className="flex flex-wrap items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setActiveTab(prev => (prev === 'quick_order' ? 'catalog' : 'quick_order'))
-                            }
-                            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
-                                activeTab === 'quick_order'
-                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
-                                    : 'bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50'
-                            }`}
-                            title="Switch layout to Mobile Floor Quick Order inside this page"
+                        <Link
+                            to="/quick-order"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                            title="Open standalone Mobile PWA URL (/quick-order)"
                         >
-                            {activeTab === 'quick_order' ? (
-                                <>
-                                    <Icons.ChevronLeft className="w-4 h-4" />
-                                    <span>Back to Inventory</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Icons.Phone className="w-4 h-4" />
-                                    <span>Mobile Floor PWA</span>
-                                </>
-                            )}
-                        </button>
+                            <Icons.Phone className="w-4 h-4" />
+                            <span>Phone View</span>
+                        </Link>
                         <Button variant="secondary" onClick={() => setShowImportModal(true)} icon={<Icons.Upload className="w-4 h-4" />}>
                             Import Catalog
                         </Button>
@@ -306,9 +293,9 @@ export const Inventory: React.FC = () => {
 
             {/* Main Content Area */}
             <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border flex-1 shadow-sm flex flex-col min-h-0">
-                {/* Tab Header */}
-                <div className="px-5 pt-4 border-b border-slate-100 dark:border-dark-border flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
+                {/* Clean Unified Tab Header */}
+                <div className="px-5 pt-3 border-b border-slate-100 dark:border-dark-border flex items-center justify-between gap-4 overflow-x-auto scrollbar-hide">
+                    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                         <button
                             type="button"
                             onClick={() => setActiveTab('catalog')}
@@ -320,6 +307,18 @@ export const Inventory: React.FC = () => {
                         >
                             <Icons.Inventory className="w-4 h-4" />
                             <span>Catalog Stock</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('quick_order')}
+                            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+                                activeTab === 'quick_order'
+                                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Icons.Plus className="w-4 h-4" />
+                            <span>Quick Order</span>
                         </button>
                         <button
                             type="button"
@@ -338,13 +337,18 @@ export const Inventory: React.FC = () => {
                                 </span>
                             )}
                         </button>
-                        {activeTab === 'quick_order' && (
-                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/50 flex items-center gap-1.5">
-                                <Icons.Phone className="w-3.5 h-3.5" />
-                                <span>Quick Order Mode</span>
-                            </span>
-                        )}
                     </div>
+
+                    {activeTab === 'quick_order' && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('catalog')}
+                            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-xl bg-slate-100 dark:bg-dark-hover text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
+                        >
+                            <Icons.ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Back to Stock</span>
+                        </button>
+                    )}
                 </div>
 
                 {activeTab === 'quick_order' ? (
