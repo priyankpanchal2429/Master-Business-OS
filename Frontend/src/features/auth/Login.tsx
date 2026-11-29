@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams, useLocation } from 'react-router-dom';
+import { resolveSafeRedirect } from './authRedirect';
 import {
     Mail,
     Lock,
@@ -21,6 +22,7 @@ import companyLogo from '../../assets/rajesh-engineering-logo.jpg';
 export const Login: React.FC = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
     const [searchParams] = useSearchParams();
 
     const [email, setEmail] = useState('');
@@ -78,7 +80,10 @@ export const Login: React.FC = () => {
 
         try {
             await login(email, password);
-            navigate('/dashboard');
+            const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+            const fromPath = fromState?.pathname ? `${fromState.pathname}${fromState.search || ''}` : null;
+            const target = resolveSafeRedirect(searchParams.get('redirect') || fromPath, '/dashboard');
+            navigate(target, { replace: true });
         } catch (err: any) {
             setError(
                 err.response?.data?.error ||

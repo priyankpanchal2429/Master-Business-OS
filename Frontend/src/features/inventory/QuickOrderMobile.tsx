@@ -24,7 +24,17 @@ interface CartEntry extends FloorOrderCreateInput {
     localKey: string;
 }
 
-export const QuickOrderMobile: React.FC = () => {
+export interface QuickOrderMobileProps {
+    embedded?: boolean;
+    onBack?: () => void;
+    onSubmitted?: () => void;
+}
+
+export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
+    embedded = false,
+    onBack,
+    onSubmitted
+}) => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { showToast } = useToast();
@@ -189,6 +199,7 @@ export const QuickOrderMobile: React.FC = () => {
             setCart([]);
             setCartOpen(false);
             loadRecentPending();
+            onSubmitted?.();
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to submit floor orders'), 'error');
         } finally {
@@ -203,19 +214,42 @@ export const QuickOrderMobile: React.FC = () => {
         setInstallPrompt(null);
     };
 
+    const handleBack = () => {
+        if (onBack) {
+            onBack();
+            return;
+        }
+        navigate('/inventory');
+    };
+
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32">
-            {/* Sticky Mobile Top Bar */}
-            <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-3 shadow-2xs">
+        <div
+            className={
+                embedded
+                    ? 'flex-1 flex flex-col min-h-0 bg-slate-50/70 dark:bg-dark-bg/40 text-slate-900 dark:text-dark-text rounded-b-2xl overflow-y-auto relative'
+                    : 'min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32'
+            }
+        >
+            {/* Sticky Top Bar */}
+            <header
+                className={`sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-3 shadow-2xs ${
+                    embedded ? 'max-w-2xl w-full mx-auto rounded-b-2xl border-x' : ''
+                }`}
+            >
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <button
                             type="button"
-                            onClick={() => navigate('/inventory')}
-                            className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
+                            onClick={handleBack}
+                            className={
+                                embedded
+                                    ? 'h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-700 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 active:scale-95 transition-all shrink-0'
+                                    : 'w-10 h-10 rounded-xl bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0'
+                            }
                             title="Back to Office Inventory"
                         >
-                            <Icons.ChevronLeft className="w-5 h-5" />
+                            <Icons.ChevronLeft className="w-4 h-4" />
+                            {embedded && <span>Back</span>}
                         </button>
                         <div className="min-w-0">
                             <h1 className="text-base font-black tracking-tight truncate">
@@ -555,9 +589,9 @@ export const QuickOrderMobile: React.FC = () => {
 
             {/* Expandable Draft Review Sheet + Sticky Bottom Submit Bar */}
             {cart.length > 0 && (
-                <div className="fixed bottom-0 inset-x-0 z-40">
+                <div className={embedded ? 'sticky bottom-0 z-30 mt-auto pt-4' : 'fixed bottom-0 inset-x-0 z-40'}>
                     {cartOpen && (
-                        <div className="bg-white dark:bg-dark-card border-t border-slate-200 dark:border-dark-border shadow-2xl max-w-2xl mx-auto rounded-t-3xl p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+                        <div className="bg-white dark:bg-dark-card border-t border-x border-slate-200 dark:border-dark-border shadow-2xl max-w-2xl mx-auto rounded-t-3xl p-4 space-y-3 max-h-[55vh] overflow-y-auto">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-sm font-black">
                                     Draft Floor Order ({cart.length} items · {totalCartQty} qty)

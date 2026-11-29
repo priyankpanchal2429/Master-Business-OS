@@ -1,4 +1,24 @@
 import axios from 'axios';
+import { buildLoginRedirectUrl } from '../features/auth/authRedirect';
+
+const redirectToLoginOnExpiry = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+
+    if (typeof window === 'undefined') return;
+
+    const { pathname, search } = window.location;
+    const isAuthPage =
+        pathname.startsWith('/login') ||
+        pathname.startsWith('/signup') ||
+        pathname.startsWith('/forgot-password') ||
+        pathname.startsWith('/reset-password');
+
+    if (!isAuthPage) {
+        window.location.href = buildLoginRedirectUrl(`${pathname}${search}`, true);
+    }
+};
 
 /**
  * ROBUST API CLIENT
@@ -154,39 +174,12 @@ api.interceptors.response.use(
 
                 // Refresh failed or no refresh token - clear credentials
                 console.warn('Session expired. Logging out...');
-                localStorage.removeItem('token');
-                localStorage.removeItem('refreshToken');
-                localStorage.removeItem('user');
-
-                // Prevent infinite reload loops if already on an auth screen
-                const isAuthPage = typeof window !== 'undefined' && (
-                    window.location.pathname.startsWith('/login') ||
-                    window.location.pathname.startsWith('/signup') ||
-                    window.location.pathname.startsWith('/forgot-password') ||
-                    window.location.pathname.startsWith('/reset-password')
-                );
-
-                if (!isAuthPage && typeof window !== 'undefined') {
-                    window.location.href = '/login?session=expired';
-                }
+                redirectToLoginOnExpiry();
                 return Promise.reject(new Error('Session expired. Please log in again.'));
             } catch (refreshError) {
                 console.error('Token refresh failed:', refreshError);
                 // Force logout on refresh failure
-                localStorage.removeItem('token');
-                localStorage.removeItem('refreshToken');
-                localStorage.removeItem('user');
-
-                const isAuthPage = typeof window !== 'undefined' && (
-                    window.location.pathname.startsWith('/login') ||
-                    window.location.pathname.startsWith('/signup') ||
-                    window.location.pathname.startsWith('/forgot-password') ||
-                    window.location.pathname.startsWith('/reset-password')
-                );
-
-                if (!isAuthPage && typeof window !== 'undefined') {
-                    window.location.href = '/login?session=expired';
-                }
+                redirectToLoginOnExpiry();
                 return Promise.reject(new Error('Session expired. Please log in again.'));
             }
         }

@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -14,6 +13,7 @@ import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
 import { CatalogImportModal } from './CatalogImportModal';
 import { FloorOrdersPanel } from './FloorOrdersPanel';
+import { QuickOrderMobile } from './QuickOrderMobile';
 import { getFloorOrders } from './floorOrder.service';
 
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
@@ -40,14 +40,18 @@ export const Inventory: React.FC = () => {
         fetchVendors
     );
 
-    const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders'>('catalog');
+    const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders' | 'quick_order'>('catalog');
     const [pendingFloorCount, setPendingFloorCount] = useState<number>(0);
 
-    useEffect(() => {
+    const refreshPendingCount = useCallback(() => {
         getFloorOrders('PENDING')
             .then(pending => setPendingFloorCount(pending.length))
             .catch(() => {});
     }, []);
+
+    useEffect(() => {
+        refreshPendingCount();
+    }, [refreshPendingCount]);
 
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
@@ -253,14 +257,30 @@ export const Inventory: React.FC = () => {
                 subtitle="Track stock, classifications, vendors, and floor purchase orders."
                 actions={
                     <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                            to="/quick-order"
-                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-sm font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
-                            title="Open installable mobile PWA for workshop floor ordering"
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setActiveTab(prev => (prev === 'quick_order' ? 'catalog' : 'quick_order'))
+                            }
+                            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
+                                activeTab === 'quick_order'
+                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
+                                    : 'bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50'
+                            }`}
+                            title="Switch layout to Mobile Floor Quick Order inside this page"
                         >
-                            <Icons.Phone className="w-4 h-4" />
-                            <span>Mobile Floor PWA</span>
-                        </Link>
+                            {activeTab === 'quick_order' ? (
+                                <>
+                                    <Icons.ChevronLeft className="w-4 h-4" />
+                                    <span>Back to Inventory</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Icons.Phone className="w-4 h-4" />
+                                    <span>Mobile Floor PWA</span>
+                                </>
+                            )}
+                        </button>
                         <Button variant="secondary" onClick={() => setShowImportModal(true)} icon={<Icons.Upload className="w-4 h-4" />}>
                             Import Catalog
                         </Button>
@@ -305,10 +325,22 @@ export const Inventory: React.FC = () => {
                                 </span>
                             )}
                         </button>
+                        {activeTab === 'quick_order' && (
+                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/50 flex items-center gap-1.5">
+                                <Icons.Phone className="w-3.5 h-3.5" />
+                                <span>Quick Order Mode</span>
+                            </span>
+                        )}
                     </div>
                 </div>
 
-                {activeTab === 'floor_orders' ? (
+                {activeTab === 'quick_order' ? (
+                    <QuickOrderMobile
+                        embedded
+                        onBack={() => setActiveTab('catalog')}
+                        onSubmitted={refreshPendingCount}
+                    />
+                ) : activeTab === 'floor_orders' ? (
                     <FloorOrdersPanel
                         inventoryItems={itemList}
                         vendors={vendorList}

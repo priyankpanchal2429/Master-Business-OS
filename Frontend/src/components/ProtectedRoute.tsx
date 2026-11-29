@@ -1,9 +1,11 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import useAuth from '../features/auth/useAuth';
+import { buildLoginRedirectUrl } from '../features/auth/authRedirect';
 
 export const ProtectedRoute: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuth();
+    const location = useLocation();
 
     if (isLoading) {
         return (
@@ -18,7 +20,8 @@ export const ProtectedRoute: React.FC = () => {
 
     // STRICT: specific check for unauthenticated users
     if (!isAuthenticated) {
-        return <Navigate to="/login" replace />;
+        const loginUrl = buildLoginRedirectUrl(`${location.pathname}${location.search}`, false);
+        return <Navigate to={loginUrl} state={{ from: location }} replace />;
     }
 
     return <Outlet />;
