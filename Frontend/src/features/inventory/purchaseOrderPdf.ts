@@ -222,3 +222,62 @@ export function exportVendorPurchaseOrderPdf(vendorName: string, orders: FloorOr
     doc.save(summary.filename);
     return summary;
 }
+
+export function normalizeIndianPhoneForWhatsApp(phone?: string | null): string {
+    const digits = (phone || '').replace(/\D+/g, '');
+    if (digits.length === 10) return `91${digits}`;
+    if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+    if (digits.length >= 11) return digits;
+    return '';
+}
+
+export function buildVendorWhatsAppUrl(
+    vendorName: string,
+    orders: FloorOrder[],
+    phone?: string | null
+): string {
+    const cleanVendor = normalizeVendorName(vendorName);
+    const totalQty = orders.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+    const message = `Hello ${cleanVendor}, please find attached our Purchase Requirement Slip from Rajesh Engineering Works (${orders.length} items, Total Qty: ${totalQty}).`;
+    const encoded = encodeURIComponent(message);
+    const waDigits = normalizeIndianPhoneForWhatsApp(phone);
+    return waDigits ? `https://wa.me/${waDigits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+export async function shareOrDownloadVendorPdf(
+    vendorName: string,
+    orders: FloorOrder[],
+    phone?: string | null
+): Promise<{ mode: 'shared' | 'downloaded' | 'cancelled'; summary: PurchaseOrderPdfSummary; whatsappUrl: string }> {
+    const { doc, summary } = buildVendorPurchaseOrderDoc(vendorName, orders);
+    const whatsappUrl = buildVendorWhatsAppUrl(vendorName, orders, phone);
+
+    if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof File !== 'undefined'
+    ) {
+        const blob = doc.output('blob');
+        const pdfFile = new File([blob], summary.filename, { type: 'application/pdf' });
+        const canShareFile =
+            typeof navigator.canShare === 'function' ? navigator.canShare({ files: [pdfFile] }) : false;
+
+        if (canShareFile) {
+            try {
+                await navigator.share({
+                    files: [pdfFile],
+                    title: `PO - ${normalizeVendorName(vendorName)}`,
+                    text: `Purchase Requirement Slip (${summary.itemCount} items, Qty: ${summary.totalQty})`
+                });
+                return { mode: 'shared', summary, whatsappUrl };
+            } catch (err: any) {
+                if (err?.name === 'AbortError') {
+                    return { mode: 'cancelled', summary, whatsappUrl };
+                }
+            }
+        }
+    }
+
+    doc.save(summary.filename);
+    return { mode: 'downloaded', summary, whatsappUrl };
+}

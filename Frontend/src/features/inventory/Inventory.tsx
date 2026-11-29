@@ -51,6 +51,19 @@ export const Inventory: React.FC = () => {
 
     useEffect(() => {
         refreshPendingCount();
+        const onVisibleOrFocus = () => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                refreshPendingCount();
+            }
+        };
+        const interval = setInterval(onVisibleOrFocus, 20000);
+        window.addEventListener('focus', onVisibleOrFocus);
+        document.addEventListener('visibilitychange', onVisibleOrFocus);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('focus', onVisibleOrFocus);
+            document.removeEventListener('visibilitychange', onVisibleOrFocus);
+        };
     }, [refreshPendingCount]);
 
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');

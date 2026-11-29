@@ -20,7 +20,7 @@ import {
     submitFloorOrderBatch,
     updateFloorOrder
 } from './floorOrder.service';
-import { exportVendorPurchaseOrderPdf } from './purchaseOrderPdf';
+import { exportVendorPurchaseOrderPdf, shareOrDownloadVendorPdf } from './purchaseOrderPdf';
 
 interface FloorOrdersPanelProps {
     inventoryItems: InventoryItem[];
@@ -57,17 +57,23 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     const [draftEdits, setDraftEdits] = useState<Record<string, { vendor_name?: string; notes?: string; item_name?: string }>>({});
     const [orderToDelete, setOrderToDelete] = useState<FloorOrder | null>(null);
 
-    const loadOrders = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const loadOrders = useCallback(async (silent = false) => {
+        if (!silent) {
+            setLoading(true);
+            setError(null);
+        }
         try {
             const allOrders = await getFloorOrders('ALL');
             setOrders(allOrders);
             onPendingCountChange?.(allOrders.filter(o => o.status === 'PENDING').length);
         } catch (err) {
-            setError(extractApiErrorMessage(err, 'Failed to load floor orders'));
+            if (!silent) {
+                setError(extractApiErrorMessage(err, 'Failed to load floor orders'));
+            }
         } finally {
-            setLoading(false);
+            if (!silent) {
+                setLoading(false);
+            }
         }
     }, [onPendingCountChange]);
 
@@ -75,9 +81,40 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         loadOrders();
     }, [loadOrders]);
 
+    // Live cross-device sync every 20s and whenever tab regains focus
+    useEffect(() => {
+        const handleFocusOrVisible = () => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                loadOrders(true);
+            }
+        };
+        const interval = setInterval(() => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                loadOrders(true);
+            }
+        }, 20000);
+        window.addEventListener('focus', handleFocusOrVisible);
+        document.addEventListener('visibilitychange', handleFocusOrVisible);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('focus', handleFocusOrVisible);
+            document.removeEventListener('visibilitychange', handleFocusOrVisible);
+        };
+    }, [loadOrders]);
+
     useEffect(() => {
         onPendingCountChange?.(orders.filter(o => o.status === 'PENDING').length);
     }, [orders, onPendingCountChange]);
+
+    const vendorPhoneMap = useMemo(() => {
+        const map = new Map<string, string>();
+        vendors.forEach(v => {
+            if (v.name?.trim() && v.phone?.trim()) {
+                map.set(v.name.trim().toLowerCase(), v.phone.trim());
+            }
+        });
+        return map;
+    }, [vendors]);
 
     const vendorSuggestions = useMemo(() => {
         const names = new Set<string>();
@@ -243,6 +280,29 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         }
     };
 
+    const handleExportAndMarkOrdered = async (vendorName: string, groupOrders: FloorOrder[]) => {
+        handleExportVendorPdf(vendorName, groupOrders);
+        await handleMarkVendorOrdered(vendorName);
+    };
+
+    const handleWhatsAppShare = async (vendorName: string, groupOrders: FloorOrder[]) => {
+        try {
+            const phone = vendorPhoneMap.get(normalizeVendorName(vendorName).toLowerCase());
+            const result = await shareOrDownloadVendorPdf(vendorName, groupOrders, phone);
+            if (result.mode === 'shared') {
+                showToast(`Shared ${result.summary.filename}`, 'success');
+            } else if (result.mode === 'downloaded') {
+                window.open(result.whatsappUrl, '_blank', 'noopener,noreferrer');
+                showToast(
+                    `Downloaded ${result.summary.filename} — attach it in the opened WhatsApp chat`,
+                    'success'
+                );
+            }
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to prepare WhatsApp share'), 'error');
+        }
+    };
+
     const confirmDeleteOrder = async () => {
         if (!orderToDelete) return;
         const target = orderToDelete;
@@ -328,7 +388,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                     <Button
                         variant="secondary"
                         size="sm"
-                        onClick={loadOrders}
+                        onClick={() => loadOrders()}
                         icon={<Icons.Refresh className="w-4 h-4" />}
                     >
                         Refresh
@@ -432,7 +492,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                         title="Failed to Load Floor Orders"
                         message={error}
                         action={
-                            <Button onClick={loadOrders} icon={<Icons.Refresh className="w-4 h-4" />}>
+                            <Button onClick={() => loadOrders()} icon={<Icons.Refresh className="w-4 h-4" />}>
                                 Retry
                             </Button>
                         }
@@ -498,14 +558,34 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                     >
                                         Export A4 PDF
                                     </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() => handleWhatsAppShare(group.vendorName, group.orders)}
+                                        icon={<Icons.Whatsapp className="w-4 h-4 text-emerald-600" />}
+                                    >
+                                        WhatsApp
+                                    </Button>
                                     {group.pendingCount > 0 && (
-                                        <Button
-                                            size="sm"
-                                            onClick={() => handleMarkVendorOrdered(group.vendorName)}
-                                            icon={<Icons.Check className="w-4 h-4" />}
-                                        >
-                                            Mark Ordered
-                                        </Button>
+                                        <>
+                                            <Button
+                                                size="sm"
+                                                variant="secondary"
+                                                onClick={() =>
+                                                    handleExportAndMarkOrdered(group.vendorName, group.orders)
+                                                }
+                                                icon={<Icons.Printer className="w-4 h-4 text-blue-600" />}
+                                            >
+                                                PDF + Mark Ordered
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                onClick={() => handleMarkVendorOrdered(group.vendorName)}
+                                                icon={<Icons.Check className="w-4 h-4" />}
+                                            >
+                                                Mark Ordered
+                                            </Button>
+                                        </>
                                     )}
                                 </div>
                             </div>

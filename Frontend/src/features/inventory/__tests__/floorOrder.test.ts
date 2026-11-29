@@ -7,7 +7,12 @@ import {
     normalizeSearchText,
     normalizeVendorName
 } from '../floorOrder.service';
-import { buildPurchaseOrderPdfFilename, buildVendorPurchaseOrderDoc } from '../purchaseOrderPdf';
+import {
+    buildPurchaseOrderPdfFilename,
+    buildVendorPurchaseOrderDoc,
+    buildVendorWhatsAppUrl,
+    normalizeIndianPhoneForWhatsApp
+} from '../purchaseOrderPdf';
 
 const makeOrder = (overrides: Partial<FloorOrder>): FloorOrder => ({
     _id: 'ord-1',
@@ -83,5 +88,19 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         expect(summary.totalQty).toBe(60);
         expect(summary.pageCount).toBeGreaterThanOrEqual(2);
         expect(doc.getNumberOfPages()).toBe(summary.pageCount);
+    });
+
+    it('normalizes 10-digit Indian phone numbers and builds WhatsApp share URL', () => {
+        expect(normalizeIndianPhoneForWhatsApp('98765-43210')).toBe('919876543210');
+        expect(normalizeIndianPhoneForWhatsApp('09876543210')).toBe('919876543210');
+        expect(normalizeIndianPhoneForWhatsApp('+91 98765 43210')).toBe('919876543210');
+
+        const urlWithPhone = buildVendorWhatsAppUrl('SKF Agencies', [makeOrder({ quantity: 5 })], '9876543210');
+        expect(urlWithPhone.startsWith('https://wa.me/919876543210?text=')).toBe(true);
+        expect(decodeURIComponent(urlWithPhone)).toContain('SKF Agencies');
+        expect(decodeURIComponent(urlWithPhone)).toContain('Total Qty: 5');
+
+        const urlWithoutPhone = buildVendorWhatsAppUrl('SKF Agencies', [makeOrder({ quantity: 2 })], '');
+        expect(urlWithoutPhone.startsWith('https://wa.me/?text=')).toBe(true);
     });
 });

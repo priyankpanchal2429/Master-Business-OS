@@ -4,7 +4,9 @@ import app from '../../../app';
 import User from '../../../models/User';
 import {
     FloorOrderService,
+    buildConsolidationKey,
     matchesNormalizedQuery,
+    mergeOrderNotes,
     normalizeSearchText
 } from '../floorOrder.service';
 import { createTestAuthHeader, DEFAULT_TEST_USER } from '../../../tests/helpers/auth.helper';
@@ -29,6 +31,28 @@ describe('Floor Order Normalized Search Helpers', () => {
         expect(matchesNormalizedQuery(bearing, 'ucp 208')).toBe(true);
         expect(matchesNormalizedQuery(bearing, 'SKF UCP208')).toBe(true);
         expect(matchesNormalizedQuery(bearing, '6205')).toBe(false);
+    });
+
+    it('merges distinct semicolon-delimited notes and builds consistent consolidation keys', () => {
+        expect(mergeOrderNotes('Lathe #1', 'Lathe #2; lathe #1')).toBe('Lathe #1; Lathe #2');
+        expect(mergeOrderNotes('', 'Urgent')).toBe('Urgent');
+
+        expect(
+            buildConsolidationKey({
+                inventory_item_id: 'abc123',
+                item_name: 'Bearing',
+                vendor_name: 'SKF Agencies'
+            })
+        ).toBe('cat::abc123::skf agencies');
+
+        expect(
+            buildConsolidationKey({
+                inventory_item_id: null,
+                item_name: 'Custom Seal',
+                model_number: 'S-20',
+                vendor_name: ''
+            })
+        ).toBe('custom::customseal::s20::unassigned vendor');
     });
 });
 
@@ -73,6 +97,30 @@ describe('Floor Order Routes (Integration via app.ts)', () => {
         expect(res.body.success).toBe(true);
         expect(spy).toHaveBeenCalledWith('UCP208', 40);
         expect(res.body.data[0].model_number).toBe('UCP 208');
+    });
+
+    it('GET /api/floor-orders/frequent returns most frequently ordered catalog items', async () => {
+        const mockFrequent = [
+            {
+                _id: '678400000000000000000001',
+                name: 'Pillow Block Bearing',
+                model_number: 'UCP 208',
+                vendor_name: 'SKF Agencies'
+            }
+        ];
+
+        const spy = vi
+            .spyOn(FloorOrderService, 'getFrequentCatalogItems')
+            .mockResolvedValue(mockFrequent as any);
+
+        const res = await request(app)
+            .get('/api/floor-orders/frequent?limit=8')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(spy).toHaveBeenCalledWith(8);
+        expect(res.body.data).toHaveLength(1);
     });
 
     it('GET /api/floor-orders returns persisted floor orders', async () => {

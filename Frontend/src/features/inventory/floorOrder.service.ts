@@ -151,6 +151,13 @@ export const searchFloorCatalog = async (query: string, limit = 40): Promise<Cat
     return response.data?.data || [];
 };
 
+export const getFrequentCatalogItems = async (limit = 10): Promise<CatalogSearchItem[]> => {
+    const response = await api.get('/floor-orders/frequent', {
+        params: { limit }
+    });
+    return response.data?.data || [];
+};
+
 export const getFloorOrders = async (status?: FloorOrderStatus | 'ALL'): Promise<FloorOrder[]> => {
     const params = status && status !== 'ALL' ? { status } : undefined;
     const response = await api.get('/floor-orders', { params });

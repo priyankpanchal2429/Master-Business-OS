@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
     searchCatalog,
+    getFrequentCatalogItems,
     listFloorOrders,
     createFloorOrderBatch,
     updateFloorOrder,
@@ -14,6 +15,7 @@ const router = Router();
 router.use(protect);
 
 router.get('/catalog', searchCatalog);
+router.get('/frequent', getFrequentCatalogItems);
 router.get('/', listFloorOrders);
 router.post('/batch', createFloorOrderBatch);
 router.patch('/vendor-ordered', markVendorOrdered);

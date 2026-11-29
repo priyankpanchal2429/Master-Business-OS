@@ -10,10 +10,15 @@ import {
     extractApiErrorMessage,
     formatModelAndSize,
     getFloorOrders,
+    getFrequentCatalogItems,
+    groupFloorOrdersByVendor,
     normalizeVendorName,
     searchFloorCatalog,
     submitFloorOrderBatch
 } from './floorOrder.service';
+import { shareOrDownloadVendorPdf } from './purchaseOrderPdf';
+
+const QUICK_NOTE_CHIPS = ['Urgent', 'Lathe', 'Welding', 'Store'] as const;
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -41,6 +46,9 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const [query, setQuery] = useState('');
     const [catalog, setCatalog] = useState<CatalogSearchItem[]>([]);
+    const [frequentItems, setFrequentItems] = useState<CatalogSearchItem[]>([]);
+    const [availableCategories, setAvailableCategories] = useState<string[]>([]);
+    const [selectedCategory, setSelectedCategory] = useState<string>('');
     const [loadingCatalog, setLoadingCatalog] = useState(true);
     const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -73,8 +81,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const loadRecentPending = useCallback(async () => {
         try {
-            const pending = await getFloorOrders('PENDING');
+            const [pending, frequent] = await Promise.all([
+                getFloorOrders('PENDING'),
+                getFrequentCatalogItems(10)
+            ]);
             setRecentOrders(pending);
+            setFrequentItems(frequent);
         } catch {
             // Non-blocking badge refresh
         }
@@ -84,8 +96,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         setLoadingCatalog(true);
         setCatalogError(null);
         try {
-            const items = await searchFloorCatalog(searchTerm, 50);
+            const items = await searchFloorCatalog(searchTerm, searchTerm.trim() ? 50 : 100);
             setCatalog(items);
+            if (!searchTerm.trim()) {
+                const cats = Array.from(
+                    new Set(items.map(i => (i.category || '').trim()).filter(Boolean))
+                ).sort((a, b) => a.localeCompare(b));
+                setAvailableCategories(cats);
+            }
         } catch (err) {
             setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
         } finally {
@@ -113,6 +131,40 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         }
         return map;
     }, [cart]);
+
+    const displayedCatalog = useMemo(() => {
+        if (!selectedCategory) return catalog;
+        return catalog.filter(item => (item.category || '').trim() === selectedCategory);
+    }, [catalog, selectedCategory]);
+
+    const pendingVendorGroups = useMemo(
+        () => groupFloorOrdersByVendor(recentOrders),
+        [recentOrders]
+    );
+
+    const handleSharePendingVendorPdf = async (vendorName: string, orders: FloorOrder[]) => {
+        try {
+            const res = await shareOrDownloadVendorPdf(vendorName, orders);
+            if (res.mode === 'shared') {
+                showToast(`Shared ${res.summary.filename}`, 'success');
+            } else if (res.mode === 'downloaded') {
+                showToast(`Saved ${res.summary.filename}`, 'success');
+            }
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to export vendor PDF'), 'error');
+        }
+    };
+
+    const toggleQuickNote = (localKey: string, currentNotes: string | undefined, tag: string) => {
+        const existingParts = (currentNotes || '')
+            .split(';')
+            .map(s => s.trim())
+            .filter(Boolean);
+        const idx = existingParts.findIndex(p => p.toLowerCase() === tag.toLowerCase());
+        const nextParts =
+            idx >= 0 ? existingParts.filter((_, i) => i !== idx) : [...existingParts, tag];
+        updateCartField(localKey, 'notes', nextParts.join('; '));
+    };
 
     const totalCartQty = useMemo(
         () => cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
@@ -323,10 +375,41 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         <span>Custom</span>
                     </button>
                 </div>
+
+                {/* Quick Category Filter Pills */}
+                {availableCategories.length > 0 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedCategory('')}
+                            className={`h-7 px-3 rounded-full text-xs font-bold shrink-0 transition-colors ${
+                                selectedCategory === ''
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border'
+                            }`}
+                        >
+                            All
+                        </button>
+                        {availableCategories.map(cat => (
+                            <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setSelectedCategory(prev => (prev === cat ? '' : cat))}
+                                className={`h-7 px-3 rounded-full text-xs font-bold shrink-0 transition-colors ${
+                                    selectedCategory === cat
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border'
+                                }`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </header>
 
             <main className="max-w-2xl mx-auto px-4 pt-4 space-y-3">
-                {/* Collapsible Synced Office Queue Drawer */}
+                {/* Collapsible Synced Office Queue Drawer (Grouped by Vendor with Share PDF) */}
                 {showSyncedDrawer && (
                     <section className="bg-white dark:bg-dark-card rounded-2xl border border-amber-200 dark:border-amber-800/50 p-4 shadow-sm space-y-3">
                         <div className="flex items-center justify-between">
@@ -347,30 +430,107 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             </button>
                         </div>
 
-                        {recentOrders.length === 0 ? (
+                        {pendingVendorGroups.length === 0 ? (
                             <p className="text-xs text-slate-500 dark:text-dark-muted py-2">
                                 No pending floor orders right now.
                             </p>
                         ) : (
-                            <div className="divide-y divide-slate-100 dark:divide-dark-border max-h-56 overflow-y-auto">
-                                {recentOrders.map(ord => (
-                                    <div key={ord._id} className="py-2 flex items-center justify-between gap-3 text-xs">
-                                        <div className="min-w-0">
-                                            <div className="font-bold text-slate-900 dark:text-dark-text truncate">
-                                                {ord.item_name}
+                            <div className="space-y-3 max-h-64 overflow-y-auto pr-0.5">
+                                {pendingVendorGroups.map(group => (
+                                    <div
+                                        key={group.vendorName}
+                                        className="rounded-xl border border-slate-200 dark:border-dark-border p-2.5 space-y-2"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="text-xs font-black text-slate-900 dark:text-dark-text truncate">
+                                                    {group.vendorName}
+                                                </div>
+                                                <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                                    {group.orders.length} items · Qty: {group.totalQty}
+                                                </div>
                                             </div>
-                                            <div className="text-slate-500 dark:text-dark-muted truncate">
-                                                {ord.vendor_name}
-                                                {formatModelAndSize(ord) !== '-' ? ` · ${formatModelAndSize(ord)}` : ''}
-                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSharePendingVendorPdf(group.vendorName, group.orders)
+                                                }
+                                                className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+                                            >
+                                                <Icons.Download className="w-3.5 h-3.5" />
+                                                <span>Share PDF</span>
+                                            </button>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
-                                            Qty: {ord.quantity}
-                                        </span>
+                                        <div className="divide-y divide-slate-100 dark:divide-dark-border">
+                                            {group.orders.map(ord => (
+                                                <div key={ord._id} className="py-1.5 flex items-center justify-between gap-2 text-xs">
+                                                    <div className="min-w-0">
+                                                        <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                                                            {ord.item_name}
+                                                        </div>
+                                                        {formatModelAndSize(ord) !== '-' && (
+                                                            <div className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
+                                                                {formatModelAndSize(ord)}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
+                                                        Qty: {ord.quantity}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         )}
+                    </section>
+                )}
+
+                {/* Most Ordered Quick-Repeat Shelf */}
+                {!query.trim() && !selectedCategory && frequentItems.length > 0 && (
+                    <section className="space-y-2">
+                        <div className="flex items-center justify-between px-0.5">
+                            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                                Frequently Ordered (1-Tap Add)
+                            </h2>
+                        </div>
+                        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                            {frequentItems.map(item => {
+                                const inCart = cartByCatalogId.get(item._id);
+                                return (
+                                    <button
+                                        key={`freq_${item._id}`}
+                                        type="button"
+                                        onClick={() => addOrIncrementCatalogItem(item)}
+                                        className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all active:scale-95 ${
+                                            inCart
+                                                ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-800 dark:text-blue-200'
+                                                : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-800 dark:text-dark-text'
+                                        }`}
+                                    >
+                                        {item.image_url && (
+                                            <img
+                                                src={item.image_url}
+                                                alt={item.name}
+                                                className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 shrink-0"
+                                            />
+                                        )}
+                                        <div className="max-w-[140px]">
+                                            <div className="text-xs font-bold truncate">{item.name}</div>
+                                            {formatModelAndSize(item) !== '-' && (
+                                                <div className="text-[10px] text-slate-500 dark:text-dark-muted truncate">
+                                                    {formatModelAndSize(item)}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <span className="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black shrink-0">
+                                            {inCart ? inCart.quantity : '+'}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </section>
                 )}
 
@@ -462,7 +622,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             />
                         ))}
                     </div>
-                ) : catalog.length === 0 ? (
+                ) : displayedCatalog.length === 0 ? (
                     <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-8 text-center space-y-3">
                         <Icons.Search className="w-8 h-8 text-slate-300 mx-auto" />
                         <div>
@@ -486,7 +646,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </div>
                 ) : (
                     <div className="space-y-2.5">
-                        {catalog.map(item => {
+                        {displayedCatalog.map(item => {
                             const inCart = cartByCatalogId.get(item._id);
                             const spec = formatModelAndSize(item);
                             const vendorLabel = normalizeVendorName(item.vendor_name);
@@ -585,14 +745,39 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     </div>
 
                                     {inCart && (
-                                        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-dark-border flex flex-col sm:flex-row gap-2">
+                                        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-dark-border space-y-2">
                                             <input
                                                 type="text"
                                                 placeholder="Worker / machine note (optional)..."
                                                 value={inCart.notes || ''}
                                                 onChange={e => updateCartField(inCart.localKey, 'notes', e.target.value)}
-                                                className="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium"
+                                                className="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium"
                                             />
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {QUICK_NOTE_CHIPS.map(chip => {
+                                                    const isSelected = (inCart.notes || '')
+                                                        .toLowerCase()
+                                                        .split(';')
+                                                        .map(s => s.trim())
+                                                        .includes(chip.toLowerCase());
+                                                    return (
+                                                        <button
+                                                            key={chip}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                toggleQuickNote(inCart.localKey, inCart.notes, chip)
+                                                            }
+                                                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                                                                isSelected
+                                                                    ? 'bg-blue-600 text-white'
+                                                                    : 'bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-300'
+                                                            }`}
+                                                        >
+                                                            {isSelected ? `✓ ${chip}` : `+ ${chip}`}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
                                     )}
                                 </div>

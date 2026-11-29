@@ -82,6 +82,39 @@ export function normalizeVendorName(vendorName?: string | null): string {
     return cleaned || 'Unassigned Vendor';
 }
 
+export function mergeOrderNotes(existingNotes?: string | null, incomingNotes?: string | null): string {
+    const rawParts = [
+        ...(existingNotes || '').split(';'),
+        ...(incomingNotes || '').split(';')
+    ]
+        .map(p => p.trim())
+        .filter(Boolean);
+
+    const seen = new Set<string>();
+    const merged: string[] = [];
+    for (const part of rawParts) {
+        const key = part.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(part);
+        }
+    }
+    return merged.join('; ');
+}
+
+export function buildConsolidationKey(item: {
+    inventory_item_id?: string | mongoose.Types.ObjectId | null;
+    item_name: string;
+    model_number?: string;
+    vendor_name: string;
+}): string {
+    const vendorKey = normalizeVendorName(item.vendor_name).toLowerCase();
+    if (item.inventory_item_id) {
+        return `cat::${String(item.inventory_item_id)}::${vendorKey}`;
+    }
+    return `custom::${normalizeSearchText(item.item_name)}::${normalizeSearchText(item.model_number)}::${vendorKey}`;
+}
+
 export class FloorOrderService {
     static async searchCatalog(query: string, limit = 40) {
         const safeLimit = Math.min(Math.max(Number(limit) || 40, 1), 100);
@@ -93,6 +126,40 @@ export class FloorOrderService {
         return items
             .filter(item => matchesNormalizedQuery(item, query))
             .slice(0, safeLimit);
+    }
+
+    static async getFrequentCatalogItems(limit = 10) {
+        const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 25);
+        const stats = await FloorOrder.aggregate([
+            { $match: { inventory_item_id: { $ne: null } } },
+            {
+                $group: {
+                    _id: '$inventory_item_id',
+                    orderCount: { $sum: 1 },
+                    lastOrderedAt: { $max: '$createdAt' }
+                }
+            },
+            { $sort: { orderCount: -1, lastOrderedAt: -1 } },
+            { $limit: safeLimit }
+        ]);
+
+        if (!stats.length) {
+            return [];
+        }
+
+        const ids = stats.map(s => s._id);
+        const items = await InventoryItem.find({ _id: { $in: ids }, deleted_at: null })
+            .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
+            .lean();
+
+        const itemMap = new Map<string, (typeof items)[number]>();
+        for (const item of items) {
+            itemMap.set(String(item._id), item);
+        }
+
+        return stats
+            .map(s => itemMap.get(String(s._id)))
+            .filter((item): item is NonNullable<typeof item> => Boolean(item));
     }
 
     static async listOrders(filters?: { status?: string; vendor?: string }): Promise<IFloorOrder[]> {
@@ -127,7 +194,7 @@ export class FloorOrderService {
             }
         }
 
-        const docsToInsert = items.map((item, idx) => {
+        const prepared = items.map((item, idx) => {
             const catalogItem = item.inventory_item_id ? catalogMap.get(String(item.inventory_item_id)) : undefined;
             const itemName = (item.item_name || catalogItem?.name || '').trim();
             if (!itemName) {
@@ -156,8 +223,55 @@ export class FloorOrderService {
             };
         });
 
-        const inserted = await FloorOrder.insertMany(docsToInsert);
-        return inserted as unknown as IFloorOrder[];
+        // Consolidate duplicate items inside the submitted batch itself
+        const batchMap = new Map<string, (typeof prepared)[number]>();
+        for (const entry of prepared) {
+            const key = buildConsolidationKey(entry);
+            const existing = batchMap.get(key);
+            if (existing) {
+                existing.quantity += entry.quantity;
+                existing.notes = mergeOrderNotes(existing.notes, entry.notes);
+            } else {
+                batchMap.set(key, { ...entry });
+            }
+        }
+
+        const results: IFloorOrder[] = [];
+        const customPendingCache = await FloorOrder.find({
+            status: 'PENDING',
+            inventory_item_id: null
+        });
+
+        for (const entry of batchMap.values()) {
+            let existingPending: IFloorOrder | null = null;
+
+            if (entry.inventory_item_id) {
+                existingPending = await FloorOrder.findOne({
+                    status: 'PENDING',
+                    inventory_item_id: entry.inventory_item_id,
+                    vendor_name: entry.vendor_name
+                });
+            } else {
+                const entryKey = buildConsolidationKey(entry);
+                existingPending =
+                    customPendingCache.find(c => buildConsolidationKey(c) === entryKey) || null;
+            }
+
+            if (existingPending) {
+                existingPending.quantity += entry.quantity;
+                existingPending.notes = mergeOrderNotes(existingPending.notes, entry.notes);
+                const saved = await existingPending.save();
+                results.push(saved);
+            } else {
+                const created = await FloorOrder.create(entry);
+                if (!created.inventory_item_id) {
+                    customPendingCache.push(created);
+                }
+                results.push(created);
+            }
+        }
+
+        return results;
     }
 
     static async updateOrder(id: string, updates: FloorOrderUpdateInput): Promise<IFloorOrder | null> {

@@ -12,6 +12,16 @@ export const searchCatalog = async (req: Request, res: Response): Promise<void> 
     }
 };
 
+export const getFrequentCatalogItems = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 10;
+        const items = await FloorOrderService.getFrequentCatalogItems(limit);
+        res.json({ success: true, data: items });
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: error.message || 'Failed to load frequent catalog items' });
+    }
+};
+
 export const listFloorOrders = async (req: Request, res: Response): Promise<void> => {
     try {
         const status = typeof req.query.status === 'string' ? req.query.status : undefined;
