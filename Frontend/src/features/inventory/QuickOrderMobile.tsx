@@ -101,6 +101,17 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [zoomedImage, setZoomedImage] = useState<{ url: string; name: string } | null>(null);
     const [selectedDetailItem, setSelectedDetailItem] = useState<CatalogSearchItem | null>(null);
     const [detailQty, setDetailQty] = useState<number>(1);
+    const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(() => new Set());
+
+    const markImageFailed = useCallback((url?: string) => {
+        if (!url) return;
+        setFailedImageUrls(prev => {
+            if (prev.has(url)) return prev;
+            const next = new Set(prev);
+            next.add(url);
+            return next;
+        });
+    }, []);
 
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -721,11 +732,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                             : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-800 dark:text-dark-text hover:border-slate-300 dark:hover:border-slate-600'
                                     }`}
                                 >
-                                    {item.image_url && (
+                                    {item.image_url && !failedImageUrls.has(item.image_url) && (
                                         <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center p-0.5 shrink-0">
                                             <img
                                                 src={item.image_url}
                                                 alt={item.name}
+                                                onError={() => markImageFailed(item.image_url)}
                                                 className="w-full h-full object-contain"
                                             />
                                         </div>
@@ -821,23 +833,24 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     {/* Neutral-Framed Thumbnail */}
                                     <div
                                         className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 p-1 sm:p-1.5 ${
-                                            item.image_url
+                                            item.image_url && !failedImageUrls.has(item.image_url)
                                                 ? 'bg-white border-slate-200/90 dark:border-slate-700/80 shadow-inner'
                                                 : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border'
                                         }`}
                                     >
-                                        {item.image_url ? (
+                                        {item.image_url && !failedImageUrls.has(item.image_url) ? (
                                             <img
                                                 src={item.image_url}
                                                 alt={item.name}
                                                 loading="lazy"
                                                 decoding="async"
+                                                onError={() => markImageFailed(item.image_url)}
                                                 className="w-full h-full object-contain"
                                             />
                                         ) : (
                                             <Icons.Inventory
                                                 className={`w-5 h-5 sm:w-6 sm:h-6 text-slate-300 dark:text-slate-600 ${
-                                                    item.has_inline_image ? 'animate-pulse' : ''
+                                                    item.has_inline_image && !item.image_url ? 'animate-pulse' : ''
                                                 }`}
                                             />
                                         )}
@@ -1017,10 +1030,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     {/* Image & Title Header */}
                     <div className="flex flex-col items-center text-center pt-1 space-y-3">
                         <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2.5 overflow-hidden shadow-xs">
-                            {selectedDetailItem.image_url ? (
+                            {selectedDetailItem.image_url && !failedImageUrls.has(selectedDetailItem.image_url) ? (
                                 <img
                                     src={selectedDetailItem.image_url}
                                     alt={selectedDetailItem.name}
+                                    onError={() => markImageFailed(selectedDetailItem.image_url)}
                                     onClick={() =>
                                         setZoomedImage({
                                             url: selectedDetailItem.image_url!,

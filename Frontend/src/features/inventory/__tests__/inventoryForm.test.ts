@@ -5,6 +5,7 @@ import {
     mergeCompactWithHydratedImages,
     toCompactSnapshotItem
 } from '../inventory.service';
+import { collectNextHydrationWork } from '../useProgressiveImageHydration';
 import { fitImageDimensions } from '../../../utils/imageCompression';
 
 describe('InventoryForm payload and numeric helpers', () => {
@@ -91,5 +92,27 @@ describe('InventoryForm payload and numeric helpers', () => {
     it('scales oversized images proportionally without upscaling smaller ones', () => {
         expect(fitImageDimensions(1600, 800, 800)).toEqual({ width: 800, height: 400 });
         expect(fitImageDimensions(640, 480, 800)).toEqual({ width: 640, height: 480 });
+    });
+
+    it('collects prioritized hydration batches and serves previously hydrated items from cache', () => {
+        const cachedImages = new Map<string, string>([['cached-id', 'data:image/webp;base64,cached']]);
+        const completedIds = new Set<string>(['done-id']);
+
+        const prioritized = [
+            { _id: 'p1', image_url: '', has_inline_image: true },
+            { _id: 'cached-id', image_url: '', has_inline_image: true },
+            { _id: 'done-id', image_url: '', has_inline_image: true },
+        ];
+        const all = [
+            ...prioritized,
+            { _id: 'a1', image_url: '', has_inline_image: true },
+            { _id: 'a2', image_url: '', has_inline_image: true },
+            { _id: 'no-img', image_url: '', has_inline_image: false },
+        ];
+
+        const work = collectNextHydrationWork(prioritized, all, completedIds, cachedImages, 2);
+
+        expect(work.cachedHits).toEqual({ 'cached-id': 'data:image/webp;base64,cached' });
+        expect(work.nextBatch).toEqual(['p1', 'a1']);
     });
 });

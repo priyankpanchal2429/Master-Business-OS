@@ -15,9 +15,45 @@ interface UseProgressiveImageHydrationOptions<T extends HydratableCatalogItem> {
     batchSize?: number;
 }
 
+export function collectNextHydrationWork<T extends HydratableCatalogItem>(
+    prioritizedItems: T[],
+    allItems: T[],
+    completedIds: Set<string>,
+    cachedImages: Map<string, string>,
+    batchSize: number
+): { cachedHits: Record<string, string>; nextBatch: string[] } {
+    const cachedHits: Record<string, string> = {};
+    const nextBatch: string[] = [];
+    const seen = new Set<string>();
+
+    const inspectItem = (item: T) => {
+        if (!item.has_inline_image || item.image_url) return;
+        const idStr = String(item._id);
+
+        const cached = cachedImages.get(idStr);
+        if (cached) {
+            cachedHits[idStr] = cached;
+            return;
+        }
+
+        if (seen.has(idStr) || completedIds.has(idStr) || nextBatch.length >= batchSize) {
+            return;
+        }
+        seen.add(idStr);
+        nextBatch.push(idStr);
+    };
+
+    prioritizedItems.forEach(inspectItem);
+    if (nextBatch.length < batchSize) {
+        allItems.forEach(inspectItem);
+    }
+
+    return { cachedHits, nextBatch };
+}
+
 /**
- * Progressively fetches inline Base64 product images in small batches via POST /inventory/items/images,
- * prioritizing currently visible items so cards paint immediately without blocking initial load.
+ * Progressively fetches inline Base64 product images in small batches via POST /inventory/items/images.
+ * Uses a single unmount-safe queue worker so concurrent catalog/list updates never drop in-flight batches.
  */
 export function useProgressiveImageHydration<T extends HydratableCatalogItem>({
     enabled,
@@ -26,59 +62,91 @@ export function useProgressiveImageHydration<T extends HydratableCatalogItem>({
     onBatchHydrated,
     batchSize = 20
 }: UseProgressiveImageHydrationOptions<T>): void {
-    const hydratedAttemptedRef = useRef<Set<string>>(new Set());
+    const isMountedRef = useRef(true);
+    const isRunningRef = useRef(false);
+    const completedIdsRef = useRef<Set<string>>(new Set());
+    const hydratedCacheRef = useRef<Map<string, string>>(new Map());
+
+    const latestEnabledRef = useRef(enabled);
+    const latestPrioritizedRef = useRef(prioritizedItems);
+    const latestAllRef = useRef(allItems);
+    const latestBatchSizeRef = useRef(batchSize);
     const onBatchHydratedRef = useRef(onBatchHydrated);
 
+    latestEnabledRef.current = enabled;
+    latestPrioritizedRef.current = prioritizedItems;
+    latestAllRef.current = allItems;
+    latestBatchSizeRef.current = batchSize;
+    onBatchHydratedRef.current = onBatchHydrated;
+
     useEffect(() => {
-        onBatchHydratedRef.current = onBatchHydrated;
-    }, [onBatchHydrated]);
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            isRunningRef.current = false;
+        };
+    }, []);
 
     useEffect(() => {
         if (!enabled || allItems.length === 0) return;
 
-        const queue: string[] = [];
-        const seen = new Set<string>();
+        // Immediately patch any newly loaded items (e.g., frequentItems or refreshed catalog) from memory cache
+        const { cachedHits } = collectNextHydrationWork(
+            prioritizedItems,
+            allItems,
+            completedIdsRef.current,
+            hydratedCacheRef.current,
+            batchSize
+        );
+        if (Object.keys(cachedHits).length > 0) {
+            onBatchHydratedRef.current(cachedHits);
+        }
 
-        const enqueueIfNeeded = (item: T) => {
-            const idStr = String(item._id);
-            if (seen.has(idStr) || hydratedAttemptedRef.current.has(idStr)) return;
-            if (item.has_inline_image && !item.image_url) {
-                seen.add(idStr);
-                queue.push(idStr);
-            }
-        };
+        if (isRunningRef.current) return;
+        isRunningRef.current = true;
 
-        prioritizedItems.forEach(enqueueIfNeeded);
-        allItems.forEach(enqueueIfNeeded);
+        const drainQueue = async () => {
+            try {
+                while (isMountedRef.current && latestEnabledRef.current) {
+                    const work = collectNextHydrationWork(
+                        latestPrioritizedRef.current,
+                        latestAllRef.current,
+                        completedIdsRef.current,
+                        hydratedCacheRef.current,
+                        latestBatchSizeRef.current
+                    );
 
-        if (queue.length === 0) return;
+                    if (Object.keys(work.cachedHits).length > 0) {
+                        onBatchHydratedRef.current(work.cachedHits);
+                    }
 
-        let cancelled = false;
+                    if (work.nextBatch.length === 0) {
+                        break;
+                    }
 
-        const runBatches = async () => {
-            for (let i = 0; i < queue.length; i += batchSize) {
-                if (cancelled) return;
-                const batch = queue.slice(i, i + batchSize);
-                batch.forEach(id => hydratedAttemptedRef.current.add(id));
+                    const imageMap = await getInventoryItemImages(work.nextBatch);
+                    if (!isMountedRef.current) {
+                        return;
+                    }
 
-                try {
-                    const imageMap = await getInventoryItemImages(batch);
-                    if (cancelled) return;
+                    work.nextBatch.forEach(id => completedIdsRef.current.add(id));
+                    for (const [id, url] of Object.entries(imageMap)) {
+                        if (url) {
+                            hydratedCacheRef.current.set(id, url);
+                        }
+                    }
+
                     if (Object.keys(imageMap).length > 0) {
                         onBatchHydratedRef.current(imageMap);
                     }
-                } catch {
-                    // Allow retry on subsequent render if transient failure occurs
-                    batch.forEach(id => hydratedAttemptedRef.current.delete(id));
-                    return;
                 }
+            } catch {
+                // Keep unfinished batch unmarked so future updates can retry cleanly
+            } finally {
+                isRunningRef.current = false;
             }
         };
 
-        runBatches();
-
-        return () => {
-            cancelled = true;
-        };
+        drainQueue();
     }, [enabled, prioritizedItems, allItems, batchSize]);
 }
