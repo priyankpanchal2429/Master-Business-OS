@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-    color-scheme: light;
+    color-scheme: only light;
 
     /* Brand Colors (Light Mode Optimized) */
     --primary: #000000;

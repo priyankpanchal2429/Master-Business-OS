@@ -1215,7 +1215,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         )}
                         <button
                             type="button"
-                            onClick={() => setIsDarkMode(prev => !prev)}
+                            onClick={() => {
+                                const next = !isDarkMode;
+                                applyThemePreference(next);
+                                setIsDarkMode(next);
+                            }}
                             className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
                             title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                             aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
