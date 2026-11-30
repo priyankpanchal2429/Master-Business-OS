@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 
 import {
+    applyHydratedImageMap,
     getInventoryItems,
     getInventoryItemImages,
     createItem,
@@ -20,6 +21,7 @@ import {
     writeInventorySnapshot,
     InventoryItem
 } from './inventory.service';
+import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
 import { getFloorOrders } from './floorOrder.service';
@@ -43,7 +45,6 @@ const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('
 export const Inventory: React.FC = () => {
     const [initialSnapshot] = useState<InventoryItem[] | null>(() => readInventorySnapshot());
     const latestItemsRef = useRef<InventoryItem[] | null>(initialSnapshot);
-    const hydratedImageIdsRef = useRef<Set<string>>(new Set());
 
     // Fetch compact catalog metadata first (omits multi-MB inline images) for fast first paint
     const fetchInventory = useCallback(async () => {
@@ -216,58 +217,21 @@ export const Inventory: React.FC = () => {
         return () => observer.disconnect();
     }, [hasMoreItems, displayedItems.length]);
 
-    // Progressively hydrate inline Base64 images in small batches, prioritizing visible cards first
-    useEffect(() => {
-        if (activeTab !== 'catalog' || itemList.length === 0) return;
+    const handleBatchHydrated = useCallback(
+        (imageMap: Record<string, string>) => {
+            if (!latestItemsRef.current) return;
+            setInventory(applyHydratedImageMap(latestItemsRef.current, imageMap));
+        },
+        [setInventory]
+    );
 
-        const prioritizedIds: string[] = [];
-        const seen = new Set<string>();
-        const queueIfMissing = (item: InventoryItem) => {
-            const idStr = String(item._id);
-            if (seen.has(idStr) || hydratedImageIdsRef.current.has(idStr)) return;
-            if (item.has_inline_image && !item.image_url) {
-                seen.add(idStr);
-                prioritizedIds.push(idStr);
-            }
-        };
-
-        displayedItems.forEach(queueIfMissing);
-        filteredItems.forEach(queueIfMissing);
-
-        if (prioritizedIds.length === 0) return;
-
-        let cancelled = false;
-
-        const hydrateNextBatches = async () => {
-            for (let i = 0; i < prioritizedIds.length; i += IMAGE_HYDRATION_BATCH_SIZE) {
-                if (cancelled) return;
-                const batch = prioritizedIds.slice(i, i + IMAGE_HYDRATION_BATCH_SIZE);
-                batch.forEach(id => hydratedImageIdsRef.current.add(id));
-
-                try {
-                    const imageMap = await getInventoryItemImages(batch);
-                    if (cancelled) return;
-                    const returnedIds = Object.keys(imageMap);
-                    if (returnedIds.length > 0 && latestItemsRef.current) {
-                        const nextList = latestItemsRef.current.map(item => {
-                            const fetched = imageMap[String(item._id)];
-                            return fetched ? { ...item, image_url: fetched } : item;
-                        });
-                        setInventory(nextList);
-                    }
-                } catch {
-                    // Allow retry on future render if transient failure
-                    batch.forEach(id => hydratedImageIdsRef.current.delete(id));
-                    return;
-                }
-            }
-        };
-
-        hydrateNextBatches();
-        return () => {
-            cancelled = true;
-        };
-    }, [activeTab, displayedItems, filteredItems, itemList.length, setInventory]);
+    useProgressiveImageHydration({
+        enabled: activeTab === 'catalog',
+        prioritizedItems: displayedItems,
+        allItems: filteredItems,
+        onBatchHydrated: handleBatchHydrated,
+        batchSize: IMAGE_HYDRATION_BATCH_SIZE
+    });
 
     const resetFilters = () => {
         setSearchQuery('');

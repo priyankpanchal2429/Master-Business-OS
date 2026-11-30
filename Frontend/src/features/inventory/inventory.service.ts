@@ -34,10 +34,18 @@ export interface StockMovement {
 const INVENTORY_SNAPSHOT_KEY = 'masteros_inventory_compact_snapshot_v1';
 const INLINE_SNAPSHOT_MAX_URL_LENGTH = 2048;
 
+export interface CompactableCatalogItem {
+    _id: string;
+    image_url?: string;
+    has_inline_image?: boolean;
+}
+
 // Helper to map _id to id
 const mapItem = (item: { _id: string } & Partial<InventoryItem>): InventoryItem => ({ ...item, id: item._id } as InventoryItem);
 
-export const toCompactSnapshotItem = (item: InventoryItem): InventoryItem => {
+export const toCompactSnapshotItem = <T extends CompactableCatalogItem>(
+    item: T
+): T & { has_inline_image?: boolean } => {
     const isLargeInlineImage = (item.image_url || '').length > INLINE_SNAPSHOT_MAX_URL_LENGTH;
     if (!isLargeInlineImage) {
         return item;
@@ -49,10 +57,23 @@ export const toCompactSnapshotItem = (item: InventoryItem): InventoryItem => {
     };
 };
 
-export const mergeCompactWithHydratedImages = (
-    freshItems: InventoryItem[],
-    previousItems?: InventoryItem[] | null
-): InventoryItem[] => {
+export const applyHydratedImageMap = <T extends { _id: string; image_url?: string }>(
+    items: T[],
+    imageMap: Record<string, string>
+): T[] => {
+    if (!imageMap || Object.keys(imageMap).length === 0) {
+        return items;
+    }
+    return items.map(item => {
+        const fetched = imageMap[String(item._id)];
+        return fetched ? { ...item, image_url: fetched } : item;
+    });
+};
+
+export const mergeCompactWithHydratedImages = <T extends CompactableCatalogItem>(
+    freshItems: T[],
+    previousItems?: T[] | null
+): T[] => {
     if (!previousItems || previousItems.length === 0) {
         return freshItems;
     }
@@ -75,23 +96,31 @@ export const mergeCompactWithHydratedImages = (
     });
 };
 
-export const readInventorySnapshot = (): InventoryItem[] | null => {
+export const readInventorySnapshot = <T extends CompactableCatalogItem = InventoryItem>(
+    storageKey = INVENTORY_SNAPSHOT_KEY
+): T[] | null => {
     if (typeof window === 'undefined' || !window.localStorage) return null;
     try {
-        const raw = window.localStorage.getItem(INVENTORY_SNAPSHOT_KEY);
+        const raw = window.localStorage.getItem(storageKey);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.map(mapItem) : null;
+        if (!Array.isArray(parsed)) return null;
+        return storageKey === INVENTORY_SNAPSHOT_KEY
+            ? (parsed.map(mapItem) as unknown as T[])
+            : (parsed as T[]);
     } catch {
         return null;
     }
 };
 
-export const writeInventorySnapshot = (items: InventoryItem[]): void => {
+export const writeInventorySnapshot = <T extends CompactableCatalogItem = InventoryItem>(
+    items: T[],
+    storageKey = INVENTORY_SNAPSHOT_KEY
+): void => {
     if (typeof window === 'undefined' || !window.localStorage) return;
     try {
         const compactList = items.map(toCompactSnapshotItem);
-        window.localStorage.setItem(INVENTORY_SNAPSHOT_KEY, JSON.stringify(compactList));
+        window.localStorage.setItem(storageKey, JSON.stringify(compactList));
     } catch {
         // Ignore storage quota or privacy-mode errors gracefully
     }

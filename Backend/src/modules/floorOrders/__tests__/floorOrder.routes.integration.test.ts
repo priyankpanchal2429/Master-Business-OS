@@ -99,6 +99,20 @@ describe('Floor Order Routes (Integration via app.ts)', () => {
         expect(res.body.data[0].model_number).toBe('UCP 208');
     });
 
+    it('GET /api/floor-orders/catalog passes compact=true when compact=1 is set', async () => {
+        const spy = vi
+            .spyOn(FloorOrderService, 'searchCatalog')
+            .mockResolvedValue([{ _id: '1', name: 'Bolt', image_url: '', has_inline_image: true }] as any);
+
+        const res = await request(app)
+            .get('/api/floor-orders/catalog?q=&limit=1000&compact=1')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(spy).toHaveBeenCalledWith('', 1000, true);
+        expect(res.body.data[0].has_inline_image).toBe(true);
+    });
+
     it('GET /api/floor-orders/frequent returns most frequently ordered catalog items', async () => {
         const mockFrequent = [
             {
@@ -121,6 +135,19 @@ describe('Floor Order Routes (Integration via app.ts)', () => {
         expect(res.body.success).toBe(true);
         expect(spy).toHaveBeenCalledWith(8);
         expect(res.body.data).toHaveLength(1);
+    });
+
+    it('GET /api/floor-orders/frequent passes compact=true when compact=1 is set', async () => {
+        const spy = vi
+            .spyOn(FloorOrderService, 'getFrequentCatalogItems')
+            .mockResolvedValue([{ _id: '1', name: 'Bearing', image_url: '', has_inline_image: true }] as any);
+
+        const res = await request(app)
+            .get('/api/floor-orders/frequent?limit=10&compact=1')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(spy).toHaveBeenCalledWith(10, true);
     });
 
     it('GET /api/floor-orders returns persisted floor orders', async () => {

@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { buildSubmitPayload, parseNumericField } from '../InventoryForm';
-import { mergeCompactWithHydratedImages, toCompactSnapshotItem } from '../inventory.service';
+import {
+    applyHydratedImageMap,
+    mergeCompactWithHydratedImages,
+    toCompactSnapshotItem
+} from '../inventory.service';
 import { fitImageDimensions } from '../../../utils/imageCompression';
 
 describe('InventoryForm payload and numeric helpers', () => {
@@ -75,6 +79,13 @@ describe('InventoryForm payload and numeric helpers', () => {
             [{ _id: '1', id: '1', name: 'Motor', image_url: largeBlob }]
         );
         expect(merged[0].image_url).toBe(largeBlob);
+
+        const hydrated = applyHydratedImageMap(
+            [{ _id: '1', name: 'Motor', image_url: '' }, { _id: '2', name: 'Bolt', image_url: '' }],
+            { '1': 'data:image/webp;base64,xyz' }
+        );
+        expect(hydrated[0].image_url).toBe('data:image/webp;base64,xyz');
+        expect(hydrated[1].image_url).toBe('');
     });
 
     it('scales oversized images proportionally without upscaling smaller ones', () => {

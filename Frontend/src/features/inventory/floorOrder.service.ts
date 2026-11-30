@@ -18,7 +18,11 @@ export interface CatalogSearchItem {
     reorder_level?: number;
     in_use?: string;
     description?: string;
+    has_inline_image?: boolean;
 }
+
+export const QUICK_ORDER_CATALOG_SNAPSHOT_KEY = 'masteros_quick_order_catalog_snapshot_v1';
+export const QUICK_ORDER_FREQUENT_SNAPSHOT_KEY = 'masteros_quick_order_frequent_snapshot_v1';
 
 export interface FloorOrder {
     _id: string;
@@ -181,17 +185,28 @@ export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup
     });
 }
 
-export const searchFloorCatalog = async (query: string, limit = 40): Promise<CatalogSearchItem[]> => {
-    const response = await api.get('/floor-orders/catalog', {
-        params: { q: query, limit }
-    });
+export const searchFloorCatalog = async (
+    query: string,
+    limit = 40,
+    options?: { compact?: boolean }
+): Promise<CatalogSearchItem[]> => {
+    const params: Record<string, string | number> = { q: query, limit };
+    if (options?.compact) {
+        params.compact = 1;
+    }
+    const response = await api.get('/floor-orders/catalog', { params });
     return response.data?.data || [];
 };
 
-export const getFrequentCatalogItems = async (limit = 10): Promise<CatalogSearchItem[]> => {
-    const response = await api.get('/floor-orders/frequent', {
-        params: { limit }
-    });
+export const getFrequentCatalogItems = async (
+    limit = 10,
+    options?: { compact?: boolean }
+): Promise<CatalogSearchItem[]> => {
+    const params: Record<string, number> = { limit };
+    if (options?.compact) {
+        params.compact = 1;
+    }
+    const response = await api.get('/floor-orders/frequent', { params });
     return response.data?.data || [];
 };
 

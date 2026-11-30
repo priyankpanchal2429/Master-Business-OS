@@ -5,7 +5,10 @@ export const searchCatalog = async (req: Request, res: Response): Promise<void> 
     try {
         const query = typeof req.query.q === 'string' ? req.query.q : '';
         const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 40;
-        const items = await FloorOrderService.searchCatalog(query, limit);
+        const compact = req.query.compact === '1' || req.query.compact === 'true';
+        const items = compact
+            ? await FloorOrderService.searchCatalog(query, limit, true)
+            : await FloorOrderService.searchCatalog(query, limit);
         res.json({ success: true, data: items });
     } catch (error: any) {
         res.status(500).json({ success: false, message: error.message || 'Failed to search inventory catalog' });
@@ -15,7 +18,10 @@ export const searchCatalog = async (req: Request, res: Response): Promise<void> 
 export const getFrequentCatalogItems = async (req: Request, res: Response): Promise<void> => {
     try {
         const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 10;
-        const items = await FloorOrderService.getFrequentCatalogItems(limit);
+        const compact = req.query.compact === '1' || req.query.compact === 'true';
+        const items = compact
+            ? await FloorOrderService.getFrequentCatalogItems(limit, true)
+            : await FloorOrderService.getFrequentCatalogItems(limit);
         res.json({ success: true, data: items });
     } catch (error: any) {
         res.status(500).json({ success: false, message: error.message || 'Failed to load frequent catalog items' });

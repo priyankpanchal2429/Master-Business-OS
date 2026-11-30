@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import FloorOrder, { FloorOrderStatus, IFloorOrder } from '../../models/FloorOrder';
 import { InventoryItem } from '../../models/Inventory';
+import { InventoryService } from '../inventory/inventory.service';
 
 export interface FloorOrderInput {
     inventory_item_id?: string | null;
@@ -116,19 +117,40 @@ export function buildConsolidationKey(item: {
 }
 
 export class FloorOrderService {
-    static async searchCatalog(query: string, limit = 1000) {
+    static async searchCatalog(query: string, limit = 1000, compact = false) {
         const safeLimit = Math.min(Math.max(Number(limit) || 1000, 1), 2000);
-        const items = await InventoryItem.find({ deleted_at: null })
-            .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
-            .sort({ name: 1 })
-            .lean();
+        const items = compact
+            ? await InventoryItem.aggregate([
+                { $match: { deleted_at: null } },
+                { $sort: { name: 1 } },
+                {
+                    $project: {
+                        _id: 1,
+                        name: 1,
+                        sku: 1,
+                        model_number: 1,
+                        size: 1,
+                        category: 1,
+                        vendor_name: 1,
+                        current_stock: 1,
+                        reorder_level: 1,
+                        in_use: 1,
+                        description: 1,
+                        ...InventoryService.buildCompactImageProjection()
+                    }
+                }
+            ])
+            : await InventoryItem.find({ deleted_at: null })
+                .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
+                .sort({ name: 1 })
+                .lean();
 
         return items
             .filter(item => matchesNormalizedQuery(item, query))
             .slice(0, safeLimit);
     }
 
-    static async getFrequentCatalogItems(limit = 10) {
+    static async getFrequentCatalogItems(limit = 10, compact = false) {
         const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 25);
         const stats = await FloorOrder.aggregate([
             { $match: { inventory_item_id: { $ne: null } } },
@@ -148,9 +170,29 @@ export class FloorOrderService {
         }
 
         const ids = stats.map(s => s._id);
-        const items = await InventoryItem.find({ _id: { $in: ids }, deleted_at: null })
-            .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
-            .lean();
+        const items = compact
+            ? await InventoryItem.aggregate([
+                { $match: { _id: { $in: ids }, deleted_at: null } },
+                {
+                    $project: {
+                        _id: 1,
+                        name: 1,
+                        sku: 1,
+                        model_number: 1,
+                        size: 1,
+                        category: 1,
+                        vendor_name: 1,
+                        current_stock: 1,
+                        reorder_level: 1,
+                        in_use: 1,
+                        description: 1,
+                        ...InventoryService.buildCompactImageProjection()
+                    }
+                }
+            ])
+            : await InventoryItem.find({ _id: { $in: ids }, deleted_at: null })
+                .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
+                .lean();
 
         const itemMap = new Map<string, (typeof items)[number]>();
         for (const item of items) {

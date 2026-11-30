@@ -181,9 +181,24 @@ export class InventoryService {
     private static readonly COMPACT_INLINE_IMAGE_THRESHOLD = 2048;
     private static readonly MAX_IMAGE_BATCH_SIZE = 50;
 
+    public static buildCompactImageProjection() {
+        const threshold = this.COMPACT_INLINE_IMAGE_THRESHOLD;
+        return {
+            has_inline_image: {
+                $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold]
+            },
+            image_url: {
+                $cond: [
+                    { $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold] },
+                    '',
+                    { $ifNull: ['$image_url', ''] }
+                ]
+            }
+        };
+    }
+
     static async getItems(options?: { compact?: boolean }) {
         if (options?.compact) {
-            const threshold = this.COMPACT_INLINE_IMAGE_THRESHOLD;
             return await InventoryItem.aggregate([
                 { $match: { deleted_at: null } },
                 { $sort: { name: 1 } },
@@ -205,16 +220,7 @@ export class InventoryService {
                         model_number: 1,
                         gst_rate: 1,
                         margin_rate: 1,
-                        has_inline_image: {
-                            $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold]
-                        },
-                        image_url: {
-                            $cond: [
-                                { $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold] },
-                                '',
-                                { $ifNull: ['$image_url', ''] }
-                            ]
-                        }
+                        ...this.buildCompactImageProjection()
                     }
                 }
             ]);

@@ -7,6 +7,8 @@ import {
     CatalogSearchItem,
     FloorOrder,
     FloorOrderCreateInput,
+    QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    QUICK_ORDER_FREQUENT_SNAPSHOT_KEY,
     extractApiErrorMessage,
     formatModelAndSize,
     getFloorOrders,
@@ -17,10 +19,25 @@ import {
     searchFloorCatalog,
     submitFloorOrderBatch
 } from './floorOrder.service';
-import { shareOrDownloadVendorPdf } from './purchaseOrderPdf';
+import {
+    applyHydratedImageMap,
+    getInventoryItemImages,
+    mergeCompactWithHydratedImages,
+    readInventorySnapshot,
+    writeInventorySnapshot
+} from './inventory.service';
+import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { CartEntry, QuickOrderCartList } from './QuickOrderCartList';
 
 const QUICK_NOTE_CHIPS = ['Urgent', 'Lathe', 'Welding', 'Store'] as const;
+const INITIAL_VISIBLE_COUNT = 30;
+const VISIBLE_BATCH_SIZE = 30;
+const PWA_IMAGE_HYDRATION_BATCH_SIZE = 20;
+
+const extractSortedCategories = (items: CatalogSearchItem[]): string[] =>
+    Array.from(new Set(items.map(i => (i.category || '').trim()).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b)
+    );
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -47,12 +64,24 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     }, [isDarkMode, embedded]);
 
     const [query, setQuery] = useState('');
-    const [catalog, setCatalog] = useState<CatalogSearchItem[]>([]);
-    const [frequentItems, setFrequentItems] = useState<CatalogSearchItem[]>([]);
-    const [availableCategories, setAvailableCategories] = useState<string[]>([]);
+    const [catalog, setCatalog] = useState<CatalogSearchItem[]>(
+        () => readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_CATALOG_SNAPSHOT_KEY) || []
+    );
+    const [frequentItems, setFrequentItems] = useState<CatalogSearchItem[]>(
+        () => readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_FREQUENT_SNAPSHOT_KEY) || []
+    );
+    const [availableCategories, setAvailableCategories] = useState<string[]>(() =>
+        extractSortedCategories(
+            readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_CATALOG_SNAPSHOT_KEY) || []
+        )
+    );
     const [selectedCategory, setSelectedCategory] = useState<string>('');
-    const [loadingCatalog, setLoadingCatalog] = useState(true);
+    const [loadingCatalog, setLoadingCatalog] = useState(() => catalog.length === 0);
+    const catalogCountRef = useRef(catalog.length);
+    catalogCountRef.current = catalog.length;
     const [catalogError, setCatalogError] = useState<string | null>(null);
+    const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+    const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
     const [cart, setCart] = useState<CartEntry[]>([]);
     const [cartOpen, setCartOpen] = useState(false);
@@ -123,27 +152,28 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         try {
             const [pending, frequent] = await Promise.all([
                 getFloorOrders('PENDING'),
-                getFrequentCatalogItems(10)
+                getFrequentCatalogItems(10, { compact: true })
             ]);
             setRecentOrders(pending);
-            setFrequentItems(frequent);
+            writeInventorySnapshot(frequent, QUICK_ORDER_FREQUENT_SNAPSHOT_KEY);
+            setFrequentItems(prev => mergeCompactWithHydratedImages(frequent, prev));
         } catch {
             // Non-blocking badge refresh
         }
     }, []);
 
     const loadCatalog = useCallback(async () => {
-        setLoadingCatalog(true);
         setCatalogError(null);
+        setLoadingCatalog(catalogCountRef.current === 0);
         try {
-            const items = await searchFloorCatalog('', 1000);
-            setCatalog(items);
-            const cats = Array.from(
-                new Set(items.map(i => (i.category || '').trim()).filter(Boolean))
-            ).sort((a, b) => a.localeCompare(b));
-            setAvailableCategories(cats);
+            const items = await searchFloorCatalog('', 1000, { compact: true });
+            writeInventorySnapshot(items, QUICK_ORDER_CATALOG_SNAPSHOT_KEY);
+            setCatalog(prev => mergeCompactWithHydratedImages(items, prev));
+            setAvailableCategories(extractSortedCategories(items));
         } catch (err) {
-            setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
+            if (catalogCountRef.current === 0) {
+                setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
+            }
         } finally {
             setLoadingCatalog(false);
         }
@@ -173,6 +203,58 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         });
     }, [catalog, selectedCategory, query]);
 
+    useEffect(() => {
+        setVisibleCount(INITIAL_VISIBLE_COUNT);
+    }, [query, selectedCategory]);
+
+    const visibleCatalog = useMemo(
+        () => displayedCatalog.slice(0, visibleCount),
+        [displayedCatalog, visibleCount]
+    );
+
+    const hasMoreCatalog = displayedCatalog.length > visibleCatalog.length;
+
+    useEffect(() => {
+        if (!hasMoreCatalog) return;
+        const sentinel = loadMoreSentinelRef.current;
+        if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries.some(e => e.isIntersecting)) {
+                    setVisibleCount(prev => prev + VISIBLE_BATCH_SIZE);
+                }
+            },
+            { rootMargin: '250px' }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [hasMoreCatalog, visibleCatalog.length]);
+
+    const prioritizedHydrationItems = useMemo(
+        () => [...frequentItems, ...visibleCatalog],
+        [frequentItems, visibleCatalog]
+    );
+
+    const allHydrationItems = useMemo(
+        () => [...frequentItems, ...catalog],
+        [frequentItems, catalog]
+    );
+
+    const handleBatchImagesHydrated = useCallback((imageMap: Record<string, string>) => {
+        setCatalog(prev => applyHydratedImageMap(prev, imageMap));
+        setFrequentItems(prev => applyHydratedImageMap(prev, imageMap));
+    }, []);
+
+    useProgressiveImageHydration({
+        enabled: true,
+        prioritizedItems: prioritizedHydrationItems,
+        allItems: allHydrationItems,
+        onBatchHydrated: handleBatchImagesHydrated,
+        batchSize: PWA_IMAGE_HYDRATION_BATCH_SIZE
+    });
+
     const pendingVendorGroups = useMemo(
         () => groupFloorOrdersByVendor(recentOrders),
         [recentOrders]
@@ -185,6 +267,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const handleSharePendingVendorPdf = async (vendorName: string, orders: FloorOrder[]) => {
         try {
+            const { shareOrDownloadVendorPdf } = await import('./purchaseOrderPdf');
             const res = await shareOrDownloadVendorPdf(vendorName, orders);
             if (res.mode === 'shared') {
                 showToast(`Shared ${res.summary.filename}`, 'success');
@@ -226,6 +309,18 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         const existing = cartByCatalogId.get(item._id);
         setDetailQty(existing ? existing.quantity : 1);
         setSelectedDetailItem(item);
+        if (item.has_inline_image && !item.image_url) {
+            getInventoryItemImages([item._id])
+                .then(imageMap => {
+                    const imgUrl = imageMap[String(item._id)];
+                    if (imgUrl) {
+                        setSelectedDetailItem(prev =>
+                            prev && prev._id === item._id ? { ...prev, image_url: imgUrl } : prev
+                        );
+                    }
+                })
+                .catch(() => {});
+        }
     };
 
     const handleSaveDetailItem = () => {
@@ -698,7 +793,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
             ) : (
                 <div className={embedded ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-2.5'}>
-                    {displayedCatalog.map(item => {
+                    {visibleCatalog.map(item => {
                         const inCart = cartByCatalogId.get(item._id);
                         const spec = formatModelAndSize(item);
                         const subtitleText = item.description?.trim() || (spec !== '-' ? spec : '');
@@ -736,10 +831,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                 src={item.image_url}
                                                 alt={item.name}
                                                 loading="lazy"
+                                                decoding="async"
                                                 className="w-full h-full object-contain"
                                             />
                                         ) : (
-                                            <Icons.Inventory className="w-5 h-5 sm:w-6 sm:h-6 text-slate-300 dark:text-slate-600" />
+                                            <Icons.Inventory
+                                                className={`w-5 h-5 sm:w-6 sm:h-6 text-slate-300 dark:text-slate-600 ${
+                                                    item.has_inline_image ? 'animate-pulse' : ''
+                                                }`}
+                                            />
                                         )}
                                     </div>
 
@@ -867,6 +967,20 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             </div>
                         );
                     })}
+                    {hasMoreCatalog && (
+                        <div
+                            ref={loadMoreSentinelRef}
+                            className={`pt-2 flex justify-center ${embedded ? 'sm:col-span-2' : ''}`}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setVisibleCount(prev => prev + VISIBLE_BATCH_SIZE)}
+                                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors"
+                            >
+                                Show More ({displayedCatalog.length - visibleCatalog.length} remaining)
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
