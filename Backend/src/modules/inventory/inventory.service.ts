@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { InventoryItem, InventoryTransaction } from '../../models/Inventory';
 import Vendor from '../../models/Vendor'; // Default Import
 import AuditLog from '../../models/AuditLog';
@@ -177,8 +178,89 @@ export class InventoryService {
         });
     }
 
-    static async getItems() {
+    private static readonly COMPACT_INLINE_IMAGE_THRESHOLD = 2048;
+    private static readonly MAX_IMAGE_BATCH_SIZE = 50;
+
+    static async getItems(options?: { compact?: boolean }) {
+        if (options?.compact) {
+            const threshold = this.COMPACT_INLINE_IMAGE_THRESHOLD;
+            return await InventoryItem.aggregate([
+                { $match: { deleted_at: null } },
+                { $sort: { name: 1 } },
+                {
+                    $project: {
+                        _id: 1,
+                        sku: 1,
+                        name: 1,
+                        description: 1,
+                        current_stock: 1,
+                        unit_price: 1,
+                        reorder_level: 1,
+                        category: 1,
+                        vendor_id: 1,
+                        vendor_name: 1,
+                        hsn_code: 1,
+                        in_use: 1,
+                        size: 1,
+                        model_number: 1,
+                        gst_rate: 1,
+                        margin_rate: 1,
+                        has_inline_image: {
+                            $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold]
+                        },
+                        image_url: {
+                            $cond: [
+                                { $gt: [{ $strLenCP: { $ifNull: ['$image_url', ''] } }, threshold] },
+                                '',
+                                { $ifNull: ['$image_url', ''] }
+                            ]
+                        }
+                    }
+                }
+            ]);
+        }
+
         return await InventoryItem.find({ deleted_at: null }).sort({ name: 1 }).lean();
+    }
+
+    static async getItemById(id: string) {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            throw new NotFoundError('Item not found');
+        }
+        const item = await InventoryItem.findOne({ _id: id, deleted_at: null }).lean();
+        if (!item) {
+            throw new NotFoundError('Item not found');
+        }
+        return item;
+    }
+
+    static async getItemImagesByIds(ids: string[]): Promise<Record<string, string>> {
+        if (!Array.isArray(ids) || ids.length === 0) {
+            return {};
+        }
+
+        const uniqueValidIds = Array.from(
+            new Set(ids.map(id => String(id).trim()).filter(id => mongoose.Types.ObjectId.isValid(id)))
+        ).slice(0, this.MAX_IMAGE_BATCH_SIZE);
+
+        if (uniqueValidIds.length === 0) {
+            return {};
+        }
+
+        const docs = await InventoryItem.find({
+            _id: { $in: uniqueValidIds },
+            deleted_at: null
+        })
+            .select('_id image_url')
+            .lean();
+
+        const imageMap: Record<string, string> = {};
+        for (const doc of docs) {
+            if (doc.image_url) {
+                imageMap[String(doc._id)] = doc.image_url;
+            }
+        }
+        return imageMap;
     }
 
     static async updateItem(actorId: string, id: string, data: UpdateItemDTO) {

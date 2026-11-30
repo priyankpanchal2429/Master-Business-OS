@@ -27,8 +27,28 @@ export const createMovement = async (req: Request, res: Response, next: NextFunc
 
 export const getItems = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const items = await InventoryService.getItems();
+        const compact = req.query.compact === '1' || req.query.compact === 'true';
+        const items = await InventoryService.getItems({ compact });
         res.status(200).json({ success: true, data: items });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getItemById = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const item = await InventoryService.getItemById(req.params.id);
+        res.status(200).json({ success: true, data: item });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getItemImages = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+        const images = await InventoryService.getItemImagesByIds(ids);
+        res.status(200).json({ success: true, data: images });
     } catch (error) {
         next(error);
     }

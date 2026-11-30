@@ -4,6 +4,8 @@ import {
     createItem,
     createMovement,
     getItems,
+    getItemById,
+    getItemImages,
     updateItem,
     deleteItem,
     getItemStock,
@@ -22,7 +24,9 @@ router.use(protect);
 router.post('/items/import/parse', upload.single('file'), parseImportFile);
 router.post('/items/import/execute', executeCatalogImport);
 router.post('/items', createItem);
+router.post('/items/images', getItemImages);
 router.get('/items', getItems); // All read
+router.get('/items/:id', getItemById);
 router.put('/items/:id', updateItem);
 router.delete('/items/:id', deleteItem);
 

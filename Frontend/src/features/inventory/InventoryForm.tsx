@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
-import { InventoryItem } from './inventory.service';
+import { getInventoryItemImages, InventoryItem } from './inventory.service';
+import { compressImageFileToDataUrl } from '../../utils/imageCompression';
 import { Vendor } from '../vendors/vendor.service';
 
 interface InventoryFormProps {
@@ -39,7 +40,10 @@ export const parseNumericField = (value: unknown, fallback: number): number => {
     return Number.isNaN(parsed) ? fallback : parsed;
 };
 
-export const buildSubmitPayload = (formData: Partial<InventoryItem>): Partial<InventoryItem> => {
+export const buildSubmitPayload = (
+    formData: Partial<InventoryItem>,
+    options?: { omitImageUrl?: boolean }
+): Partial<InventoryItem> => {
     const payload: Partial<InventoryItem> = {
         name: formData.name?.trim() || '',
         category: formData.category?.trim() || '',
@@ -50,10 +54,13 @@ export const buildSubmitPayload = (formData: Partial<InventoryItem>): Partial<In
         model_number: formData.model_number?.trim() || '',
         hsn_code: formData.hsn_code?.trim() || '',
         in_use: formData.in_use ?? '',
-        image_url: formData.image_url?.trim() || '',
         gst_rate: parseNumericField(formData.gst_rate, 18),
         margin_rate: parseNumericField(formData.margin_rate, 20),
     };
+
+    if (!options?.omitImageUrl) {
+        payload.image_url = formData.image_url?.trim() || '';
+    }
 
     if (formData.vendor_id) {
         payload.vendor_id = formData.vendor_id;
@@ -67,6 +74,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
     const { showToast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const hasEditedCategoryRef = useRef(false);
+    const hasTouchedImageRef = useRef(false);
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,9 +88,20 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
     // Initialize form only when initialData changes — never let async /machines fetch overwrite user edits
     useEffect(() => {
         hasEditedCategoryRef.current = false;
+        hasTouchedImageRef.current = false;
         setActiveTab('general');
         if (initialData) {
             setFormData({ ...defaultState, ...initialData });
+            if (initialData._id && initialData.has_inline_image && !initialData.image_url) {
+                getInventoryItemImages([initialData._id])
+                    .then(images => {
+                        const fetchedUrl = images[String(initialData._id)];
+                        if (fetchedUrl && !hasTouchedImageRef.current) {
+                            setFormData(prev => ({ ...prev, image_url: fetchedUrl }));
+                        }
+                    })
+                    .catch(() => {});
+            }
         } else {
             setFormData(defaultState);
             setIsCustomCategory(false);
@@ -146,21 +165,21 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         setFormData({ ...formData, in_use: updated.join(', ') });
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file) {
-            // Validate file size/type if needed
-            if (file.size > 5 * 1024 * 1024) {
-                showToast('File size must be less than 5MB', 'error');
-                return;
-            }
+        if (!file) return;
 
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                const base64String = reader.result as string;
-                setFormData(prev => ({ ...prev, image_url: base64String }));
-            };
-            reader.readAsDataURL(file);
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('File size must be less than 5MB', 'error');
+            return;
+        }
+
+        try {
+            const compressedDataUrl = await compressImageFileToDataUrl(file);
+            hasTouchedImageRef.current = true;
+            setFormData(prev => ({ ...prev, image_url: compressedDataUrl }));
+        } catch {
+            showToast('Unable to process selected image.', 'error');
         }
     };
 
@@ -208,7 +227,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         setIsSubmitting(true);
         try {
             // 2. Prepare clean DTO payload without immutable Mongo metadata
-            const payload = buildSubmitPayload(formData);
+            const omitImageUrl =
+                !hasTouchedImageRef.current &&
+                Boolean(initialData?.has_inline_image) &&
+                !formData.image_url;
+            const payload = buildSubmitPayload(formData, { omitImageUrl });
 
             await onSubmit(payload);
             // Success handled by parent (closing modal)
@@ -276,7 +299,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-xs font-medium text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all text-center shadow-sm"
                         value={formData.image_url || ''}
                         onClick={(e) => e.stopPropagation()}
-                        onChange={e => setFormData({ ...formData, image_url: e.target.value })}
+                        onChange={e => {
+                            hasTouchedImageRef.current = true;
+                            const val = e.target.value;
+                            setFormData(prev => ({ ...prev, image_url: val }));
+                        }}
                     />
                 </div>
 

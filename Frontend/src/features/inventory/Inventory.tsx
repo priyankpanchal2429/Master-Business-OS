@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
@@ -9,21 +9,47 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 
-import { getInventoryItems, createItem, updateItem, deleteItem, InventoryItem } from './inventory.service';
+import {
+    getInventoryItems,
+    getInventoryItemImages,
+    createItem,
+    updateItem,
+    deleteItem,
+    mergeCompactWithHydratedImages,
+    readInventorySnapshot,
+    writeInventorySnapshot,
+    InventoryItem
+} from './inventory.service';
 import { Vendor, getVendors } from '../vendors/vendor.service';
 import { InventoryForm } from './InventoryForm';
-import { CatalogImportModal } from './CatalogImportModal';
-import { FloorOrdersPanel } from './FloorOrdersPanel';
-import { QuickOrderMobile } from './QuickOrderMobile';
 import { getFloorOrders } from './floorOrder.service';
+
+const CatalogImportModal = React.lazy(() =>
+    import('./CatalogImportModal').then(m => ({ default: m.CatalogImportModal }))
+);
+const FloorOrdersPanel = React.lazy(() =>
+    import('./FloorOrdersPanel').then(m => ({ default: m.FloorOrdersPanel }))
+);
+const QuickOrderMobile = React.lazy(() =>
+    import('./QuickOrderMobile').then(m => ({ default: m.QuickOrderMobile }))
+);
+
+const INITIAL_VISIBLE_COUNT = 40;
+const VISIBLE_BATCH_SIZE = 40;
+const IMAGE_HYDRATION_BATCH_SIZE = 20;
 
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
 
 export const Inventory: React.FC = () => {
-    // Stale-while-revalidate: cached data shows instantly
+    const [initialSnapshot] = useState<InventoryItem[] | null>(() => readInventorySnapshot());
+    const latestItemsRef = useRef<InventoryItem[] | null>(initialSnapshot);
+    const hydratedImageIdsRef = useRef<Set<string>>(new Set());
+
+    // Fetch compact catalog metadata first (omits multi-MB inline images) for fast first paint
     const fetchInventory = useCallback(async () => {
-        const data = await getInventoryItems();
-        return Array.isArray(data) ? data : [];
+        const compactItems = await getInventoryItems({ compact: true });
+        writeInventorySnapshot(compactItems);
+        return mergeCompactWithHydratedImages(compactItems, latestItemsRef.current);
     }, []);
 
     const fetchVendors = useCallback(async () => {
@@ -35,6 +61,15 @@ export const Inventory: React.FC = () => {
         'inventory',
         fetchInventory
     );
+
+    const effectiveItems = items ?? initialSnapshot;
+    const isInitialLoading = loading && !effectiveItems;
+
+    useEffect(() => {
+        if (effectiveItems) {
+            latestItemsRef.current = effectiveItems;
+        }
+    }, [effectiveItems]);
 
     const { data: vendors } = useCachedFetch<Vendor[]>(
         'vendors',
@@ -85,8 +120,10 @@ export const Inventory: React.FC = () => {
     const [activeMenuId, setActiveMenuId] = useState<string | number | null>(null);
     const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
-    const itemList = useMemo(() => items || [], [items]);
+    const itemList = useMemo(() => effectiveItems || [], [effectiveItems]);
     const vendorList = vendors || [];
+    const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+    const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
     // Debounce search input for performance
     useEffect(() => {
@@ -150,6 +187,88 @@ export const Inventory: React.FC = () => {
         return result;
     }, [itemList, debouncedSearch, filterCategory, filterStatus, sortBy]);
 
+    useEffect(() => {
+        setVisibleCount(INITIAL_VISIBLE_COUNT);
+    }, [debouncedSearch, filterCategory, filterStatus, sortBy]);
+
+    const displayedItems = useMemo(
+        () => filteredItems.slice(0, visibleCount),
+        [filteredItems, visibleCount]
+    );
+
+    const hasMoreItems = filteredItems.length > displayedItems.length;
+
+    useEffect(() => {
+        if (!hasMoreItems) return;
+        const sentinel = loadMoreSentinelRef.current;
+        if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries.some(e => e.isIntersecting)) {
+                    setVisibleCount(prev => prev + VISIBLE_BATCH_SIZE);
+                }
+            },
+            { rootMargin: '300px' }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [hasMoreItems, displayedItems.length]);
+
+    // Progressively hydrate inline Base64 images in small batches, prioritizing visible cards first
+    useEffect(() => {
+        if (activeTab !== 'catalog' || itemList.length === 0) return;
+
+        const prioritizedIds: string[] = [];
+        const seen = new Set<string>();
+        const queueIfMissing = (item: InventoryItem) => {
+            const idStr = String(item._id);
+            if (seen.has(idStr) || hydratedImageIdsRef.current.has(idStr)) return;
+            if (item.has_inline_image && !item.image_url) {
+                seen.add(idStr);
+                prioritizedIds.push(idStr);
+            }
+        };
+
+        displayedItems.forEach(queueIfMissing);
+        filteredItems.forEach(queueIfMissing);
+
+        if (prioritizedIds.length === 0) return;
+
+        let cancelled = false;
+
+        const hydrateNextBatches = async () => {
+            for (let i = 0; i < prioritizedIds.length; i += IMAGE_HYDRATION_BATCH_SIZE) {
+                if (cancelled) return;
+                const batch = prioritizedIds.slice(i, i + IMAGE_HYDRATION_BATCH_SIZE);
+                batch.forEach(id => hydratedImageIdsRef.current.add(id));
+
+                try {
+                    const imageMap = await getInventoryItemImages(batch);
+                    if (cancelled) return;
+                    const returnedIds = Object.keys(imageMap);
+                    if (returnedIds.length > 0 && latestItemsRef.current) {
+                        const nextList = latestItemsRef.current.map(item => {
+                            const fetched = imageMap[String(item._id)];
+                            return fetched ? { ...item, image_url: fetched } : item;
+                        });
+                        setInventory(nextList);
+                    }
+                } catch {
+                    // Allow retry on future render if transient failure
+                    batch.forEach(id => hydratedImageIdsRef.current.delete(id));
+                    return;
+                }
+            }
+        };
+
+        hydrateNextBatches();
+        return () => {
+            cancelled = true;
+        };
+    }, [activeTab, displayedItems, filteredItems, itemList.length, setInventory]);
+
     const resetFilters = () => {
         setSearchQuery('');
         setSortBy('name_asc');
@@ -162,7 +281,7 @@ export const Inventory: React.FC = () => {
 
     const handleSaveItem = async (data: Partial<InventoryItem>) => {
         try {
-            let updatedList = [...(items || [])];
+            let updatedList = [...(effectiveItems || [])];
             let result: InventoryItem;
 
             if (editingItem && editingItem._id) {
@@ -175,8 +294,9 @@ export const Inventory: React.FC = () => {
                 updatedList = [result, ...updatedList];
             }
 
-            // Update UI immediately and close modal before background refresh
+            // Update UI immediately, persist compact snapshot, and close modal before background refresh
             setInventory(updatedList);
+            writeInventorySnapshot(updatedList);
             setShowModal(false);
             setEditingItem(null);
 
@@ -202,8 +322,9 @@ export const Inventory: React.FC = () => {
         const itemToRemove = itemToDelete;
 
         // 1. Optimistic Update: Immediately remove from UI
-        const updatedList = (items || []).filter(i => i._id !== itemToRemove._id);
+        const updatedList = (effectiveItems || []).filter(i => String(i._id) !== String(itemToRemove._id));
         setInventory(updatedList);
+        writeInventorySnapshot(updatedList);
 
         // 2. Close Modal
         setItemToDelete(null);
@@ -224,6 +345,18 @@ export const Inventory: React.FC = () => {
 
     const openView = (item: InventoryItem) => {
         setViewingItem(item);
+        if (item.has_inline_image && !item.image_url) {
+            getInventoryItemImages([item._id])
+                .then(imageMap => {
+                    const imgUrl = imageMap[String(item._id)];
+                    if (imgUrl) {
+                        setViewingItem(prev =>
+                            prev && String(prev._id) === String(item._id) ? { ...prev, image_url: imgUrl } : prev
+                        );
+                    }
+                })
+                .catch(() => {});
+        }
     };
 
     const openAdd = () => {
@@ -243,8 +376,17 @@ export const Inventory: React.FC = () => {
         setActiveMenuId(activeMenuId === id ? null : id);
     };
 
-    if (loading) {
-        return <div className="p-10 text-center text-gray-400 animate-pulse">Loading inventory...</div>;
+    if (isInitialLoading) {
+        return (
+            <div className="h-full flex flex-col gap-6 font-['DM_Sans',sans-serif]">
+                <div className="h-14 rounded-2xl bg-slate-100 dark:bg-dark-card animate-pulse" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4 bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border">
+                    {Array.from({ length: 8 }).map((_, idx) => (
+                        <div key={idx} className="h-40 rounded-2xl bg-slate-100 dark:bg-dark-bg animate-pulse" />
+                    ))}
+                </div>
+            </div>
+        );
     }
 
     return (
@@ -348,16 +490,20 @@ export const Inventory: React.FC = () => {
                 </div>
 
                 {activeTab === 'quick_order' ? (
-                    <QuickOrderMobile
-                        embedded
-                        onSubmitted={refreshPendingCount}
-                    />
+                    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400 animate-pulse">Loading Quick Order...</div>}>
+                        <QuickOrderMobile
+                            embedded
+                            onSubmitted={refreshPendingCount}
+                        />
+                    </Suspense>
                 ) : activeTab === 'floor_orders' ? (
-                    <FloorOrdersPanel
-                        inventoryItems={itemList}
-                        vendors={vendorList}
-                        onPendingCountChange={setPendingFloorCount}
-                    />
+                    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400 animate-pulse">Loading Floor Orders...</div>}>
+                        <FloorOrdersPanel
+                            inventoryItems={itemList}
+                            vendors={vendorList}
+                            onPendingCountChange={setPendingFloorCount}
+                        />
+                    </Suspense>
                 ) : (
                     <>
                 <div className="p-5 border-b border-slate-100 dark:border-dark-border flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
@@ -499,7 +645,7 @@ export const Inventory: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
-                                {filteredItems.map((item) => {
+                                {displayedItems.map((item) => {
                                     const unitPrice = item.unit_price || 0;
                                     const gstRate = item.gst_rate !== undefined ? item.gst_rate : 18;
                                     const marginRate = item.margin_rate !== undefined ? item.margin_rate : 20;
@@ -513,9 +659,9 @@ export const Inventory: React.FC = () => {
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-10 h-10 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm flex items-center justify-center overflow-hidden shrink-0 p-1">
                                                         {item.image_url ? (
-                                                            <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
+                                                            <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-contain" />
                                                         ) : (
-                                                            <Icons.Inventory className="w-5 h-5 text-slate-300" />
+                                                            <Icons.Inventory className={`w-5 h-5 text-slate-300 ${item.has_inline_image ? 'animate-pulse' : ''}`} />
                                                         )}
                                                     </div>
                                                     <div>
@@ -590,7 +736,7 @@ export const Inventory: React.FC = () => {
                         </table>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
-                            {filteredItems.map(item => {
+                            {displayedItems.map(item => {
                                 const unitPrice = item.unit_price || 0;
                                 const gstRate = item.gst_rate !== undefined ? item.gst_rate : 18;
                                 const marginRate = item.margin_rate !== undefined ? item.margin_rate : 20;
@@ -606,11 +752,11 @@ export const Inventory: React.FC = () => {
                                             onClick={() => item.image_url && setZoomedImage(item.image_url)}
                                         >
                                             {item.image_url ? (
-                                                <img src={item.image_url} alt={item.name} className="w-full h-full max-h-[140px] object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
+                                                <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-full max-h-[140px] object-contain mix-blend-normal transition-transform duration-300 group-hover/image:scale-110" />
                                             ) : (
-                                                <Icons.Inventory className="w-8 h-8 text-slate-300" />
+                                                <Icons.Inventory className={`w-8 h-8 text-slate-300 ${item.has_inline_image ? 'animate-pulse' : ''}`} />
                                             )}
-                                            {!item.image_url && <span className="absolute bottom-2 text-[10px] font-bold text-slate-400">No Image</span>}
+                                            {!item.image_url && !item.has_inline_image && <span className="absolute bottom-2 text-[10px] font-bold text-slate-400">No Image</span>}
                                         </div>
 
                                         {/* Right: Info Area */}
@@ -680,6 +826,17 @@ export const Inventory: React.FC = () => {
                                     </div>
                                 );
                             })}
+                        </div>
+                    )}
+                    {hasMoreItems && (
+                        <div ref={loadMoreSentinelRef} className="py-4 px-4 flex justify-center border-t border-slate-100 dark:border-dark-border/50">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setVisibleCount(prev => prev + VISIBLE_BATCH_SIZE)}
+                            >
+                                Show More ({filteredItems.length - displayedItems.length} remaining)
+                            </Button>
                         </div>
                     )}
                 </div>
@@ -820,11 +977,15 @@ export const Inventory: React.FC = () => {
                 onCancel={() => setItemToDelete(null)}
             />
 
-            <CatalogImportModal
-                isOpen={showImportModal}
-                onClose={() => setShowImportModal(false)}
-                onSuccess={() => loadInventory()}
-            />
+            {showImportModal && (
+                <Suspense fallback={null}>
+                    <CatalogImportModal
+                        isOpen={showImportModal}
+                        onClose={() => setShowImportModal(false)}
+                        onSuccess={() => loadInventory()}
+                    />
+                </Suspense>
+            )}
         </div>
     );
 };

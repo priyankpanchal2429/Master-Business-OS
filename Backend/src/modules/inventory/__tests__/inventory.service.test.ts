@@ -341,4 +341,38 @@ describe('InventoryService - Domain Integrity & Concurrency Guardrail Tests', ()
             );
         });
     });
+
+    describe('compact catalog & progressive image loading', () => {
+        it('uses compact aggregation projection when compact mode is requested', async () => {
+            const aggregateSpy = vi.spyOn(InventoryItem, 'aggregate').mockResolvedValue([
+                { _id: 'item-1', name: 'Bearing', image_url: '', has_inline_image: true }
+            ] as any);
+
+            const items = await InventoryService.getItems({ compact: true });
+
+            expect(aggregateSpy).toHaveBeenCalledTimes(1);
+            expect(items).toHaveLength(1);
+            expect(items[0].has_inline_image).toBe(true);
+        });
+
+        it('returns valid image map for requested IDs and ignores malformed IDs', async () => {
+            const validId = '507f1f77bcf86cd799439011';
+            const selectMock = vi.fn().mockReturnValue({
+                lean: vi.fn().mockResolvedValue([{ _id: validId, image_url: 'data:image/webp;base64,abc' }]),
+            });
+            const findSpy = vi.spyOn(InventoryItem, 'find').mockReturnValue({ select: selectMock } as any);
+
+            const imageMap = await InventoryService.getItemImagesByIds([validId, 'invalid-id', validId]);
+
+            expect(findSpy).toHaveBeenCalledWith({
+                _id: { $in: [validId] },
+                deleted_at: null,
+            });
+            expect(imageMap).toEqual({ [validId]: 'data:image/webp;base64,abc' });
+        });
+
+        it('throws NotFoundError from getItemById for invalid ObjectId', async () => {
+            await expect(InventoryService.getItemById('not-an-object-id')).rejects.toThrow(NotFoundError);
+        });
+    });
 });

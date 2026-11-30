@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildSubmitPayload, parseNumericField } from '../InventoryForm';
+import { mergeCompactWithHydratedImages, toCompactSnapshotItem } from '../inventory.service';
+import { fitImageDimensions } from '../../../utils/imageCompression';
 
 describe('InventoryForm payload and numeric helpers', () => {
     it('preserves explicit 0 values while falling back on empty or NaN inputs', () => {
@@ -49,5 +51,34 @@ describe('InventoryForm payload and numeric helpers', () => {
         expect(payload.gst_rate).toBe(0);
         expect(payload.margin_rate).toBe(0);
         expect(payload.unit_price).toBe(450);
+    });
+
+    it('omits image_url when preserve option is set for unhydrated inline images', () => {
+        const payload = buildSubmitPayload({ name: 'Bearing', image_url: '' }, { omitImageUrl: true });
+        expect('image_url' in payload).toBe(false);
+    });
+
+    it('compacts oversized inline images for snapshot storage and preserves hydrated images on refresh', () => {
+        const largeBlob = `data:image/jpeg;base64,${'a'.repeat(3000)}`;
+        const compact = toCompactSnapshotItem({
+            _id: '1',
+            id: '1',
+            name: 'Motor',
+            image_url: largeBlob,
+        });
+
+        expect(compact.image_url).toBe('');
+        expect(compact.has_inline_image).toBe(true);
+
+        const merged = mergeCompactWithHydratedImages(
+            [compact],
+            [{ _id: '1', id: '1', name: 'Motor', image_url: largeBlob }]
+        );
+        expect(merged[0].image_url).toBe(largeBlob);
+    });
+
+    it('scales oversized images proportionally without upscaling smaller ones', () => {
+        expect(fitImageDimensions(1600, 800, 800)).toEqual({ width: 800, height: 400 });
+        expect(fitImageDimensions(640, 480, 800)).toEqual({ width: 640, height: 480 });
     });
 });

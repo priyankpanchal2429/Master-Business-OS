@@ -1,4 +1,5 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -43,6 +44,7 @@ const limiter = rateLimit({
 });
 
 // Middleware
+app.use(compression());
 app.use(limiter);
 app.use(express.text({ limit: '10mb', type: ['text/*', 'plain/*', 'application/octet-stream'] }));
 app.use(express.json({ limit: '50mb' }));
