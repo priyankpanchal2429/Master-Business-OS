@@ -6,6 +6,42 @@ import { runInTransaction } from '../../db/transaction';
 import { BadRequestError, NotFoundError } from '../../errors/AppError';
 
 export class InventoryService {
+    private static escapeRegex(value: string): string {
+        return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    /**
+     * Whitelists UpdateItemDTO fields and prevents immutable metadata or invalid empty ObjectIds
+     * from breaking Mongoose updates.
+     */
+    private static async buildUpdateFields(data: UpdateItemDTO): Promise<Record<string, unknown>> {
+        const updateFields: Record<string, unknown> = {};
+
+        if (data.name !== undefined) updateFields.name = data.name.trim();
+        if (data.description !== undefined) updateFields.description = data.description;
+        if (data.unit_price !== undefined) updateFields.unit_price = data.unit_price;
+        if (data.reorder_level !== undefined) updateFields.reorder_level = data.reorder_level;
+        if (data.image_url !== undefined) updateFields.image_url = data.image_url;
+        if (data.category !== undefined) updateFields.category = data.category.trim();
+        if (data.vendor_name !== undefined) updateFields.vendor_name = data.vendor_name;
+        if (data.hsn_code !== undefined) updateFields.hsn_code = data.hsn_code.trim();
+        if (data.in_use !== undefined) updateFields.in_use = data.in_use;
+        if (data.size !== undefined) updateFields.size = data.size.trim();
+        if (data.model_number !== undefined) updateFields.model_number = data.model_number.trim();
+        if (data.gst_rate !== undefined) updateFields.gst_rate = data.gst_rate;
+        if (data.margin_rate !== undefined) updateFields.margin_rate = data.margin_rate;
+
+        if (data.vendor_id) {
+            updateFields.vendor_id = data.vendor_id;
+            const vendor = await Vendor.findById(data.vendor_id);
+            if (vendor) {
+                updateFields.vendor_name = vendor.name;
+            }
+        }
+
+        return updateFields;
+    }
+
     /**
      * Create Inventory Item
      */
@@ -15,7 +51,7 @@ export class InventoryService {
             if (data.name) {
                 const name = data.name.trim();
                 const existingItem = await InventoryItem.findOne({
-                    name: { $regex: new RegExp(`^${name}$`, 'i') },
+                    name: { $regex: new RegExp(`^${this.escapeRegex(name)}$`, 'i') },
                     deleted_at: null
                 });
                 if (existingItem) {
@@ -155,7 +191,7 @@ export class InventoryService {
                 const name = data.name.trim();
                 const existingItem = await InventoryItem.findOne({
                     _id: { $ne: id },
-                    name: { $regex: new RegExp(`^${name}$`, 'i') },
+                    name: { $regex: new RegExp(`^${this.escapeRegex(name)}$`, 'i') },
                     deleted_at: null
                 });
                 if (existingItem) {
@@ -163,15 +199,12 @@ export class InventoryService {
                 }
             }
 
-            // If vendor_id is updated, sync vendor_name
-            if (data.vendor_id) {
-                const vendor = await Vendor.findById(data.vendor_id);
-                if (vendor) {
-                    data.vendor_name = vendor.name;
-                }
-            }
-
-            const item = await InventoryItem.findByIdAndUpdate(id, data, { new: true });
+            const updateFields = await this.buildUpdateFields(data);
+            const item = await InventoryItem.findByIdAndUpdate(
+                id,
+                { $set: updateFields },
+                { returnDocument: 'after' }
+            );
             if (!item) throw new Error('Item not found');
 
             // Audit

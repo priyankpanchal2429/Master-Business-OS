@@ -267,6 +267,58 @@ describe('InventoryService - Domain Integrity & Concurrency Guardrail Tests', ()
                 })
             ).rejects.toThrowError(/An item with name "Clashing Bolt" already exists/);
         });
+
+        it('whitelists editable fields, escapes regex characters in name, preserves 0 rates, and ignores empty vendor_id', async () => {
+            vi.spyOn(InventoryItem, 'findById').mockResolvedValue({
+                _id: 'item-1',
+                name: 'Old Bolt',
+                sku: 'SKU-INV-2026-000001',
+            } as any);
+            const findOneSpy = vi.spyOn(InventoryItem, 'findOne').mockResolvedValue(null);
+            const updateSpy = vi.spyOn(InventoryItem, 'findByIdAndUpdate').mockResolvedValue({
+                _id: 'item-1',
+                name: 'Bolt (10mm+',
+                gst_rate: 0,
+                margin_rate: 0,
+                unit_price: 250,
+            } as any);
+            vi.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+
+            const dirtyPayload: any = {
+                _id: 'should-ignore-id',
+                id: 'should-ignore-id',
+                sku: 'SKU-CHANGED',
+                updatedAt: '2020-01-01T00:00:00Z',
+                name: '  Bolt (10mm+  ',
+                unit_price: 250,
+                gst_rate: 0,
+                margin_rate: 0,
+                vendor_id: '',
+                size: ' 10mm ',
+            };
+
+            const updated = await InventoryService.updateItem('user-1', 'item-1', dirtyPayload);
+
+            expect(updated.name).toBe('Bolt (10mm+');
+            expect(findOneSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    name: { $regex: /^Bolt \(10mm\+$/i },
+                })
+            );
+            expect(updateSpy).toHaveBeenCalledWith(
+                'item-1',
+                {
+                    $set: {
+                        name: 'Bolt (10mm+',
+                        unit_price: 250,
+                        gst_rate: 0,
+                        margin_rate: 0,
+                        size: '10mm',
+                    },
+                },
+                { returnDocument: 'after' }
+            );
+        });
     });
 
     describe('deleteItem', () => {

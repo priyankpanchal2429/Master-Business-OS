@@ -167,22 +167,29 @@ export const Inventory: React.FC = () => {
 
             if (editingItem && editingItem._id) {
                 result = await updateItem(editingItem._id, data);
-                updatedList = updatedList.map(item => item._id === editingItem._id ? result : item);
+                updatedList = updatedList.map(item =>
+                    String(item._id) === String(editingItem._id) ? result : item
+                );
             } else {
                 result = await createItem(data);
                 updatedList = [result, ...updatedList];
             }
 
-            // Update UI immediately
+            // Update UI immediately and close modal before background refresh
             setInventory(updatedList);
             setShowModal(false);
             setEditingItem(null);
 
-            loadInventory();
+            await loadInventory();
         } catch (err) {
             console.error("Error saving item:", err);
             throw err;
         }
+    };
+
+    const closeItemModal = () => {
+        setShowModal(false);
+        setEditingItem(null);
     };
 
     const handleDelete = (item: InventoryItem) => {
@@ -683,7 +690,7 @@ export const Inventory: React.FC = () => {
             {/* Modals */}
             <Modal
                 isOpen={showModal}
-                onClose={() => setShowModal(false)}
+                onClose={closeItemModal}
                 title={editingItem ? 'Edit Product' : 'New Product'}
                 size="lg"
             >
@@ -693,7 +700,7 @@ export const Inventory: React.FC = () => {
                         vendors={vendorList}
                         items={itemList}
                         onSubmit={handleSaveItem}
-                        onCancel={() => setShowModal(false)}
+                        onCancel={closeItemModal}
                     />
                 </Modal.Body>
             </Modal>

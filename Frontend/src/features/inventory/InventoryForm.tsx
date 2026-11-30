@@ -33,9 +33,40 @@ const defaultState: Partial<InventoryItem> = {
 
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
 
+export const parseNumericField = (value: unknown, fallback: number): number => {
+    if (value === undefined || value === null || value === '') return fallback;
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? fallback : parsed;
+};
+
+export const buildSubmitPayload = (formData: Partial<InventoryItem>): Partial<InventoryItem> => {
+    const payload: Partial<InventoryItem> = {
+        name: formData.name?.trim() || '',
+        category: formData.category?.trim() || '',
+        description: formData.description ?? '',
+        unit_price: parseNumericField(formData.unit_price, 0),
+        reorder_level: parseNumericField(formData.reorder_level, 5),
+        size: formData.size?.trim() || '',
+        model_number: formData.model_number?.trim() || '',
+        hsn_code: formData.hsn_code?.trim() || '',
+        in_use: formData.in_use ?? '',
+        image_url: formData.image_url?.trim() || '',
+        gst_rate: parseNumericField(formData.gst_rate, 18),
+        margin_rate: parseNumericField(formData.margin_rate, 20),
+    };
+
+    if (formData.vendor_id) {
+        payload.vendor_id = formData.vendor_id;
+        payload.vendor_name = formData.vendor_name || '';
+    }
+
+    return payload;
+};
+
 export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendors, items, onSubmit, onCancel }) => {
     const { showToast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const hasEditedCategoryRef = useRef(false);
 
     const [formData, setFormData] = useState<Partial<InventoryItem>>(defaultState);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,20 +77,26 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
     const [customTagInput, setCustomTagInput] = useState('');
     const [isCustomCategory, setIsCustomCategory] = useState<boolean>(false);
 
+    // Initialize form only when initialData changes — never let async /machines fetch overwrite user edits
     useEffect(() => {
+        hasEditedCategoryRef.current = false;
+        setActiveTab('general');
         if (initialData) {
-            setFormData(initialData);
-            const inMachines = availableMachines.some(m => (m.name || '').trim().toLowerCase() === (initialData.category || '').trim().toLowerCase());
-            if (initialData.category && !inMachines) {
-                setIsCustomCategory(true);
-            } else {
-                setIsCustomCategory(false);
-            }
+            setFormData({ ...defaultState, ...initialData });
         } else {
             setFormData(defaultState);
             setIsCustomCategory(false);
         }
-    }, [initialData, availableMachines]);
+    }, [initialData]);
+
+    // Sync custom category toggle once availableMachines resolves, unless user already changed category
+    useEffect(() => {
+        if (!initialData?.category || hasEditedCategoryRef.current) return;
+        const inMachines = availableMachines.some(
+            m => (m.name || '').trim().toLowerCase() === initialData.category!.trim().toLowerCase()
+        );
+        setIsCustomCategory(!inMachines);
+    }, [initialData?.category, availableMachines]);
 
     useEffect(() => {
         api.get('/machines').then(async res => {
@@ -130,23 +167,27 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // 1. Validation
+        // 1. Validation (switch to General Info tab if a General tab field fails)
         if (!formData.name?.trim()) {
+            setActiveTab('general');
             showToast('Product name is required', 'error');
             return;
         }
 
-        if (!formData.vendor_id) {
-            showToast('Please select the vendor.', 'error');
-            return;
-        }
-
         if (!formData.category?.trim()) {
+            setActiveTab('general');
             showToast('Please select or enter a category.', 'error');
             return;
         }
 
-        if (formData.unit_price === undefined || formData.unit_price === null || formData.unit_price < 0) {
+        if (!formData.vendor_id && (!initialData || initialData.vendor_id)) {
+            setActiveTab('general');
+            showToast('Please select the vendor.', 'error');
+            return;
+        }
+
+        if (formData.unit_price === undefined || formData.unit_price === null || Number.isNaN(Number(formData.unit_price)) || formData.unit_price < 0) {
+            setActiveTab('specs');
             showToast('Please enter a valid purchase price.', 'error');
             return;
         }
@@ -155,26 +196,19 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         const newName = formData.name.trim().toLowerCase();
         const isDuplicate = items.some(item => 
             item.name.trim().toLowerCase() === newName && 
-            (!initialData || item._id !== initialData._id)
+            (!initialData || String(item._id) !== String(initialData._id))
         );
 
         if (isDuplicate) {
+            setActiveTab('general');
             showToast(`An item with name "${formData.name.trim()}" already exists in inventory.`, 'error');
             return;
         }
 
         setIsSubmitting(true);
         try {
-            // 2. Prepare Payload
-            const payload: Partial<InventoryItem> = {
-                ...formData,
-                unit_price: Number(formData.unit_price) || 0,
-                reorder_level: Number(formData.reorder_level) || 5,
-                size: formData.size?.trim() || '',
-                model_number: formData.model_number?.trim() || '',
-                gst_rate: Number(formData.gst_rate) || 18,
-                margin_rate: Number(formData.margin_rate) || 20,
-            };
+            // 2. Prepare clean DTO payload without immutable Mongo metadata
+            const payload = buildSubmitPayload(formData);
 
             await onSubmit(payload);
             // Success handled by parent (closing modal)
@@ -270,13 +304,14 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                     className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
                                     value={isCustomCategory ? 'CUSTOM' : (formData.category || '')}
                                     onChange={e => {
+                                        hasEditedCategoryRef.current = true;
                                         const val = e.target.value;
                                         if (val === 'CUSTOM') {
                                             setIsCustomCategory(true);
-                                            setFormData({ ...formData, category: '' });
+                                            setFormData(prev => ({ ...prev, category: '' }));
                                         } else {
                                             setIsCustomCategory(false);
-                                            setFormData({ ...formData, category: val });
+                                            setFormData(prev => ({ ...prev, category: val }));
                                         }
                                     }}
                                 >
@@ -301,7 +336,11 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                                         className="w-full bg-white dark:bg-dark-card border border-blue-300 dark:border-blue-700/50 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-500 transition-all placeholder-slate-400 shadow-sm"
                                         placeholder="Type custom category..."
                                         value={formData.category || ''}
-                                        onChange={e => setFormData({ ...formData, category: e.target.value })}
+                                        onChange={e => {
+                                            hasEditedCategoryRef.current = true;
+                                            const val = e.target.value;
+                                            setFormData(prev => ({ ...prev, category: val }));
+                                        }}
                                     />
                                 </div>
                             )}
@@ -313,17 +352,17 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Vendor <span className="text-red-500">*</span></label>
                         <div className="relative">
                             <select
-                                required
+                                required={!initialData || !!initialData.vendor_id}
                                 className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all appearance-none cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
                                 value={formData.vendor_id || ''}
                                 onChange={e => {
                                     const selectedId = e.target.value;
                                     const selectedVendor = vendors.find(v => v._id === selectedId);
-                                    setFormData({
-                                        ...formData,
+                                    setFormData(prev => ({
+                                        ...prev,
                                         vendor_id: selectedId,
                                         vendor_name: selectedVendor ? selectedVendor.name : ''
-                                    });
+                                    }));
                                 }}
                             >
                                 <option value="" className="bg-white dark:bg-dark-card">Select Vendor</option>
