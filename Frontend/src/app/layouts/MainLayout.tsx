@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
+import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 
 // Non-collapsing content loader fallback for route transitions that maintains layout stability
 const ContentFallback: React.FC = () => (
@@ -44,24 +45,11 @@ export const MainLayout: React.FC = () => {
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // Dark Mode State
-    const [isDarkMode, setIsDarkMode] = useState(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem('theme') === 'dark' || 
-                   (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        }
-        return false;
-    });
+    // Dark Mode State (defaults to Light Mode)
+    const [isDarkMode, setIsDarkMode] = useState(getInitialDarkMode);
 
     useEffect(() => {
-        const root = window.document.documentElement;
-        if (isDarkMode) {
-            root.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
-        } else {
-            root.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
-        }
+        applyThemePreference(isDarkMode);
     }, [isDarkMode]);
 
     // Close dropdown when clicking outside

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import useAuth from './useAuth';
 import companyLogo from '../../assets/rajesh-engineering-logo.jpg';
+import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 
 export const Login: React.FC = () => {
     const { login } = useAuth();
@@ -36,26 +37,11 @@ export const Login: React.FC = () => {
     const [resetMsg, setResetMsg] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
 
-    // Dark/Light Theme state in sync with MainLayout
-    const [isDarkMode, setIsDarkMode] = useState(() => {
-        if (typeof window !== 'undefined') {
-            return (
-                localStorage.getItem('theme') === 'dark' ||
-                (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)
-            );
-        }
-        return false;
-    });
+    // Dark/Light Theme state in sync with MainLayout (defaults to Light Mode)
+    const [isDarkMode, setIsDarkMode] = useState(getInitialDarkMode);
 
     useEffect(() => {
-        const root = window.document.documentElement;
-        if (isDarkMode) {
-            root.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
-        } else {
-            root.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
-        }
+        applyThemePreference(isDarkMode);
     }, [isDarkMode]);
 
     const toggleTheme = () => setIsDarkMode((prev) => !prev);

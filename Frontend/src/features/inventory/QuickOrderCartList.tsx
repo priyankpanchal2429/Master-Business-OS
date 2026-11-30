@@ -178,7 +178,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                             </div>
                                         )}
 
-                                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                                        <div className="flex items-center justify-end pt-0.5">
                                             <div className="flex items-center gap-1 bg-slate-100 dark:bg-dark-bg rounded-lg p-0.5 border border-slate-200 dark:border-dark-border">
                                                 <button
                                                     type="button"
@@ -208,21 +208,6 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                 >
                                                     +
                                                 </button>
-                                            </div>
-
-                                            <div className="flex items-center gap-1">
-                                                {[5, 10].map(inc => (
-                                                    <button
-                                                        key={inc}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            onUpdateQty(entry.localKey, entry.quantity + inc)
-                                                        }
-                                                        className="h-7 px-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[11px] font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
-                                                    >
-                                                        +{inc}
-                                                    </button>
-                                                ))}
                                             </div>
                                         </div>
                                     </div>

@@ -338,23 +338,11 @@ export const Inventory: React.FC = () => {
                             )}
                         </button>
                     </div>
-
-                    {activeTab === 'quick_order' && (
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('catalog')}
-                            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-xl bg-slate-100 dark:bg-dark-hover text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
-                        >
-                            <Icons.ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Back to Stock</span>
-                        </button>
-                    )}
                 </div>
 
                 {activeTab === 'quick_order' ? (
                     <QuickOrderMobile
                         embedded
-                        onBack={() => setActiveTab('catalog')}
                         onSubmitted={refreshPendingCount}
                     />
                 ) : activeTab === 'floor_orders' ? (

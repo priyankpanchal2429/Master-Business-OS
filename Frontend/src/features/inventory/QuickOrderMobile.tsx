@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../../components/ui/Toast';
+import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 import {
     CatalogSearchItem,
     FloorOrder,
@@ -28,18 +28,22 @@ interface BeforeInstallPromptEvent extends Event {
 
 export interface QuickOrderMobileProps {
     embedded?: boolean;
-    onBack?: () => void;
     onSubmitted?: () => void;
 }
 
 export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     embedded = false,
-    onBack,
     onSubmitted
 }) => {
-    const navigate = useNavigate();
     const { user } = useAuth();
     const { showToast } = useToast();
+    const [isDarkMode, setIsDarkMode] = useState(getInitialDarkMode);
+
+    useEffect(() => {
+        if (!embedded) {
+            applyThemePreference(isDarkMode);
+        }
+    }, [isDarkMode, embedded]);
 
     const [query, setQuery] = useState('');
     const [catalog, setCatalog] = useState<CatalogSearchItem[]>([]);
@@ -53,6 +57,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [cartOpen, setCartOpen] = useState(false);
     const [expandedNoteKey, setExpandedNoteKey] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [orderSuccessPopup, setOrderSuccessPopup] = useState<{ itemCount: number; totalQty: number } | null>(null);
 
     const [recentOrders, setRecentOrders] = useState<FloorOrder[]>([]);
     const [showSyncedDrawer, setShowSyncedDrawer] = useState(false);
@@ -238,19 +243,26 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         showToast(`Added "${trimmedName}" to order list`, 'success');
     };
 
+    useEffect(() => {
+        if (!orderSuccessPopup) return;
+        const timer = setTimeout(() => setOrderSuccessPopup(null), 2600);
+        return () => clearTimeout(timer);
+    }, [orderSuccessPopup]);
+
     const handleSubmitOrder = async () => {
         if (cart.length === 0 || submitting) return;
         setSubmitting(true);
         try {
+            const submittedQty = totalCartQty;
             const payload: FloorOrderCreateInput[] = cart.map(({ localKey: _k, ...rest }) => ({
                 ...rest,
                 vendor_name: normalizeVendorName(rest.vendor_name)
             }));
             const created = await submitFloorOrderBatch(payload, user?.email || 'Workshop Manager');
-            showToast(`Sent ${created.length} item(s) to Office Inventory`, 'success');
             setCart([]);
             setCartOpen(false);
             setExpandedNoteKey(null);
+            setOrderSuccessPopup({ itemCount: created.length, totalQty: submittedQty });
             loadRecentPending();
             onSubmitted?.();
         } catch (err) {
@@ -265,14 +277,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         await installPrompt.prompt();
         await installPrompt.userChoice;
         setInstallPrompt(null);
-    };
-
-    const handleBack = () => {
-        if (onBack) {
-            onBack();
-            return;
-        }
-        navigate('/inventory');
     };
 
     const renderSearchToolbar = () => (
@@ -546,14 +550,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     )}
                                     <div className="max-w-[140px]">
                                         <div className="text-xs font-bold truncate">{item.name}</div>
-                                        {formatModelAndSize(item) !== '-' && (
+                                        {(item.description?.trim() || formatModelAndSize(item) !== '-') && (
                                             <div className="text-[10px] text-slate-500 dark:text-dark-muted truncate">
-                                                {formatModelAndSize(item)}
+                                                {item.description?.trim() || formatModelAndSize(item)}
                                             </div>
                                         )}
                                     </div>
-                                    <span className="w-5 h-5 rounded-md bg-blue-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
-                                        {inCart ? inCart.quantity : '+'}
+                                    <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                                        {inCart ? inCart.quantity : 'Add'}
                                     </span>
                                 </button>
                             );
@@ -610,7 +614,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     {displayedCatalog.map(item => {
                         const inCart = cartByCatalogId.get(item._id);
                         const spec = formatModelAndSize(item);
-                        const vendorLabel = normalizeVendorName(item.vendor_name);
+                        const subtitleText = item.description?.trim() || (spec !== '-' ? spec : '');
                         const isNoteExpanded = Boolean(inCart && expandedNoteKey === inCart.localKey);
 
                         return (
@@ -661,45 +665,60 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         )}
                                     </button>
 
-                                    {/* Clean Typographic Hierarchy */}
+                                    {/* Item Name & Description Underneath (no Vendor Name) */}
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <div className="text-[15px] font-bold text-slate-900 dark:text-dark-text leading-snug line-clamp-2">
                                             {item.name}
                                         </div>
-                                        <div className="text-xs leading-relaxed flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                            {spec !== '-' && (
-                                                <>
-                                                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                                                        {spec}
-                                                    </span>
-                                                    <span className="text-slate-300 dark:text-slate-600">·</span>
-                                                </>
-                                            )}
-                                            <span className="font-semibold text-blue-600 dark:text-blue-400">
-                                                {vendorLabel}
-                                            </span>
-                                        </div>
+                                        {subtitleText && (
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted leading-relaxed line-clamp-2">
+                                                {subtitleText}
+                                            </p>
+                                        )}
                                     </div>
 
                                     {!inCart && (
-                                        <span className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                            <Icons.Plus className="w-4 h-4" />
-                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                                addOrIncrementCatalogItem(item);
+                                            }}
+                                            className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all"
+                                        >
+                                            Add
+                                        </button>
                                     )}
                                 </div>
 
-                                {/* Compact Stepper + Bulk Presets + Collapsible Note when selected */}
+                                {/* Action Row: +Note on Left, QTY Box on Right */}
                                 {inCart && (
                                     <div
                                         onClick={e => e.stopPropagation()}
                                         className="mt-3 pt-2.5 border-t border-slate-100 dark:border-dark-border space-y-2.5"
                                     >
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setExpandedNoteKey(prev =>
+                                                        prev === inCart.localKey ? null : inCart.localKey
+                                                    )
+                                                }
+                                                className={`h-10 px-3.5 rounded-xl text-xs font-bold transition-colors ${
+                                                    isNoteExpanded || inCart.notes
+                                                        ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
+                                                        : 'bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200'
+                                                }`}
+                                            >
+                                                {inCart.notes ? 'Note ✓' : '+ Note'}
+                                            </button>
+
                                             <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => updateCartQty(inCart.localKey, inCart.quantity - 1)}
-                                                    className="w-8 h-8 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                                    className="w-9 h-9 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
                                                     aria-label="Decrease quantity"
                                                 >
                                                     −
@@ -714,45 +733,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                             Math.max(1, parseInt(e.target.value, 10) || 1)
                                                         )
                                                     }
-                                                    className="w-11 text-center font-black text-sm bg-transparent focus:outline-none"
+                                                    className="w-12 text-center font-black text-base bg-transparent focus:outline-none"
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={() => updateCartQty(inCart.localKey, inCart.quantity + 1)}
-                                                    className="w-8 h-8 rounded-lg bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                                    className="w-9 h-9 rounded-lg bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
                                                     aria-label="Increase quantity"
                                                 >
                                                     +
-                                                </button>
-                                            </div>
-
-                                            <div className="flex items-center gap-1.5">
-                                                {[5, 10].map(inc => (
-                                                    <button
-                                                        key={inc}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            updateCartQty(inCart.localKey, inCart.quantity + inc)
-                                                        }
-                                                        className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
-                                                    >
-                                                        +{inc}
-                                                    </button>
-                                                ))}
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setExpandedNoteKey(prev =>
-                                                            prev === inCart.localKey ? null : inCart.localKey
-                                                        )
-                                                    }
-                                                    className={`h-8 px-2.5 rounded-lg text-xs font-bold transition-colors ${
-                                                        isNoteExpanded || inCart.notes
-                                                            ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
-                                                            : 'bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-300'
-                                                    }`}
-                                                >
-                                                    {inCart.notes ? 'Note ✓' : '+ Note'}
                                                 </button>
                                             </div>
                                         </div>
@@ -804,6 +793,40 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             )}
         </div>
     );
+
+    const renderOrderSuccessPopup = () =>
+        orderSuccessPopup ? (
+            <div
+                onClick={() => setOrderSuccessPopup(null)}
+                className="fixed inset-0 z-[110] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-6"
+            >
+                <div
+                    onClick={e => e.stopPropagation()}
+                    className="w-full max-w-xs bg-white dark:bg-dark-card rounded-3xl border border-emerald-200 dark:border-emerald-800/60 p-6 shadow-2xl text-center space-y-3 animate-scale-in"
+                >
+                    <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <Icons.Check className="w-8 h-8" />
+                    </div>
+                    <div className="space-y-1">
+                        <h3 className="text-lg font-black text-slate-900 dark:text-dark-text">
+                            Order Placed!
+                        </h3>
+                        <p className="text-sm font-medium text-slate-500 dark:text-dark-muted">
+                            Sent {orderSuccessPopup.itemCount}{' '}
+                            {orderSuccessPopup.itemCount === 1 ? 'item' : 'items'} (Qty{' '}
+                            {orderSuccessPopup.totalQty}) to Office Inventory.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setOrderSuccessPopup(null)}
+                        className="w-full h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-95 transition-all"
+                    >
+                        OK
+                    </button>
+                </div>
+            </div>
+        ) : null;
 
     const renderLightbox = () =>
         zoomedImage ? (
@@ -911,6 +934,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 )}
 
                 {renderLightbox()}
+                {renderOrderSuccessPopup()}
             </div>
         );
     }
@@ -918,29 +942,19 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     // Standalone Mobile PWA Layout (/quick-order)
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32">
-            {/* Compact Sticky Mobile Top Bar (safe-area aware) */}
+            {/* Compact Sticky Mobile Top Bar (safe-area aware, no Back button) */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
                 className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
             >
                 <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <button
-                            type="button"
-                            onClick={handleBack}
-                            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-dark-hover flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
-                            title="Back to Office Inventory"
-                        >
-                            <Icons.ChevronLeft className="w-5 h-5" />
-                        </button>
-                        <div className="min-w-0">
-                            <h1 className="text-base font-black tracking-tight truncate">
-                                Floor Quick Order
-                            </h1>
-                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
-                                Rajesh Engineering Works
-                            </p>
-                        </div>
+                    <div className="min-w-0">
+                        <h1 className="text-base font-black tracking-tight truncate">
+                            Floor Quick Order
+                        </h1>
+                        <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                            Rajesh Engineering Works
+                        </p>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -953,6 +967,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 Install
                             </button>
                         )}
+                        <button
+                            type="button"
+                            onClick={() => setIsDarkMode(prev => !prev)}
+                            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
+                            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                            aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                        >
+                            {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
+                        </button>
                         <button
                             type="button"
                             onClick={() => setShowSyncedDrawer(prev => !prev)}
@@ -1031,6 +1054,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             )}
 
             {renderLightbox()}
+            {renderOrderSuccessPopup()}
         </div>
     );
 };
