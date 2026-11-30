@@ -11,7 +11,7 @@ import {
     FloorOrderStatus,
     deleteFloorOrder,
     extractApiErrorMessage,
-    formatItemSpec,
+    formatModelAndSize,
     getFloorOrders,
     groupFloorOrdersByVendor,
     markVendorOrdersOrdered,
@@ -157,7 +157,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         const found = inventoryItems.find(i => i._id === catalogId);
         if (found) {
             setNewItemName(found.name);
-            setNewSpec(formatItemSpec(found));
+            setNewSpec(formatModelAndSize(found));
             setNewVendor(found.vendor_name || '');
         }
     };
@@ -596,7 +596,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                     <thead>
                                         <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted border-b border-slate-100 dark:border-dark-border bg-white dark:bg-dark-card">
                                             <th className="py-2.5 pl-5 pr-3">Item Name</th>
-                                            <th className="py-2.5 px-3">Model / Size / SKU</th>
+                                            <th className="py-2.5 px-3">Model / Size</th>
                                             <th className="py-2.5 px-3 min-w-[170px]">Vendor (Editable)</th>
                                             <th className="py-2.5 px-3 text-center w-[150px]">Qty</th>
                                             <th className="py-2.5 px-3 min-w-[170px]">Notes</th>
@@ -633,7 +633,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                                         />
                                                     </td>
                                                     <td className="py-3 px-3 align-middle text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                                        {formatItemSpec(order)}
+                                                        {formatModelAndSize(order)}
                                                     </td>
                                                     <td className="py-3 px-3 align-middle">
                                                         <input

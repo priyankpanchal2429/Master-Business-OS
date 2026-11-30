@@ -93,7 +93,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                 </div>
             )}
 
-            <div className={`space-y-3 ${compact ? 'max-h-[48vh] overflow-y-auto pr-0.5' : ''}`}>
+            <div className={`space-y-3 ${compact ? 'max-h-[45dvh] overflow-y-auto pr-0.5' : ''}`}>
                 {vendorGroups.map(group => (
                     <div
                         key={group.vendorName}

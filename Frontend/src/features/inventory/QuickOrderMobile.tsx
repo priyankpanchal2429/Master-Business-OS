@@ -69,9 +69,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [customQty, setCustomQty] = useState('1');
     const [customNotes, setCustomNotes] = useState('');
     const [zoomedImage, setZoomedImage] = useState<{ url: string; name: string } | null>(null);
+    const [selectedDetailItem, setSelectedDetailItem] = useState<CatalogSearchItem | null>(null);
+    const [detailQty, setDetailQty] = useState<number>(1);
 
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const pendingSectionRef = useRef<HTMLElement>(null);
+    const embeddedScrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handler = (e: Event) => {
@@ -161,6 +165,61 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to export vendor PDF'), 'error');
         }
+    };
+
+    const setCatalogItemQuantity = (item: CatalogSearchItem, nextQty: number) => {
+        const cleanQty = Math.max(1, Math.round(nextQty) || 1);
+        setCart(prev => {
+            const existingIdx = prev.findIndex(c => c.inventory_item_id === item._id);
+            if (existingIdx >= 0) {
+                return prev.map((c, idx) =>
+                    idx === existingIdx ? { ...c, quantity: cleanQty } : c
+                );
+            }
+            return [
+                ...prev,
+                {
+                    localKey: `cat_${item._id}`,
+                    inventory_item_id: item._id,
+                    item_name: item.name,
+                    sku: item.sku || '',
+                    model_number: item.model_number || '',
+                    size: item.size || '',
+                    vendor_name: normalizeVendorName(item.vendor_name),
+                    quantity: cleanQty,
+                    notes: ''
+                }
+            ];
+        });
+    };
+
+    const openItemDetails = (item: CatalogSearchItem) => {
+        const existing = cartByCatalogId.get(item._id);
+        setDetailQty(existing ? existing.quantity : 1);
+        setSelectedDetailItem(item);
+    };
+
+    const handleSaveDetailItem = () => {
+        if (!selectedDetailItem) return;
+        setCatalogItemQuantity(selectedDetailItem, detailQty);
+        setSelectedDetailItem(null);
+    };
+
+    const handleTogglePending = () => {
+        setShowSyncedDrawer(prev => {
+            const next = !prev;
+            if (next) {
+                if (embedded) {
+                    embeddedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                } else if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                requestAnimationFrame(() => {
+                    pendingSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
+            return next;
+        });
     };
 
     const addOrIncrementCatalogItem = (item: CatalogSearchItem) => {
@@ -281,17 +340,17 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const renderSearchToolbar = () => (
         <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-                <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="relative flex-1 min-w-0">
+                <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                     ref={searchInputRef}
                     type="search"
                     value={query}
                     onChange={e => setQuery(e.target.value)}
-                    placeholder="Search bearing, model, vendor..."
-                    className={`w-full ${
-                        embedded ? 'h-10 text-sm' : 'h-12 text-base'
-                    } pl-10 pr-9 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500`}
+                    placeholder="Search bearing, model..."
+                    className={`w-full min-w-0 ${
+                        embedded ? 'h-10 text-sm' : 'h-11 sm:h-12 text-sm sm:text-base'
+                    } pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500`}
                 />
                 {query && (
                     <button
@@ -300,7 +359,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             setQuery('');
                             searchInputRef.current?.focus();
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
+                        className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
                         aria-label="Clear search"
                     >
                         <Icons.X className="w-3.5 h-3.5" />
@@ -311,8 +370,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 type="button"
                 onClick={() => setShowCustomForm(prev => !prev)}
                 className={`${
-                    embedded ? 'h-10 px-3' : 'h-12 px-3.5'
-                } rounded-2xl font-bold text-xs flex items-center gap-1.5 border transition-colors shrink-0 ${
+                    embedded ? 'h-10 px-3' : 'h-11 sm:h-12 px-3 sm:px-3.5'
+                } rounded-2xl font-bold text-xs flex items-center gap-1 sm:gap-1.5 border transition-colors shrink-0 ${
                     showCustomForm
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-white dark:bg-dark-bg text-slate-700 dark:text-slate-200 border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover'
@@ -324,7 +383,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {embedded && (
                 <button
                     type="button"
-                    onClick={() => setShowSyncedDrawer(prev => !prev)}
+                    onClick={handleTogglePending}
                     className={`h-10 px-3 rounded-2xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors ${
                         showSyncedDrawer
                             ? 'bg-amber-500 text-white border-amber-500'
@@ -342,7 +401,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         <div className="space-y-4">
             {/* Collapsible Pending Queue Drawer (Grouped by Vendor with Share PDF) */}
             {showSyncedDrawer && (
-                <section className="bg-white dark:bg-dark-card rounded-2xl border border-amber-200 dark:border-amber-800/50 p-4 shadow-sm space-y-3">
+                <section
+                    ref={pendingSectionRef}
+                    className="bg-white dark:bg-dark-card rounded-2xl border border-amber-200 dark:border-amber-800/50 p-3.5 sm:p-4 shadow-sm space-y-3 scroll-mt-32"
+                >
                     <div className="flex items-center justify-between">
                         <div>
                             <h2 className="text-sm font-black text-slate-900 dark:text-dark-text">
@@ -620,38 +682,29 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         return (
                             <div
                                 key={item._id}
-                                onClick={() => addOrIncrementCatalogItem(item)}
+                                onClick={() => openItemDetails(item)}
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={e => {
                                     if (e.key === 'Enter' || e.key === ' ') {
                                         e.preventDefault();
-                                        addOrIncrementCatalogItem(item);
+                                        openItemDetails(item);
                                     }
                                 }}
-                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card rounded-2xl border p-3.5 transition-all shadow-2xs ${
+                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card rounded-2xl border p-3 sm:p-3.5 transition-all shadow-2xs ${
                                     inCart
                                         ? 'border-blue-500 ring-2 ring-blue-500/15'
                                         : 'border-slate-200 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
                                 }`}
                             >
-                                <div className="flex items-start gap-3">
+                                <div className="flex items-start gap-2.5 sm:gap-3">
                                     {/* Neutral-Framed Thumbnail */}
-                                    <button
-                                        type="button"
-                                        disabled={!item.image_url}
-                                        onClick={e => {
-                                            e.stopPropagation();
-                                            if (item.image_url) {
-                                                setZoomedImage({ url: item.image_url, name: item.name });
-                                            }
-                                        }}
-                                        className={`w-14 h-14 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 p-1.5 ${
+                                    <div
+                                        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 p-1 sm:p-1.5 ${
                                             item.image_url
-                                                ? 'bg-white border-slate-200/90 dark:border-slate-700/80 shadow-inner cursor-zoom-in active:scale-95 transition-transform'
-                                                : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border cursor-default'
+                                                ? 'bg-white border-slate-200/90 dark:border-slate-700/80 shadow-inner'
+                                                : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border'
                                         }`}
-                                        aria-label={item.image_url ? `Preview ${item.name}` : item.name}
                                     >
                                         {item.image_url ? (
                                             <img
@@ -661,17 +714,17 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                 className="w-full h-full object-contain"
                                             />
                                         ) : (
-                                            <Icons.Inventory className="w-6 h-6 text-slate-300 dark:text-slate-600" />
+                                            <Icons.Inventory className="w-5 h-5 sm:w-6 sm:h-6 text-slate-300 dark:text-slate-600" />
                                         )}
-                                    </button>
+                                    </div>
 
                                     {/* Item Name & Description Underneath (no Vendor Name) */}
                                     <div className="min-w-0 flex-1 space-y-1">
-                                        <div className="text-[15px] font-bold text-slate-900 dark:text-dark-text leading-snug line-clamp-2">
+                                        <div className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-dark-text leading-snug line-clamp-2 break-words">
                                             {item.name}
                                         </div>
                                         {subtitleText && (
-                                            <p className="text-xs text-slate-500 dark:text-dark-muted leading-relaxed line-clamp-2">
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted leading-relaxed line-clamp-2 break-words">
                                                 {subtitleText}
                                             </p>
                                         )}
@@ -684,7 +737,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                 e.stopPropagation();
                                                 addOrIncrementCatalogItem(item);
                                             }}
-                                            className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all"
+                                            className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all"
                                         >
                                             Add
                                         </button>
@@ -794,6 +847,172 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         </div>
     );
 
+    const renderItemDetailPopup = () => {
+        if (!selectedDetailItem) return null;
+        const isInCart = Boolean(cartByCatalogId.get(selectedDetailItem._id));
+        const spec = formatModelAndSize(selectedDetailItem);
+        const whereUsedTags = (selectedDetailItem.in_use || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        return (
+            <div
+                onClick={() => setSelectedDetailItem(null)}
+                className="fixed inset-0 z-[105] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+            >
+                <div
+                    onClick={e => e.stopPropagation()}
+                    className="relative w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border shadow-2xl p-4 sm:p-5 space-y-4 animate-scale-in"
+                >
+                    {/* Small Top-Right Close X Button */}
+                    <button
+                        type="button"
+                        onClick={() => setSelectedDetailItem(null)}
+                        className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors"
+                        aria-label="Close item details"
+                    >
+                        <Icons.X className="w-4 h-4" />
+                    </button>
+
+                    {/* Image & Title Header */}
+                    <div className="flex flex-col items-center text-center pt-1 space-y-3">
+                        <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2.5 overflow-hidden shadow-xs">
+                            {selectedDetailItem.image_url ? (
+                                <img
+                                    src={selectedDetailItem.image_url}
+                                    alt={selectedDetailItem.name}
+                                    onClick={() =>
+                                        setZoomedImage({
+                                            url: selectedDetailItem.image_url!,
+                                            name: selectedDetailItem.name
+                                        })
+                                    }
+                                    className="w-full h-full object-contain cursor-zoom-in"
+                                />
+                            ) : (
+                                <Icons.Inventory className="w-10 h-10 text-slate-300" />
+                            )}
+                        </div>
+
+                        <div className="space-y-1.5 px-2">
+                            {selectedDetailItem.category && (
+                                <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[11px] font-bold">
+                                    {selectedDetailItem.category}
+                                </span>
+                            )}
+                            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-dark-text leading-snug break-words">
+                                {selectedDetailItem.name}
+                            </h3>
+                        </div>
+                    </div>
+
+                    {/* All Item Details (without SKU code or stock count) */}
+                    <div className="space-y-2.5 text-sm">
+                        {selectedDetailItem.description && (
+                            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1">
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                    Description
+                                </div>
+                                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words">
+                                    {selectedDetailItem.description}
+                                </p>
+                            </div>
+                        )}
+
+                        {spec !== '-' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {selectedDetailItem.model_number && selectedDetailItem.model_number !== '-' && (
+                                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
+                                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                            Model Number
+                                        </div>
+                                        <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 break-words">
+                                            {selectedDetailItem.model_number}
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedDetailItem.size && selectedDetailItem.size !== '-' && (
+                                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
+                                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                            Size / Spec
+                                        </div>
+                                        <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 break-words">
+                                            {selectedDetailItem.size}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {whereUsedTags.length > 0 && (
+                            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1.5">
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                    Where Used
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {whereUsedTags.map(tag => (
+                                        <span
+                                            key={tag}
+                                            className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-700 dark:text-slate-200"
+                                        >
+                                            {tag}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* QTY Picker & Add Option */}
+                    <div className="pt-2 border-t border-slate-100 dark:border-dark-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <div className="flex items-center justify-between sm:justify-start gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                                QTY
+                            </span>
+                            <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setDetailQty(q => Math.max(1, q - 1))}
+                                    className="w-9 h-9 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                    aria-label="Decrease modal quantity"
+                                >
+                                    −
+                                </button>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    value={detailQty}
+                                    onChange={e =>
+                                        setDetailQty(Math.max(1, parseInt(e.target.value, 10) || 1))
+                                    }
+                                    className="w-14 text-center font-black text-base bg-transparent focus:outline-none"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setDetailQty(q => q + 1)}
+                                    className="w-9 h-9 rounded-lg bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                    aria-label="Increase modal quantity"
+                                >
+                                    +
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleSaveDetailItem}
+                            className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all flex-1 sm:flex-initial"
+                        >
+                            <Icons.Check className="w-4 h-4" />
+                            <span>{isInCart ? `Update QTY (${detailQty})` : `Add to Order (${detailQty})`}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     const renderOrderSuccessPopup = () =>
         orderSuccessPopup ? (
             <div
@@ -832,7 +1051,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         zoomedImage ? (
             <div
                 onClick={() => setZoomedImage(null)}
-                className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-6"
+                className="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-6"
             >
                 <div
                     onClick={e => e.stopPropagation()}
@@ -870,7 +1089,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
 
                 {/* Split Workspace */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/50 dark:bg-dark-bg/20 rounded-b-2xl">
+                <div
+                    ref={embeddedScrollRef}
+                    className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50/50 dark:bg-dark-bg/20 rounded-b-2xl"
+                >
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <div className="lg:col-span-7 xl:col-span-8">{renderCatalogFeed()}</div>
 
@@ -933,6 +1155,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </div>
                 )}
 
+                {renderItemDetailPopup()}
                 {renderLightbox()}
                 {renderOrderSuccessPopup()}
             </div>
@@ -941,15 +1164,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     // Standalone Mobile PWA Layout (/quick-order)
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32">
+        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-hidden">
             {/* Compact Sticky Mobile Top Bar (safe-area aware, no Back button) */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-                className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
+                className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
             >
                 <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                        <h1 className="text-base font-black tracking-tight truncate">
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-[15px] sm:text-base font-black tracking-tight truncate">
                             Floor Quick Order
                         </h1>
                         <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
@@ -957,12 +1180,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {installPrompt && (
                             <button
                                 type="button"
                                 onClick={handleInstallApp}
-                                className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm active:scale-95 transition-transform"
                             >
                                 Install
                             </button>
@@ -970,7 +1193,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsDarkMode(prev => !prev)}
-                            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
+                            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
                             title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                             aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                         >
@@ -978,8 +1201,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         </button>
                         <button
                             type="button"
-                            onClick={() => setShowSyncedDrawer(prev => !prev)}
-                            className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5"
+                            onClick={handleTogglePending}
+                            className={`px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 sm:gap-1.5 transition-colors ${
+                                showSyncedDrawer
+                                    ? 'bg-amber-500 text-white border-amber-500'
+                                    : 'bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
+                            }`}
                         >
                             <Icons.Clock className="w-3.5 h-3.5" />
                             <span>Pending: {recentOrders.length}</span>
@@ -990,7 +1217,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 {renderSearchToolbar()}
             </header>
 
-            <main className="max-w-2xl mx-auto px-4 pt-4">{renderCatalogFeed()}</main>
+            <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4">{renderCatalogFeed()}</main>
 
             {/* Mobile Floating Draft Review Sheet + Sticky Bottom Submit Bar */}
             {cart.length > 0 && (
@@ -1053,6 +1280,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
             )}
 
+            {renderItemDetailPopup()}
             {renderLightbox()}
             {renderOrderSuccessPopup()}
         </div>

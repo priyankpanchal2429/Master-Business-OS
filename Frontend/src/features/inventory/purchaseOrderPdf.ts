@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { FloorOrder, formatItemSpec, normalizeVendorName } from './floorOrder.service';
+import { FloorOrder, formatModelAndSize, normalizeVendorName } from './floorOrder.service';
 
 export interface PurchaseOrderPdfSummary {
     filename: string;
@@ -127,7 +127,7 @@ export function buildVendorPurchaseOrderDoc(
         const textY = y + 6;
         doc.text('Sr.', cols.sr.x + 3, textY);
         doc.text('Item Name', cols.name.x + 2, textY);
-        doc.text('Model / Size / SKU', cols.spec.x + 2, textY);
+        doc.text('Model / Size', cols.spec.x + 2, textY);
         doc.text('Qty Req.', cols.qty.x + cols.qty.w / 2, textY, { align: 'center' });
         doc.text('Notes', cols.notes.x + 2, textY);
 
@@ -139,7 +139,7 @@ export function buildVendorPurchaseOrderDoc(
 
     orders.forEach((order, index) => {
         const nameLines = doc.splitTextToSize(order.item_name || '-', cols.name.w - 4) as string[];
-        const specLines = doc.splitTextToSize(formatItemSpec(order), cols.spec.w - 4) as string[];
+        const specLines = doc.splitTextToSize(formatModelAndSize(order), cols.spec.w - 4) as string[];
         const noteLines = doc.splitTextToSize(order.notes || '-', cols.notes.w - 4) as string[];
 
         const maxLines = Math.max(nameLines.length, specLines.length, noteLines.length, 1);

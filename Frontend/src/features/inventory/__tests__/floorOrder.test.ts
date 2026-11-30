@@ -78,6 +78,7 @@ describe('floorOrder helpers & A4 PDF builder', () => {
                 _id: `ord-${idx}`,
                 item_name: `Bearing Item #${idx + 1}`,
                 model_number: `UCP ${200 + idx}`,
+                sku: `SKU-INV-2026-000${idx}`,
                 quantity: 2
             })
         );
@@ -88,6 +89,10 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         expect(summary.totalQty).toBe(60);
         expect(summary.pageCount).toBeGreaterThanOrEqual(2);
         expect(doc.getNumberOfPages()).toBe(summary.pageCount);
+
+        const rawPdf = doc.output();
+        expect(rawPdf).not.toContain('SKU-INV-2026-');
+        expect(rawPdf).toContain('UCP 200');
     });
 
     it('normalizes 10-digit Indian phone numbers and builds WhatsApp share URL', () => {
