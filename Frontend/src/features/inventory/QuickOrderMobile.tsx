@@ -74,8 +74,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const pendingSectionRef = useRef<HTMLElement>(null);
-    const embeddedScrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handler = (e: Event) => {
@@ -206,20 +204,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     };
 
     const handleTogglePending = () => {
-        setShowSyncedDrawer(prev => {
-            const next = !prev;
-            if (next) {
-                if (embedded) {
-                    embeddedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                } else if (typeof window !== 'undefined') {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-                requestAnimationFrame(() => {
-                    pendingSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            }
-            return next;
-        });
+        setShowSyncedDrawer(prev => !prev);
     };
 
     const addOrIncrementCatalogItem = (item: CatalogSearchItem) => {
@@ -397,92 +382,90 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         </div>
     );
 
+    const renderPendingDrawer = () =>
+        showSyncedDrawer ? (
+            <section className="bg-amber-50/60 dark:bg-dark-bg rounded-2xl border border-amber-200 dark:border-amber-800/50 p-3 sm:p-3.5 shadow-sm space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                        <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-dark-text">
+                            Pending Orders ({recentOrders.length})
+                        </h2>
+                        <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
+                            Grouped by supplier — share A4 PDF directly or edit in Floor Orders
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowSyncedDrawer(false)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:bg-white dark:hover:bg-dark-hover shrink-0"
+                        aria-label="Close pending section"
+                    >
+                        <Icons.X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {pendingVendorGroups.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-dark-muted py-1">
+                        No pending floor orders right now.
+                    </p>
+                ) : (
+                    <div className="space-y-2.5 max-h-[38dvh] overflow-y-auto pr-0.5">
+                        {pendingVendorGroups.map(group => (
+                            <div
+                                key={group.vendorName}
+                                className="rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-2.5 space-y-2"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-black text-slate-900 dark:text-dark-text truncate">
+                                            {group.vendorName}
+                                        </div>
+                                        <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                            {group.orders.length} items · Qty: {group.totalQty}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleSharePendingVendorPdf(group.vendorName, group.orders)
+                                        }
+                                        className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+                                    >
+                                        <Icons.Download className="w-3.5 h-3.5" />
+                                        <span>Share PDF</span>
+                                    </button>
+                                </div>
+                                <div className="divide-y divide-slate-100 dark:divide-dark-border">
+                                    {group.orders.map(ord => (
+                                        <div
+                                            key={ord._id}
+                                            className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                                                    {ord.item_name}
+                                                </div>
+                                                {formatModelAndSize(ord) !== '-' && (
+                                                    <div className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
+                                                        {formatModelAndSize(ord)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
+                                                Qty: {ord.quantity}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        ) : null;
+
     const renderCatalogFeed = () => (
         <div className="space-y-4">
-            {/* Collapsible Pending Queue Drawer (Grouped by Vendor with Share PDF) */}
-            {showSyncedDrawer && (
-                <section
-                    ref={pendingSectionRef}
-                    className="bg-white dark:bg-dark-card rounded-2xl border border-amber-200 dark:border-amber-800/50 p-3.5 sm:p-4 shadow-sm space-y-3 scroll-mt-32"
-                >
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-sm font-black text-slate-900 dark:text-dark-text">
-                                Already Sent to Office ({recentOrders.length})
-                            </h2>
-                            <p className="text-xs text-slate-500 dark:text-dark-muted">
-                                Grouped by supplier — share A4 PDF directly or edit in Floor Orders
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setShowSyncedDrawer(false)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-hover"
-                        >
-                            <Icons.X className="w-4 h-4" />
-                        </button>
-                    </div>
-
-                    {pendingVendorGroups.length === 0 ? (
-                        <p className="text-xs text-slate-500 dark:text-dark-muted py-2">
-                            No pending floor orders right now.
-                        </p>
-                    ) : (
-                        <div className="space-y-3 max-h-64 overflow-y-auto pr-0.5">
-                            {pendingVendorGroups.map(group => (
-                                <div
-                                    key={group.vendorName}
-                                    className="rounded-xl border border-slate-200 dark:border-dark-border p-2.5 space-y-2"
-                                >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <div className="text-xs font-black text-slate-900 dark:text-dark-text truncate">
-                                                {group.vendorName}
-                                            </div>
-                                            <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
-                                                {group.orders.length} items · Qty: {group.totalQty}
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleSharePendingVendorPdf(group.vendorName, group.orders)
-                                            }
-                                            className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
-                                        >
-                                            <Icons.Download className="w-3.5 h-3.5" />
-                                            <span>Share PDF</span>
-                                        </button>
-                                    </div>
-                                    <div className="divide-y divide-slate-100 dark:divide-dark-border">
-                                        {group.orders.map(ord => (
-                                            <div
-                                                key={ord._id}
-                                                className="py-1.5 flex items-center justify-between gap-2 text-xs"
-                                            >
-                                                <div className="min-w-0">
-                                                    <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                                        {ord.item_name}
-                                                    </div>
-                                                    {formatModelAndSize(ord) !== '-' && (
-                                                        <div className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
-                                                            {formatModelAndSize(ord)}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
-                                                    Qty: {ord.quantity}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
-            )}
-
             {/* Collapsible Custom / Non-Catalog Part Form */}
             {showCustomForm && (
                 <form
@@ -1083,16 +1066,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     if (embedded) {
         return (
             <div className="flex-1 flex flex-col min-h-0">
-                {/* Clean Single Search Toolbar */}
-                <div className="p-4 sm:px-5 border-b border-slate-100 dark:border-dark-border bg-white dark:bg-dark-card">
+                {/* Sticky Search Toolbar & Pending Section */}
+                <div className="sticky top-0 z-20 p-4 sm:px-5 border-b border-slate-100 dark:border-dark-border bg-white/95 dark:bg-dark-card/95 backdrop-blur-md space-y-3">
                     {renderSearchToolbar()}
+                    {renderPendingDrawer()}
                 </div>
 
                 {/* Split Workspace */}
-                <div
-                    ref={embeddedScrollRef}
-                    className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50/50 dark:bg-dark-bg/20 rounded-b-2xl"
-                >
+                <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50/50 dark:bg-dark-bg/20 rounded-b-2xl">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <div className="lg:col-span-7 xl:col-span-8">{renderCatalogFeed()}</div>
 
@@ -1164,8 +1145,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     // Standalone Mobile PWA Layout (/quick-order)
     return (
-        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-hidden">
-            {/* Compact Sticky Mobile Top Bar (safe-area aware, no Back button) */}
+        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip">
+            {/* Compact Sticky Mobile Top Bar + Search + Pending (safe-area aware) */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
                 className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
@@ -1215,6 +1196,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
 
                 {renderSearchToolbar()}
+                {renderPendingDrawer()}
             </header>
 
             <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4">{renderCatalogFeed()}</main>
