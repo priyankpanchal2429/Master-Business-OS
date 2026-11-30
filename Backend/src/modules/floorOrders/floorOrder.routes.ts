@@ -6,7 +6,8 @@ import {
     createFloorOrderBatch,
     updateFloorOrder,
     markVendorOrdered,
-    deleteFloorOrder
+    deleteFloorOrder,
+    bulkDeleteFloorOrders
 } from './floorOrder.controller';
 import { protect } from '../../middlewares/auth.middleware';
 
@@ -18,6 +19,7 @@ router.get('/catalog', searchCatalog);
 router.get('/frequent', getFrequentCatalogItems);
 router.get('/', listFloorOrders);
 router.post('/batch', createFloorOrderBatch);
+router.post('/bulk-delete', bulkDeleteFloorOrders);
 router.patch('/vendor-ordered', markVendorOrdered);
 router.patch('/:id', updateFloorOrder);
 router.delete('/:id', deleteFloorOrder);

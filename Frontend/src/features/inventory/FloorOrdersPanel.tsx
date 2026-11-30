@@ -9,6 +9,7 @@ import { Vendor } from '../vendors/vendor.service';
 import {
     FloorOrder,
     FloorOrderStatus,
+    bulkDeleteFloorOrders,
     deleteFloorOrder,
     extractApiErrorMessage,
     formatModelAndSize,
@@ -56,6 +57,8 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     // Inline row edit drafts for text fields (committed on blur/Enter)
     const [draftEdits, setDraftEdits] = useState<Record<string, { vendor_name?: string; notes?: string; item_name?: string }>>({});
     const [orderToDelete, setOrderToDelete] = useState<FloorOrder | null>(null);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
     const loadOrders = useCallback(async (silent = false) => {
         if (!silent) {
@@ -104,6 +107,16 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
 
     useEffect(() => {
         onPendingCountChange?.(orders.filter(o => o.status === 'PENDING').length);
+        const existingIdSet = new Set(orders.map(o => o._id));
+        setSelectedIds(prev => {
+            let changed = false;
+            const next = new Set<string>();
+            prev.forEach(id => {
+                if (existingIdSet.has(id)) next.add(id);
+                else changed = true;
+            });
+            return changed ? next : prev;
+        });
     }, [orders, onPendingCountChange]);
 
     const vendorPhoneMap = useMemo(() => {
@@ -317,6 +330,59 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         }
     };
 
+    const toggleSelectOrder = (id: string) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const toggleSelectVendorGroup = (groupOrders: FloorOrder[]) => {
+        const groupIds = groupOrders.map(o => o._id);
+        const allSelected = groupIds.every(id => selectedIds.has(id));
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (allSelected) {
+                groupIds.forEach(id => next.delete(id));
+            } else {
+                groupIds.forEach(id => next.add(id));
+            }
+            return next;
+        });
+    };
+
+    const selectAllVisible = () => {
+        setSelectedIds(new Set(filteredOrders.map(o => o._id)));
+    };
+
+    const clearSelection = () => {
+        setSelectedIds(new Set());
+    };
+
+    const confirmBulkDelete = async () => {
+        const idsToRemove = Array.from(selectedIds);
+        if (idsToRemove.length === 0) return;
+        setShowBulkDeleteConfirm(false);
+
+        const removedSnapshot = orders.filter(o => selectedIds.has(o._id));
+        setOrders(prev => prev.filter(o => !selectedIds.has(o._id)));
+        setSelectedIds(new Set());
+
+        try {
+            const res = await bulkDeleteFloorOrders(idsToRemove);
+            showToast(
+                `Removed ${res.deletedCount || idsToRemove.length} selected floor order(s)`,
+                'success'
+            );
+        } catch (err) {
+            setOrders(prev => [...removedSnapshot, ...prev]);
+            setSelectedIds(new Set(idsToRemove));
+            showToast(extractApiErrorMessage(err, 'Failed to delete selected floor orders'), 'error');
+        }
+    };
+
     return (
         <div className="flex flex-col flex-1 min-h-0">
             <datalist id="floor-order-vendor-list">
@@ -404,6 +470,40 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
             </div>
 
             {/* Inline Web Add Form */}
+            {selectedIds.size > 0 && (
+                <div className="px-5 py-3 bg-red-50/80 dark:bg-red-950/30 border-b border-red-200 dark:border-red-900/60 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <span className="text-xs font-black text-red-800 dark:text-red-300">
+                            {selectedIds.size} {selectedIds.size === 1 ? 'item' : 'items'} selected
+                        </span>
+                        {selectedIds.size < filteredOrders.length && (
+                            <button
+                                type="button"
+                                onClick={selectAllVisible}
+                                className="text-xs font-bold text-blue-700 dark:text-blue-300 hover:underline"
+                            >
+                                Select all visible ({filteredOrders.length})
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={clearSelection}
+                            className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:underline"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                    <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => setShowBulkDeleteConfirm(true)}
+                        icon={<Icons.Trash className="w-4 h-4" />}
+                    >
+                        Delete Selected ({selectedIds.size})
+                    </Button>
+                </div>
+            )}
+
             {showAddRow && (
                 <form
                     onSubmit={handleCreateWebOrder}
@@ -595,7 +695,29 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted border-b border-slate-100 dark:border-dark-border bg-white dark:bg-dark-card">
-                                            <th className="py-2.5 pl-5 pr-3">Item Name</th>
+                                            <th className="py-2.5 pl-5 pr-2 w-10">
+                                                {(() => {
+                                                    const allChecked =
+                                                        group.orders.length > 0 &&
+                                                        group.orders.every(o => selectedIds.has(o._id));
+                                                    const someChecked =
+                                                        group.orders.some(o => selectedIds.has(o._id)) &&
+                                                        !allChecked;
+                                                    return (
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={allChecked}
+                                                            ref={el => {
+                                                                if (el) el.indeterminate = someChecked;
+                                                            }}
+                                                            onChange={() => toggleSelectVendorGroup(group.orders)}
+                                                            aria-label={`Select all orders for ${group.vendorName}`}
+                                                            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                                        />
+                                                    );
+                                                })()}
+                                            </th>
+                                            <th className="py-2.5 pl-2 pr-3">Item Name</th>
                                             <th className="py-2.5 px-3">Model / Size</th>
                                             <th className="py-2.5 px-3 min-w-[170px]">Vendor (Editable)</th>
                                             <th className="py-2.5 px-3 text-center w-[150px]">Qty</th>
@@ -609,13 +731,27 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                             const itemNameDraft = draftEdits[order._id]?.item_name ?? order.item_name;
                                             const vendorDraft = draftEdits[order._id]?.vendor_name ?? order.vendor_name;
                                             const notesDraft = draftEdits[order._id]?.notes ?? order.notes;
+                                            const isSelected = selectedIds.has(order._id);
 
                                             return (
                                                 <tr
                                                     key={order._id}
-                                                    className="hover:bg-slate-50/70 dark:hover:bg-dark-hover/40 transition-colors"
+                                                    className={`transition-colors ${
+                                                        isSelected
+                                                            ? 'bg-blue-50/50 dark:bg-blue-950/20'
+                                                            : 'hover:bg-slate-50/70 dark:hover:bg-dark-hover/40'
+                                                    }`}
                                                 >
-                                                    <td className="py-3 pl-5 pr-3 align-middle">
+                                                    <td className="py-3 pl-5 pr-2 align-middle">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={isSelected}
+                                                            onChange={() => toggleSelectOrder(order._id)}
+                                                            aria-label={`Select ${order.item_name}`}
+                                                            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                                        />
+                                                    </td>
+                                                    <td className="py-3 pl-2 pr-3 align-middle">
                                                         <input
                                                             type="text"
                                                             value={itemNameDraft}
@@ -757,6 +893,16 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                 variant="danger"
                 onConfirm={confirmDeleteOrder}
                 onCancel={() => setOrderToDelete(null)}
+            />
+
+            <ConfirmDialog
+                isOpen={showBulkDeleteConfirm}
+                title={`Remove ${selectedIds.size} Selected Items?`}
+                message={`Remove ${selectedIds.size} selected floor order(s)? Stock inventory will not be changed.`}
+                confirmLabel={`Remove ${selectedIds.size}`}
+                variant="danger"
+                onConfirm={confirmBulkDelete}
+                onCancel={() => setShowBulkDeleteConfirm(false)}
             />
         </div>
     );

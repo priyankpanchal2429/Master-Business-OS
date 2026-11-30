@@ -226,4 +226,31 @@ describe('Floor Order Routes (Integration via app.ts)', () => {
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
     });
+
+    it('POST /api/floor-orders/bulk-delete deletes multiple floor orders and rejects empty list', async () => {
+        const badRes = await request(app)
+            .post('/api/floor-orders/bulk-delete')
+            .set(createTestAuthHeader())
+            .send({ ids: [] });
+        expect(badRes.status).toBe(400);
+
+        const spy = vi
+            .spyOn(FloorOrderService, 'deleteBatch')
+            .mockResolvedValue({ deletedCount: 2 });
+
+        const res = await request(app)
+            .post('/api/floor-orders/bulk-delete')
+            .set(createTestAuthHeader())
+            .send({
+                ids: ['678400000000000000000011', '678400000000000000000012']
+            });
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.deletedCount).toBe(2);
+        expect(spy).toHaveBeenCalledWith([
+            '678400000000000000000011',
+            '678400000000000000000012'
+        ]);
+    });
 });

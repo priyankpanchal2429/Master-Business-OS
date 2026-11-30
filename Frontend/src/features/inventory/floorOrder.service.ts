@@ -230,3 +230,8 @@ export const markVendorOrdersOrdered = async (vendorName: string): Promise<{ mod
 export const deleteFloorOrder = async (id: string): Promise<void> => {
     await api.delete(`/floor-orders/${id}`);
 };
+
+export const bulkDeleteFloorOrders = async (ids: string[]): Promise<{ deletedCount: number }> => {
+    const response = await api.post('/floor-orders/bulk-delete', { ids });
+    return response.data?.data || { deletedCount: 0 };
+};

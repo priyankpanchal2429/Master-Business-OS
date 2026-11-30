@@ -83,3 +83,17 @@ export const deleteFloorOrder = async (req: Request, res: Response): Promise<voi
         res.status(400).json({ success: false, message: error.message || 'Failed to delete floor order' });
     }
 };
+
+export const bulkDeleteFloorOrders = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const ids = req.body?.ids;
+        if (!Array.isArray(ids) || ids.length === 0) {
+            res.status(400).json({ success: false, message: 'ids array is required.' });
+            return;
+        }
+        const result = await FloorOrderService.deleteBatch(ids);
+        res.json({ success: true, data: result });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to bulk delete floor orders' });
+    }
+};

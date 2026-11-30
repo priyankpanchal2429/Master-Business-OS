@@ -354,4 +354,18 @@ export class FloorOrderService {
         const deleted = await FloorOrder.findByIdAndDelete(id);
         return Boolean(deleted);
     }
+
+    static async deleteBatch(ids: string[]): Promise<{ deletedCount: number }> {
+        if (!Array.isArray(ids) || ids.length === 0) {
+            throw new Error('At least one floor order ID is required.');
+        }
+        const validIds = Array.from(
+            new Set(ids.filter(id => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id)))
+        );
+        if (validIds.length === 0) {
+            throw new Error('No valid floor order IDs provided.');
+        }
+        const result = await FloorOrder.deleteMany({ _id: { $in: validIds } });
+        return { deletedCount: result.deletedCount ?? 0 };
+    }
 }
