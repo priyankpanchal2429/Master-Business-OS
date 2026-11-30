@@ -125,6 +125,23 @@ export const timeToDecimal = (time: string): number => {
     return h + m / 60;
 };
 
+export const DINNER_BREAK_START_HOUR = 20; // 8:00 PM
+export const DINNER_BREAK_END_HOUR = 21; // 9:00 PM
+
+/**
+ * Calculates net automatic overtime hours for a post-shift interval [startDec, endDec],
+ * deducting overlap with the fixed 8:00 PM – 9:00 PM dinner break.
+ */
+export const calculateAutoOTWithDinnerBreak = (startDec: number, endDec: number): number => {
+    if (endDec <= startDec) return 0;
+    const grossOT = endDec - startDec;
+    const dinnerOverlap = Math.max(
+        0,
+        Math.min(endDec, DINNER_BREAK_END_HOUR) - Math.max(startDec, DINNER_BREAK_START_HOUR)
+    );
+    return Math.max(0, grossOT - dinnerOverlap);
+};
+
 export const calculateDailyStats = (
     date: string,
     startTime: string,
@@ -168,14 +185,13 @@ export const calculateDailyStats = (
         // OT Interval: [Start, End] intersect [ShiftEnd, WorkEnd]
         // Effectively: Start of OT = max(WorkStart, ShiftEnd)
         const effectiveOTStart = Math.max(rStart, shiftEndDec);
-        const grossAutoOT = Math.max(0, rEnd - effectiveOTStart);
 
         // Break Logic: Deduct from Regular Hours first
         const breakHours = (breakMinutes || 0) / 60;
         regularHours = Math.max(0, grossRegular - breakHours);
 
-        // Auto OT (No break deduction usually for OT)
-        autoOTHours = grossAutoOT;
+        // Auto OT: deduct fixed 8:00 PM - 9:00 PM dinner break for all employees
+        autoOTHours = calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
     }
 
     // --- 2. Calculate TRAVEL Hours (1x Rate) ---

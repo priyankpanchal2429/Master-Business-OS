@@ -200,6 +200,60 @@ describe('PayrollCalculator (Pure Domain Math Engine)', () => {
             expect(result.earnings).toBe(1100);
         });
 
+        it('deducts 8:00-9:00 PM dinner break from auto-OT after shift end time', () => {
+            const makeDay = (endTime: string): ITimesheetEntry => ({
+                date: '2026-11-24',
+                startTime: '09:00',
+                endTime,
+                breakMinutes: 60,
+                isTravel: false,
+                travelStartTime: '',
+                travelEndTime: '',
+                otStartTime: '',
+                otEndTime: '',
+                normalHours: 0,
+                otHours: 0,
+                dailyEarnings: 0
+            });
+
+            const till8pm = PayrollCalculator.calculateDailyEarnings(emp, makeDay('20:00'), hourlyRate);
+            expect(till8pm.normalHours).toBe(8);
+            expect(till8pm.otHours).toBe(2);
+            expect(till8pm.earnings).toBe(1100);
+
+            const till830pm = PayrollCalculator.calculateDailyEarnings(emp, makeDay('20:30'), hourlyRate);
+            expect(till830pm.otHours).toBe(2);
+
+            const till9pm = PayrollCalculator.calculateDailyEarnings(emp, makeDay('21:00'), hourlyRate);
+            expect(till9pm.otHours).toBe(2);
+
+            const tillMidnight = PayrollCalculator.calculateDailyEarnings(emp, makeDay('00:00'), hourlyRate);
+            expect(tillMidnight.normalHours).toBe(8);
+            expect(tillMidnight.otHours).toBe(5);
+            expect(tillMidnight.earnings).toBe(1550);
+        });
+
+        it('does not deduct 8:00-9:00 PM dinner break when explicit Overtime box is used', () => {
+            const explicitOTDay: ITimesheetEntry = {
+                date: '2026-11-24',
+                startTime: '09:00',
+                endTime: '18:00',
+                breakMinutes: 60,
+                isTravel: false,
+                travelStartTime: '',
+                travelEndTime: '',
+                otStartTime: '18:00',
+                otEndTime: '00:00',
+                normalHours: 0,
+                otHours: 0,
+                dailyEarnings: 0
+            };
+            const result = PayrollCalculator.calculateDailyEarnings(emp, explicitOTDay, hourlyRate);
+            expect(result.normalHours).toBe(8);
+            expect(result.otHours).toBe(6);
+            expect(result.earnings).toBe(1700);
+        });
+
         it('calculates travel hours at 1x rate without break deduction', () => {
             const travelDay: ITimesheetEntry = {
                 date: '2026-01-10',

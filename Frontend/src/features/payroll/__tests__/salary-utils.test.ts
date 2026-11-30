@@ -3,6 +3,8 @@ import {
     getBonusStrategyForDate,
     calculatePeriodBonus,
     calculateSplitBonus,
+    calculateAutoOTWithDinnerBreak,
+    calculateDailyStats,
     isDayPresent,
     formatDecimalAsTime,
     formatTimeEquation,
@@ -155,6 +157,58 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
             expect(result.bonusAmount).toBe(0);
             // Reaches into new operating year, so strategy is SALARY_PERCENTAGE
             expect(result.strategyType).toBe('SALARY_PERCENTAGE');
+        });
+    });
+
+    describe('Overtime & 8:00-9:00 PM Dinner Break Rule', () => {
+        const rate = 100;
+
+        it('counts zero OT when regular shift ends at 18:00', () => {
+            const stats = calculateDailyStats('2026-11-24', '09:00', '18:00', 60, false, rate, '18:00');
+            expect(stats.normalHours).toBe(8);
+            expect(stats.otHours).toBe(0);
+            expect(stats.dailyEarnings).toBe(800);
+        });
+
+        it('counts 2h auto-OT when working until 20:00 (no dinner overlap)', () => {
+            const stats = calculateDailyStats('2026-11-24', '09:00', '20:00', 60, false, rate, '18:00');
+            expect(stats.normalHours).toBe(8);
+            expect(stats.otHours).toBe(2);
+            expect(stats.dailyEarnings).toBe(1100);
+        });
+
+        it('deducts overlap inside 20:00-21:00 dinner break for auto-OT', () => {
+            const halfDinner = calculateDailyStats('2026-11-24', '09:00', '20:30', 60, false, rate, '18:00');
+            expect(halfDinner.otHours).toBe(2);
+
+            const fullDinnerOnly = calculateDailyStats('2026-11-24', '09:00', '21:00', 60, false, rate, '18:00');
+            expect(fullDinnerOnly.otHours).toBe(2);
+
+            const tillMidnight = calculateDailyStats('2026-11-24', '09:00', '00:00', 60, false, rate, '18:00');
+            expect(tillMidnight.normalHours).toBe(8);
+            expect(tillMidnight.otHours).toBe(5);
+            expect(tillMidnight.dailyEarnings).toBe(1550);
+
+            expect(calculateAutoOTWithDinnerBreak(21, 24)).toBe(3);
+        });
+
+        it('does not deduct 8:00-9:00 PM dinner break when explicit Overtime box is used', () => {
+            const explicitOT = calculateDailyStats(
+                '2026-11-24',
+                '09:00',
+                '18:00',
+                60,
+                false,
+                rate,
+                '18:00',
+                '',
+                '',
+                '18:00',
+                '00:00'
+            );
+            expect(explicitOT.normalHours).toBe(8);
+            expect(explicitOT.otHours).toBe(6);
+            expect(explicitOT.dailyEarnings).toBe(1700);
         });
     });
 });

@@ -147,6 +147,23 @@ export class PayrollCalculator {
     /**
      * Calculates daily regular hours, overtime hours, and total earnings for a single timesheet record.
      */
+    private static readonly DINNER_BREAK_START_HOUR = 20; // 8:00 PM
+    private static readonly DINNER_BREAK_END_HOUR = 21; // 9:00 PM
+
+    /**
+     * Calculates net automatic overtime hours for a post-shift interval [startDec, endDec],
+     * deducting overlap with the fixed 8:00 PM - 9:00 PM dinner break.
+     */
+    public static calculateAutoOTWithDinnerBreak(startDec: number, endDec: number): number {
+        if (endDec <= startDec) return 0;
+        const grossOT = endDec - startDec;
+        const dinnerOverlap = Math.max(
+            0,
+            Math.min(endDec, this.DINNER_BREAK_END_HOUR) - Math.max(startDec, this.DINNER_BREAK_START_HOUR)
+        );
+        return Math.max(0, grossOT - dinnerOverlap);
+    }
+
     public static calculateDailyEarnings(
         emp: EmployeeSalaryProfile,
         dayRecord: ITimesheetEntry,
@@ -166,17 +183,24 @@ export class PayrollCalculator {
         const breakMinutes = (dayRecord.breakMinutes !== undefined && dayRecord.breakMinutes !== null)
             ? dayRecord.breakMinutes
             : (emp.break_time || 60);
+        const shiftEndStr = (emp as { shift_end_time?: string }).shift_end_time || '18:00';
+        const shiftEndDec = this.timeToDecimal(shiftEndStr) || 18;
 
-        // 1. Regular Hours
+        // 1. Regular Hours (capped at shift end) + Auto-OT (post-shift minus 8:00-9:00 PM dinner break)
         let regularHours = 0;
+        let autoOTHours = 0;
         if (regularStart && regularEnd) {
             const rStart = this.timeToDecimal(regularStart);
             let rEnd = this.timeToDecimal(regularEnd);
             if (rEnd < rStart) rEnd += 24;
 
-            const grossRegular = rEnd - rStart;
+            const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
+            const grossRegular = Math.max(0, effectiveRegEnd - rStart);
             const breakHours = breakMinutes / 60;
             regularHours = Math.max(0, grossRegular - breakHours);
+
+            const effectiveOTStart = Math.max(rStart, shiftEndDec);
+            autoOTHours = this.calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
         }
 
         // 2. Travel Hours (1x Rate)
@@ -189,6 +213,8 @@ export class PayrollCalculator {
         }
 
         // 3. Overtime Hours (1.5x Rate)
+        // Explicit Overtime box (otStart..otEnd) bypasses the 8:00-9:00 PM dinner deduction;
+        // Auto-OT (regular shift past shift_end_time) applies the 8:00-9:00 PM dinner deduction.
         let otHours = 0;
         if (otStart && otEnd) {
             const oStart = this.timeToDecimal(otStart);
@@ -196,6 +222,7 @@ export class PayrollCalculator {
             if (oEnd < oStart) oEnd += 24;
             otHours = Math.max(0, oEnd - oStart);
         }
+        otHours += autoOTHours;
 
         // 4. Totals
         const normalHours = regularHours + travelHours;
