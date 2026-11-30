@@ -166,7 +166,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                         if (e.key === 'Enter') setEditingVendorKey(null);
                                                     }}
                                                     placeholder="Supplier / Vendor Name"
-                                                    className="flex-1 h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-xs font-semibold focus:outline-none"
+                                                    className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-base sm:text-xs font-semibold focus:outline-none"
                                                 />
                                                 <button
                                                     type="button"
@@ -198,7 +198,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                             Math.max(1, parseInt(e.target.value, 10) || 1)
                                                         )
                                                     }
-                                                    className="w-10 text-center text-xs font-black bg-transparent focus:outline-none"
+                                                    className="w-11 text-center text-base sm:text-xs font-black bg-transparent focus:outline-none"
                                                 />
                                                 <button
                                                     type="button"

@@ -116,8 +116,8 @@ export function buildConsolidationKey(item: {
 }
 
 export class FloorOrderService {
-    static async searchCatalog(query: string, limit = 40) {
-        const safeLimit = Math.min(Math.max(Number(limit) || 40, 1), 100);
+    static async searchCatalog(query: string, limit = 1000) {
+        const safeLimit = Math.min(Math.max(Number(limit) || 1000, 1), 2000);
         const items = await InventoryItem.find({ deleted_at: null })
             .select('_id name sku model_number size category vendor_name image_url current_stock reorder_level in_use description')
             .sort({ name: 1 })
@@ -180,18 +180,40 @@ export class FloorOrderService {
             throw new Error('At least one item is required to submit an order.');
         }
 
-        const objectIds = items
-            .map(i => i.inventory_item_id)
-            .filter((id): id is string => Boolean(id && mongoose.Types.ObjectId.isValid(id)));
+        const objectIds = Array.from(
+            new Set(
+                items
+                    .map(i => i.inventory_item_id)
+                    .filter((id): id is string => Boolean(id && mongoose.Types.ObjectId.isValid(id)))
+            )
+        );
+        const hasCustomItems = items.some(
+            i => !i.inventory_item_id || !mongoose.Types.ObjectId.isValid(String(i.inventory_item_id))
+        );
+
+        const [catalogItems, existingCatalogPending, existingCustomPending] = await Promise.all([
+            objectIds.length > 0
+                ? InventoryItem.find({ _id: { $in: objectIds }, deleted_at: null })
+                      .select('_id name sku model_number size vendor_name')
+                      .lean()
+                : Promise.resolve([]),
+            objectIds.length > 0
+                ? FloorOrder.find({
+                      status: 'PENDING',
+                      inventory_item_id: { $in: objectIds }
+                  })
+                : Promise.resolve([]),
+            hasCustomItems
+                ? FloorOrder.find({
+                      status: 'PENDING',
+                      inventory_item_id: null
+                  })
+                : Promise.resolve([])
+        ]);
 
         const catalogMap = new Map<string, { name: string; sku?: string; model_number?: string; size?: string; vendor_name?: string }>();
-        if (objectIds.length > 0) {
-            const catalogItems = await InventoryItem.find({ _id: { $in: objectIds }, deleted_at: null })
-                .select('_id name sku model_number size vendor_name')
-                .lean();
-            for (const c of catalogItems) {
-                catalogMap.set(String(c._id), c);
-            }
+        for (const c of catalogItems) {
+            catalogMap.set(String(c._id), c);
         }
 
         const prepared = items.map((item, idx) => {
@@ -236,42 +258,42 @@ export class FloorOrderService {
             }
         }
 
-        const results: IFloorOrder[] = [];
-        const customPendingCache = await FloorOrder.find({
-            status: 'PENDING',
-            inventory_item_id: null
-        });
+        const existingMap = new Map<string, IFloorOrder>();
+        for (const pending of [...existingCatalogPending, ...existingCustomPending]) {
+            existingMap.set(buildConsolidationKey(pending), pending);
+        }
 
-        for (const entry of batchMap.values()) {
-            let existingPending: IFloorOrder | null = null;
+        const bulkUpdates: mongoose.AnyBulkWriteOperation<IFloorOrder>[] = [];
+        const updatedDocs: IFloorOrder[] = [];
+        const newDocsToInsert: (typeof prepared)[number][] = [];
 
-            if (entry.inventory_item_id) {
-                existingPending = await FloorOrder.findOne({
-                    status: 'PENDING',
-                    inventory_item_id: entry.inventory_item_id,
-                    vendor_name: entry.vendor_name
-                });
-            } else {
-                const entryKey = buildConsolidationKey(entry);
-                existingPending =
-                    customPendingCache.find(c => buildConsolidationKey(c) === entryKey) || null;
-            }
-
+        for (const [key, entry] of batchMap.entries()) {
+            const existingPending = existingMap.get(key);
             if (existingPending) {
-                existingPending.quantity += entry.quantity;
-                existingPending.notes = mergeOrderNotes(existingPending.notes, entry.notes);
-                const saved = await existingPending.save();
-                results.push(saved);
+                const nextQty = existingPending.quantity + entry.quantity;
+                const nextNotes = mergeOrderNotes(existingPending.notes, entry.notes);
+                existingPending.quantity = nextQty;
+                existingPending.notes = nextNotes;
+                bulkUpdates.push({
+                    updateOne: {
+                        filter: { _id: existingPending._id as mongoose.Types.ObjectId },
+                        update: { $set: { quantity: nextQty, notes: nextNotes } }
+                    }
+                });
+                updatedDocs.push(existingPending);
             } else {
-                const created = await FloorOrder.create(entry);
-                if (!created.inventory_item_id) {
-                    customPendingCache.push(created);
-                }
-                results.push(created);
+                newDocsToInsert.push(entry);
             }
         }
 
-        return results;
+        const [, insertedDocs] = await Promise.all([
+            bulkUpdates.length > 0 ? FloorOrder.bulkWrite(bulkUpdates) : Promise.resolve(null),
+            newDocsToInsert.length > 0
+                ? (FloorOrder.insertMany(newDocsToInsert) as unknown as Promise<IFloorOrder[]>)
+                : Promise.resolve([] as IFloorOrder[])
+        ]);
+
+        return [...updatedDocs, ...insertedDocs];
     }
 
     static async updateOrder(id: string, updates: FloorOrderUpdateInput): Promise<IFloorOrder | null> {

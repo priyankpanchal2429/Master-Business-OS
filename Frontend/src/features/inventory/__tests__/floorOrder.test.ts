@@ -4,6 +4,7 @@ import {
     formatItemSpec,
     formatModelAndSize,
     groupFloorOrdersByVendor,
+    matchesNormalizedQuery,
     normalizeSearchText,
     normalizeVendorName
 } from '../floorOrder.service';
@@ -36,6 +37,19 @@ describe('floorOrder helpers & A4 PDF builder', () => {
     it('normalizes search queries across spaces and hyphens', () => {
         expect(normalizeSearchText('UCP 208')).toBe('ucp208');
         expect(normalizeSearchText('UCP-208')).toBe('ucp208');
+
+        const bearing = {
+            name: 'Pillow Block Bearing',
+            sku: 'BRG-208',
+            model_number: 'UCP 208',
+            size: '40mm',
+            category: 'Bearings',
+            vendor_name: 'SKF Agencies',
+            description: 'Heavy duty pedestal block'
+        };
+        expect(matchesNormalizedQuery(bearing, 'UCP208')).toBe(true);
+        expect(matchesNormalizedQuery(bearing, 'SKF pedestal')).toBe(true);
+        expect(matchesNormalizedQuery(bearing, '6205')).toBe(false);
     });
 
     it('falls back to Unassigned Vendor for blank vendor strings', () => {

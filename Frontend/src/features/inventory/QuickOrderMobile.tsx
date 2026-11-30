@@ -12,6 +12,7 @@ import {
     getFloorOrders,
     getFrequentCatalogItems,
     groupFloorOrdersByVendor,
+    matchesNormalizedQuery,
     normalizeVendorName,
     searchFloorCatalog,
     submitFloorOrderBatch
@@ -84,6 +85,40 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return () => window.removeEventListener('beforeinstallprompt', handler);
     }, []);
 
+    useEffect(() => {
+        if (embedded || typeof document === 'undefined') return;
+
+        const viewportMeta = document.querySelector('meta[name="viewport"]');
+        const previousContent = viewportMeta?.getAttribute('content') || '';
+        viewportMeta?.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+        );
+
+        const preventGesture = (e: Event) => {
+            e.preventDefault();
+        };
+
+        const preventPinchTouchMove = (e: TouchEvent) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        };
+
+        document.addEventListener('gesturestart', preventGesture, { passive: false });
+        document.addEventListener('gesturechange', preventGesture, { passive: false });
+        document.addEventListener('touchmove', preventPinchTouchMove, { passive: false });
+
+        return () => {
+            if (viewportMeta && previousContent) {
+                viewportMeta.setAttribute('content', previousContent);
+            }
+            document.removeEventListener('gesturestart', preventGesture);
+            document.removeEventListener('gesturechange', preventGesture);
+            document.removeEventListener('touchmove', preventPinchTouchMove);
+        };
+    }, [embedded]);
+
     const loadRecentPending = useCallback(async () => {
         try {
             const [pending, frequent] = await Promise.all([
@@ -97,18 +132,16 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         }
     }, []);
 
-    const runSearch = useCallback(async (searchTerm: string) => {
+    const loadCatalog = useCallback(async () => {
         setLoadingCatalog(true);
         setCatalogError(null);
         try {
-            const items = await searchFloorCatalog(searchTerm, searchTerm.trim() ? 50 : 100);
+            const items = await searchFloorCatalog('', 1000);
             setCatalog(items);
-            if (!searchTerm.trim()) {
-                const cats = Array.from(
-                    new Set(items.map(i => (i.category || '').trim()).filter(Boolean))
-                ).sort((a, b) => a.localeCompare(b));
-                setAvailableCategories(cats);
-            }
+            const cats = Array.from(
+                new Set(items.map(i => (i.category || '').trim()).filter(Boolean))
+            ).sort((a, b) => a.localeCompare(b));
+            setAvailableCategories(cats);
         } catch (err) {
             setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
         } finally {
@@ -117,15 +150,9 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     }, []);
 
     useEffect(() => {
+        loadCatalog();
         loadRecentPending();
-    }, [loadRecentPending]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            runSearch(query);
-        }, 180);
-        return () => clearTimeout(timer);
-    }, [query, runSearch]);
+    }, [loadCatalog, loadRecentPending]);
 
     const cartByCatalogId = useMemo(() => {
         const map = new Map<string, CartEntry>();
@@ -138,9 +165,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     }, [cart]);
 
     const displayedCatalog = useMemo(() => {
-        if (!selectedCategory) return catalog;
-        return catalog.filter(item => (item.category || '').trim() === selectedCategory);
-    }, [catalog, selectedCategory]);
+        const hasQuery = query.trim().length > 0;
+        return catalog.filter(item => {
+            if (selectedCategory && (item.category || '').trim() !== selectedCategory) return false;
+            if (!hasQuery) return true;
+            return matchesNormalizedQuery(item, query);
+        });
+    }, [catalog, selectedCategory, query]);
 
     const pendingVendorGroups = useMemo(
         () => groupFloorOrdersByVendor(recentOrders),
@@ -306,9 +337,20 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             setCart([]);
             setCartOpen(false);
             setExpandedNoteKey(null);
+            setRecentOrders(prev => {
+                const byId = new Map(prev.map(o => [o._id, o]));
+                for (const item of created) {
+                    byId.set(item._id, item);
+                }
+                return Array.from(byId.values()).sort(
+                    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+            });
             setOrderSuccessPopup({ itemCount: created.length, totalQty: submittedQty });
-            loadRecentPending();
             onSubmitted?.();
+            getFrequentCatalogItems(10)
+                .then(setFrequentItems)
+                .catch(() => {});
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to submit floor orders'), 'error');
         } finally {
@@ -334,7 +376,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     onChange={e => setQuery(e.target.value)}
                     placeholder="Search bearing, model..."
                     className={`w-full min-w-0 ${
-                        embedded ? 'h-10 text-sm' : 'h-11 sm:h-12 text-sm sm:text-base'
+                        embedded ? 'h-10 text-sm' : 'h-11 sm:h-12 text-base'
                     } pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500`}
                 />
                 {query && (
@@ -492,21 +534,21 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             placeholder="Item Name *"
                             value={customName}
                             onChange={e => setCustomName(e.target.value)}
-                            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
                         />
                         <input
                             type="text"
                             placeholder="Model / Size / Bearing No."
                             value={customSpec}
                             onChange={e => setCustomSpec(e.target.value)}
-                            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
                         />
                         <input
                             type="text"
                             placeholder="Vendor / Supplier Name"
                             value={customVendor}
                             onChange={e => setCustomVendor(e.target.value)}
-                            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
                         />
                         <input
                             type="number"
@@ -514,7 +556,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             placeholder="Qty *"
                             value={customQty}
                             onChange={e => setCustomQty(e.target.value)}
-                            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
                         />
                     </div>
                     <input
@@ -522,7 +564,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         placeholder="Worker / Machine Note (optional)"
                         value={customNotes}
                         onChange={e => setCustomNotes(e.target.value)}
-                        className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold"
+                        className="w-full h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
                     />
                     <button
                         type="submit"
@@ -617,7 +659,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     <p className="text-sm font-bold text-red-700 dark:text-red-300">{catalogError}</p>
                     <button
                         type="button"
-                        onClick={() => runSearch(query)}
+                        onClick={loadCatalog}
                         className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold"
                     >
                         Retry
@@ -791,7 +833,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                     onChange={e =>
                                                         updateCartField(inCart.localKey, 'notes', e.target.value)
                                                     }
-                                                    className="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium"
+                                                    className="w-full h-10 sm:h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-xs font-medium"
                                                 />
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     {QUICK_NOTE_CHIPS.map(chip => {
@@ -1145,7 +1187,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     // Standalone Mobile PWA Layout (/quick-order)
     return (
-        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip">
+        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip touch-pan-y">
             {/* Compact Sticky Mobile Top Bar + Search + Pending (safe-area aware) */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}

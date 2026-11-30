@@ -71,6 +71,43 @@ export function normalizeSearchText(value?: string | null): string {
     return (value || '').toLowerCase().replace(/[\s\-_./]+/g, '');
 }
 
+export function matchesNormalizedQuery(
+    item: Pick<
+        CatalogSearchItem,
+        'name' | 'sku' | 'model_number' | 'size' | 'category' | 'vendor_name' | 'description'
+    >,
+    rawQuery: string
+): boolean {
+    const trimmed = (rawQuery || '').trim();
+    if (!trimmed) return true;
+
+    const combinedNormalized = normalizeSearchText(
+        [
+            item.name,
+            item.sku,
+            item.model_number,
+            item.size,
+            item.category,
+            item.vendor_name,
+            item.description
+        ]
+            .filter(Boolean)
+            .join(' ')
+    );
+
+    const fullNormalizedQuery = normalizeSearchText(trimmed);
+    if (fullNormalizedQuery && combinedNormalized.includes(fullNormalizedQuery)) {
+        return true;
+    }
+
+    const tokens = trimmed
+        .split(/\s+/)
+        .map(t => normalizeSearchText(t))
+        .filter(Boolean);
+
+    return tokens.length > 0 && tokens.every(token => combinedNormalized.includes(token));
+}
+
 export function normalizeVendorName(vendorName?: string | null): string {
     const cleaned = (vendorName || '').trim();
     return cleaned || 'Unassigned Vendor';
