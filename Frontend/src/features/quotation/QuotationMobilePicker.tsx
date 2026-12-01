@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { Button } from '../../components/ui/Button';
 import {
+    DEFAULT_QUOTATION_NOTE,
     formatInr,
     QuotationCatalogItem,
     QuotationCatalogItemType,
@@ -187,7 +188,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                     No {mode} found matching this filter.
                 </div>
             ) : (
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {visibleItems.map(item => {
                         const qtyInQuote = selectedQtyMap.get(item._id) || 0;
                         const isCompatible =
@@ -200,29 +201,18 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                     (item.machine_category || '').trim().toLowerCase()
                                 ));
 
-                        const capacitySummary = [
-                            item.capacity_cattle?.trim()
-                                ? `Cattle: ${item.capacity_cattle.trim()}`
-                                : '',
-                            item.capacity_poultry?.trim()
-                                ? `Poultry: ${item.capacity_poultry.trim()}`
-                                : '',
-                        ]
-                            .filter(Boolean)
-                            .join(' • ');
-
                         return (
                             <div
                                 key={item._id}
-                                className={`bg-white dark:bg-dark-card rounded-2xl p-2 sm:p-2.5 border flex flex-col justify-between gap-2 shadow-[0_4px_16px_rgba(15,23,42,0.06)] dark:shadow-none transition-all ${
+                                className={`bg-white dark:bg-dark-card rounded-3xl p-3 sm:p-3.5 border flex flex-col justify-between gap-3 shadow-[0_8px_28px_rgba(15,23,42,0.07)] dark:shadow-none transition-all ${
                                     qtyInQuote > 0
                                         ? 'border-blue-500 ring-2 ring-blue-500/20'
                                         : 'border-slate-200/80 dark:border-dark-border'
                                 }`}
                             >
-                                {/* Top: Edge-to-Edge Filled White Image Container */}
-                                <div className="space-y-1.5">
-                                    <div className="rounded-xl bg-white border border-slate-100 h-36 sm:h-44 p-0 flex items-center justify-center overflow-hidden">
+                                <div className="space-y-3">
+                                    {/* Top: White Image Box with Category • Model Pill */}
+                                    <div className="relative rounded-2xl bg-white border border-slate-100 h-52 sm:h-56 p-2 flex items-center justify-center overflow-hidden">
                                         {item.image_url ? (
                                             <button
                                                 type="button"
@@ -240,111 +230,136 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                                 <img
                                                     src={item.image_url}
                                                     alt={item.name}
-                                                    className="w-full h-full object-cover bg-white"
+                                                    className="max-h-full max-w-full object-contain bg-white"
                                                 />
                                             </button>
                                         ) : (
                                             <div className="flex flex-col items-center justify-center text-slate-300 bg-white">
                                                 {item.item_type === 'machine' ? (
-                                                    <Icons.Grinder className="w-11 h-11" />
+                                                    <Icons.Grinder className="w-14 h-14" />
                                                 ) : (
-                                                    <Icons.Tools className="w-9 h-9" />
+                                                    <Icons.Tools className="w-12 h-12" />
                                                 )}
-                                                <span className="text-[9px] font-bold uppercase tracking-wider mt-1">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider mt-1">
                                                     No Photo
                                                 </span>
                                             </div>
                                         )}
-                                    </div>
 
-                                    {/* Category / Model Pill + Bold Title + Big Price */}
-                                    <div className="px-0.5 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-1">
-                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 text-[9px] sm:text-[10px] font-bold truncate max-w-full">
+                                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
+                                            <span className="px-2.5 py-0.5 rounded-full bg-blue-100/95 text-blue-700 text-[11px] font-bold shadow-2xs">
                                                 {item.machine_category || 'General'}
                                                 {item.model_number ? ` • ${item.model_number}` : ''}
                                             </span>
                                             {isCompatible && (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">
+                                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shadow-2xs">
                                                     Match
                                                 </span>
                                             )}
                                         </div>
+                                    </div>
 
-                                        <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug line-clamp-2">
-                                            {item.name}
-                                        </h3>
-
-                                        <div className="flex flex-wrap items-baseline gap-1 pt-0.5">
-                                            <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-                                                ₹{formatInr(item.unit_price)}
-                                            </span>
-                                            <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                                                +{item.gst_rate}% GST
-                                            </span>
+                                    {/* Title & Big Price Same Row */}
+                                    <div className="px-0.5 space-y-2.5">
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <h3 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug min-w-0">
+                                                {item.name}
+                                            </h3>
+                                            <div className="flex items-baseline gap-1.5 shrink-0">
+                                                <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                                                    ₹{formatInr(item.unit_price)}
+                                                </span>
+                                                <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                                                    +{item.gst_rate}% GST
+                                                </span>
+                                            </div>
                                         </div>
 
-                                        {/* Compact Spec Rows Formatted Cleanly for 2-Column Width */}
+                                        {/* 3-Column Specs Strip with Vertical Dividers */}
                                         {item.item_type === 'machine' && (
-                                            <div className="space-y-1 pt-1.5 border-t border-slate-100 dark:border-dark-border text-[10px] leading-tight">
-                                                {item.motor_need?.trim() && (
-                                                    <div className="flex items-center gap-1 text-slate-700 dark:text-slate-200 font-semibold">
-                                                        <Icons.Zap className="w-3 h-3 text-blue-500 shrink-0" />
-                                                        <span className="text-slate-400 dark:text-dark-muted shrink-0">
-                                                            Motor:
+                                            <div className="grid grid-cols-[1fr_1.65fr_0.85fr] divide-x divide-slate-200 dark:divide-dark-border py-1.5">
+                                                {/* Col 1: Motor */}
+                                                <div className="pr-2 flex flex-col justify-between gap-1 min-w-0">
+                                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                                        <Icons.ElectricMotor className="w-4 h-4 text-blue-600 shrink-0" />
+                                                        <span className="truncate">Motor</span>
+                                                    </div>
+                                                    <p className="text-sm font-black text-slate-900 dark:text-white leading-tight break-words">
+                                                        {item.motor_need?.trim() || '-'}
+                                                    </p>
+                                                </div>
+
+                                                {/* Col 2: Capacity (Cow + Chicken) */}
+                                                <div className="px-2.5 flex flex-col justify-between gap-1 min-w-0">
+                                                    <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                                        <Icons.Grinder className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                        <span className="truncate">Capacity</span>
+                                                    </div>
+                                                    <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                                                        <span className="inline-flex items-center gap-1 min-w-0">
+                                                            <Icons.Cow className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
+                                                            <span className="truncate">
+                                                                {item.capacity_cattle?.trim() || '-'}
+                                                            </span>
                                                         </span>
-                                                        <span className="font-bold truncate">
-                                                            {item.motor_need.trim()}
+                                                        <span className="h-3.5 w-px bg-slate-200 dark:bg-dark-border shrink-0" />
+                                                        <span className="inline-flex items-center gap-1 min-w-0">
+                                                            <Icons.Chicken className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
+                                                            <span className="truncate">
+                                                                {item.capacity_poultry?.trim() || '-'}
+                                                            </span>
                                                         </span>
                                                     </div>
-                                                )}
-                                                {capacitySummary && (
-                                                    <div className="flex items-start gap-1 text-slate-700 dark:text-slate-200 font-semibold">
-                                                        <Icons.Grinder className="w-3 h-3 text-blue-500 shrink-0 mt-0.5" />
-                                                        <span className="font-bold leading-tight">
-                                                            {capacitySummary}
-                                                        </span>
+                                                </div>
+
+                                                {/* Col 3: Net */}
+                                                <div className="pl-2.5 flex flex-col justify-between items-end gap-1 min-w-0">
+                                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                                        <Icons.Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                        <span className="truncate">Net</span>
                                                     </div>
-                                                )}
-                                                {item.grinder_nets_included?.trim() && (
-                                                    <div className="flex items-center gap-1 text-slate-700 dark:text-slate-200 font-semibold">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5" />
-                                                        <span className="text-slate-400 dark:text-dark-muted shrink-0">
-                                                            Net:
-                                                        </span>
-                                                        <span className="font-bold truncate">
-                                                            {item.grinder_nets_included.trim()}
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                    <p className="text-sm font-black text-slate-900 dark:text-white leading-tight text-right">
+                                                        {item.grinder_nets_included?.trim() || '-'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Note Pill Strip (for Machines) */}
+                                        {item.item_type === 'machine' && (
+                                            <div className="rounded-xl bg-blue-50/75 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 px-3 py-2 flex items-center gap-2 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                                                <Icons.Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                                                <span className="leading-snug">
+                                                    Note: {DEFAULT_QUOTATION_NOTE}
+                                                </span>
                                             </div>
                                         )}
 
                                         {item.description && (
-                                            <p className="text-[10px] text-slate-500 dark:text-dark-muted whitespace-pre-line leading-snug line-clamp-2 pt-0.5">
+                                            <p className="text-xs text-slate-500 dark:text-dark-muted whitespace-pre-line leading-snug">
                                                 {item.description}
                                             </p>
                                         )}
                                     </div>
                                 </div>
 
-                                {/* Compact Full-Width Blue Action Button */}
+                                {/* Bottom Full-Width Blue Action Button */}
                                 {qtyInQuote > 0 ? (
-                                    <div className="w-full h-9 rounded-xl bg-blue-600 text-white flex items-center justify-between px-1.5 shadow-sm">
+                                    <div className="w-full h-11 rounded-xl bg-blue-600 text-white flex items-center justify-between px-2 shadow-sm">
                                         <button
                                             type="button"
                                             onClick={() => onAdjustItemQty(item._id, -1)}
-                                            className="w-9 h-7 rounded-lg hover:bg-blue-700 flex items-center justify-center font-black text-base"
+                                            className="w-10 h-9 rounded-lg hover:bg-blue-700 flex items-center justify-center font-black text-lg"
                                         >
                                             -
                                         </button>
-                                        <span className="text-xs font-extrabold">
+                                        <span className="text-sm font-extrabold">
                                             Added ({qtyInQuote})
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => onAdjustItemQty(item._id, 1)}
-                                            className="w-9 h-7 rounded-lg hover:bg-blue-700 flex items-center justify-center font-black text-base"
+                                            className="w-10 h-9 rounded-lg hover:bg-blue-700 flex items-center justify-center font-black text-lg"
                                         >
                                             +
                                         </button>
@@ -353,9 +368,9 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => onAddFromCatalog(item)}
-                                        className="w-full h-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition-all"
+                                        className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-all"
                                     >
-                                        <Icons.Plus className="w-3.5 h-3.5" />
+                                        <Icons.Plus className="w-4 h-4" />
                                         <span>Add to Quote</span>
                                     </button>
                                 )}

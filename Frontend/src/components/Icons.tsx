@@ -532,5 +532,43 @@ export const Icons = {
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
         </svg>
+    ),
+    ElectricMotor: (props: React.SVGProps<SVGSVGElement>) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+            <rect x="5" y="7" width="12" height="10" rx="2"></rect>
+            <path d="M8 7V5h6v2"></path>
+            <path d="M2 10h3v4H2z"></path>
+            <path d="M17 10h4v4h-4"></path>
+            <line x1="8" y1="10" x2="14" y2="10"></line>
+            <line x1="8" y1="12" x2="14" y2="12"></line>
+            <line x1="8" y1="14" x2="14" y2="14"></line>
+            <path d="M7 17v2h8v-2"></path>
+        </svg>
+    ),
+    Layers: (props: React.SVGProps<SVGSVGElement>) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 17 12 22 22 17"></polyline>
+        </svg>
+    ),
+    Cow: (props: React.SVGProps<SVGSVGElement>) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+            <path d="M4 9l-1-3 3 1h9l3-1-1 3"></path>
+            <rect x="5" y="9" width="13" height="7" rx="2"></rect>
+            <path d="M7 16v4"></path>
+            <path d="M10 16v4"></path>
+            <path d="M14 16v4"></path>
+            <path d="M16 16v4"></path>
+            <path d="M18 10h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5H18"></path>
+        </svg>
+    ),
+    Chicken: (props: React.SVGProps<SVGSVGElement>) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+            <path d="M9 5c0-1.5 1.5-2 2.5-1.5C12.5 2 14 2.5 14 4c0 .5-.2 1-.5 1.3A5 5 0 0 1 18 10c0 3-2.5 6-6 6s-6-2.5-6-5.5c0-1.2.4-2.3 1-3.2L5 5.5 7 6"></path>
+            <path d="M18 9l2 1-2 1"></path>
+            <path d="M10 16v4"></path>
+            <path d="M14 16v4"></path>
+        </svg>
     )
 };
