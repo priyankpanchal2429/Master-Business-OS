@@ -91,6 +91,7 @@ export const MainLayout: React.FC = () => {
                         <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
                         <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
                         <NavPill to="/machines" label="Machines" icon={Icons.Zap} />
+                        <NavPill to="/quotation" label="Quotation" icon={Icons.FileText} />
                         <NavPill to="/customer-parts" label="Job Card" icon={Icons.Grid} />
                         <NavPill to="/vendors" label="Vendors" icon={Icons.Briefcase} />
                         <NavPill to="/reports" label="Reports" icon={Icons.Reports} />

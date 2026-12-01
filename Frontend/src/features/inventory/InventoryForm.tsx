@@ -40,6 +40,21 @@ export const parseNumericField = (value: unknown, fallback: number): number => {
     return Number.isNaN(parsed) ? fallback : parsed;
 };
 
+/**
+ * Combines legacy Size / Dimensions text into Description without duplicating it.
+ */
+export const mergeSizeIntoDescription = (
+    description?: string | null,
+    size?: string | null
+): string => {
+    const cleanDesc = (description || '').trim();
+    const cleanSize = (size || '').trim();
+    if (!cleanSize || cleanSize === '-') return cleanDesc;
+    if (!cleanDesc) return cleanSize;
+    if (cleanDesc.toLowerCase().includes(cleanSize.toLowerCase())) return cleanDesc;
+    return `${cleanDesc}\n${cleanSize}`;
+};
+
 export const buildSubmitPayload = (
     formData: Partial<InventoryItem>,
     options?: { omitImageUrl?: boolean }
@@ -47,10 +62,10 @@ export const buildSubmitPayload = (
     const payload: Partial<InventoryItem> = {
         name: formData.name?.trim() || '',
         category: formData.category?.trim() || '',
-        description: formData.description?.trim() ?? '',
+        description: mergeSizeIntoDescription(formData.description, formData.size),
         unit_price: parseNumericField(formData.unit_price, 0),
         reorder_level: parseNumericField(formData.reorder_level, 5),
-        size: formData.size?.trim() || '',
+        size: '',
         model_number: formData.model_number?.trim() || '',
         hsn_code: formData.hsn_code?.trim() || '',
         in_use: formData.in_use ?? '',
@@ -91,7 +106,12 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
         hasTouchedImageRef.current = false;
         setActiveTab('general');
         if (initialData) {
-            setFormData({ ...defaultState, ...initialData });
+            setFormData({
+                ...defaultState,
+                ...initialData,
+                description: mergeSizeIntoDescription(initialData.description, initialData.size),
+                size: ''
+            });
             if (initialData._id && initialData.has_inline_image && !initialData.image_url) {
                 getInventoryItemImages([initialData._id])
                     .then(images => {
@@ -406,34 +426,22 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                 </div>
             </div>
 
-            {/* Identifier & Specs — below vendor section */}
-            <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-5">
+            {/* Description — below vendor section */}
+            <div className="bg-slate-50/50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-sm space-y-4">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-dark-border/60">
-                    <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier &amp; Specs
+                    <Icons.Tag className="w-4 h-4 text-blue-500" /> Product Description
                 </h3>
                 <div>
                     <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
                     <textarea
-                        rows={2}
+                        rows={3}
                         className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm resize-y"
                         value={formData.description || ''}
                         onChange={e => {
                             const val = e.target.value;
                             setFormData(prev => ({ ...prev, description: val }));
                         }}
-                        placeholder="e.g. Heavy duty pedestal block bearing for lathe spindle..."
-                    />
-                </div>
-                <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Size / Dimensions</label>
-                    <input
-                        className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
-                        value={formData.size || ''}
-                        onChange={e => {
-                            const val = e.target.value;
-                            setFormData(prev => ({ ...prev, size: val }));
-                        }}
-                        placeholder="e.g. 12 inch / M8x40"
+                        placeholder="e.g. Heavy duty pedestal block bearing, 40mm bore..."
                     />
                 </div>
             </div>

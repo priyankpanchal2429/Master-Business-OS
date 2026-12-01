@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest';
+import { calculateQuotationTotals, QuotationRecord } from '../quotation.types';
+import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
+
+describe('Quotation calculation and PDF helpers', () => {
+    it('calculates 5% and 18% GST totals accurately', () => {
+        const totals = calculateQuotationTotals([
+            { qty: 1, unit_price: 100000, gst_rate: 18 },
+            { qty: 2, unit_price: 5000, gst_rate: 5 },
+        ]);
+
+        expect(totals.subtotal).toBe(110000);
+        expect(totals.gst_5_total).toBe(500);
+        expect(totals.gst_18_total).toBe(18000);
+        expect(totals.total_gst).toBe(18500);
+        expect(totals.grand_total).toBe(128500);
+    });
+
+    it('builds safe PDF filenames and multi-item A4 quotation PDF documents', () => {
+        const quotation: QuotationRecord = {
+            quote_no: 'REQ-012',
+            date: '2026-12-01',
+            valid_until: '2026-12-15',
+            customer_name: 'Patel Agro & Feeds',
+            customer_phone: '9876543210',
+            customer_location: 'Anand, GJ',
+            items: [
+                {
+                    item_type: 'machine',
+                    machine_category: 'Pellet Mill',
+                    name: 'Cattle Feed Pellet Mill',
+                    model_number: 'REPM-500',
+                    description: '500 kg/hr capacity, 30 HP Motor',
+                    qty: 1,
+                    unit_price: 250000,
+                    gst_rate: 18,
+                },
+                {
+                    item_type: 'accessory',
+                    machine_category: 'Pellet Mill',
+                    name: 'Ring Die 6mm',
+                    model_number: 'RD-6',
+                    description: 'Alloy steel hardened die',
+                    qty: 2,
+                    unit_price: 12000,
+                    gst_rate: 5,
+                },
+            ],
+            discount_amount: 0,
+            subtotal: 274000,
+            gst_5_total: 1200,
+            gst_18_total: 45000,
+            total_gst: 46200,
+            grand_total: 320200,
+            notes: 'Ex-works delivery',
+            terms: '50% advance',
+            status: 'draft',
+        };
+
+        expect(buildQuotationPdfFilename(quotation)).toBe('REQ-012_Patel_Agro_Feeds.pdf');
+
+        const { doc, filename } = buildQuotationPdfDoc(quotation);
+        expect(filename).toBe('REQ-012_Patel_Agro_Feeds.pdf');
+        expect(doc.getNumberOfPages()).toBe(1);
+    });
+
+    it('throws a clear error when generating PDF without any line items', () => {
+        expect(() =>
+            buildQuotationPdfDoc({
+                quote_no: 'REQ-013',
+                date: '2026-12-01',
+                valid_until: '',
+                customer_name: 'Test Customer',
+                customer_phone: '',
+                customer_location: '',
+                items: [],
+                discount_amount: 0,
+                subtotal: 0,
+                gst_5_total: 0,
+                gst_18_total: 0,
+                total_gst: 0,
+                grand_total: 0,
+                notes: '',
+                terms: '',
+                status: 'draft',
+            })
+        ).toThrow('At least one machine or accessory is required');
+    });
+});

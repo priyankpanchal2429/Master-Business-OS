@@ -35,6 +35,7 @@ const PriceListStudio = lazyWithRetry(() => import('../features/utility/PriceLis
 const Settings = lazyWithRetry(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const MachinesHub = lazyWithRetry(() => import('../features/machines/MachinesHub').then(m => ({ default: m.MachinesHub })));
 const CustomerPartsHub = lazyWithRetry(() => import('../features/customer-parts/CustomerPartsHub').then(m => ({ default: m.CustomerPartsHub })));
+const QuotationPage = lazyWithRetry(() => import('../features/quotation/QuotationPage').then(m => ({ default: m.QuotationPage })));
 const AiAuditor = lazyWithRetry(() => import('../features/ai-auditor/AiAuditor').then(m => ({ default: m.AiAuditor })));
 
 export const AppRoutes: React.FC = () => {
@@ -49,6 +50,7 @@ export const AppRoutes: React.FC = () => {
                 {/* Protected Area */}
                 <Route element={<ProtectedRoute />}>
                     <Route path="/quick-order" element={<QuickOrderMobile />} />
+                    <Route path="/re-quote" element={<QuotationPage standaloneMobile />} />
                     <Route element={<MainLayout />}>
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/dashboard" element={<Dashboard />} />
@@ -64,6 +66,7 @@ export const AppRoutes: React.FC = () => {
                         <Route path="/sticker-studio" element={<StickerStudioPage />} />
                         <Route path="/price-list" element={<PriceListStudio />} />
                         <Route path="/machines" element={<MachinesHub />} />
+                        <Route path="/quotation" element={<QuotationPage />} />
                         <Route path="/customer-parts" element={<CustomerPartsHub />} />
                         <Route path="/ai-auditor" element={<AiAuditor />} />
                         <Route path="/settings" element={<Settings />} />

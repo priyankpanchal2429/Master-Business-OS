@@ -375,4 +375,44 @@ describe('InventoryService - Domain Integrity & Concurrency Guardrail Tests', ()
             await expect(InventoryService.getItemById('not-an-object-id')).rejects.toThrow(NotFoundError);
         });
     });
+
+    describe('mergeSizeIntoDescription & migrateSizeToDescription', () => {
+        it('merges size text into description cleanly and ignores duplicates or dash placeholders', () => {
+            expect(InventoryService.mergeSizeIntoDescription('', '40mm')).toBe('40mm');
+            expect(InventoryService.mergeSizeIntoDescription('Heavy duty', '40mm')).toBe('Heavy duty\n40mm');
+            expect(InventoryService.mergeSizeIntoDescription('Heavy duty 40mm', '40mm')).toBe('Heavy duty 40mm');
+            expect(InventoryService.mergeSizeIntoDescription('Heavy duty', '-')).toBe('Heavy duty');
+        });
+
+        it('migrates legacy size fields into description via bulkWrite', async () => {
+            const leanMock = vi.fn().mockResolvedValue([
+                { _id: 'id-1', description: '', size: '40mm' },
+                { _id: 'id-2', description: 'Heavy duty', size: '50mm' },
+            ]);
+            const selectMock = vi.fn().mockReturnValue({ lean: leanMock });
+            const findSpy = vi.spyOn(InventoryItem, 'find').mockReturnValue({ select: selectMock } as any);
+            const bulkWriteSpy = vi.spyOn(InventoryItem, 'bulkWrite').mockResolvedValue({ modifiedCount: 2 } as any);
+
+            const result = await InventoryService.migrateSizeToDescription();
+
+            expect(findSpy).toHaveBeenCalledTimes(1);
+            expect(bulkWriteSpy).toHaveBeenCalledWith([
+                { updateOne: { filter: { _id: 'id-1' }, update: { $set: { description: '40mm', size: '' } } } },
+                { updateOne: { filter: { _id: 'id-2' }, update: { $set: { description: 'Heavy duty\n50mm', size: '' } } } },
+            ]);
+            expect(result).toEqual({ scanned: 2, updated: 2 });
+        });
+
+        it('skips bulkWrite when no items have legacy size text', async () => {
+            const leanMock = vi.fn().mockResolvedValue([]);
+            const selectMock = vi.fn().mockReturnValue({ lean: leanMock });
+            vi.spyOn(InventoryItem, 'find').mockReturnValue({ select: selectMock } as any);
+            const bulkWriteSpy = vi.spyOn(InventoryItem, 'bulkWrite');
+
+            const result = await InventoryService.migrateSizeToDescription();
+
+            expect(bulkWriteSpy).not.toHaveBeenCalled();
+            expect(result).toEqual({ scanned: 0, updated: 0 });
+        });
+    });
 });

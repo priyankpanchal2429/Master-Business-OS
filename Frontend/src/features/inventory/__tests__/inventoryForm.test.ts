@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSubmitPayload, parseNumericField } from '../InventoryForm';
+import { buildSubmitPayload, mergeSizeIntoDescription, parseNumericField } from '../InventoryForm';
 import {
     INVENTORY_SNAPSHOT_KEY,
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
@@ -57,7 +57,8 @@ describe('InventoryForm payload and numeric helpers', () => {
         expect(payload.vendor_id).toBeUndefined();
         expect(payload.name).toBe('UCP 208 Bearing');
         expect(payload.category).toBe('Pillow Block');
-        expect(payload.size).toBe('40mm');
+        expect(payload.size).toBe('');
+        expect(payload.description).toBe('40mm');
         expect(payload.gst_rate).toBe(0);
         expect(payload.margin_rate).toBe(0);
         expect(payload.unit_price).toBe(450);
@@ -148,5 +149,12 @@ describe('InventoryForm payload and numeric helpers', () => {
         expect(store.has(INVENTORY_SNAPSHOT_KEY)).toBe(false);
         expect(store.has(QUICK_ORDER_CATALOG_SNAPSHOT_KEY)).toBe(false);
         delete (globalThis as any).window;
+    });
+
+    it('merges legacy size text into description without duplicating or keeping placeholders', () => {
+        expect(mergeSizeIntoDescription('', '40mm')).toBe('40mm');
+        expect(mergeSizeIntoDescription('Heavy duty pillow block', '40mm')).toBe('Heavy duty pillow block\n40mm');
+        expect(mergeSizeIntoDescription('Heavy duty 40mm bearing', '40mm')).toBe('Heavy duty 40mm bearing');
+        expect(mergeSizeIntoDescription('Existing notes', '-')).toBe('Existing notes');
     });
 });

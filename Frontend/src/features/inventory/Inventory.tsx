@@ -885,23 +885,31 @@ export const Inventory: React.FC = () => {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
-                                    <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Vendor Assignment</div>
-                                    <div className="flex items-center gap-2 font-bold text-sm text-slate-800 dark:text-slate-200">
-                                        <Icons.Users className="w-4 h-4 text-slate-400 shrink-0" />
-                                        <span>{viewingItem.vendor_name || 'No Vendor Assigned'}</span>
+                            {(() => {
+                                const hasSpecs =
+                                    (viewingItem.hsn_code && viewingItem.hsn_code !== '-') ||
+                                    (viewingItem.model_number && viewingItem.model_number !== '-');
+                                return (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className={`p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2 ${hasSpecs ? '' : 'sm:col-span-2'}`}>
+                                            <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Vendor Assignment</div>
+                                            <div className="flex items-center gap-2 font-bold text-sm text-slate-800 dark:text-slate-200">
+                                                <Icons.Users className="w-4 h-4 text-slate-400 shrink-0" />
+                                                <span>{viewingItem.vendor_name || 'No Vendor Assigned'}</span>
+                                            </div>
+                                        </div>
+                                        {hasSpecs && (
+                                            <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
+                                                <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Specifications</div>
+                                                <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-1">
+                                                    {viewingItem.hsn_code && viewingItem.hsn_code !== '-' && <div><span className="text-slate-400">HSN Code:</span> {viewingItem.hsn_code}</div>}
+                                                    {viewingItem.model_number && viewingItem.model_number !== '-' && <div><span className="text-slate-400">Model No:</span> {viewingItem.model_number}</div>}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
-                                <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">
-                                    <div className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">Specifications</div>
-                                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-1">
-                                        {viewingItem.hsn_code && viewingItem.hsn_code !== '-' && <div><span className="text-slate-400">HSN Code:</span> {viewingItem.hsn_code}</div>}
-                                        <div><span className="text-slate-400">Size/Spec:</span> {viewingItem.size || '-'}</div>
-                                        {viewingItem.model_number && viewingItem.model_number !== '-' && <div><span className="text-slate-400">Model No:</span> {viewingItem.model_number}</div>}
-                                    </div>
-                                </div>
-                            </div>
+                                );
+                            })()}
 
                             {viewingItem.in_use && (
                                 <div className="p-4 bg-slate-50/50 dark:bg-dark-bg/30 rounded-xl border border-slate-200/60 dark:border-dark-border/60 space-y-2">

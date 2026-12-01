@@ -4,6 +4,14 @@
     "framework": "vite",
     "rewrites": [
         {
+            "source": "/re-quote",
+            "destination": "/re-quote.html"
+        },
+        {
+            "source": "/re-quote/(.*)",
+            "destination": "/re-quote.html"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

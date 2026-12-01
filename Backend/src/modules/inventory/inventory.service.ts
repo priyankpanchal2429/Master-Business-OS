@@ -12,6 +12,56 @@ export class InventoryService {
     }
 
     /**
+     * Merges legacy Size / Dimensions text into Description without duplicating it.
+     */
+    public static mergeSizeIntoDescription(
+        description?: string | null,
+        size?: string | null
+    ): string {
+        const cleanDesc = (description || '').trim();
+        const cleanSize = (size || '').trim();
+        if (!cleanSize || cleanSize === '-') return cleanDesc;
+        if (!cleanDesc) return cleanSize;
+        if (cleanDesc.toLowerCase().includes(cleanSize.toLowerCase())) return cleanDesc;
+        return `${cleanDesc}\n${cleanSize}`;
+    }
+
+    /**
+     * Moves any non-empty legacy `size` text on existing InventoryItem documents into `description`
+     * and clears `size`. Safe and idempotent.
+     */
+    public static async migrateSizeToDescription(): Promise<{ scanned: number; updated: number }> {
+        const itemsWithSize = await InventoryItem.find({
+            size: { $exists: true, $nin: ['', null] }
+        })
+            .select('_id description size')
+            .lean();
+
+        const ops = itemsWithSize
+            .map(item => {
+                const rawSize = (item.size || '').trim();
+                const mergedDesc = this.mergeSizeIntoDescription(item.description, rawSize);
+                const nextDesc = rawSize && rawSize !== '-' ? mergedDesc : (item.description || '').trim();
+                return {
+                    updateOne: {
+                        filter: { _id: item._id },
+                        update: { $set: { description: nextDesc, size: '' } }
+                    }
+                };
+            });
+
+        if (ops.length === 0) {
+            return { scanned: 0, updated: 0 };
+        }
+
+        const result = await InventoryItem.bulkWrite(ops);
+        return {
+            scanned: itemsWithSize.length,
+            updated: result.modifiedCount ?? ops.length
+        };
+    }
+
+    /**
      * Whitelists UpdateItemDTO fields and prevents immutable metadata or invalid empty ObjectIds
      * from breaking Mongoose updates.
      */
