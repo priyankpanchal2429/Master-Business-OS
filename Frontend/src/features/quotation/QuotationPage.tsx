@@ -273,8 +273,8 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
         return (
             <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-16 overflow-x-clip">
                 <header
-                    style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-                    className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
+                    style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.65rem)' }}
+                    className="bg-white dark:bg-dark-card border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pb-2.5 space-y-2 shadow-2xs"
                 >
                     <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0 flex-1 flex items-center gap-2.5">

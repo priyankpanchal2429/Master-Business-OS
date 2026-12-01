@@ -3,7 +3,10 @@ import { Icons } from '../../components/Icons';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { compressImageFileToDataUrl } from '../../utils/imageCompression';
+import {
+    cleanDataUrlDarkBackground,
+    compressImageFileToDataUrl,
+} from '../../utils/imageCompression';
 import {
     createQuotationCatalogItem,
     deleteQuotationCatalogItem,
@@ -133,6 +136,20 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         } finally {
             setUploadingImage(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+    };
+
+    const handleCleanExistingBackground = async () => {
+        if (!form.image_url) return;
+        setUploadingImage(true);
+        try {
+            const cleaned = await cleanDataUrlDarkBackground(form.image_url, 800, 0.85, '#ffffff');
+            setForm(prev => ({ ...prev, image_url: cleaned }));
+            showToast('Cleaned dark background to white', 'success');
+        } catch (error) {
+            showToast(extractQuotationError(error, 'Unable to clean background'), 'error');
+        } finally {
+            setUploadingImage(false);
         }
     };
 
@@ -664,21 +681,33 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                         onChange={handleImageFileSelect}
                                         className="hidden"
                                     />
-                                    <button
-                                        type="button"
-                                        disabled={uploadingImage}
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
-                                    >
-                                        <Icons.Upload className="w-4 h-4" />
-                                        <span>
-                                            {uploadingImage
-                                                ? 'Compressing image...'
-                                                : form.image_url
-                                                ? 'Change Photo'
-                                                : 'Upload Product Photo'}
-                                        </span>
-                                    </button>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={uploadingImage}
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+                                        >
+                                            <Icons.Upload className="w-4 h-4" />
+                                            <span>
+                                                {uploadingImage
+                                                    ? 'Processing...'
+                                                    : form.image_url
+                                                    ? 'Change Photo'
+                                                    : 'Upload Product Photo'}
+                                            </span>
+                                        </button>
+                                        {form.image_url && (
+                                            <button
+                                                type="button"
+                                                disabled={uploadingImage}
+                                                onClick={handleCleanExistingBackground}
+                                                className="py-2 px-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 text-xs font-bold text-blue-700 dark:text-blue-300 transition-colors"
+                                            >
+                                                Clean Black BG → White
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>

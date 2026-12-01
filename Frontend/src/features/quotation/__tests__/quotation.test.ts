@@ -3,13 +3,36 @@ import {
     buildMachineSpecsLines,
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
+    filterNonDuplicateDescription,
     QuotationRecord,
     resolveInitialPhoneCategory,
     sortMachineCategoriesForPicker,
 } from '../quotation.types';
+import { replaceDarkBorderWithWhite } from '../../../utils/imageCompression';
 import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
 
 describe('Quotation calculation and PDF helpers', () => {
+    it('strips duplicate motor exclusion notes from descriptions and converts dark edge backdrops to white', () => {
+        expect(
+            filterNonDuplicateDescription(
+                'Note: Due to Motor Price Changes Motor Price is not Included.\nHeavy duty steel hopper'
+            )
+        ).toBe('Heavy duty steel hopper');
+        expect(
+            filterNonDuplicateDescription('Due to motor price changes, motor price is not included.')
+        ).toBe('');
+
+        // 3x3 RGBA buffer: black border around a blue center pixel [0, 80, 220, 255]
+        const buf = new Uint8ClampedArray([
+            0, 0, 0, 255,   0, 0, 0, 255,    0, 0, 0, 255,
+            0, 0, 0, 255,   0, 80, 220, 255, 0, 0, 0, 255,
+            0, 0, 0, 255,   0, 0, 0, 255,    0, 0, 0, 255,
+        ]);
+        replaceDarkBorderWithWhite(buf, 3, 3);
+        expect([buf[0], buf[1], buf[2]]).toEqual([255, 255, 255]);
+        // Center blue pixel stays untouched
+        expect([buf[4 * 4], buf[4 * 4 + 1], buf[4 * 4 + 2]]).toEqual([0, 80, 220]);
+    });
     it('places Grinder category first and selects it by default for phone view', () => {
         const categories = sortMachineCategoriesForPicker([
             { machine_category: 'Pellet Mill' },

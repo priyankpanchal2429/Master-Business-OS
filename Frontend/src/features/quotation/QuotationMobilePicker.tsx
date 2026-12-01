@@ -3,6 +3,7 @@ import { Icons } from '../../components/Icons';
 import { Button } from '../../components/ui/Button';
 import {
     DEFAULT_QUOTATION_NOTE,
+    filterNonDuplicateDescription,
     formatInr,
     QuotationCatalogItem,
     QuotationCatalogItemType,
@@ -211,8 +212,8 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                 }`}
                             >
                                 <div className="space-y-3">
-                                    {/* Top: White Image Box with Category • Model Pill */}
-                                    <div className="relative rounded-2xl bg-white border border-slate-100 h-52 sm:h-56 p-2 flex items-center justify-center overflow-hidden">
+                                    {/* Top: White Image Box with Category • Model Pill cleanly above/beside */}
+                                    <div className="relative rounded-2xl bg-white border border-slate-100 h-56 pt-9 px-3 pb-2 flex items-center justify-center overflow-hidden">
                                         {item.image_url ? (
                                             <button
                                                 type="button"
@@ -277,35 +278,35 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
 
                                         {/* 3-Column Specs Strip with Vertical Dividers */}
                                         {item.item_type === 'machine' && (
-                                            <div className="grid grid-cols-[1fr_1.65fr_0.85fr] divide-x divide-slate-200 dark:divide-dark-border py-1.5">
+                                            <div className="grid grid-cols-[0.85fr_1.95fr_0.65fr] divide-x divide-slate-200 dark:divide-dark-border py-1.5">
                                                 {/* Col 1: Motor */}
-                                                <div className="pr-2 flex flex-col justify-between gap-1 min-w-0">
+                                                <div className="pr-1.5 flex flex-col justify-between gap-1 min-w-0">
                                                     <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
-                                                        <Icons.ElectricMotor className="w-4 h-4 text-blue-600 shrink-0" />
+                                                        <Icons.ElectricMotor className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                                                         <span className="truncate">Motor</span>
                                                     </div>
-                                                    <p className="text-sm font-black text-slate-900 dark:text-white leading-tight break-words">
+                                                    <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight break-words">
                                                         {item.motor_need?.trim() || '-'}
                                                     </p>
                                                 </div>
 
                                                 {/* Col 2: Capacity (Cow + Chicken) */}
-                                                <div className="px-2.5 flex flex-col justify-between gap-1 min-w-0">
+                                                <div className="px-1.5 flex flex-col justify-between gap-1 min-w-0">
                                                     <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
                                                         <Icons.Grinder className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                                        <span className="truncate">Capacity</span>
+                                                        <span>Capacity</span>
                                                     </div>
-                                                    <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                                                        <span className="inline-flex items-center gap-1 min-w-0">
-                                                            <Icons.Cow className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
-                                                            <span className="truncate">
+                                                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white">
+                                                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                                            <Icons.Cow className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                                            <span>
                                                                 {item.capacity_cattle?.trim() || '-'}
                                                             </span>
                                                         </span>
-                                                        <span className="h-3.5 w-px bg-slate-200 dark:bg-dark-border shrink-0" />
-                                                        <span className="inline-flex items-center gap-1 min-w-0">
-                                                            <Icons.Chicken className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
-                                                            <span className="truncate">
+                                                        <span className="h-3 w-px bg-slate-200 dark:bg-dark-border shrink-0" />
+                                                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                                            <Icons.Chicken className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                                            <span>
                                                                 {item.capacity_poultry?.trim() || '-'}
                                                             </span>
                                                         </span>
@@ -313,12 +314,12 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                                 </div>
 
                                                 {/* Col 3: Net */}
-                                                <div className="pl-2.5 flex flex-col justify-between items-end gap-1 min-w-0">
+                                                <div className="pl-1.5 flex flex-col justify-between items-end gap-1 min-w-0">
                                                     <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
                                                         <Icons.Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                                        <span className="truncate">Net</span>
+                                                        <span>Net</span>
                                                     </div>
-                                                    <p className="text-sm font-black text-slate-900 dark:text-white leading-tight text-right">
+                                                    <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight text-right whitespace-nowrap">
                                                         {item.grinder_nets_included?.trim() || '-'}
                                                     </p>
                                                 </div>
@@ -335,9 +336,9 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                             </div>
                                         )}
 
-                                        {item.description && (
+                                        {filterNonDuplicateDescription(item.description) && (
                                             <p className="text-xs text-slate-500 dark:text-dark-muted whitespace-pre-line leading-snug">
-                                                {item.description}
+                                                {filterNonDuplicateDescription(item.description)}
                                             </p>
                                         )}
                                     </div>

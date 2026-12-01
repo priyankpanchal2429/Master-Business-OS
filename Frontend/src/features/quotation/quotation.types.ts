@@ -214,3 +214,16 @@ export function resolveInitialPhoneCategory(categories: string[]): string {
     const grinderCat = categories.find(cat => cat.toLowerCase() === 'grinder');
     return grinderCat || 'ALL';
 }
+
+/**
+ * Strips lines from an item's freeform description that duplicate the default motor exclusion note,
+ * so the note renders cleanly once inside the card's info banner.
+ */
+export function filterNonDuplicateDescription(description?: string): string {
+    if (!description || !description.trim()) return '';
+    return description
+        .split(/\r?\n/)
+        .filter(line => !/motor\s+price\s+is\s+not\s+included/i.test(line))
+        .join('\n')
+        .trim();
+}
