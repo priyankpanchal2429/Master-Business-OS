@@ -549,7 +549,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             placeholder="Supplier / Vendor"
                             value={newVendor}
                             onChange={e => setNewVendor(e.target.value)}
-                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-semibold"
+                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-xs font-semibold"
                         />
                     </div>
                     <div className="md:col-span-1">
@@ -561,7 +561,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             min={1}
                             value={newQty}
                             onChange={e => setNewQty(e.target.value)}
-                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-center"
+                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-xs font-bold text-center"
                         />
                     </div>
                     <div className="md:col-span-2">
@@ -573,7 +573,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             placeholder="Machine / urgent note"
                             value={newNotes}
                             onChange={e => setNewNotes(e.target.value)}
-                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-medium"
+                            className="w-full h-10 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-xs font-medium"
                         />
                     </div>
                     <div className="md:col-span-1">
@@ -812,7 +812,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                                                     const next = Math.max(1, parseInt(e.target.value, 10) || 1);
                                                                     handlePatchOrder(order, { quantity: next });
                                                                 }}
-                                                                className="w-12 h-7 text-center font-black text-sm bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg"
+                                                                className="w-12 h-7 text-center font-black text-sm text-slate-900 dark:text-dark-text bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg appearance-none"
                                                             />
                                                             <button
                                                                 type="button"

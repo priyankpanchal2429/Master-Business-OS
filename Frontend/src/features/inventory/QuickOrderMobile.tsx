@@ -654,7 +654,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             placeholder="Vendor / Supplier Name"
                             value={customVendor}
                             onChange={e => setCustomVendor(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
                         />
                         <input
                             type="number"
@@ -662,7 +662,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             placeholder="Qty *"
                             value={customQty}
                             onChange={e => setCustomQty(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
+                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
                         />
                     </div>
                     <input
@@ -670,7 +670,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         placeholder="Worker / Machine Note (optional)"
                         value={customNotes}
                         onChange={e => setCustomNotes(e.target.value)}
-                        className="w-full h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
+                        className="w-full h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
                     />
                     <button
                         type="submit"
@@ -924,7 +924,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                             Math.max(1, parseInt(e.target.value, 10) || 1)
                                                         )
                                                     }
-                                                    className="w-12 text-center font-black text-base bg-transparent focus:outline-none"
+                                                    className="w-12 text-center font-black text-base text-slate-900 dark:text-dark-text bg-transparent focus:outline-none appearance-none"
                                                 />
                                                 <button
                                                     type="button"
@@ -946,7 +946,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                     onChange={e =>
                                                         updateCartField(inCart.localKey, 'notes', e.target.value)
                                                     }
-                                                    className="w-full h-10 sm:h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-xs font-medium"
+                                                    className="w-full h-10 sm:h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-xs font-medium"
                                                 />
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     {QUICK_NOTE_CHIPS.map(chip => {
@@ -1139,7 +1139,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     onChange={e =>
                                         setDetailQty(Math.max(1, parseInt(e.target.value, 10) || 1))
                                     }
-                                    className="w-14 text-center font-black text-base bg-transparent focus:outline-none"
+                                    className="w-14 text-center font-black text-base text-slate-900 dark:text-dark-text bg-transparent focus:outline-none appearance-none"
                                 />
                                 <button
                                     type="button"
@@ -1322,13 +1322,20 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
             >
                 <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                        <h1 className="text-[15px] sm:text-base font-black tracking-tight truncate">
-                            Floor Quick Order
-                        </h1>
-                        <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
-                            Rajesh Engineering Works
-                        </p>
+                    <div className="min-w-0 flex-1 flex items-center gap-2.5">
+                        <img
+                            src="/pwa-icon-192.png"
+                            alt="Rajesh Engineering"
+                            className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-2xs"
+                        />
+                        <div className="min-w-0">
+                            <h1 className="text-[15px] sm:text-base font-black tracking-tight truncate">
+                                Floor Quick Order
+                            </h1>
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                                Rajesh Engineering Works
+                            </p>
+                        </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

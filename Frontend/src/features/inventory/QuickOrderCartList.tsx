@@ -166,7 +166,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                         if (e.key === 'Enter') setEditingVendorKey(null);
                                                     }}
                                                     placeholder="Supplier / Vendor Name"
-                                                    className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-base sm:text-xs font-semibold focus:outline-none"
+                                                    className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-slate-900 dark:text-dark-text text-base sm:text-xs font-semibold focus:outline-none"
                                                 />
                                                 <button
                                                     type="button"
@@ -183,7 +183,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => onUpdateQty(entry.localKey, entry.quantity - 1)}
-                                                    className="w-7 h-7 rounded-md bg-white dark:bg-dark-card font-black text-sm flex items-center justify-center shadow-2xs active:scale-95"
+                                                    className="w-7 h-7 rounded-md bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-sm flex items-center justify-center shadow-2xs active:scale-95"
                                                     aria-label="Decrease quantity"
                                                 >
                                                     −
@@ -198,12 +198,12 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                                             Math.max(1, parseInt(e.target.value, 10) || 1)
                                                         )
                                                     }
-                                                    className="w-11 text-center text-base sm:text-xs font-black bg-transparent focus:outline-none"
+                                                    className="w-11 text-center text-base sm:text-xs font-black text-slate-900 dark:text-dark-text bg-transparent focus:outline-none appearance-none"
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={() => onUpdateQty(entry.localKey, entry.quantity + 1)}
-                                                    className="w-7 h-7 rounded-md bg-white dark:bg-dark-card font-black text-sm flex items-center justify-center shadow-2xs active:scale-95"
+                                                    className="w-7 h-7 rounded-md bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-sm flex items-center justify-center shadow-2xs active:scale-95"
                                                     aria-label="Increase quantity"
                                                 >
                                                     +

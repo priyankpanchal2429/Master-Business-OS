@@ -60,13 +60,13 @@
     --chart-white: #ffffff;
 }
 
-/* Respect active theme color-scheme on date and time pickers */
+/* Respect active theme color-scheme on date, time, and numeric inputs (prevents Android OS Dark Mode inversion) */
 input[type="date"],
 input[type="time"],
 input[type="datetime-local"],
 input[type="month"],
 input[type="number"] {
-    color-scheme: light;
+    color-scheme: only light;
 }
 
 .dark input[type="date"],
@@ -75,6 +75,14 @@ input[type="number"] {
 .dark input[type="month"],
 .dark input[type="number"] {
     color-scheme: dark;
+}
+
+@layer base {
+    input,
+    textarea,
+    select {
+        color: var(--text-main);
+    }
 }
 
 /* Force Autofill to respect theme colors */
