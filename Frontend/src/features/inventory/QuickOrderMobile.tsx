@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../../components/ui/Toast';
+import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 import {
     CatalogSearchItem,
@@ -161,7 +162,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         };
     }, [embedded]);
 
-    const loadRecentPending = useCallback(async () => {
+    const loadRecentPending = useCallback(async (throwOnError = false) => {
         try {
             const [pending, frequent] = await Promise.all([
                 getFloorOrders('PENDING'),
@@ -170,12 +171,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             setRecentOrders(pending);
             writeInventorySnapshot(frequent, QUICK_ORDER_FREQUENT_SNAPSHOT_KEY);
             setFrequentItems(prev => mergeCompactWithHydratedImages(frequent, prev));
-        } catch {
+        } catch (err) {
+            if (throwOnError) throw err;
             // Non-blocking badge refresh
         }
     }, []);
 
-    const loadCatalog = useCallback(async () => {
+    const loadCatalog = useCallback(async (throwOnError = false) => {
         setCatalogError(null);
         setLoadingCatalog(catalogCountRef.current === 0);
         try {
@@ -187,10 +189,32 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             if (catalogCountRef.current === 0) {
                 setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
             }
+            if (throwOnError) throw err;
         } finally {
             setLoadingCatalog(false);
         }
     }, []);
+
+    const handleManualRefresh = useCallback(async () => {
+        try {
+            await Promise.all([loadCatalog(true), loadRecentPending(true)]);
+            showToast('Updated catalog & pending orders', 'success');
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to refresh Floor Order data'), 'error');
+        }
+    }, [loadCatalog, loadRecentPending, showToast]);
+
+    const {
+        pullDistance,
+        isPulling,
+        isRefreshing,
+        isReadyToRefresh,
+        triggerRefresh,
+        touchHandlers: pullTouchHandlers
+    } = usePullToRefresh({
+        onRefresh: handleManualRefresh,
+        enabled: !embedded && !zoomedImage && !selectedDetailItem && !cartOpen && !showCustomForm
+    });
 
     useEffect(() => {
         loadCatalog();
@@ -786,7 +810,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     <p className="text-sm font-bold text-red-700 dark:text-red-300">{catalogError}</p>
                     <button
                         type="button"
-                        onClick={loadCatalog}
+                        onClick={() => void loadCatalog()}
                         className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold"
                     >
                         Retry
@@ -1335,7 +1359,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     // Standalone Mobile PWA Layout (/quick-order)
     return (
-        <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip touch-pan-y">
+        <div
+            {...pullTouchHandlers}
+            className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip touch-pan-y"
+        >
             {/* Compact Sticky Mobile Top Bar + Search + Pending (safe-area aware) */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
@@ -1370,6 +1397,16 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         )}
                         <button
                             type="button"
+                            disabled={isRefreshing}
+                            onClick={() => void triggerRefresh()}
+                            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-60"
+                            title="Refresh catalog & pending orders"
+                            aria-label="Refresh catalog & pending orders"
+                        >
+                            <Icons.RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600 dark:text-blue-400' : ''}`} />
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => {
                                 const next = !isDarkMode;
                                 applyThemePreference(next);
@@ -1399,6 +1436,31 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 {renderSearchToolbar()}
                 {renderPendingDrawer()}
             </header>
+
+            {/* Pull-to-Refresh Feedback Banner */}
+            {(isPulling || isRefreshing) && (
+                <div
+                    style={{ height: `${Math.max(42, pullDistance)}px` }}
+                    className="max-w-2xl mx-auto px-3 sm:px-4 flex items-center justify-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 transition-[height] duration-150 overflow-hidden"
+                >
+                    <Icons.RefreshCw
+                        className={`w-4 h-4 transition-transform ${
+                            isRefreshing
+                                ? 'animate-spin'
+                                : isReadyToRefresh
+                                ? 'rotate-180'
+                                : ''
+                        }`}
+                    />
+                    <span>
+                        {isRefreshing
+                            ? 'Refreshing Floor Order...'
+                            : isReadyToRefresh
+                            ? 'Release to refresh'
+                            : 'Pull down to refresh'}
+                    </span>
+                </div>
+            )}
 
             <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4">{renderCatalogFeed()}</main>
 
