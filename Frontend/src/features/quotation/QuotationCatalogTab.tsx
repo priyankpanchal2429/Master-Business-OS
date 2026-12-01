@@ -126,7 +126,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         if (!file) return;
         setUploadingImage(true);
         try {
-            const compressed = await compressImageFileToDataUrl(file);
+            const compressed = await compressImageFileToDataUrl(file, 800, 0.85, '#ffffff');
             setForm(prev => ({ ...prev, image_url: compressed }));
         } catch (error) {
             showToast(extractQuotationError(error, 'Failed to process selected image'), 'error');
@@ -332,13 +332,13 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                                             : item.name,
                                                     })
                                                 }
-                                                className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg shrink-0 hover:ring-2 hover:ring-blue-500 transition-all"
+                                                className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-dark-border bg-white p-1 shrink-0 hover:ring-2 hover:ring-blue-500 transition-all"
                                                 title="Tap to view photo"
                                             >
                                                 <img
                                                     src={item.image_url}
                                                     alt={item.name}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain"
                                                 />
                                             </button>
                                         )}
@@ -648,10 +648,10 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                     <img
                                         src={form.image_url}
                                         alt="Product preview"
-                                        className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-dark-border shrink-0"
+                                        className="w-16 h-16 rounded-xl object-contain bg-white p-1 border border-slate-200 dark:border-dark-border shrink-0"
                                     />
                                 ) : (
-                                    <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 dark:border-dark-border bg-slate-50 dark:bg-dark-bg flex items-center justify-center text-slate-400 shrink-0">
+                                    <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 dark:border-dark-border bg-white flex items-center justify-center text-slate-400 shrink-0">
                                         <Icons.Upload className="w-5 h-5" />
                                     </div>
                                 )}
@@ -706,11 +706,11 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                     title={zoomedImage.title}
                     size="md"
                 >
-                    <Modal.Body className="flex items-center justify-center p-4">
+                    <Modal.Body className="flex items-center justify-center p-4 bg-white">
                         <img
                             src={zoomedImage.url}
                             alt={zoomedImage.title}
-                            className="max-h-[70vh] w-auto rounded-xl object-contain"
+                            className="max-h-[70vh] w-auto rounded-xl object-contain bg-white"
                         />
                     </Modal.Body>
                 </Modal>

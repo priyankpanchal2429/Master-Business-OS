@@ -4,10 +4,23 @@ import {
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
     QuotationRecord,
+    resolveInitialPhoneCategory,
+    sortMachineCategoriesForPicker,
 } from '../quotation.types';
 import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
 
 describe('Quotation calculation and PDF helpers', () => {
+    it('places Grinder category first and selects it by default for phone view', () => {
+        const categories = sortMachineCategoriesForPicker([
+            { machine_category: 'Pellet Mill' },
+            { machine_category: 'Mixer' },
+            { machine_category: 'Grinder' },
+            { machine_category: 'grinder' },
+        ]);
+        expect(categories).toEqual(['Grinder', 'Mixer', 'Pellet Mill']);
+        expect(resolveInitialPhoneCategory(categories)).toBe('Grinder');
+        expect(resolveInitialPhoneCategory(['Mixer', 'Pellet Mill'])).toBe('ALL');
+    });
     it('formats machine specs cleanly and provides default motor exclusion note', () => {
         expect(DEFAULT_QUOTATION_NOTE).toBe(
             'Due to motor price changes, motor price is not included.'

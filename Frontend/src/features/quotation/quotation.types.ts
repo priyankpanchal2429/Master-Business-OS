@@ -182,3 +182,35 @@ export function buildMachineSpecsLines(item: MachineSpecsFields): string[] {
     }
     return lines;
 }
+
+/**
+ * Extracts unique machine categories placing "Grinder" first so the phone view
+ * leads directly with Grinder machines.
+ */
+export function sortMachineCategoriesForPicker(items: Pick<QuotationCatalogItem, 'machine_category'>[]): string[] {
+    const seen = new Map<string, string>();
+    for (const item of items) {
+        const raw = (item.machine_category || '').trim() || 'General';
+        const key = raw.toLowerCase();
+        if (!seen.has(key)) {
+            seen.set(key, raw);
+        }
+    }
+
+    return Array.from(seen.values()).sort((a, b) => {
+        const aIsGrinder = a.toLowerCase() === 'grinder';
+        const bIsGrinder = b.toLowerCase() === 'grinder';
+        if (aIsGrinder && !bIsGrinder) return -1;
+        if (!aIsGrinder && bIsGrinder) return 1;
+        return a.localeCompare(b);
+    });
+}
+
+/**
+ * Picks the "Grinder" category automatically on initial load if any Grinder exists,
+ * otherwise returns "ALL".
+ */
+export function resolveInitialPhoneCategory(categories: string[]): string {
+    const grinderCat = categories.find(cat => cat.toLowerCase() === 'grinder');
+    return grinderCat || 'ALL';
+}

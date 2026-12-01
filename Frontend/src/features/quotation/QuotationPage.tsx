@@ -126,12 +126,16 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
         resetToNewQuote();
     }, [loadCatalog, loadQuotations, resetToNewQuote]);
 
-    const handleSaveQuote = async (silent = false): Promise<QuotationRecord | null> => {
-        if (!draft.customer_name.trim()) {
+    const handleSaveQuote = async (
+        silent = false,
+        overrideDraft?: QuotationRecord
+    ): Promise<QuotationRecord | null> => {
+        const targetDraft = overrideDraft || draft;
+        if (!targetDraft.customer_name.trim()) {
             showToast('Please enter Customer Name', 'warning');
             return null;
         }
-        const validItems = draft.items.filter(item => item.name.trim().length > 0);
+        const validItems = targetDraft.items.filter(item => item.name.trim().length > 0);
         if (validItems.length === 0) {
             showToast('Add at least one machine or accessory', 'warning');
             return null;
@@ -140,12 +144,12 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
         setSaving(true);
         try {
             const payload: Partial<QuotationRecord> = {
-                ...draft,
+                ...targetDraft,
                 items: validItems,
             };
 
-            const saved = draft._id
-                ? await updateQuotation(draft._id, payload)
+            const saved = targetDraft._id
+                ? await updateQuotation(targetDraft._id, payload)
                 : await createQuotation(payload);
 
             setDraft(saved);
@@ -240,6 +244,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                     onResetNew={resetToNewQuote}
                     onGoToCatalog={() => setActiveTab('catalog')}
                     showToast={showToast}
+                    standaloneMobile={standaloneMobile}
                 />
             )}
             {activeTab === 'history' && (

@@ -1344,8 +1344,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 flex items-center gap-2.5">
                         <img
-                            src="/pwa-icon-192.png"
-                            alt="Rajesh Engineering"
+                            src="/quick-order-icon-192.png"
+                            alt="Quick Order — Rajesh Engineering"
                             className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-2xs"
                         />
                         <div className="min-w-0">

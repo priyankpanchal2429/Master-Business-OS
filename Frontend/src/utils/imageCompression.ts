@@ -41,7 +41,8 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
 export const compressImageFileToDataUrl = async (
     file: File,
     maxDimension = 800,
-    quality = 0.8
+    quality = 0.8,
+    backgroundColor?: string
 ): Promise<string> => {
     const rawDataUrl = await readFileAsDataUrl(file);
 
@@ -72,6 +73,10 @@ export const compressImageFileToDataUrl = async (
                     resolve(rawDataUrl);
                     return;
                 }
+                if (backgroundColor) {
+                    ctx.fillStyle = backgroundColor;
+                    ctx.fillRect(0, 0, width, height);
+                }
                 ctx.drawImage(img, 0, 0, width, height);
 
                 const webpUrl = canvas.toDataURL('image/webp', quality);
@@ -79,6 +84,10 @@ export const compressImageFileToDataUrl = async (
                     ? webpUrl
                     : canvas.toDataURL('image/jpeg', quality);
 
+                if (backgroundColor) {
+                    resolve(compressedUrl);
+                    return;
+                }
                 resolve(compressedUrl.length < rawDataUrl.length ? compressedUrl : rawDataUrl);
             } catch {
                 resolve(rawDataUrl);
