@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Icons } from '../../../../components/Icons';
+import { useToast } from '../../../../components/ui/Toast';
+import { openWhatsAppChatUrl } from '../../../../utils/whatsappPdfShare';
+import { extractApiErrorMessage } from '../../../dashboard/vehicleInsurance.service';
 import { PayslipRecord } from '../../types';
 
 interface PayslipCommandCenterProps {
@@ -17,6 +20,9 @@ export const PayslipCommandCenter: React.FC<PayslipCommandCenterProps> = ({
     netPay,
     onClose,
 }) => {
+    const { showToast } = useToast();
+    const [isSharingWhatsApp, setIsSharingWhatsApp] = useState(false);
+
     const handleDownloadPdf = () => {
         const originalTitle = document.title;
         document.title = printFileName;
@@ -26,9 +32,34 @@ export const PayslipCommandCenter: React.FC<PayslipCommandCenterProps> = ({
         }, 100);
     };
 
-    const handleWhatsAppShare = () => {
-        const text = `Hello ${record.first_name}, here is your payslip for ${periodLabel}. Net Pay: ₹${Math.round(netPay).toLocaleString()}.`;
-        window.open(`https://wa.me/${record.mobile_number || ''}?text=${encodeURIComponent(text)}`, '_blank');
+    const handleWhatsAppShare = async () => {
+        if (isSharingWhatsApp) return;
+        setIsSharingWhatsApp(true);
+        try {
+            const { shareOrDownloadPayslipPdf } = await import('../../payslipPdf');
+            const result = await shareOrDownloadPayslipPdf({
+                record,
+                periodLabel,
+                printFileName,
+                netPay,
+            });
+
+            if (result.mode === 'shared') {
+                showToast(`Shared ${result.filename}`, 'success');
+            } else if (result.mode === 'downloaded') {
+                const opened = openWhatsAppChatUrl(result.whatsappUrl);
+                showToast(
+                    opened
+                        ? `Downloaded ${result.filename} — attach it in the opened WhatsApp chat`
+                        : `Downloaded ${result.filename} — allow popups to open WhatsApp Web`,
+                    opened ? 'success' : 'warning'
+                );
+            }
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to prepare payslip PDF for WhatsApp'), 'error');
+        } finally {
+            setIsSharingWhatsApp(false);
+        }
     };
 
     return (
@@ -52,12 +83,17 @@ export const PayslipCommandCenter: React.FC<PayslipCommandCenterProps> = ({
                 {/* WhatsApp */}
                 <button
                     onClick={handleWhatsAppShare}
-                    className="w-12 h-12 flex items-center justify-center bg-[#25D366] hover:bg-[#22c35e] active:bg-[#1da851] text-white rounded-2xl shadow-lg shadow-green-600/20 transition-all hover:scale-105 active:scale-95 group relative"
-                    title="Send WhatsApp"
+                    disabled={isSharingWhatsApp}
+                    className="w-12 h-12 flex items-center justify-center bg-[#25D366] hover:bg-[#22c35e] active:bg-[#1da851] disabled:opacity-70 disabled:cursor-wait text-white rounded-2xl shadow-lg shadow-green-600/20 transition-all hover:scale-105 active:scale-95 group relative"
+                    title={isSharingWhatsApp ? 'Preparing PDF...' : 'Send WhatsApp'}
                 >
-                    <Icons.Whatsapp className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    {isSharingWhatsApp ? (
+                        <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                        <Icons.Whatsapp className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    )}
                     <span className="absolute left-full ml-3 px-3 py-1.5 bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200 dark:border-dark-border shadow-xl">
-                        Send WhatsApp
+                        {isSharingWhatsApp ? 'Preparing PDF...' : 'Send WhatsApp'}
                     </span>
                 </button>
 
