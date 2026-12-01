@@ -9,6 +9,11 @@ export interface IQuotationCatalogItem extends Document {
     name: string;
     model_number: string;
     description: string;
+    image_url: string;
+    motor_need: string;
+    capacity_cattle: string;
+    capacity_poultry: string;
+    grinder_nets_included: string;
     unit_price: number;
     gst_rate: QuotationGstRate;
     sort_order: number;
@@ -40,6 +45,31 @@ const QuotationCatalogItemSchema = new Schema<IQuotationCatalogItem>(
             default: '',
         },
         description: {
+            type: String,
+            trim: true,
+            default: '',
+        },
+        image_url: {
+            type: String,
+            trim: true,
+            default: '',
+        },
+        motor_need: {
+            type: String,
+            trim: true,
+            default: '',
+        },
+        capacity_cattle: {
+            type: String,
+            trim: true,
+            default: '',
+        },
+        capacity_poultry: {
+            type: String,
+            trim: true,
+            default: '',
+        },
+        grinder_nets_included: {
             type: String,
             trim: true,
             default: '',

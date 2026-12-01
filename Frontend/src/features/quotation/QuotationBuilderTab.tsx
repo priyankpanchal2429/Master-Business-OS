@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { openWhatsAppChatUrl } from '../../utils/whatsappPdfShare';
 import { extractQuotationError } from './quotation.service';
 import { exportQuotationPdf, shareQuotationToWhatsApp } from './quotationPdf';
 import {
+    buildMachineSpecsLines,
     calculateQuotationTotals,
     formatInr,
+    GRINDER_NET_OPTIONS,
     QUOTATION_GST_RATES,
     QuotationCatalogItem,
     QuotationCatalogItemType,
@@ -48,6 +51,7 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
     const [pickerTab, setPickerTab] = useState<'machines' | 'accessories'>('machines');
     const [pickerSearch, setPickerSearch] = useState('');
     const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
+    const [zoomedImage, setZoomedImage] = useState<{ url: string; title: string } | null>(null);
 
     const machines = useMemo(
         () => catalog.filter(item => item.item_type === 'machine'),
@@ -138,6 +142,11 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                 name: catalogItem.name,
                 model_number: catalogItem.model_number || '',
                 description: catalogItem.description || '',
+                image_url: catalogItem.image_url || '',
+                motor_need: catalogItem.motor_need || '',
+                capacity_cattle: catalogItem.capacity_cattle || '',
+                capacity_poultry: catalogItem.capacity_poultry || '',
+                grinder_nets_included: catalogItem.grinder_nets_included || '',
                 qty: 1,
                 unit_price: Number(catalogItem.unit_price) || 0,
                 gst_rate: catalogItem.gst_rate === 5 ? 5 : 18,
@@ -422,34 +431,75 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                                 (item.machine_category || '').trim().toLowerCase()
                                             ));
 
+                                    const specs =
+                                        item.item_type === 'machine'
+                                            ? buildMachineSpecsLines(item)
+                                            : [];
+
                                     return (
-                                        <button
+                                        <div
                                             key={item._id}
-                                            type="button"
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => addFromCatalog(item)}
-                                            className="w-full text-left p-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50/70 dark:bg-dark-bg hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/40 dark:hover:bg-dark-hover transition-all flex items-center justify-between gap-3 active:scale-[0.99]"
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    addFromCatalog(item);
+                                                }
+                                            }}
+                                            className="w-full text-left p-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50/70 dark:bg-dark-bg hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/40 dark:hover:bg-dark-hover transition-all flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer"
                                         >
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                                                        {item.name}
-                                                    </span>
-                                                    {item.model_number && (
-                                                        <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-dark-muted">
-                                                            {item.model_number}
+                                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                                {item.image_url && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={e => {
+                                                            e.stopPropagation();
+                                                            setZoomedImage({
+                                                                url: item.image_url!,
+                                                                title: item.model_number
+                                                                    ? `${item.name} (${item.model_number})`
+                                                                    : item.name,
+                                                            });
+                                                        }}
+                                                        className="w-12 h-12 rounded-lg overflow-hidden border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shrink-0 hover:ring-2 hover:ring-blue-500"
+                                                        title="Tap to preview photo"
+                                                    >
+                                                        <img
+                                                            src={item.image_url}
+                                                            alt={item.name}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </button>
+                                                )}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                                                            {item.name}
                                                         </span>
+                                                        {item.model_number && (
+                                                            <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-dark-muted">
+                                                                {item.model_number}
+                                                            </span>
+                                                        )}
+                                                        {isCompatible && (
+                                                            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+                                                                Match
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {specs.length > 0 && (
+                                                        <p className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 line-clamp-2 mt-0.5">
+                                                            {specs.join(' • ')}
+                                                        </p>
                                                     )}
-                                                    {isCompatible && (
-                                                        <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
-                                                            Match
-                                                        </span>
+                                                    {item.description && (
+                                                        <p className="text-xs text-slate-500 dark:text-dark-muted line-clamp-1 mt-0.5">
+                                                            {item.description}
+                                                        </p>
                                                     )}
                                                 </div>
-                                                {item.description && (
-                                                    <p className="text-xs text-slate-500 dark:text-dark-muted line-clamp-1 mt-0.5">
-                                                        {item.description}
-                                                    </p>
-                                                )}
                                             </div>
 
                                             <div className="text-right shrink-0">
@@ -460,7 +510,7 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                                     +{item.gst_rate}% GST
                                                 </div>
                                             </div>
-                                        </button>
+                                        </div>
                                     );
                                 }
                             )}
@@ -561,6 +611,82 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                                 </button>
                                             </div>
 
+                                            {item.item_type === 'machine' && (
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                                                    <input
+                                                        type="text"
+                                                        value={item.motor_need || ''}
+                                                        onChange={e =>
+                                                            updateLineItem(idx, {
+                                                                motor_need: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder="Motor Need (e.g., 20 HP)"
+                                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={item.capacity_cattle || ''}
+                                                        onChange={e =>
+                                                            updateLineItem(idx, {
+                                                                capacity_cattle: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder="Cattle Feed Cap."
+                                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={item.capacity_poultry || ''}
+                                                        onChange={e =>
+                                                            updateLineItem(idx, {
+                                                                capacity_poultry: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder="Poultry Feed Cap."
+                                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+                                                    />
+                                                    <div className="flex items-center gap-1">
+                                                        <select
+                                                            value={
+                                                                GRINDER_NET_OPTIONS.includes(
+                                                                    item.grinder_nets_included || ''
+                                                                )
+                                                                    ? item.grinder_nets_included
+                                                                    : item.grinder_nets_included
+                                                                    ? '__custom__'
+                                                                    : ''
+                                                            }
+                                                            onChange={e => {
+                                                                const val = e.target.value;
+                                                                if (val !== '__custom__') {
+                                                                    updateLineItem(idx, {
+                                                                        grinder_nets_included: val,
+                                                                    });
+                                                                }
+                                                            }}
+                                                            aria-label="Grinder Net Included"
+                                                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+                                                        >
+                                                            <option value="">Grinder Net: None</option>
+                                                            {GRINDER_NET_OPTIONS.map(opt => (
+                                                                <option key={opt} value={opt}>
+                                                                    Net: {opt}
+                                                                </option>
+                                                            ))}
+                                                            {item.grinder_nets_included &&
+                                                                !GRINDER_NET_OPTIONS.includes(
+                                                                    item.grinder_nets_included
+                                                                ) && (
+                                                                    <option value="__custom__">
+                                                                        Net: {item.grinder_nets_included}
+                                                                    </option>
+                                                                )}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            )}
+
                                             <input
                                                 type="text"
                                                 value={item.description}
@@ -569,7 +695,7 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                                         description: e.target.value,
                                                     })
                                                 }
-                                                placeholder="Specs / description (e.g., 20 HP, Stainless Steel, Capacity)"
+                                                placeholder="Specs / description"
                                                 className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
                                             />
 
@@ -800,6 +926,23 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                     </div>
                 </section>
             </div>
+
+            {zoomedImage && (
+                <Modal
+                    isOpen={true}
+                    onClose={() => setZoomedImage(null)}
+                    title={zoomedImage.title}
+                    size="md"
+                >
+                    <Modal.Body className="flex items-center justify-center p-4">
+                        <img
+                            src={zoomedImage.url}
+                            alt={zoomedImage.title}
+                            className="max-h-[70vh] w-auto rounded-xl object-contain"
+                        />
+                    </Modal.Body>
+                </Modal>
+            )}
         </div>
     );
 };

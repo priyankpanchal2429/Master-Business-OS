@@ -36,6 +36,11 @@ export function sanitizeQuotationLineItem(raw: Partial<IQuotationLineItem>): IQu
         name: typeof raw.name === 'string' ? raw.name.trim() : '',
         model_number: typeof raw.model_number === 'string' ? raw.model_number.trim() : '',
         description: typeof raw.description === 'string' ? raw.description.trim() : '',
+        motor_need: typeof raw.motor_need === 'string' ? raw.motor_need.trim() : '',
+        capacity_cattle: typeof raw.capacity_cattle === 'string' ? raw.capacity_cattle.trim() : '',
+        capacity_poultry: typeof raw.capacity_poultry === 'string' ? raw.capacity_poultry.trim() : '',
+        grinder_nets_included:
+            typeof raw.grinder_nets_included === 'string' ? raw.grinder_nets_included.trim() : '',
         qty: round2(qty),
         unit_price: round2(unitPrice),
         gst_rate: normalizeGstRate(raw.gst_rate),

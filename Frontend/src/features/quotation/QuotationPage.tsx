@@ -12,6 +12,7 @@ import {
     updateQuotation,
 } from './quotation.service';
 import {
+    DEFAULT_QUOTATION_NOTE,
     DEFAULT_QUOTATION_TERMS,
     QuotationCatalogItem,
     QuotationRecord,
@@ -45,7 +46,7 @@ const createEmptyDraft = (quoteNo = 'REQ-001'): QuotationRecord => ({
     gst_18_total: 0,
     total_gst: 0,
     grand_total: 0,
-    notes: '',
+    notes: DEFAULT_QUOTATION_NOTE,
     terms: DEFAULT_QUOTATION_TERMS,
     status: 'draft',
 });

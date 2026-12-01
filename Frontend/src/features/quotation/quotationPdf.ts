@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import {
+    buildMachineSpecsLines,
     calculateQuotationTotals,
     normalizeGstRate,
     QuotationRecord,
@@ -184,11 +185,18 @@ export function buildQuotationPdfDoc(quotation: QuotationRecord): {
 
     orderedItems.forEach((item, index) => {
         const typeLabel = item.item_type === 'machine' ? '[MACHINE]' : '[ACCESSORY]';
-        const titleLine = item.model_number ? `${item.name} (${item.model_number})` : item.name;
+        const titleLine = item.model_number
+            ? `${item.name} (Model: ${item.model_number})`
+            : item.name;
         const nameLines = doc.splitTextToSize(`${typeLabel} ${titleLine}`, cols.item.w - 4) as string[];
-        const descLines = item.description
-            ? (doc.splitTextToSize(item.description, cols.item.w - 4) as string[])
-            : [];
+        const detailLinesRaw = [
+            ...(item.item_type === 'machine' ? buildMachineSpecsLines(item) : []),
+            ...(item.description?.trim() ? [item.description.trim()] : []),
+        ];
+        const descLines =
+            detailLinesRaw.length > 0
+                ? (doc.splitTextToSize(detailLinesRaw.join('\n'), cols.item.w - 4) as string[])
+                : [];
 
         const totalTextLines = nameLines.length + descLines.length;
         const rowHeight = Math.max(11, totalTextLines * 4.2 + 5);

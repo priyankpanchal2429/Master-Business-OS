@@ -10,6 +10,10 @@ export interface IQuotationLineItem {
     name: string;
     model_number: string;
     description: string;
+    motor_need: string;
+    capacity_cattle: string;
+    capacity_poultry: string;
+    grinder_nets_included: string;
     qty: number;
     unit_price: number;
     gst_rate: QuotationGstRate;
@@ -49,6 +53,10 @@ const QuotationLineItemSchema = new Schema<IQuotationLineItem>(
         name: { type: String, required: true, trim: true },
         model_number: { type: String, trim: true, default: '' },
         description: { type: String, trim: true, default: '' },
+        motor_need: { type: String, trim: true, default: '' },
+        capacity_cattle: { type: String, trim: true, default: '' },
+        capacity_poultry: { type: String, trim: true, default: '' },
+        grinder_nets_included: { type: String, trim: true, default: '' },
         qty: { type: Number, required: true, min: 1, default: 1 },
         unit_price: { type: Number, required: true, min: 0, default: 0 },
         gst_rate: { type: Number, enum: [5, 18], required: true, default: 18 },

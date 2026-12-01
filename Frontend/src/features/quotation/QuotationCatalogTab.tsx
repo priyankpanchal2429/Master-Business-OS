@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
+import { compressImageFileToDataUrl } from '../../utils/imageCompression';
 import {
     createQuotationCatalogItem,
     deleteQuotationCatalogItem,
@@ -10,7 +11,9 @@ import {
     updateQuotationCatalogItem,
 } from './quotation.service';
 import {
+    buildMachineSpecsLines,
     formatInr,
+    GRINDER_NET_OPTIONS,
     QUOTATION_GST_RATES,
     QuotationCatalogInput,
     QuotationCatalogItem,
@@ -32,6 +35,11 @@ const DEFAULT_FORM: QuotationCatalogInput = {
     name: '',
     model_number: '',
     description: '',
+    image_url: '',
+    motor_need: '',
+    capacity_cattle: '',
+    capacity_poultry: '',
+    grinder_nets_included: '',
     unit_price: 0,
     gst_rate: 18,
 };
@@ -53,7 +61,10 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
     const [form, setForm] = useState<QuotationCatalogInput>(DEFAULT_FORM);
     const [priceInput, setPriceInput] = useState<string>('0');
     const [saving, setSaving] = useState(false);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const [zoomedImage, setZoomedImage] = useState<{ url: string; title: string } | null>(null);
     const [itemToDelete, setItemToDelete] = useState<QuotationCatalogItem | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const existingCategories = useMemo(() => {
         const set = new Set<string>(['General', 'Universal']);
@@ -98,11 +109,31 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
             name: item.name,
             model_number: item.model_number || '',
             description: item.description || '',
+            image_url: item.image_url || '',
+            motor_need: item.motor_need || '',
+            capacity_cattle: item.capacity_cattle || '',
+            capacity_poultry: item.capacity_poultry || '',
+            grinder_nets_included: item.grinder_nets_included || '',
             unit_price: item.unit_price,
             gst_rate: item.gst_rate === 5 ? 5 : 18,
         });
         setPriceInput(item.unit_price ? String(item.unit_price) : '0');
         setIsModalOpen(true);
+    };
+
+    const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingImage(true);
+        try {
+            const compressed = await compressImageFileToDataUrl(file);
+            setForm(prev => ({ ...prev, image_url: compressed }));
+        } catch (error) {
+            showToast(extractQuotationError(error, 'Failed to process selected image'), 'error');
+        } finally {
+            setUploadingImage(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -125,6 +156,12 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 machine_category: form.machine_category.trim() || 'General',
                 model_number: form.model_number.trim(),
                 description: form.description.trim(),
+                image_url: form.image_url.trim(),
+                motor_need: form.item_type === 'machine' ? form.motor_need.trim() : '',
+                capacity_cattle: form.item_type === 'machine' ? form.capacity_cattle.trim() : '',
+                capacity_poultry: form.item_type === 'machine' ? form.capacity_poultry.trim() : '',
+                grinder_nets_included:
+                    form.item_type === 'machine' ? form.grinder_nets_included.trim() : '',
                 unit_price: parsedPrice,
             };
 
@@ -235,75 +272,112 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                         compactMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
                     }`}
                 >
-                    {filteredItems.map(item => (
-                        <div
-                            key={item._id}
-                            className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 flex flex-col justify-between gap-3 shadow-xs hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
-                        >
-                            <div className="space-y-1.5">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <span
-                                            className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                                                item.item_type === 'machine'
-                                                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
-                                                    : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                            }`}
-                                        >
-                                            {item.item_type}
-                                        </span>
-                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-slate-300">
-                                            {item.machine_category || 'General'}
-                                        </span>
-                                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-                                            GST {item.gst_rate}%
-                                        </span>
+                    {filteredItems.map(item => {
+                        const specLines =
+                            item.item_type === 'machine' ? buildMachineSpecsLines(item) : [];
+
+                        return (
+                            <div
+                                key={item._id}
+                                className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 flex flex-col justify-between gap-3 shadow-xs hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+                            >
+                                <div className="space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span
+                                                className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                                                    item.item_type === 'machine'
+                                                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                                                        : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                                }`}
+                                            >
+                                                {item.item_type}
+                                            </span>
+                                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-slate-300">
+                                                {item.machine_category || 'General'}
+                                            </span>
+                                            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                                GST {item.gst_rate}%
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => openEditModal(item)}
+                                                className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-dark-hover transition-colors"
+                                                title="Edit item"
+                                            >
+                                                <Icons.Edit className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setItemToDelete(item)}
+                                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                                title="Delete item"
+                                            >
+                                                <Icons.Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => openEditModal(item)}
-                                            className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-dark-hover transition-colors"
-                                            title="Edit item"
-                                        >
-                                            <Icons.Edit className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setItemToDelete(item)}
-                                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                            title="Delete item"
-                                        >
-                                            <Icons.Trash2 className="w-4 h-4" />
-                                        </button>
+
+                                    <div className="flex items-start gap-3">
+                                        {item.image_url && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setZoomedImage({
+                                                        url: item.image_url!,
+                                                        title: item.model_number
+                                                            ? `${item.name} (${item.model_number})`
+                                                            : item.name,
+                                                    })
+                                                }
+                                                className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg shrink-0 hover:ring-2 hover:ring-blue-500 transition-all"
+                                                title="Tap to view photo"
+                                            >
+                                                <img
+                                                    src={item.image_url}
+                                                    alt={item.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </button>
+                                        )}
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                            <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
+                                                {item.name}
+                                            </h3>
+                                            {item.model_number && (
+                                                <p className="text-xs font-mono font-bold text-slate-500 dark:text-dark-muted">
+                                                    Model: {item.model_number}
+                                                </p>
+                                            )}
+                                            {specLines.length > 0 && (
+                                                <div className="space-y-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                                                    {specLines.map((line, idx) => (
+                                                        <p key={idx}>{line}</p>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {item.description && (
+                                                <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line line-clamp-3">
+                                                    {item.description}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
-                                <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
-                                    {item.name}
-                                </h3>
-                                {item.model_number && (
-                                    <p className="text-xs font-mono font-bold text-slate-500 dark:text-dark-muted">
-                                        Model: {item.model_number}
-                                    </p>
-                                )}
-                                {item.description && (
-                                    <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line line-clamp-3">
-                                        {item.description}
-                                    </p>
-                                )}
+                                <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center justify-between">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                        Unit Rate
+                                    </span>
+                                    <span className="text-base font-black text-slate-900 dark:text-white">
+                                        ₹{formatInr(item.unit_price)}
+                                    </span>
+                                </div>
                             </div>
-
-                            <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center justify-between">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                    Unit Rate
-                                </span>
-                                <span className="text-base font-black text-slate-900 dark:text-white">
-                                    ₹{formatInr(item.unit_price)}
-                                </span>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 
@@ -435,6 +509,110 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                             </div>
                         </div>
 
+                        {form.item_type === 'machine' && (
+                            <div className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/40 dark:bg-blue-950/20 p-3.5 space-y-3">
+                                <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                                    Machine Details (Shown on PDF)
+                                </p>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted mb-1">
+                                            Motor Need
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={form.motor_need}
+                                            onChange={e =>
+                                                setForm(prev => ({
+                                                    ...prev,
+                                                    motor_need: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="e.g., 20 HP"
+                                            className={inputCls}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted mb-1">
+                                            Cattle Feed Capacity
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={form.capacity_cattle}
+                                            onChange={e =>
+                                                setForm(prev => ({
+                                                    ...prev,
+                                                    capacity_cattle: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="e.g., 500 kg/hr"
+                                            className={inputCls}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted mb-1">
+                                            Poultry Feed Capacity
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={form.capacity_poultry}
+                                            onChange={e =>
+                                                setForm(prev => ({
+                                                    ...prev,
+                                                    capacity_poultry: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="e.g., 800 kg/hr"
+                                            className={inputCls}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted mb-1.5">
+                                        Grinder Net Comes With Machine
+                                    </label>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {GRINDER_NET_OPTIONS.map(option => (
+                                            <button
+                                                key={option}
+                                                type="button"
+                                                onClick={() =>
+                                                    setForm(prev => ({
+                                                        ...prev,
+                                                        grinder_nets_included:
+                                                            prev.grinder_nets_included === option
+                                                                ? ''
+                                                                : option,
+                                                    }))
+                                                }
+                                                className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+                                                    form.grinder_nets_included === option
+                                                        ? 'bg-blue-600 text-white border-blue-600'
+                                                        : 'bg-white dark:bg-dark-card text-slate-700 dark:text-slate-300 border-slate-200 dark:border-dark-border'
+                                                }`}
+                                            >
+                                                {option}
+                                            </button>
+                                        ))}
+                                        <input
+                                            type="text"
+                                            value={form.grinder_nets_included}
+                                            onChange={e =>
+                                                setForm(prev => ({
+                                                    ...prev,
+                                                    grinder_nets_included: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="or custom (e.g., 4 Set)"
+                                            className="flex-1 min-w-[140px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-dark-text"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         <div>
                             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted mb-1.5">
                                 Description / Specifications
@@ -443,9 +621,66 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                 rows={3}
                                 value={form.description}
                                 onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-                                placeholder="Capacity, HP, motor specs, dimensions, materials..."
+                                placeholder="Additional notes, dimensions, material grade..."
                                 className={inputCls}
                             />
+                        </div>
+
+                        {/* Product Photo Upload (Visual Picker Only - Not Printed on PDF) */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                                    Product Photo (For Quick Phone Selection)
+                                </label>
+                                {form.image_url && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setForm(prev => ({ ...prev, image_url: '' }))}
+                                        className="text-xs font-bold text-red-500 hover:underline"
+                                    >
+                                        Remove Photo
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                {form.image_url ? (
+                                    <img
+                                        src={form.image_url}
+                                        alt="Product preview"
+                                        className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-dark-border shrink-0"
+                                    />
+                                ) : (
+                                    <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 dark:border-dark-border bg-slate-50 dark:bg-dark-bg flex items-center justify-center text-slate-400 shrink-0">
+                                        <Icons.Upload className="w-5 h-5" />
+                                    </div>
+                                )}
+
+                                <div className="flex-1 space-y-2">
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleImageFileSelect}
+                                        className="hidden"
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={uploadingImage}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+                                    >
+                                        <Icons.Upload className="w-4 h-4" />
+                                        <span>
+                                            {uploadingImage
+                                                ? 'Compressing image...'
+                                                : form.image_url
+                                                ? 'Change Photo'
+                                                : 'Upload Product Photo'}
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
@@ -463,6 +698,23 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                     </Modal.Footer>
                 </form>
             </Modal>
+
+            {zoomedImage && (
+                <Modal
+                    isOpen={true}
+                    onClose={() => setZoomedImage(null)}
+                    title={zoomedImage.title}
+                    size="md"
+                >
+                    <Modal.Body className="flex items-center justify-center p-4">
+                        <img
+                            src={zoomedImage.url}
+                            alt={zoomedImage.title}
+                            className="max-h-[70vh] w-auto rounded-xl object-contain"
+                        />
+                    </Modal.Body>
+                </Modal>
+            )}
 
             <ConfirmDialog
                 isOpen={Boolean(itemToDelete)}

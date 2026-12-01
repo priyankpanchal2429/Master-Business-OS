@@ -3,7 +3,11 @@ import request from 'supertest';
 import app from '../../../app';
 import User from '../../../models/User';
 import { QuotationService } from '../quotation.service';
-import { calculateQuotationTotals, normalizeGstRate } from '../quotation.calculator';
+import {
+    calculateQuotationTotals,
+    normalizeGstRate,
+    sanitizeQuotationLineItem,
+} from '../quotation.calculator';
 import { createTestAuthHeader, DEFAULT_TEST_USER } from '../../../tests/helpers/auth.helper';
 
 describe('Quotation Calculator Helpers', () => {
@@ -54,6 +58,26 @@ describe('Quotation Calculator Helpers', () => {
         );
         expect(overDiscounted.discount_amount).toBe(5000);
         expect(overDiscounted.grand_total).toBe(0);
+    });
+
+    it('sanitizes machine spec fields including motor need, cattle/poultry capacities, and grinder nets', () => {
+        const clean = sanitizeQuotationLineItem({
+            item_type: 'machine',
+            name: '  Hammer Mill  ',
+            model_number: ' REG-1816 ',
+            motor_need: ' 20 HP ',
+            capacity_cattle: ' 500 kg/hr ',
+            capacity_poultry: ' 800 kg/hr ',
+            grinder_nets_included: ' 2 Set ',
+            qty: 1,
+            unit_price: 125000,
+            gst_rate: 18,
+        });
+
+        expect(clean.motor_need).toBe('20 HP');
+        expect(clean.capacity_cattle).toBe('500 kg/hr');
+        expect(clean.capacity_poultry).toBe('800 kg/hr');
+        expect(clean.grinder_nets_included).toBe('2 Set');
     });
 });
 

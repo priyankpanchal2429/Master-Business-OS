@@ -4,10 +4,21 @@ export type QuotationStatus = 'draft' | 'sent' | 'approved';
 
 export const QUOTATION_GST_RATES: readonly QuotationGstRate[] = [5, 18] as const;
 
+export const GRINDER_NET_OPTIONS: readonly string[] = ['1 Set', '2 Set', '3 Set'] as const;
+
+export const DEFAULT_QUOTATION_NOTE = 'Due to motor price changes, motor price is not included.';
+
 export const DEFAULT_QUOTATION_TERMS =
     '1. Prices are ex-works Madhi, Gujarat.\n' +
     '2. GST extra as applicable (5% / 18%).\n' +
     '3. Delivery within 2-3 weeks from advance payment.';
+
+export interface MachineSpecsFields {
+    motor_need?: string;
+    capacity_cattle?: string;
+    capacity_poultry?: string;
+    grinder_nets_included?: string;
+}
 
 export interface QuotationCatalogItem {
     _id: string;
@@ -16,6 +27,11 @@ export interface QuotationCatalogItem {
     name: string;
     model_number: string;
     description: string;
+    image_url?: string;
+    motor_need?: string;
+    capacity_cattle?: string;
+    capacity_poultry?: string;
+    grinder_nets_included?: string;
     unit_price: number;
     gst_rate: QuotationGstRate;
     sort_order?: number;
@@ -28,6 +44,11 @@ export interface QuotationCatalogInput {
     name: string;
     model_number: string;
     description: string;
+    image_url: string;
+    motor_need: string;
+    capacity_cattle: string;
+    capacity_poultry: string;
+    grinder_nets_included: string;
     unit_price: number;
     gst_rate: QuotationGstRate;
 }
@@ -40,6 +61,11 @@ export interface QuotationLineItem {
     name: string;
     model_number: string;
     description: string;
+    image_url?: string;
+    motor_need?: string;
+    capacity_cattle?: string;
+    capacity_poultry?: string;
+    grinder_nets_included?: string;
     qty: number;
     unit_price: number;
     gst_rate: QuotationGstRate;
@@ -130,4 +156,29 @@ export function formatInr(amount: number): string {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
     });
+}
+
+/**
+ * Formats machine technical specs (Motor Need, Cattle/Poultry capacity, Grinder nets)
+ * cleanly for UI cards and PDF line-item details.
+ */
+export function buildMachineSpecsLines(item: MachineSpecsFields): string[] {
+    const lines: string[] = [];
+    if (item.motor_need?.trim()) {
+        lines.push(`Motor Need: ${item.motor_need.trim()}`);
+    }
+    const capacities: string[] = [];
+    if (item.capacity_cattle?.trim()) {
+        capacities.push(`Cattle Feed: ${item.capacity_cattle.trim()}`);
+    }
+    if (item.capacity_poultry?.trim()) {
+        capacities.push(`Poultry Feed: ${item.capacity_poultry.trim()}`);
+    }
+    if (capacities.length > 0) {
+        lines.push(`Capacity - ${capacities.join(' | ')}`);
+    }
+    if (item.grinder_nets_included?.trim()) {
+        lines.push(`Grinder Net Included: ${item.grinder_nets_included.trim()}`);
+    }
+    return lines;
 }

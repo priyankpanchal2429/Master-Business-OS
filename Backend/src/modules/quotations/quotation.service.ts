@@ -83,6 +83,16 @@ export class QuotationService {
             name,
             model_number: typeof payload.model_number === 'string' ? payload.model_number.trim() : '',
             description: typeof payload.description === 'string' ? payload.description.trim() : '',
+            image_url: typeof payload.image_url === 'string' ? payload.image_url.trim() : '',
+            motor_need: typeof payload.motor_need === 'string' ? payload.motor_need.trim() : '',
+            capacity_cattle:
+                typeof payload.capacity_cattle === 'string' ? payload.capacity_cattle.trim() : '',
+            capacity_poultry:
+                typeof payload.capacity_poultry === 'string' ? payload.capacity_poultry.trim() : '',
+            grinder_nets_included:
+                typeof payload.grinder_nets_included === 'string'
+                    ? payload.grinder_nets_included.trim()
+                    : '',
             unit_price: Math.round((unitPrice + Number.EPSILON) * 100) / 100,
             gst_rate: normalizeGstRate(payload.gst_rate),
             sort_order: Number.isFinite(Number(payload.sort_order)) ? Number(payload.sort_order) : 0,
@@ -128,6 +138,26 @@ export class QuotationService {
 
         if (payload.description !== undefined) {
             existing.description = String(payload.description).trim();
+        }
+
+        if (payload.image_url !== undefined) {
+            existing.image_url = String(payload.image_url).trim();
+        }
+
+        if (payload.motor_need !== undefined) {
+            existing.motor_need = String(payload.motor_need).trim();
+        }
+
+        if (payload.capacity_cattle !== undefined) {
+            existing.capacity_cattle = String(payload.capacity_cattle).trim();
+        }
+
+        if (payload.capacity_poultry !== undefined) {
+            existing.capacity_poultry = String(payload.capacity_poultry).trim();
+        }
+
+        if (payload.grinder_nets_included !== undefined) {
+            existing.grinder_nets_included = String(payload.grinder_nets_included).trim();
         }
 
         if (payload.unit_price !== undefined) {

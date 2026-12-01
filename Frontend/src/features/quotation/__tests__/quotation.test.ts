@@ -1,8 +1,34 @@
 import { describe, it, expect } from 'vitest';
-import { calculateQuotationTotals, QuotationRecord } from '../quotation.types';
+import {
+    buildMachineSpecsLines,
+    calculateQuotationTotals,
+    DEFAULT_QUOTATION_NOTE,
+    QuotationRecord,
+} from '../quotation.types';
 import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
 
 describe('Quotation calculation and PDF helpers', () => {
+    it('formats machine specs cleanly and provides default motor exclusion note', () => {
+        expect(DEFAULT_QUOTATION_NOTE).toBe(
+            'Due to motor price changes, motor price is not included.'
+        );
+
+        expect(
+            buildMachineSpecsLines({
+                motor_need: '20 HP',
+                capacity_cattle: '500 kg/hr',
+                capacity_poultry: '800 kg/hr',
+                grinder_nets_included: '2 Set',
+            })
+        ).toEqual([
+            'Motor Need: 20 HP',
+            'Capacity - Cattle Feed: 500 kg/hr | Poultry Feed: 800 kg/hr',
+            'Grinder Net Included: 2 Set',
+        ]);
+
+        expect(buildMachineSpecsLines({ motor_need: '15 HP' })).toEqual(['Motor Need: 15 HP']);
+    });
+
     it('calculates 5% and 18% GST totals accurately', () => {
         const totals = calculateQuotationTotals([
             { qty: 1, unit_price: 100000, gst_rate: 18 },
@@ -30,7 +56,12 @@ describe('Quotation calculation and PDF helpers', () => {
                     machine_category: 'Pellet Mill',
                     name: 'Cattle Feed Pellet Mill',
                     model_number: 'REPM-500',
-                    description: '500 kg/hr capacity, 30 HP Motor',
+                    description: '500 kg/hr capacity, Heavy Duty Gear Box',
+                    image_url: 'data:image/png;base64,iVBORw0KGgo=',
+                    motor_need: '30 HP',
+                    capacity_cattle: '500 kg/hr',
+                    capacity_poultry: '750 kg/hr',
+                    grinder_nets_included: '2 Set',
                     qty: 1,
                     unit_price: 250000,
                     gst_rate: 18,
