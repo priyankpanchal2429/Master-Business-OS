@@ -1,7 +1,15 @@
 import api from '../../services/api';
 import { extractApiErrorMessage } from '../dashboard/vehicleInsurance.service';
+import {
+    QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    QUICK_ORDER_FREQUENT_SNAPSHOT_KEY
+} from './inventory.service';
 
-export { extractApiErrorMessage };
+export {
+    extractApiErrorMessage,
+    QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    QUICK_ORDER_FREQUENT_SNAPSHOT_KEY
+};
 
 export type FloorOrderStatus = 'PENDING' | 'ORDERED';
 
@@ -20,9 +28,6 @@ export interface CatalogSearchItem {
     description?: string;
     has_inline_image?: boolean;
 }
-
-export const QUICK_ORDER_CATALOG_SNAPSHOT_KEY = 'masteros_quick_order_catalog_snapshot_v1';
-export const QUICK_ORDER_FREQUENT_SNAPSHOT_KEY = 'masteros_quick_order_frequent_snapshot_v1';
 
 export interface FloorOrder {
     _id: string;

@@ -46,11 +46,13 @@ interface BeforeInstallPromptEvent extends Event {
 
 export interface QuickOrderMobileProps {
     embedded?: boolean;
+    catalogRevision?: number;
     onSubmitted?: () => void;
 }
 
 export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     embedded = false,
+    catalogRevision = 0,
     onSubmitted
 }) => {
     const { user } = useAuth();
@@ -193,7 +195,25 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     useEffect(() => {
         loadCatalog();
         loadRecentPending();
+
+        const handleFocusOrVisible = () => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                loadCatalog();
+            }
+        };
+        window.addEventListener('focus', handleFocusOrVisible);
+        document.addEventListener('visibilitychange', handleFocusOrVisible);
+        return () => {
+            window.removeEventListener('focus', handleFocusOrVisible);
+            document.removeEventListener('visibilitychange', handleFocusOrVisible);
+        };
     }, [loadCatalog, loadRecentPending]);
+
+    useEffect(() => {
+        if (catalogRevision > 0) {
+            loadCatalog();
+        }
+    }, [catalogRevision, loadCatalog]);
 
     const cartByCatalogId = useMemo(() => {
         const map = new Map<string, CartEntry>();

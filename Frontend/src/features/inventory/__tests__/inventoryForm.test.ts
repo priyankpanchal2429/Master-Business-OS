@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { buildSubmitPayload, parseNumericField } from '../InventoryForm';
 import {
+    INVENTORY_SNAPSHOT_KEY,
+    QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    QUICK_ORDER_FREQUENT_SNAPSHOT_KEY,
     applyHydratedImageMap,
+    invalidateAllInventorySnapshots,
+    invalidateQuickOrderSnapshots,
     mergeCompactWithHydratedImages,
     toCompactSnapshotItem
 } from '../inventory.service';
@@ -114,5 +119,34 @@ describe('InventoryForm payload and numeric helpers', () => {
 
         expect(work.cachedHits).toEqual({ 'cached-id': 'data:image/webp;base64,cached' });
         expect(work.nextBatch).toEqual(['p1', 'a1']);
+    });
+
+    it('trims description in buildSubmitPayload and clears snapshots cleanly', () => {
+        const payload = buildSubmitPayload({ name: 'Valve', description: '  Brass gate valve  ' });
+        expect(payload.description).toBe('Brass gate valve');
+
+        const store = new Map<string, string>();
+        (globalThis as any).window = {
+            localStorage: {
+                getItem: (k: string) => store.get(k) ?? null,
+                setItem: (k: string, v: string) => store.set(k, v),
+                removeItem: (k: string) => store.delete(k),
+            }
+        };
+
+        store.set(INVENTORY_SNAPSHOT_KEY, '[]');
+        store.set(QUICK_ORDER_CATALOG_SNAPSHOT_KEY, '[]');
+        store.set(QUICK_ORDER_FREQUENT_SNAPSHOT_KEY, '[]');
+
+        invalidateQuickOrderSnapshots();
+        expect(store.has(INVENTORY_SNAPSHOT_KEY)).toBe(true);
+        expect(store.has(QUICK_ORDER_CATALOG_SNAPSHOT_KEY)).toBe(false);
+        expect(store.has(QUICK_ORDER_FREQUENT_SNAPSHOT_KEY)).toBe(false);
+
+        store.set(QUICK_ORDER_CATALOG_SNAPSHOT_KEY, '[]');
+        invalidateAllInventorySnapshots();
+        expect(store.has(INVENTORY_SNAPSHOT_KEY)).toBe(false);
+        expect(store.has(QUICK_ORDER_CATALOG_SNAPSHOT_KEY)).toBe(false);
+        delete (globalThis as any).window;
     });
 });

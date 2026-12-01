@@ -47,7 +47,7 @@ export const buildSubmitPayload = (
     const payload: Partial<InventoryItem> = {
         name: formData.name?.trim() || '',
         category: formData.category?.trim() || '',
-        description: formData.description ?? '',
+        description: formData.description?.trim() ?? '',
         unit_price: parseNumericField(formData.unit_price, 0),
         reorder_level: parseNumericField(formData.reorder_level, 5),
         size: formData.size?.trim() || '',
@@ -412,11 +412,27 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ initialData, vendo
                     <Icons.Tag className="w-4 h-4 text-blue-500" /> Identifier &amp; Specs
                 </h3>
                 <div>
+                    <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Description</label>
+                    <textarea
+                        rows={2}
+                        className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm resize-y"
+                        value={formData.description || ''}
+                        onChange={e => {
+                            const val = e.target.value;
+                            setFormData(prev => ({ ...prev, description: val }));
+                        }}
+                        placeholder="e.g. Heavy duty pedestal block bearing for lathe spindle..."
+                    />
+                </div>
+                <div>
                     <label className="block text-[10px] font-bold text-slate-500 dark:text-dark-muted uppercase tracking-wider mb-1.5">Size / Dimensions</label>
                     <input
                         className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 focus:border-blue-400 transition-all placeholder-slate-400 shadow-sm"
                         value={formData.size || ''}
-                        onChange={e => setFormData({ ...formData, size: e.target.value })}
+                        onChange={e => {
+                            const val = e.target.value;
+                            setFormData(prev => ({ ...prev, size: val }));
+                        }}
                         placeholder="e.g. 12 inch / M8x40"
                     />
                 </div>

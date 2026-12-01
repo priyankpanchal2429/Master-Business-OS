@@ -5,9 +5,15 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
+import { useDataCache } from '../../contexts/DataCacheContext';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { getInventoryItems, updateItem, InventoryItem } from '../inventory/inventory.service';
+import {
+    getInventoryItems,
+    updateItem,
+    invalidateAllInventorySnapshots,
+    InventoryItem
+} from '../inventory/inventory.service';
 import {
     getPriceLists,
     getPriceListById,
@@ -29,6 +35,7 @@ export type { QuotationRowItem, MachineSection };
 export const PriceListStudio: React.FC = () => {
     const navigate = useNavigate();
     const { showToast } = useToast();
+    const { invalidate } = useDataCache();
 
     // ── Saved Price Lists Management State ──
     const [savedLists, setSavedLists] = useState<ISavedPriceList[]>([]);
@@ -484,13 +491,19 @@ export const PriceListStudio: React.FC = () => {
         );
 
         try {
-            await updateItem(item.inventoryItemId, {
+            const updated = await updateItem(item.inventoryItemId, {
                 size: item.size,
                 model_number: item.model_number,
                 unit_price: item.unit_price,
                 gst_rate: item.gst_rate,
                 margin_rate: item.margin_rate,
             });
+
+            setDbItems(prev =>
+                prev.map(db => (String(db._id) === String(item.inventoryItemId) ? updated : db))
+            );
+            invalidate('inventory');
+            invalidateAllInventorySnapshots();
 
             setSections(prev =>
                 prev.map(sec =>

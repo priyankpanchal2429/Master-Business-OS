@@ -16,6 +16,7 @@ import {
     createItem,
     updateItem,
     deleteItem,
+    invalidateQuickOrderSnapshots,
     mergeCompactWithHydratedImages,
     readInventorySnapshot,
     writeInventorySnapshot,
@@ -79,6 +80,7 @@ export const Inventory: React.FC = () => {
 
     const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders' | 'quick_order'>('catalog');
     const [pendingFloorCount, setPendingFloorCount] = useState<number>(0);
+    const [catalogRevision, setCatalogRevision] = useState<number>(0);
 
     const refreshPendingCount = useCallback(() => {
         getFloorOrders('PENDING')
@@ -258,13 +260,16 @@ export const Inventory: React.FC = () => {
                 updatedList = [result, ...updatedList];
             }
 
-            // Update UI immediately, persist compact snapshot, and close modal before background refresh
+            // Update UI immediately, sync ref/caches, and close modal without waiting on full reload
+            latestItemsRef.current = updatedList;
             setInventory(updatedList);
             writeInventorySnapshot(updatedList);
+            invalidateQuickOrderSnapshots();
+            setCatalogRevision(prev => prev + 1);
             setShowModal(false);
             setEditingItem(null);
 
-            await loadInventory();
+            loadInventory().catch(() => {});
         } catch (err) {
             console.error("Error saving item:", err);
             throw err;
@@ -287,8 +292,11 @@ export const Inventory: React.FC = () => {
 
         // 1. Optimistic Update: Immediately remove from UI
         const updatedList = (effectiveItems || []).filter(i => String(i._id) !== String(itemToRemove._id));
+        latestItemsRef.current = updatedList;
         setInventory(updatedList);
         writeInventorySnapshot(updatedList);
+        invalidateQuickOrderSnapshots();
+        setCatalogRevision(prev => prev + 1);
 
         // 2. Close Modal
         setItemToDelete(null);
@@ -457,6 +465,7 @@ export const Inventory: React.FC = () => {
                     <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400 animate-pulse">Loading Quick Order...</div>}>
                         <QuickOrderMobile
                             embedded
+                            catalogRevision={catalogRevision}
                             onSubmitted={refreshPendingCount}
                         />
                     </Suspense>
@@ -946,7 +955,11 @@ export const Inventory: React.FC = () => {
                     <CatalogImportModal
                         isOpen={showImportModal}
                         onClose={() => setShowImportModal(false)}
-                        onSuccess={() => loadInventory()}
+                        onSuccess={() => {
+                            invalidateQuickOrderSnapshots();
+                            setCatalogRevision(prev => prev + 1);
+                            return loadInventory();
+                        }}
                     />
                 </Suspense>
             )}

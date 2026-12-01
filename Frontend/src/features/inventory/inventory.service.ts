@@ -31,7 +31,9 @@ export interface StockMovement {
     created_at: string;
 }
 
-const INVENTORY_SNAPSHOT_KEY = 'masteros_inventory_compact_snapshot_v1';
+export const INVENTORY_SNAPSHOT_KEY = 'masteros_inventory_compact_snapshot_v1';
+export const QUICK_ORDER_CATALOG_SNAPSHOT_KEY = 'masteros_quick_order_catalog_snapshot_v1';
+export const QUICK_ORDER_FREQUENT_SNAPSHOT_KEY = 'masteros_quick_order_frequent_snapshot_v1';
 const INLINE_SNAPSHOT_MAX_URL_LENGTH = 2048;
 
 export interface CompactableCatalogItem {
@@ -124,6 +126,29 @@ export const writeInventorySnapshot = <T extends CompactableCatalogItem = Invent
     } catch {
         // Ignore storage quota or privacy-mode errors gracefully
     }
+};
+
+const removeSnapshotKeys = (keys: string[]): void => {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+        for (const key of keys) {
+            window.localStorage.removeItem(key);
+        }
+    } catch {
+        // Ignore storage access errors gracefully
+    }
+};
+
+export const invalidateQuickOrderSnapshots = (): void => {
+    removeSnapshotKeys([QUICK_ORDER_CATALOG_SNAPSHOT_KEY, QUICK_ORDER_FREQUENT_SNAPSHOT_KEY]);
+};
+
+export const invalidateAllInventorySnapshots = (): void => {
+    removeSnapshotKeys([
+        INVENTORY_SNAPSHOT_KEY,
+        QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+        QUICK_ORDER_FREQUENT_SNAPSHOT_KEY
+    ]);
 };
 
 export const getInventoryItems = async (options?: { compact?: boolean }) => {
