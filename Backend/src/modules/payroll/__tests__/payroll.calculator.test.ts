@@ -275,4 +275,75 @@ describe('PayrollCalculator (Pure Domain Math Engine)', () => {
             expect(result.earnings).toBe(400);
         });
     });
+
+    describe('calculateRecordTotals', () => {
+        const emp = {
+            per_day_salary: 800,
+            shift_start_time: '09:00',
+            shift_end_time: '18:00',
+            break_time: 60
+        };
+
+        it('recomputes daily hours, basic, OT, advances, loan EMI, manual adjustments, and net pay even from stale zeroed records', () => {
+            const staleTimesheet: ITimesheetEntry[] = [
+                {
+                    date: '2026-11-24',
+                    startTime: '09:00',
+                    endTime: '18:00', // 8h normal @ 100 = 800
+                    breakMinutes: 60,
+                    isTravel: false,
+                    travelStartTime: '',
+                    travelEndTime: '',
+                    otStartTime: '',
+                    otEndTime: '',
+                    normalHours: 0,
+                    otHours: 0,
+                    dailyEarnings: 0
+                },
+                {
+                    date: '2026-11-25',
+                    startTime: '09:00',
+                    endTime: '20:00', // 8h normal + 2h OT @ 150 = 1100
+                    breakMinutes: 60,
+                    isTravel: false,
+                    travelStartTime: '',
+                    travelEndTime: '',
+                    otStartTime: '',
+                    otEndTime: '',
+                    normalHours: 0,
+                    otHours: 0,
+                    dailyEarnings: 0
+                }
+            ];
+
+            const totals = PayrollCalculator.calculateRecordTotals(
+                emp,
+                {
+                    timesheet: staleTimesheet,
+                    advance_entries: [
+                        { id: 'adv-1', amount: 250, reason: 'Cash', date: '2026-11-24' },
+                        { id: 'adv-2', amount: -50, reason: 'Invalid negative ignored', date: '2026-11-25' }
+                    ],
+                    loan_emi_amount: 300,
+                    manual_additions: 150,
+                    manual_deductions: 50
+                },
+                '2026-11-23'
+            );
+
+            expect(totals.hourlyRate).toBe(100);
+            expect(totals.totalBasicPay).toBe(1600);
+            expect(totals.totalOTPay).toBe(300);
+            expect(totals.advanceTotal).toBe(250);
+            expect(totals.loanEmiAmount).toBe(300);
+            expect(totals.adjustedBasicPay).toBe(1300);
+            expect(totals.totalAdditions).toBe(150);
+            expect(totals.totalDeductions).toBe(300);
+            // (1600 + 300 + 150) - (300 + 300) = 2050 - 600 = 1450
+            expect(totals.netPay).toBe(1450);
+            expect(totals.processedTimesheet[0].dailyEarnings).toBe(800);
+            expect(totals.processedTimesheet[1].otHours).toBe(2);
+            expect(totals.processedTimesheet[1].dailyEarnings).toBe(1100);
+        });
+    });
 });

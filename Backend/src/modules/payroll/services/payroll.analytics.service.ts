@@ -5,6 +5,7 @@ import { BonusService } from '../bonus.service';
 import { LoanService } from '../../loans/loan.service';
 import { LoanLedger } from '../../../models/Loan';
 import { NotFoundError } from '../../../errors/AppError';
+import { PayrollCalculator } from './payroll.calculator';
 
 export interface IAttendanceLogRecord {
     recordId: unknown;
@@ -97,12 +98,12 @@ export class PayrollAnalyticsService {
             // 3. Direct biometric / kiosk Attendance punches for today (indexed lookup ~2ms)
             const [allEmployees, currentRecords, todayPunches] = await Promise.all([
                 Employee.find({ deleted_at: null, status: { $nin: ['RESIGNED', 'TERMINATED'] } })
-                    .select('_id first_name last_name job_title date_of_birth mobile_number sequence')
+                    .select('_id first_name last_name job_title date_of_birth mobile_number sequence per_day_salary base_salary shift_start_time shift_end_time break_time salary_history')
                     .sort({ sequence: 1, first_name: 1 })
                     .lean(),
                 currentPeriod
                     ? PayrollRecord.find({ payroll_period_id: currentPeriod._id })
-                        .select('employee_id timesheet net_pay status bonus_amount_till_date total_present_days_till_date')
+                        .select('employee_id timesheet advance_entries loan_emi_amount manual_additions manual_deductions base_salary net_pay status bonus_amount_till_date total_present_days_till_date')
                         .lean()
                     : Promise.resolve([]),
                 Attendance.find({
@@ -112,7 +113,7 @@ export class PayrollAnalyticsService {
                 .lean()
             ]);
 
-            const activeEmpIdSet = new Set(allEmployees.map((e: any) => e._id.toString()));
+            const employeeByIdMap = new Map(allEmployees.map((e: any) => [e._id.toString(), e]));
 
             // Map today's direct punches from Attendance collection
             const punchMap = new Map<string, { punchIn?: string; punchOut?: string }>();
@@ -135,7 +136,7 @@ export class PayrollAnalyticsService {
 
             currentRecords.forEach((r: any) => {
                 const empId = r.employee_id.toString();
-                if (!activeEmpIdSet.has(empId)) return;
+                if (!employeeByIdMap.has(empId)) return;
                 recordMap.set(empId, r);
 
                 const hasWork = r.timesheet && (r.timesheet as ITimesheetEntry[]).some((day: ITimesheetEntry) => day.startTime && day.startTime.trim() !== '');
@@ -154,10 +155,12 @@ export class PayrollAnalyticsService {
             let needToPay = 0;
             let totalSalary = 0;
             let totalBonus = 0;
+            const isPeriodPaid = currentPeriod?.status === 'PAID';
 
             currentRecords.forEach((r: any) => {
                 const empId = r.employee_id.toString();
-                if (!activeEmpIdSet.has(empId)) return;
+                const emp = employeeByIdMap.get(empId);
+                if (!emp) return;
 
                 const hasWork = r.timesheet && (r.timesheet as ITimesheetEntry[]).some((day: ITimesheetEntry) => day.startTime && day.startTime.trim() !== '');
 
@@ -167,12 +170,12 @@ export class PayrollAnalyticsService {
                 }
                 totalBonus += empBonus;
 
-                if (hasWork) {
-                    const pay = Math.max(0, r.net_pay || 0);
-                    totalSalary += pay;
-                    if (r.status !== 'PAID') {
-                        needToPay += pay;
-                    }
+                // Always compute live net pay from timesheet + adjustments so biometric/kiosk punches stay accurate
+                const totals = PayrollCalculator.calculateRecordTotals(emp, r, currentPeriod?.start_date);
+                const pay = Math.max(0, totals.netPay);
+                totalSalary += pay;
+                if (!isPeriodPaid && r.status !== 'PAID') {
+                    needToPay += pay;
                 }
             });
 

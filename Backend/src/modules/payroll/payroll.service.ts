@@ -276,13 +276,8 @@ export class PayrollService {
             if (!emp) throw new NotFoundError('Employee profile not found');
 
             const periodStartDate = record.payroll_period_id.start_date;
-            const hourlyRate = PayrollCalculator.getHourlyRate(emp, periodStartDate);
-
-            let baseParams = 0;
 
             const processedTimesheet = await Promise.all(data.timesheet.map(async (day: ITimesheetEntry) => {
-                const stats = PayrollCalculator.calculateDailyEarnings(emp, day, hourlyRate);
-
                 // Sync Attendance collection for Single Source of Truth across Web & Mobile
                 try {
                     const [y, m, d] = day.date.split('-').map(Number);
@@ -361,21 +356,9 @@ export class PayrollService {
                     console.error('Failed to sync Attendance collection from timesheet:', e);
                 }
 
-                const newDay = {
-                    ...day,
-                    normalHours: stats.normalHours,
-                    otHours: stats.otHours,
-                    dailyEarnings: stats.earnings
-                };
-
-                baseParams += stats.earnings;
-                return newDay;
+                return day;
             }));
 
-            record.timesheet = processedTimesheet;
-            record.base_salary = baseParams;
-
-            let advanceTotal = 0;
             let finalAdvanceEntries: IAdvanceEntry[] = [];
 
             if (data.advance_entries) {
@@ -387,7 +370,6 @@ export class PayrollService {
             }
 
             record.advance_entries = finalAdvanceEntries;
-            advanceTotal = finalAdvanceEntries.reduce((sum: number, entry: IAdvanceEntry) => sum + Math.max(0, Number(entry.amount) || 0), 0);
 
             const startDate = record.payroll_period_id.start_date;
             const endDate = record.payroll_period_id.end_date;
@@ -399,46 +381,33 @@ export class PayrollService {
                 console.warn(`[Payroll Security] Mismatch in Loan EMI for Emp ${record.employee_id}. Frontend: ${data.loan_emi_amount}, Backend: ${loanEmiAmount}. Using Backend.`);
             }
 
-            const deductionThisPeriod = loanEmiAmount;
-
-            let totalBasicPay = 0;
-            let totalOTPay = 0;
-
-            processedTimesheet.forEach((day: ITimesheetEntry) => {
-                const nHours = day.normalHours || 0;
-                const oHours = day.otHours || 0;
-                totalBasicPay += nHours * hourlyRate;
-                totalOTPay += oHours * (hourlyRate * 1.5);
-            });
-
-            const originalBasic = totalBasicPay;
-            const adjustedBasic = Math.max(0, originalBasic - deductionThisPeriod);
-
             record.loan_emi_amount = loanEmiAmount;
-            record.deduction_this_period = deductionThisPeriod;
-            record.base_salary = originalBasic;
-            record.adjusted_base_salary = adjustedBasic;
-
+            record.deduction_this_period = loanEmiAmount;
             record.manual_additions = data.manual_additions ?? record.manual_additions ?? 0;
             record.manual_deductions = data.manual_deductions ?? record.manual_deductions ?? 0;
             record.manual_reason = data.manual_reason ?? record.manual_reason ?? '';
 
-            const finalAdditions = (record.manual_additions || 0);
-            const finalDeductions = (record.manual_deductions || 0) + advanceTotal;
+            const totals = PayrollCalculator.calculateRecordTotals(emp, {
+                timesheet: processedTimesheet,
+                advance_entries: finalAdvanceEntries,
+                loan_emi_amount: loanEmiAmount,
+                manual_additions: record.manual_additions,
+                manual_deductions: record.manual_deductions
+            }, periodStartDate);
 
-            const realNetPay = Math.round((originalBasic + totalOTPay + finalAdditions) - (deductionThisPeriod + finalDeductions));
-
-            record.timesheet = processedTimesheet;
-            record.total_additions = finalAdditions;
-            record.total_deductions = finalDeductions;
-            record.net_pay = realNetPay;
+            record.base_salary = totals.totalBasicPay;
+            record.adjusted_base_salary = totals.adjustedBasicPay;
+            record.timesheet = totals.processedTimesheet;
+            record.total_additions = totals.totalAdditions;
+            record.total_deductions = totals.totalDeductions;
+            record.net_pay = totals.netPay;
             record.status = (record.status === 'PAID') ? 'PAID' : 'DRAFT';
 
             // Cumulative Bonus Calculation
             const bonusStats = await BonusService.calculateBonusForRecord(
                 record.employee_id.toString(),
                 record.payroll_period_id.start_date,
-                processedTimesheet,
+                totals.processedTimesheet,
                 record.base_salary || 0,
                 session
             );

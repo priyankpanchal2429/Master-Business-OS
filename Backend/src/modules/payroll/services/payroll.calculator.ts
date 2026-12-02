@@ -1,10 +1,31 @@
 import { IEmployee, ISalaryHistoryEntry } from '../../../models/Employee';
-import { ITimesheetEntry } from '../../../models/Payroll';
+import { IAdvanceEntry, ITimesheetEntry } from '../../../models/Payroll';
 
 export interface IDailyEarningsResult {
     normalHours: number;
     otHours: number;
     earnings: number;
+}
+
+export interface IRecordTotalsInput {
+    timesheet?: ITimesheetEntry[];
+    advance_entries?: IAdvanceEntry[];
+    loan_emi_amount?: number;
+    manual_additions?: number;
+    manual_deductions?: number;
+}
+
+export interface IRecordTotalsResult {
+    hourlyRate: number;
+    processedTimesheet: ITimesheetEntry[];
+    totalBasicPay: number;
+    totalOTPay: number;
+    advanceTotal: number;
+    loanEmiAmount: number;
+    adjustedBasicPay: number;
+    totalAdditions: number;
+    totalDeductions: number;
+    netPay: number;
 }
 
 export type EmployeeSalaryProfile = IEmployee | (Partial<IEmployee> & {
@@ -233,6 +254,59 @@ export class PayrollCalculator {
             normalHours: Number(normalHours.toFixed(2)),
             otHours: Number(otHours.toFixed(2)),
             earnings: Number((normalPay + overtimePay).toFixed(2))
+        };
+    }
+
+    /**
+     * Computes full period timesheet earnings, deductions, and net pay for a payroll record.
+     * Single source of truth shared across timesheet saves, punch sync, and analytics.
+     */
+    public static calculateRecordTotals(
+        emp: EmployeeSalaryProfile,
+        record: IRecordTotalsInput,
+        periodStartDate?: Date | string
+    ): IRecordTotalsResult {
+        const hourlyRate = this.getHourlyRate(emp, periodStartDate);
+        let totalBasicPay = 0;
+        let totalOTPay = 0;
+
+        const processedTimesheet = (record.timesheet || []).map((day: ITimesheetEntry) => {
+            const stats = this.calculateDailyEarnings(emp, day, hourlyRate);
+            totalBasicPay += stats.normalHours * hourlyRate;
+            totalOTPay += stats.otHours * (hourlyRate * 1.5);
+
+            return {
+                ...day,
+                normalHours: stats.normalHours,
+                otHours: stats.otHours,
+                dailyEarnings: stats.earnings
+            };
+        });
+
+        const advanceTotal = (record.advance_entries || []).reduce(
+            (sum: number, entry: IAdvanceEntry) => sum + Math.max(0, Number(entry.amount) || 0),
+            0
+        );
+        const loanEmiAmount = Math.max(0, Number(record.loan_emi_amount) || 0);
+        const manualAdditions = Number(record.manual_additions) || 0;
+        const manualDeductions = Number(record.manual_deductions) || 0;
+
+        const adjustedBasicPay = Math.max(0, totalBasicPay - loanEmiAmount);
+        const totalAdditions = manualAdditions;
+        const totalDeductions = manualDeductions + advanceTotal;
+        const netPay = Math.round((totalBasicPay + totalOTPay + totalAdditions) - (loanEmiAmount + totalDeductions));
+
+        return {
+            hourlyRate,
+            processedTimesheet,
+            totalBasicPay,
+            totalOTPay,
+            advanceTotal,
+            loanEmiAmount,
+            adjustedBasicPay,
+            totalAdditions,
+            totalDeductions,
+            netPay
         };
     }
 }
