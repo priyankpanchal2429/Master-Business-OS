@@ -223,7 +223,45 @@ export function filterNonDuplicateDescription(description?: string): string {
     if (!description || !description.trim()) return '';
     return description
         .split(/\r?\n/)
-        .filter(line => !/motor\s+price\s+is\s+not\s+included/i.test(line))
+        .filter(line => !/motor\s+price\s+(?:is\s+)?not\s+included/i.test(line))
         .join('\n')
         .trim();
+}
+
+/**
+ * Splits a motor specification string (e.g., "3/5 HP 1440 RPM") into a prominent
+ * primary power label and a smaller secondary RPM label for UI spec cards.
+ */
+export function splitMotorSpec(motorNeed?: string): { primary: string; secondary: string } {
+    const cleaned = (motorNeed || '').trim();
+    if (!cleaned) return { primary: '-', secondary: '' };
+
+    const rpmMatch = cleaned.match(/^(.*?)\s+(\d+(?:\/\d+)?\s*rpm\b.*)$/i);
+    if (rpmMatch && rpmMatch[1].trim()) {
+        return {
+            primary: rpmMatch[1].trim(),
+            secondary: rpmMatch[2].trim(),
+        };
+    }
+
+    return { primary: cleaned, secondary: '' };
+}
+
+/**
+ * Separates a leading capacity figure from its unit suffix (e.g., "50 kg/hr" -> "50" + "kg/hr")
+ * so cards can emphasize capacity numbers beside animal icons.
+ */
+export function splitCapacityMetric(value?: string): { numberPart: string; unitPart: string } {
+    const cleaned = (value || '').trim();
+    if (!cleaned || cleaned === '-') return { numberPart: '-', unitPart: '' };
+
+    const match = cleaned.match(/^(\d[\d.,/\-\s]*)\s*(.*)$/);
+    if (match && match[1].trim()) {
+        return {
+            numberPart: match[1].trim(),
+            unitPart: match[2].trim(),
+        };
+    }
+
+    return { numberPart: cleaned, unitPart: '' };
 }

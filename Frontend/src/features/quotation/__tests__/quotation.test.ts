@@ -7,6 +7,8 @@ import {
     QuotationRecord,
     resolveInitialPhoneCategory,
     sortMachineCategoriesForPicker,
+    splitCapacityMetric,
+    splitMotorSpec,
 } from '../quotation.types';
 import { replaceDarkBorderWithWhite } from '../../../utils/imageCompression';
 import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
@@ -152,5 +154,18 @@ describe('Quotation calculation and PDF helpers', () => {
                 status: 'draft',
             })
         ).toThrow('At least one machine or accessory is required');
+    });
+
+    it('splits motor power from RPM and capacity numbers from units for UI cards', () => {
+        expect(splitMotorSpec('3/5 HP 1440 RPM')).toEqual({
+            primary: '3/5 HP',
+            secondary: '1440 RPM',
+        });
+        expect(splitMotorSpec('20 HP')).toEqual({ primary: '20 HP', secondary: '' });
+        expect(splitMotorSpec('')).toEqual({ primary: '-', secondary: '' });
+
+        expect(splitCapacityMetric('50 kg/hr')).toEqual({ numberPart: '50', unitPart: 'kg/hr' });
+        expect(splitCapacityMetric('100 kg/hr')).toEqual({ numberPart: '100', unitPart: 'kg/hr' });
+        expect(splitCapacityMetric('-')).toEqual({ numberPart: '-', unitPart: '' });
     });
 });

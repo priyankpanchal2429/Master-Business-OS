@@ -14,8 +14,6 @@ import {
     updateQuotationCatalogItem,
 } from './quotation.service';
 import {
-    buildMachineSpecsLines,
-    formatInr,
     GRINDER_NET_OPTIONS,
     QUOTATION_GST_RATES,
     QuotationCatalogInput,
@@ -23,6 +21,7 @@ import {
     QuotationCatalogItemType,
     QuotationGstRate,
 } from './quotation.types';
+import { QuotationCatalogCard } from './QuotationCatalogCard';
 
 interface QuotationCatalogTabProps {
     items: QuotationCatalogItem[];
@@ -285,116 +284,52 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 </div>
             ) : (
                 <div
-                    className={`grid gap-3 ${
-                        compactMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+                    className={`grid gap-4 justify-items-center ${
+                        compactMobile
+                            ? 'grid-cols-1'
+                            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
                     }`}
                 >
-                    {filteredItems.map(item => {
-                        const specLines =
-                            item.item_type === 'machine' ? buildMachineSpecsLines(item) : [];
-
-                        return (
-                            <div
-                                key={item._id}
-                                className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 flex flex-col justify-between gap-3 shadow-xs hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
-                            >
-                                <div className="space-y-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                            <span
-                                                className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                                                    item.item_type === 'machine'
-                                                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
-                                                        : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                                }`}
-                                            >
-                                                {item.item_type}
-                                            </span>
-                                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-bg text-slate-600 dark:text-slate-300">
-                                                {item.machine_category || 'General'}
-                                            </span>
-                                            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-                                                GST {item.gst_rate}%
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-1 shrink-0">
-                                            <button
-                                                type="button"
-                                                onClick={() => openEditModal(item)}
-                                                className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-dark-hover transition-colors"
-                                                title="Edit item"
-                                            >
-                                                <Icons.Edit className="w-4 h-4" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setItemToDelete(item)}
-                                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                                title="Delete item"
-                                            >
-                                                <Icons.Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-start gap-3">
-                                        {item.image_url && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setZoomedImage({
-                                                        url: item.image_url!,
-                                                        title: item.model_number
-                                                            ? `${item.name} (${item.model_number})`
-                                                            : item.name,
-                                                    })
-                                                }
-                                                className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-dark-border bg-white p-1 shrink-0 hover:ring-2 hover:ring-blue-500 transition-all"
-                                                title="Tap to view photo"
-                                            >
-                                                <img
-                                                    src={item.image_url}
-                                                    alt={item.name}
-                                                    className="w-full h-full object-contain"
-                                                />
-                                            </button>
-                                        )}
-                                        <div className="min-w-0 flex-1 space-y-1">
-                                            <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
-                                                {item.name}
-                                            </h3>
-                                            {item.model_number && (
-                                                <p className="text-xs font-mono font-bold text-slate-500 dark:text-dark-muted">
-                                                    Model: {item.model_number}
-                                                </p>
-                                            )}
-                                            {specLines.length > 0 && (
-                                                <div className="space-y-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-                                                    {specLines.map((line, idx) => (
-                                                        <p key={idx}>{line}</p>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            {item.description && (
-                                                <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line line-clamp-3">
-                                                    {item.description}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex items-center justify-between">
-                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                        Unit Rate
-                                    </span>
-                                    <span className="text-base font-black text-slate-900 dark:text-white">
-                                        ₹{formatInr(item.unit_price)}
-                                    </span>
-                                </div>
-                            </div>
-                        );
-                    })}
+                    {filteredItems.map(item => (
+                        <QuotationCatalogCard
+                            key={item._id}
+                            item={item}
+                            onZoomImage={setZoomedImage}
+                            topRightActions={
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => openEditModal(item)}
+                                        title="Edit item"
+                                        aria-label={`Edit ${item.name}`}
+                                        className="w-7 h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                                    >
+                                        <Icons.Edit className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setItemToDelete(item)}
+                                        title="Delete item"
+                                        aria-label={`Delete ${item.name}`}
+                                        className="w-7 h-7 rounded-full bg-white/90 hover:bg-red-50 dark:bg-dark-card/90 dark:hover:bg-red-950/60 text-slate-600 hover:text-red-600 dark:text-slate-200 dark:hover:text-red-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                                    >
+                                        <Icons.Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </>
+                            }
+                            bottomRightAction={
+                                <span
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
+                                        item.item_type === 'machine'
+                                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800'
+                                            : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800'
+                                    }`}
+                                >
+                                    {item.item_type}
+                                </span>
+                            }
+                        />
+                    ))}
                 </div>
             )}
 
