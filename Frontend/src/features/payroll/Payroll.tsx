@@ -588,9 +588,12 @@ export const Payroll: React.FC = () => {
                 } catch (e: unknown) {
                     if ((e as any).response?.status === 409 || (e as any).message?.includes('duplicate')) {
                         const periodsRes = await getPayrollPeriods();
-                        const match = (periodsRes.data || []).find((p: any) => p.start_date.split('T')[0] === period.startStr);
+                        const periodsList = Array.isArray(periodsRes) ? periodsRes : (periodsRes?.data || []);
+                        periodsCacheRef.current = periodsList;
+                        const match = periodsList.find((p: any) => p.start_date?.split('T')[0] === period.startStr);
                         if (match) {
                             currentPeriodId = match._id;
+                            setBackendPeriodId(match._id);
                         }
                     } else {
                         console.error("Failed to create/find period", e);
@@ -728,6 +731,14 @@ export const Payroll: React.FC = () => {
             return sum + Math.max(0, row.totals?.netPay || 0);
         }, 0);
     }, [tableRows]);
+
+    useEffect(() => {
+        if (periodOffset === 0 && !loading) {
+            try {
+                localStorage.setItem('dashboard_totalSalary', Math.round(totalEstCost).toString());
+            } catch { /* ignore */ }
+        }
+    }, [periodOffset, loading, totalEstCost]);
 
     return (
         <div className="min-h-screen flex flex-col gap-6 pb-10 text-slate-200">

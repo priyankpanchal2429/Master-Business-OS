@@ -85,11 +85,11 @@ export class PayrollAnalyticsService {
             let currentPeriod = await PayrollPeriod.findOne({
                 start_date: { $lte: todayDate },
                 end_date: { $gte: todayDate }
-            }).lean();
+            }).sort({ start_date: -1, _id: -1 }).lean();
 
             // Fallback to latest period if today is in a transition gap before a new period is opened
             if (!currentPeriod) {
-                currentPeriod = await PayrollPeriod.findOne().sort({ start_date: -1 }).lean();
+                currentPeriod = await PayrollPeriod.findOne().sort({ start_date: -1, _id: -1 }).lean();
             }
 
             // High-performance parallel fetch:
@@ -97,7 +97,7 @@ export class PayrollAnalyticsService {
             // 2. Current period payroll records (for salary & bonus metrics)
             // 3. Direct biometric / kiosk Attendance punches for today (indexed lookup ~2ms)
             const [allEmployees, currentRecords, todayPunches] = await Promise.all([
-                Employee.find({ deleted_at: null, status: { $nin: ['RESIGNED', 'TERMINATED'] } })
+                Employee.find({ deleted_at: null, status: 'ACTIVE' })
                     .select('_id first_name last_name job_title date_of_birth mobile_number sequence per_day_salary base_salary shift_start_time shift_end_time break_time salary_history')
                     .sort({ sequence: 1, first_name: 1 })
                     .lean(),

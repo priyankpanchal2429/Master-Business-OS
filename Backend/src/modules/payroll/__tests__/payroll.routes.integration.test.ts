@@ -4,7 +4,7 @@ import app from '../../../app';
 import User from '../../../models/User';
 import { PayrollService } from '../payroll.service';
 import { createTestAuthHeader, DEFAULT_TEST_USER } from '../../../tests/helpers/auth.helper';
-import { NotFoundError, BadRequestError } from '../../../errors/AppError';
+import { NotFoundError, BadRequestError, ConflictError } from '../../../errors/AppError';
 
 describe('Payroll Routes & Express Error Middleware (Integration)', () => {
     beforeEach(() => {
@@ -99,6 +99,26 @@ describe('Payroll Routes & Express Error Middleware (Integration)', () => {
                 error: {
                     code: 'BAD_REQUEST',
                     message: 'Cannot recalculate a PAID period'
+                }
+            });
+        });
+
+        it('formats ConflictError into unified 409 response structure on duplicate period', async () => {
+            vi.spyOn(PayrollService, 'createPeriod').mockRejectedValue(
+                new ConflictError('Payroll period already exists for this date range')
+            );
+
+            const res = await request(app)
+                .post('/api/payroll/periods')
+                .set(createTestAuthHeader())
+                .send({ start_date: '2026-11-23', end_date: '2026-12-06' });
+
+            expect(res.status).toBe(409);
+            expect(res.body).toEqual({
+                success: false,
+                error: {
+                    code: 'CONFLICT',
+                    message: 'Payroll period already exists for this date range'
                 }
             });
         });

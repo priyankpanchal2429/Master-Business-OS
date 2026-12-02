@@ -39,8 +39,8 @@ const PayrollPeriodSchema: Schema = new Schema({
     timestamps: true
 });
 
-// Fast date-range lookup for active and historical payroll periods
-PayrollPeriodSchema.index({ start_date: 1, end_date: 1 });
+// Unique date-range index prevents duplicate payroll periods for the same cycle
+PayrollPeriodSchema.index({ start_date: 1, end_date: 1 }, { unique: true });
 
 export interface IPayrollRecord extends Document {
     payroll_period_id: mongoose.Types.ObjectId;

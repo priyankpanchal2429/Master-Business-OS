@@ -52,8 +52,8 @@ describe('Database Hardening - Mongoose Compound & Performance Index Tests', () 
             expect(hasIndex(recordIndexes, { employee_id: 1, createdAt: -1 })).toBe(true);
         });
 
-        it('has date-range index { start_date: 1, end_date: 1 } on PayrollPeriod', () => {
-            expect(hasIndex(periodIndexes, { start_date: 1, end_date: 1 })).toBe(true);
+        it('has unique date-range index { start_date: 1, end_date: 1 } on PayrollPeriod', () => {
+            expect(hasIndex(periodIndexes, { start_date: 1, end_date: 1 }, { unique: true })).toBe(true);
         });
     });
 

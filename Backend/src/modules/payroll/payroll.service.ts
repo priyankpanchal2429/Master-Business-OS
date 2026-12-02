@@ -8,7 +8,7 @@ import { BonusService } from './bonus.service';
 import { PayrollCalculator, EmployeeSalaryProfile } from './services/payroll.calculator';
 import { PayrollPunchService } from './services/payroll.punch.service';
 import { PayrollAnalyticsService } from './services/payroll.analytics.service';
-import { NotFoundError, BadRequestError } from '../../errors/AppError';
+import { NotFoundError, BadRequestError, ConflictError } from '../../errors/AppError';
 import { runInTransaction } from '../../db/transaction';
 
 export { PayrollCalculator, PayrollPunchService, PayrollAnalyticsService };
@@ -113,10 +113,30 @@ export class PayrollService {
      * Create a new Payroll Period
      */
     public static async createPeriod(actorId: string, data: CreatePeriodDTO) {
-        const period = await PayrollPeriod.create({
-            start_date: data.start_date,
-            end_date: data.end_date
-        });
+        const startDate = new Date(data.start_date);
+        const endDate = new Date(data.end_date);
+
+        const existing = await PayrollPeriod.findOne({
+            start_date: startDate,
+            end_date: endDate
+        }).lean();
+
+        if (existing) {
+            throw new ConflictError('Payroll period already exists for this date range');
+        }
+
+        let period;
+        try {
+            period = await PayrollPeriod.create({
+                start_date: startDate,
+                end_date: endDate
+            });
+        } catch (err: unknown) {
+            if ((err as { code?: number })?.code === 11000) {
+                throw new ConflictError('Payroll period already exists for this date range');
+            }
+            throw err;
+        }
 
         await AuditLog.create({
             actor_user_id: actorId,
@@ -541,9 +561,15 @@ export class PayrollService {
             .lean();
 
         return employees.map((emp) => {
-            let effectivePerDaySalary = emp.per_day_salary;
+            let effectivePerDaySalary = emp.per_day_salary || 0;
+            let effectiveBaseSalary = emp.base_salary || 0;
             if (periodStartDate) {
-                effectivePerDaySalary = PayrollCalculator.getEffectiveSalary(emp, periodStartDate);
+                const effectiveSalary = PayrollCalculator.getEffectiveSalary(emp, periodStartDate);
+                if ((emp.per_day_salary || 0) > 0) {
+                    effectivePerDaySalary = effectiveSalary;
+                } else {
+                    effectiveBaseSalary = effectiveSalary;
+                }
             }
 
             return {
@@ -559,7 +585,7 @@ export class PayrollService {
                 shift_start_time: emp.shift_start_time,
                 shift_end_time: emp.shift_end_time,
                 per_day_salary: effectivePerDaySalary,
-                base_salary: emp.base_salary,
+                base_salary: effectiveBaseSalary,
                 break_time: emp.break_time,
                 loan_active: emp.loan_active,
                 loan_total_amount: emp.loan_total_amount,
