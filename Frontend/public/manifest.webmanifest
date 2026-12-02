@@ -1,7 +1,7 @@
 {
-  "name": "Floor Quick Order — Rajesh Engineering Works",
+  "name": "Floor Quick Order — Rajesh Engineering",
   "short_name": "Floor Order",
-  "description": "Fast workshop floor inventory ordering synced to Rajesh Engineering Works web dashboard.",
+  "description": "Fast workshop floor inventory ordering synced to Rajesh Engineering web dashboard.",
   "start_url": "/quick-order",
   "scope": "/",
   "display": "standalone",

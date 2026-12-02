@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -78,7 +78,18 @@ export const Inventory: React.FC = () => {
         fetchVendors
     );
 
-    const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders' | 'quick_order'>('catalog');
+    const [searchParams] = useSearchParams();
+    const initialTabParam = searchParams.get('tab');
+    const [activeTab, setActiveTab] = useState<'catalog' | 'floor_orders' | 'quick_order'>(
+        initialTabParam === 'floor_orders' || initialTabParam === 'quick_order' ? initialTabParam : 'catalog'
+    );
+
+    useEffect(() => {
+        const tabParam = searchParams.get('tab');
+        if (tabParam === 'floor_orders' || tabParam === 'quick_order' || tabParam === 'catalog') {
+            setActiveTab(tabParam);
+        }
+    }, [searchParams]);
     const [pendingFloorCount, setPendingFloorCount] = useState<number>(0);
     const [catalogRevision, setCatalogRevision] = useState<number>(0);
 

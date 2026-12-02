@@ -4,6 +4,7 @@ import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
+import { FloorOrderNotificationBell } from '../../features/inventory/FloorOrderNotificationBell';
 
 // Non-collapsing content loader fallback for route transitions that maintains layout stability
 const ContentFallback: React.FC = () => (
@@ -103,6 +104,9 @@ export const MainLayout: React.FC = () => {
                     <div className="flex items-center gap-2.5 shrink-0 ml-2">
                         {/* Global Year Switcher */}
                         <YearSwitcher />
+
+                        {/* Floor Order Notifications */}
+                        <FloorOrderNotificationBell />
 
                         {/* Dark Mode Toggle */}
                         <button 

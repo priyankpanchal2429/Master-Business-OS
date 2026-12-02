@@ -1380,7 +1380,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 Floor Quick Order
                             </h1>
                             <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
-                                Rajesh Engineering Works
+                                Rajesh Engineering
                             </p>
                         </div>
                     </div>

@@ -73,7 +73,7 @@ export function buildVendorPurchaseOrderDoc(
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(isFirstPage ? 15 : 11);
-        doc.text('RAJESH ENGINEERING WORKS', marginX + 5, isFirstPage ? 21 : 19.5);
+        doc.text('RAJESH ENGINEERING', marginX + 5, isFirstPage ? 21 : 19.5);
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.5);
@@ -203,7 +203,7 @@ export function buildVendorPurchaseOrderDoc(
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
         doc.text(
-            'Generated from Rajesh Engineering Works — Master Business OS',
+            'Generated from Rajesh Engineering — Master Business OS',
             marginX,
             pageHeight - 10
         );
@@ -237,7 +237,7 @@ export function buildVendorWhatsAppUrl(
 ): string {
     const cleanVendor = normalizeVendorName(vendorName);
     const totalQty = orders.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-    const message = `Hello ${cleanVendor}, please find attached our Purchase Requirement Slip from Rajesh Engineering Works (${orders.length} items, Total Qty: ${totalQty}).`;
+    const message = `Hello ${cleanVendor}, please find attached our Purchase Requirement Slip from Rajesh Engineering (${orders.length} items, Total Qty: ${totalQty}).`;
     return buildWhatsAppChatUrl(message, phone);
 }
 
