@@ -10,7 +10,11 @@ import {
     splitCapacityMetric,
     splitMotorSpec,
 } from '../quotation.types';
-import { replaceDarkBorderWithWhite } from '../../../utils/imageCompression';
+import {
+    getOpaqueBoundingBox,
+    replaceDarkBorderWithWhite,
+    stripDarkBackgroundToTransparent,
+} from '../../../utils/imageCompression';
 import { buildQuotationPdfDoc, buildQuotationPdfFilename } from '../quotationPdf';
 
 describe('Quotation calculation and PDF helpers', () => {
@@ -167,5 +171,29 @@ describe('Quotation calculation and PDF helpers', () => {
         expect(splitCapacityMetric('50 kg/hr')).toEqual({ numberPart: '50', unitPart: 'kg/hr' });
         expect(splitCapacityMetric('100 kg/hr')).toEqual({ numberPart: '100', unitPart: 'kg/hr' });
         expect(splitCapacityMetric('-')).toEqual({ numberPart: '-', unitPart: '' });
+    });
+
+    it('strips edge dark borders to transparent alpha 0 and computes tight subject bounding box', () => {
+        // 4x4 RGBA image: black frame around a 2x2 blue/white subject in center (1..2, 1..2)
+        const buf = new Uint8ClampedArray([
+            0, 0, 0, 255,   0, 0, 0, 255,       0, 0, 0, 255,      0, 0, 0, 255,
+            0, 0, 0, 255,   30, 90, 220, 255,   240, 240, 220, 255, 0, 0, 0, 255,
+            0, 0, 0, 255,   20, 80, 210, 255,   235, 235, 215, 255, 0, 0, 0, 255,
+            0, 0, 0, 255,   0, 0, 0, 255,       0, 0, 0, 255,      0, 0, 0, 255,
+        ]);
+
+        stripDarkBackgroundToTransparent(buf, 4, 4);
+
+        // Top-left dark border pixel becomes transparent
+        expect(buf[3]).toBe(0);
+        // Center machine pixel remains fully opaque
+        expect(buf[(1 * 4 + 1) * 4 + 3]).toBe(255);
+
+        expect(getOpaqueBoundingBox(buf, 4, 4)).toEqual({
+            x: 1,
+            y: 1,
+            width: 2,
+            height: 2,
+        });
     });
 });

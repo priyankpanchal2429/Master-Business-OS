@@ -128,7 +128,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         if (!file) return;
         setUploadingImage(true);
         try {
-            const compressed = await compressImageFileToDataUrl(file, 800, 0.85, '#ffffff');
+            const compressed = await compressImageFileToDataUrl(file, 800, 0.9, 'transparent');
             setForm(prev => ({ ...prev, image_url: compressed }));
         } catch (error) {
             showToast(extractQuotationError(error, 'Failed to process selected image'), 'error');
@@ -142,9 +142,9 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         if (!form.image_url) return;
         setUploadingImage(true);
         try {
-            const cleaned = await cleanDataUrlDarkBackground(form.image_url, 800, 0.85, '#ffffff');
+            const cleaned = await cleanDataUrlDarkBackground(form.image_url, 800, 0.9, 'transparent');
             setForm(prev => ({ ...prev, image_url: cleaned }));
-            showToast('Cleaned dark background to white', 'success');
+            showToast('Removed dark background', 'success');
         } catch (error) {
             showToast(extractQuotationError(error, 'Unable to clean background'), 'error');
         } finally {
@@ -284,11 +284,11 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 </div>
             ) : (
                 <div
-                    className={`grid gap-4 justify-items-center ${
+                    className={
                         compactMobile
-                            ? 'grid-cols-1'
-                            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                    }`}
+                            ? 'grid grid-cols-2 gap-2.5'
+                            : 'grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-4'
+                    }
                 >
                     {filteredItems.map(item => (
                         <QuotationCatalogCard
@@ -302,24 +302,24 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                         onClick={() => openEditModal(item)}
                                         title="Edit item"
                                         aria-label={`Edit ${item.name}`}
-                                        className="w-7 h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
                                     >
-                                        <Icons.Edit className="w-3.5 h-3.5" />
+                                        <Icons.Edit className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setItemToDelete(item)}
                                         title="Delete item"
                                         aria-label={`Delete ${item.name}`}
-                                        className="w-7 h-7 rounded-full bg-white/90 hover:bg-red-50 dark:bg-dark-card/90 dark:hover:bg-red-950/60 text-slate-600 hover:text-red-600 dark:text-slate-200 dark:hover:text-red-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-red-50 dark:bg-dark-card/90 dark:hover:bg-red-950/60 text-slate-600 hover:text-red-600 dark:text-slate-200 dark:hover:text-red-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
                                     >
-                                        <Icons.Trash2 className="w-3.5 h-3.5" />
+                                        <Icons.Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                     </button>
                                 </>
                             }
                             bottomRightAction={
                                 <span
-                                    className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
+                                    className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide ${
                                         item.item_type === 'machine'
                                             ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800'
                                             : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800'

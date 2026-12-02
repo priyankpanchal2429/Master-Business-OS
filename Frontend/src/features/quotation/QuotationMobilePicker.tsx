@@ -187,7 +187,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                     No {mode} found matching this filter.
                 </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-items-center">
+                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-4">
                     {visibleItems.map(item => {
                         const qtyInQuote = selectedQtyMap.get(item._id) || 0;
                         const isCompatible =
@@ -200,7 +200,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                     (item.machine_category || '').trim().toLowerCase()
                                 ));
                         const zoomTitle = item.model_number?.trim()
-                            ? `${item.name} (${item.model_number.trim()})`
+                            ? `${item.name} - ${item.model_number.trim()}`
                             : item.name;
 
                         return (
@@ -211,7 +211,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                 onZoomImage={onZoomImage}
                                 extraTopLeftBadges={
                                     isCompatible ? (
-                                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-extrabold">
                                             Match
                                         </span>
                                     ) : undefined
@@ -219,7 +219,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                 topRightActions={
                                     <>
                                         {qtyInQuote > 0 && (
-                                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold inline-flex items-center gap-1">
+                                            <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-extrabold inline-flex items-center gap-0.5 sm:gap-1">
                                                 <Icons.Check className="w-2.5 h-2.5" />
                                                 In Quote
                                             </span>
@@ -235,32 +235,32 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                                 }
                                                 title="Tap to zoom photo"
                                                 aria-label={`Zoom ${item.name} photo`}
-                                                className="w-7 h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
                                             >
-                                                <Icons.Maximize className="w-3.5 h-3.5" />
+                                                <Icons.Maximize className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                             </button>
                                         )}
                                     </>
                                 }
                                 bottomRightAction={
                                     qtyInQuote > 0 ? (
-                                        <div className="h-10 px-1 rounded-xl bg-blue-600 text-white inline-flex items-center gap-0.5 shadow-sm shadow-blue-600/20">
+                                        <div className="h-8 sm:h-10 px-0.5 sm:px-1 rounded-xl bg-blue-600 text-white inline-flex items-center gap-0.5 shadow-sm shadow-blue-600/20">
                                             <button
                                                 type="button"
                                                 onClick={() => onAdjustItemQty(item._id, -1)}
                                                 aria-label={`Decrease quantity for ${item.name}`}
-                                                className="w-8 h-8 rounded-lg hover:bg-blue-700 flex items-center justify-center font-extrabold text-base"
+                                                className="w-6 h-7 sm:w-8 sm:h-8 rounded-lg hover:bg-blue-700 flex items-center justify-center font-extrabold text-sm sm:text-base"
                                             >
                                                 −
                                             </button>
-                                            <span className="min-w-[20px] text-center text-xs font-extrabold">
+                                            <span className="min-w-[16px] sm:min-w-[20px] text-center text-[11px] sm:text-xs font-extrabold">
                                                 {qtyInQuote}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={() => onAdjustItemQty(item._id, 1)}
                                                 aria-label={`Increase quantity for ${item.name}`}
-                                                className="w-8 h-8 rounded-lg hover:bg-blue-700 flex items-center justify-center font-extrabold text-base"
+                                                className="w-6 h-7 sm:w-8 sm:h-8 rounded-lg hover:bg-blue-700 flex items-center justify-center font-extrabold text-sm sm:text-base"
                                             >
                                                 +
                                             </button>
@@ -270,9 +270,9 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                             type="button"
                                             onClick={() => onAddFromCatalog(item)}
                                             aria-label={`Add ${item.name} to Quote`}
-                                            className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm shadow-blue-600/20 active:scale-[0.98] transition-all"
+                                            className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-[13px] font-bold inline-flex items-center gap-1 sm:gap-1.5 shadow-sm shadow-blue-600/20 active:scale-[0.98] transition-all"
                                         >
-                                            <Icons.Plus className="w-4 h-4" />
+                                            <Icons.Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                             <span>Add</span>
                                         </button>
                                     )
