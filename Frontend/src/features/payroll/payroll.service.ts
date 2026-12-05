@@ -141,3 +141,87 @@ export const getPayrollRecord = async (recordId: string) => {
     const response = await api.get(`/payroll/record/${recordId}`);
     return response.data;
 };
+
+/**
+ * Returns today's date string (YYYY-MM-DD) in IST (+05:30), matching backend attendance boundaries.
+ */
+export function getTodayIstDateIso(now = new Date()): string {
+    const istMs = now.getTime() + 5.5 * 3600 * 1000;
+    return new Date(istMs).toISOString().split('T')[0];
+}
+
+/**
+ * Converts "HH:mm" or "hh:mm AM/PM" values into normalized 24h "HH:mm" for <input type="time">.
+ */
+export function normalizeTimeToHHmm(raw?: string | null, fallback = '09:00'): string {
+    const trimmed = (raw || '').trim();
+    if (!trimmed || trimmed === '-') return fallback;
+
+    const match12h = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (match12h) {
+        let h = parseInt(match12h[1], 10);
+        const m = parseInt(match12h[2], 10);
+        const period = match12h[3].toUpperCase();
+        if (period === 'PM' && h < 12) h += 12;
+        if (period === 'AM' && h === 12) h = 0;
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+    }
+
+    const match24h = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+    if (match24h) {
+        const h = parseInt(match24h[1], 10);
+        const m = parseInt(match24h[2], 10);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+    }
+
+    return fallback;
+}
+
+/**
+ * Logs or updates an employee's Clock-In (IN) punch for today's IST date.
+ * Backend automatically syncs the timestamp to PayrollRecord timesheet & recalculates pay/bonus.
+ */
+export const upsertEmployeeClockIn = async (
+    employeeId: string,
+    timeHHmm: string,
+    dateIso = getTodayIstDateIso()
+): Promise<{ mode: 'created' | 'updated'; timestampIso: string }> => {
+    const cleanTime = normalizeTimeToHHmm(timeHHmm, '');
+    if (!cleanTime) {
+        throw new Error('Please enter a valid clock-in time.');
+    }
+
+    const timestampIso = new Date(`${dateIso}T${cleanTime}:00+05:30`).toISOString();
+
+    const logsRes = await api.get('/attendance/kiosk-logs', {
+        params: { employeeId, date: dateIso }
+    });
+    const todayLogs: Array<{ _id: string; type: string; timestamp: string }> = Array.isArray(logsRes.data)
+        ? logsRes.data
+        : [];
+
+    // Backend Dashboard uses the earliest IN punch of the day; edit it if one exists.
+    const earliestIn = todayLogs
+        .filter(log => log.type === 'IN' && log._id)
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())[0];
+
+    if (earliestIn) {
+        await api.put(`/attendance/punch/${earliestIn._id}`, {
+            timestamp: timestampIso,
+            source: 'WEB'
+        });
+        return { mode: 'updated', timestampIso };
+    }
+
+    await api.post('/attendance/punch', {
+        employeeId,
+        type: 'IN',
+        timestamp: timestampIso,
+        source: 'WEB'
+    });
+    return { mode: 'created', timestampIso };
+};

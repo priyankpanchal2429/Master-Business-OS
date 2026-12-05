@@ -12,6 +12,7 @@ import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
 import { DashboardHeroHeader } from './DashboardHeroHeader';
+import { AttendanceEmployeeSummary, DailyClockInModal } from './DailyClockInModal';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 
@@ -22,6 +23,7 @@ export const Dashboard: React.FC = () => {
 
     // Profile dropdown state
     const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
+    const [clockInTarget, setClockInTarget] = React.useState<AttendanceEmployeeSummary | null>(null);
     const dropdownRef = React.useRef<HTMLDivElement>(null);
 
     // Close dropdown when clicking outside
@@ -314,10 +316,13 @@ export const Dashboard: React.FC = () => {
                 <BankStatusCard />
 
                 {/* Daily Attendance Card (Full Width Across All 5 Columns) */}
-                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col md:col-span-3 lg:col-span-5 shrink-0 relative overflow-hidden self-start h-auto">
-                    <div className="flex justify-between items-end mb-6 shrink-0 px-2">
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-border flex flex-col md:col-span-3 lg:col-span-5 shrink-0 relative overflow-hidden self-start h-auto">
+                    <div className="flex justify-between items-end mb-5 shrink-0 px-2">
                         <div>
                             <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
+                            <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-0.5">
+                                Tap any employee card to log or update today&apos;s clock-in time
+                            </p>
                         </div>
                         <div className="flex gap-4">
                             <div className="flex items-center gap-2">
@@ -329,7 +334,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </div>
                     
-                    <div className="flex-1 flex flex-wrap justify-between gap-4 pb-4 pt-2 px-2">
+                    <div className="flex-1 flex flex-wrap gap-2.5 pb-3 pt-1 px-2">
                         {(() => {
                             return [...attendanceStats.details].sort((a, b) => {
                                 const aPres = a.status === 'Present' ? 1 : 0;
@@ -348,7 +353,13 @@ export const Dashboard: React.FC = () => {
                             const isBirthday = emp.date_of_birth ? (new Date(emp.date_of_birth).getDate() === businessToday.getDate() && new Date(emp.date_of_birth).getMonth() === businessToday.getMonth()) : false;
 
                             return (
-                                <div key={i} className="relative w-[120px] h-[180px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden">
+                                <button
+                                    key={emp.id || `${emp.name}-${i}`}
+                                    type="button"
+                                    onClick={() => setClockInTarget(emp)}
+                                    title={`Click to set today's clock-in time for ${emp.name}`}
+                                    className="relative w-[138px] h-[206px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-[#1C47C5]/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] transition-all"
+                                >
                                     
                                     {isBirthday && (
                                         <div className="absolute top-2 right-2 z-20 w-5 h-5 bg-fuchsia-500 text-white rounded-full shadow-md flex items-center justify-center animate-pulse">
@@ -357,7 +368,7 @@ export const Dashboard: React.FC = () => {
                                     )}
 
                                     {/* Photo filling till top */}
-                                    <div className="absolute top-0 inset-x-0 bottom-[26px] z-0 overflow-hidden bg-slate-100 dark:bg-dark-hover">
+                                    <div className="absolute top-0 inset-x-0 bottom-[28px] z-0 overflow-hidden bg-slate-100 dark:bg-dark-hover">
                                         {/* Blurred Background to seamlessly fill any empty edges */}
                                         <LazyAvatar 
                                             employeeId={emp.id} 
@@ -374,7 +385,7 @@ export const Dashboard: React.FC = () => {
                                             employeeId={emp.id} 
                                             name={emp.name} 
                                             src={emp.profile_picture}
-                                            size={200} 
+                                            size={220} 
                                             variant="simple"
                                             shape="square" 
                                             className={`relative w-full h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
@@ -387,38 +398,38 @@ export const Dashboard: React.FC = () => {
                                     {/* Text Section */}
                                     <div className="pt-2.5 px-2.5 relative z-10 pointer-events-none">
                                         <div className="flex flex-col text-zinc-900 dark:text-white leading-[1.1] tracking-tighter mb-1 drop-shadow-sm">
-                                            <span className="text-[13px] font-bold truncate">{firstName}</span>
-                                            <span className="text-[13px] font-bold truncate">{lastName}</span>
+                                            <span className="text-[14px] font-bold truncate">{firstName}</span>
+                                            <span className="text-[14px] font-bold truncate">{lastName}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <div className="w-2.5 h-[1.5px] bg-zinc-500 shrink-0"></div>
-                                            <span className="text-zinc-600 dark:text-zinc-300 font-bold text-[7px] italic truncate">{emp.role}</span>
+                                            <span className="text-zinc-600 dark:text-zinc-300 font-bold text-[9px] italic truncate">{emp.role}</span>
                                         </div>
                                     </div>
 
                                     {/* Vertical Text */}
-                                    <div className="absolute left-2.5 bottom-[35px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[7px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
+                                    <div className="absolute left-2.5 bottom-[37px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[9px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
                                         {isPresent && emp.punchIn !== '-' ? `IN: ${emp.punchIn}` : 'STATUS'}
                                     </div>
 
                                     {/* Bottom Block */}
-                                    <div className={`absolute bottom-0 inset-x-0 h-[26px] flex items-center justify-center text-white tracking-[0.2em] text-[8px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-neutral-900'}`}>
+                                    <div className={`absolute bottom-0 inset-x-0 h-[28px] flex items-center justify-center text-white tracking-[0.2em] text-[9px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-neutral-900'}`}>
                                         {isPresent ? 'PRESENT' : 'ABSENT'}
                                     </div>
-                                </div>
+                                </button>
                             );
                         })}
                         {attendanceStats.details.length === 0 && isRefreshing && (
-                            <div className="flex-1 flex flex-wrap justify-between gap-4 w-full">
+                            <div className="flex-1 flex flex-wrap gap-2.5 w-full">
                                 {Array.from({ length: 8 }).map((_, idx) => (
-                                    <div key={idx} className="relative w-[120px] h-[180px] bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden animate-pulse">
-                                        <div className="absolute top-0 inset-x-0 bottom-[26px] bg-slate-200/70 dark:bg-dark-hover" />
+                                    <div key={idx} className="relative w-[138px] h-[206px] bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden animate-pulse">
+                                        <div className="absolute top-0 inset-x-0 bottom-[28px] bg-slate-200/70 dark:bg-dark-hover" />
                                         <div className="pt-2.5 px-2.5 relative z-10 flex flex-col gap-1.5">
-                                            <div className="h-3 w-16 bg-slate-300 dark:bg-zinc-700 rounded" />
-                                            <div className="h-3 w-12 bg-slate-300 dark:bg-zinc-700 rounded" />
-                                            <div className="h-2 w-10 bg-slate-200 dark:bg-zinc-800 rounded mt-1" />
+                                            <div className="h-3.5 w-18 bg-slate-300 dark:bg-zinc-700 rounded" />
+                                            <div className="h-3.5 w-14 bg-slate-300 dark:bg-zinc-700 rounded" />
+                                            <div className="h-2.5 w-12 bg-slate-200 dark:bg-zinc-800 rounded mt-1" />
                                         </div>
-                                        <div className="absolute bottom-0 inset-x-0 h-[26px] bg-slate-300/80 dark:bg-zinc-800" />
+                                        <div className="absolute bottom-0 inset-x-0 h-[28px] bg-slate-300/80 dark:bg-zinc-800" />
                                     </div>
                                 ))}
                             </div>
@@ -449,6 +460,13 @@ export const Dashboard: React.FC = () => {
 
             {/* Vehicle Insurance & Fleet Compliance Section */}
             <VehicleInsuranceWidget />
+
+            {/* Quick Click-to-Clock-In Modal */}
+            <DailyClockInModal
+                employee={clockInTarget}
+                onClose={() => setClockInTarget(null)}
+                onSaved={fetchStats}
+            />
         </div>
     );
 };
