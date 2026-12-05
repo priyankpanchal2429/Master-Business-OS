@@ -66,6 +66,113 @@ const formatReadableDate = (isoDate?: string): string => {
     });
 };
 
+const POLICY_TYPE_LABELS: Record<string, string> = {
+    COMPREHENSIVE: 'Comprehensive',
+    ZERO_DEP: 'Zero Dep',
+    THIRD_PARTY: 'Third Party'
+};
+
+const formatPolicyTypeLabel = (policyType?: string): string =>
+    (policyType && POLICY_TYPE_LABELS[policyType]) || 'Annual Premium';
+
+const parseIsoMidnight = (isoDate?: string): Date | null => {
+    if (!isoDate) return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+    if (!match) return null;
+    const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    dt.setHours(0, 0, 0, 0);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+};
+
+/**
+ * Calculates remaining policy coverage percentage for the visual progress bar.
+ */
+const getPolicyProgressPercent = (
+    startDate: string | undefined,
+    expiryDate: string | undefined,
+    statusInfo: ReturnType<typeof calculateInsuranceStatus>
+): number => {
+    if (statusInfo.status === 'NO_POLICY') return 0;
+    if (statusInfo.status === 'EXPIRED') return 100;
+    if (statusInfo.daysLeft <= 0) return 0;
+
+    const start = parseIsoMidnight(startDate);
+    const exp = parseIsoMidnight(expiryDate);
+    const totalDays =
+        start && exp && exp.getTime() > start.getTime()
+            ? Math.max(1, Math.round((exp.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)))
+            : 365;
+
+    return Math.max(4, Math.min(100, Math.round((statusInfo.daysLeft / totalDays) * 100)));
+};
+
+interface CountdownBannerTheme {
+    numberText: string;
+    unitText: string;
+    sublabel: string;
+    bannerClass: string;
+    fillClass: string;
+    ctaText: string;
+    ctaClass: string;
+}
+
+const getCountdownBannerTheme = (
+    statusInfo: ReturnType<typeof calculateInsuranceStatus>
+): CountdownBannerTheme => {
+    if (statusInfo.status === 'EXPIRED') {
+        const lapsedDays = Math.abs(statusInfo.daysLeft);
+        const graceLeft = 90 - lapsedDays;
+        return {
+            numberText: String(lapsedDays),
+            unitText: lapsedDays === 1 ? 'Day Lapsed' : 'Days Lapsed',
+            sublabel: graceLeft > 0 ? `${graceLeft}d NCB Grace` : 'Uninsured',
+            bannerClass:
+                'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+            fillClass: 'bg-rose-500',
+            ctaText: 'Renew Immediately',
+            ctaClass: 'bg-rose-600 hover:bg-rose-500 text-white'
+        };
+    }
+
+    if (statusInfo.status === 'EXPIRING_SOON') {
+        const isToday = statusInfo.daysLeft === 0;
+        return {
+            numberText: isToday ? 'TODAY' : String(statusInfo.daysLeft),
+            unitText: isToday ? 'Expires' : statusInfo.daysLeft === 1 ? 'Day Left' : 'Days Left',
+            sublabel: isToday ? 'Renew Immediately' : 'Renew Soon',
+            bannerClass:
+                'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200',
+            fillClass: 'bg-amber-500',
+            ctaText: 'Renew Now',
+            ctaClass: 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+        };
+    }
+
+    if (statusInfo.status === 'ACTIVE') {
+        return {
+            numberText: String(statusInfo.daysLeft),
+            unitText: statusInfo.daysLeft === 1 ? 'Day Left' : 'Days Left',
+            sublabel: 'Policy Active',
+            bannerClass:
+                'border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300',
+            fillClass: 'bg-emerald-500',
+            ctaText: 'Renew Policy',
+            ctaClass: 'bg-[#1C47C5] hover:bg-[#16389E] text-white'
+        };
+    }
+
+    return {
+        numberText: '—',
+        unitText: 'No Policy',
+        sublabel: 'Coverage Missing',
+        bannerClass:
+            'border-slate-300/80 dark:border-dark-border bg-slate-100/80 dark:bg-dark-bg/70 text-slate-700 dark:text-slate-300',
+        fillClass: 'bg-slate-400',
+        ctaText: 'Add Policy',
+        ctaClass: 'bg-[#1C47C5] hover:bg-[#16389E] text-white'
+    };
+};
+
 const getVehicleIcon = (type: string) => {
     switch (type) {
         case 'TEMPO':
@@ -121,7 +228,7 @@ const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
     const displayTitle = cleanVehicleDisplayName(vehicle.nickname);
 
     return (
-        <div className="relative w-20 h-14 rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/60 dark:border-white/10 shadow-xs shrink-0 transition-transform duration-200 hover:scale-105">
+        <div className="relative w-16 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/60 dark:border-white/10 shadow-xs shrink-0 transition-transform duration-200 hover:scale-105">
             {asset.imageUrl ? (
                 <img
                     src={asset.imageUrl}
@@ -259,73 +366,22 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
         if (puc.status === 'EXPIRED') {
             return (
-                <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/30 text-[11px] font-bold whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/35 text-[11px] font-bold whitespace-nowrap">
                     {puc.label}
                 </span>
             );
         }
         if (puc.status === 'EXPIRING_SOON') {
             return (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[11px] font-bold animate-pulse whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 text-[11px] font-bold whitespace-nowrap">
                     {puc.label}
                 </span>
             );
         }
         return (
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                PUC: {formatReadableDate(pucExpiryDate)}
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
+                PUC: {puc.daysLeft}d left
             </span>
-        );
-    };
-
-    const renderInlineStatus = (
-        statusInfo: ReturnType<typeof calculateInsuranceStatus>,
-        expiryDate?: string
-    ) => {
-        const badgeStyles =
-            statusInfo.status === 'ACTIVE'
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                : statusInfo.status === 'EXPIRING_SOON'
-                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35 animate-pulse'
-                : statusInfo.status === 'EXPIRED'
-                ? 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/35'
-                : 'bg-slate-200/70 dark:bg-dark-hover text-slate-500 border-slate-300/60 dark:border-dark-border';
-
-        const dotColor =
-            statusInfo.status === 'ACTIVE'
-                ? 'bg-emerald-500'
-                : statusInfo.status === 'EXPIRING_SOON'
-                ? 'bg-amber-500'
-                : statusInfo.status === 'EXPIRED'
-                ? 'bg-red-500'
-                : 'bg-slate-400';
-
-        const statusLabel =
-            statusInfo.status === 'ACTIVE'
-                ? `${statusInfo.daysLeft}d left`
-                : statusInfo.status === 'EXPIRING_SOON'
-                ? statusInfo.daysLeft === 0
-                    ? 'Expires today'
-                    : `${statusInfo.daysLeft}d left`
-                : statusInfo.status === 'EXPIRED'
-                ? `Lapsed ${Math.abs(statusInfo.daysLeft)}d`
-                : 'No policy';
-
-        return (
-            <>
-                <span
-                    className={`px-2 py-0.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 ${badgeStyles}`}
-                >
-                    <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-                    <span>{statusLabel}</span>
-                </span>
-                <span className="text-xs font-medium text-slate-500 dark:text-dark-muted">
-                    Exp:{' '}
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        {formatReadableDate(expiryDate)}
-                    </span>
-                </span>
-            </>
         );
     };
 
@@ -353,15 +409,11 @@ export const VehicleInsuranceWidget: React.FC = () => {
     const renderYoYText = (v: IVehicle) => {
         const yoy = getYoYComparison(v);
         if (!yoy.hasPriorHistory || yoy.lastYearPaid === null) {
-            return (
-                <span className="text-xs font-medium text-slate-400 dark:text-dark-muted">
-                    No prior yr
-                </span>
-            );
+            return null;
         }
 
         return (
-            <div className="flex items-center justify-end gap-1.5 text-xs font-semibold">
+            <div className="mt-1 flex items-center justify-end gap-1.5 text-xs font-semibold">
                 <span className="text-slate-400 dark:text-dark-muted">
                     Prev: ₹{yoy.lastYearPaid.toLocaleString('en-IN')}
                 </span>
@@ -385,50 +437,51 @@ export const VehicleInsuranceWidget: React.FC = () => {
         );
     };
 
-    const renderCompactActions = (v: IVehicle) => {
+    const renderCompactActions = (
+        v: IVehicle,
+        ctaText: string,
+        ctaClass: string
+    ) => {
         const labelPrefix = cleanVehicleDisplayName(v.nickname) || v.registration_number;
 
         return (
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1">
-                    <button
-                        type="button"
-                        onClick={() => setHistoryVehicle(v)}
-                        aria-label={`View payment history for ${labelPrefix}`}
-                        className="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
-                        title="View all past payments"
-                    >
-                        <History className="w-4 h-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setEditingVehicle(v)}
-                        aria-label={`Edit details for ${labelPrefix}`}
-                        className="p-2 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
-                        title="Edit vehicle details"
-                    >
-                        <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setDeletingVehicleId(v._id)}
-                        aria-label={`Delete ${labelPrefix}`}
-                        className="p-2 text-slate-400 hover:text-red-500 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
-                        title="Delete vehicle"
-                    >
-                        <Trash2 className="w-4 h-4" />
-                    </button>
-                </div>
-
+            <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                    type="button"
+                    onClick={() => setHistoryVehicle(v)}
+                    aria-label={`View payment history for ${labelPrefix}`}
+                    className="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                    title="View all past payments"
+                >
+                    <History className="w-4 h-4" />
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setEditingVehicle(v)}
+                    aria-label={`Edit details for ${labelPrefix}`}
+                    className="p-2 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                    title="Edit vehicle details"
+                >
+                    <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setDeletingVehicleId(v._id)}
+                    aria-label={`Delete ${labelPrefix}`}
+                    className="p-2 text-slate-400 hover:text-red-500 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
+                    title="Delete vehicle"
+                >
+                    <Trash2 className="w-4 h-4" />
+                </button>
                 <button
                     type="button"
                     onClick={() => setRenewingVehicle(v)}
-                    aria-label={`Renew policy for ${labelPrefix}`}
-                    className="min-h-[36px] px-3.5 py-1.5 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/70"
+                    aria-label={`${ctaText} for ${labelPrefix}`}
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/70 ${ctaClass}`}
                     title="Log new policy renewal"
                 >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    Renew Policy
+                    {ctaText}
                 </button>
             </div>
         );
@@ -665,13 +718,19 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                         );
                                         const yoy = getYoYComparison(v);
                                         const displayTitle = cleanVehicleDisplayName(v.nickname);
+                                        const bannerTheme = getCountdownBannerTheme(statusInfo);
+                                        const progressPct = getPolicyProgressPercent(
+                                            insurance?.start_date,
+                                            insurance?.expiry_date,
+                                            statusInfo
+                                        );
 
                                         return (
                                             <div
                                                 key={v._id}
-                                                className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-bg/85 p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+                                                className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card p-4 space-y-3.5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors shadow-2xs"
                                             >
-                                                {/* Zone 1: Identity vs Annual Premium KPI */}
+                                                {/* Row 1: Vehicle Identity + Annual Premium KPI */}
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <VehicleThumbnail vehicle={v} />
@@ -688,20 +747,60 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                                     </div>
 
                                                     <div className="text-right shrink-0 ml-auto">
-                                                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                                            Annual Premium
+                                                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                                            {formatPolicyTypeLabel(
+                                                                insurance?.policy_type
+                                                            )}
                                                         </div>
-                                                        <div className="mt-1 font-['Outfit',sans-serif] text-2xl sm:text-[28px] font-extrabold tabular-nums text-slate-900 dark:text-white tracking-tight leading-none">
+                                                        <div className="mt-0.5 font-['Outfit',sans-serif] text-[28px] sm:text-[30px] font-extrabold tabular-nums text-slate-900 dark:text-white tracking-tight leading-none">
                                                             ₹{yoy.thisYearPaid.toLocaleString('en-IN')}
                                                         </div>
-                                                        <div className="mt-1.5 flex justify-end">
-                                                            {renderYoYText(v)}
+                                                        {renderYoYText(v)}
+                                                    </div>
+                                                </div>
+
+                                                {/* Row 2: Hero Days Left Countdown Banner */}
+                                                <div
+                                                    className={`rounded-xl border px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors ${bannerTheme.bannerClass}`}
+                                                >
+                                                    <div className="flex items-baseline gap-2.5 min-w-0">
+                                                        <span className="font-['Outfit',sans-serif] text-[28px] sm:text-[32px] font-black tabular-nums leading-none tracking-tight">
+                                                            {bannerTheme.numberText}
+                                                        </span>
+                                                        <div className="flex flex-col leading-tight">
+                                                            <span className="text-[11px] font-extrabold uppercase tracking-wider">
+                                                                {bannerTheme.unitText}
+                                                            </span>
+                                                            <span className="text-xs font-semibold opacity-85">
+                                                                {bannerTheme.sublabel}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex-1 min-w-[160px] max-w-xs space-y-1.5">
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                                                            <span className="text-slate-800 dark:text-slate-100">
+                                                                {statusInfo.status === 'EXPIRED'
+                                                                    ? `Expired ${formatReadableDate(
+                                                                          insurance?.expiry_date
+                                                                      )}`
+                                                                    : `Exp: ${formatReadableDate(
+                                                                          insurance?.expiry_date
+                                                                      )}`}
+                                                            </span>
+                                                            {renderPucPill(v.puc_expiry_date)}
+                                                        </div>
+                                                        <div className="h-2 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                                                            <div
+                                                                className={`h-full rounded-full transition-all duration-300 ${bannerTheme.fillClass}`}
+                                                                style={{ width: `${progressPct}%` }}
+                                                            />
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                {/* Zone 2: Policy & Compliance Strip */}
-                                                <div className="rounded-xl bg-slate-50 dark:bg-dark-bg/70 border border-slate-200/70 dark:border-dark-border px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                                                {/* Row 3: Insurer + Copyable Policy + Action Bar */}
+                                                <div className="pt-2.5 border-t border-slate-100 dark:border-dark-border flex flex-wrap items-center justify-between gap-2">
                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                                         <InsurerLogoBadge
                                                             companyName={
@@ -720,17 +819,12 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                                         )}
                                                     </div>
 
-                                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                                        {renderInlineStatus(
-                                                            statusInfo,
-                                                            insurance?.expiry_date
-                                                        )}
-                                                        {renderPucPill(v.puc_expiry_date)}
-                                                    </div>
+                                                    {renderCompactActions(
+                                                        v,
+                                                        bannerTheme.ctaText,
+                                                        bannerTheme.ctaClass
+                                                    )}
                                                 </div>
-
-                                                {/* Zone 3: Action Footer */}
-                                                {renderCompactActions(v)}
                                             </div>
                                         );
                                     })}
