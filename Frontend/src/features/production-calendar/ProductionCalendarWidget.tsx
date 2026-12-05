@@ -30,7 +30,7 @@ import type {
 } from './productionCalendar.types';
 
 type DeadlineFilterTab = 'UPCOMING' | 'DUE_THIS_WEEK' | 'OVERDUE' | 'COMPLETED';
-type RightPanelMode = 'DEADLINES' | 'DETAIL' | 'FORM' | 'HOLIDAYS';
+type RightPanelMode = 'DEADLINES' | 'DAY' | 'DETAIL' | 'FORM' | 'HOLIDAYS';
 
 const WEEKDAY_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 
@@ -59,6 +59,7 @@ export const ProductionCalendarWidget: React.FC = () => {
     const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr);
     const [activeFilter, setActiveFilter] = useState<DeadlineFilterTab>('UPCOMING');
     const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('DEADLINES');
+    const [returnMode, setReturnMode] = useState<'DEADLINES' | 'DAY'>('DEADLINES');
 
     const [orders, setOrders] = useState<ProductionOrder[]>([]);
     const [holidays, setHolidays] = useState<FactoryHoliday[]>([]);
@@ -179,9 +180,22 @@ export const ProductionCalendarWidget: React.FC = () => {
         const now = new Date();
         setViewMonthDate(new Date(now.getFullYear(), now.getMonth(), 1));
         setSelectedDateStr(todayStr);
+        setRightPanelMode('DAY');
+        setReturnMode('DAY');
     };
 
-    const handleOpenOrderDetail = (order: ProductionOrder) => {
+    const handleSelectCalendarDate = (dateStr: string) => {
+        setSelectedDateStr(dateStr);
+        setReturnMode('DAY');
+        setRightPanelMode('DAY');
+        scrollPanelIntoViewOnMobile();
+    };
+
+    const handleOpenOrderDetail = (
+        order: ProductionOrder,
+        origin: 'DEADLINES' | 'DAY' = rightPanelMode === 'DAY' ? 'DAY' : 'DEADLINES'
+    ) => {
+        setReturnMode(origin);
         setSelectedOrderId(order._id);
         setRightPanelMode('DETAIL');
         scrollPanelIntoViewOnMobile();
@@ -206,6 +220,7 @@ export const ProductionCalendarWidget: React.FC = () => {
 
     const handleSelectSummaryFilter = (filter: DeadlineFilterTab) => {
         setActiveFilter((prev) => (prev === filter ? 'UPCOMING' : filter));
+        setReturnMode('DEADLINES');
         setRightPanelMode('DEADLINES');
     };
 
@@ -229,7 +244,7 @@ export const ProductionCalendarWidget: React.FC = () => {
             showToast(`Deleted order for ${order.customer_name}`, 'success');
             if (selectedOrderId === order._id) {
                 setSelectedOrderId(null);
-                setRightPanelMode('DEADLINES');
+                setRightPanelMode(returnMode);
             }
             fetchOverview();
         } catch (err) {
@@ -262,29 +277,90 @@ export const ProductionCalendarWidget: React.FC = () => {
     return (
         <section
             aria-label="Production Calendar"
-            className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200/80 dark:border-dark-border shadow-sm p-5 sm:p-6 mb-8"
+            className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200/80 dark:border-dark-border shadow-sm p-3.5 sm:p-4 mb-6"
         >
-            {/* Header Strip */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#1C47C5]/10 dark:bg-blue-950/60 text-[#1C47C5] dark:text-blue-400 flex items-center justify-center shrink-0">
-                        <Icons.Calendar className="w-5 h-5" />
+            {/* Compact Header + Slim KPI Summary Pills */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-950/60 text-[#1C47C5] dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Icons.Calendar className="w-4 h-4" />
                     </div>
                     <div>
-                        <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text leading-tight">
+                        <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-dark-text leading-tight">
                             Production Calendar
                         </h2>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Machine delivery countdowns excluding Sundays, National, Gujarat &amp; custom factory holidays
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Countdowns skip Sundays, National, Gujarat &amp; custom factory holidays
                         </p>
                     </div>
                 </div>
 
+                {/* Compact KPI Chips + Primary Actions */}
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
+                        onClick={() => handleSelectSummaryFilter('DUE_THIS_WEEK')}
+                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-all ${
+                            rightPanelMode === 'DEADLINES' && activeFilter === 'DUE_THIS_WEEK'
+                                ? 'border-[#1C47C5] bg-blue-50/70 dark:bg-blue-950/40 text-[#1C47C5] dark:text-blue-300'
+                                : 'border-gray-200 dark:border-dark-border bg-gray-50/70 dark:bg-dark-surface text-gray-700 dark:text-gray-200 hover:border-gray-300'
+                        }`}
+                    >
+                        <span className="w-2 h-2 rounded-full bg-[#1C47C5]" />
+                        <span>Due Week</span>
+                        <span className="font-mono font-extrabold text-sm">
+                            {String(summary.dueThisWeekCount).padStart(2, '0')}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => handleSelectSummaryFilter('OVERDUE')}
+                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-all ${
+                            rightPanelMode === 'DEADLINES' && activeFilter === 'OVERDUE'
+                                ? 'border-red-500 bg-red-50/80 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                                : 'border-gray-200 dark:border-dark-border bg-gray-50/70 dark:bg-dark-surface text-gray-700 dark:text-gray-200 hover:border-gray-300'
+                        }`}
+                    >
+                        <span
+                            className={`w-2 h-2 rounded-full ${
+                                summary.overdueCount > 0
+                                    ? 'bg-red-500 animate-pulse'
+                                    : 'bg-gray-300 dark:bg-gray-600'
+                            }`}
+                        />
+                        <span>Overdue</span>
+                        <span
+                            className={`font-mono font-extrabold text-sm ${
+                                summary.overdueCount > 0 ? 'text-red-600 dark:text-red-400' : ''
+                            }`}
+                        >
+                            {String(summary.overdueCount).padStart(2, '0')}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => handleSelectSummaryFilter('COMPLETED')}
+                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-all ${
+                            rightPanelMode === 'DEADLINES' && activeFilter === 'COMPLETED'
+                                ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                                : 'border-gray-200 dark:border-dark-border bg-gray-50/70 dark:bg-dark-surface text-gray-700 dark:text-gray-200 hover:border-gray-300'
+                        }`}
+                    >
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span>Completed</span>
+                        <span className="font-mono font-extrabold text-sm text-emerald-700 dark:text-emerald-400">
+                            {String(summary.completedCount).padStart(2, '0')}
+                        </span>
+                    </button>
+
+                    <div className="hidden sm:block w-px h-5 bg-gray-200 dark:bg-dark-border mx-0.5" />
+
+                    <button
+                        type="button"
                         onClick={handleOpenHolidays}
-                        className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 ${
+                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 ${
                             rightPanelMode === 'HOLIDAYS'
                                 ? 'border-violet-400 bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-700'
                                 : 'border-gray-200 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-border/50'
@@ -297,7 +373,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleOpenAddOrder}
-                        className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white shadow-sm transition-colors inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white shadow-xs transition-colors inline-flex items-center gap-1.5"
                     >
                         <Icons.Plus className="w-3.5 h-3.5" />
                         <span>Add Order</span>
@@ -305,127 +381,56 @@ export const ProductionCalendarWidget: React.FC = () => {
                 </div>
             </div>
 
-            {/* In-dashboard Approaching & Overdue Reminders */}
+            {/* Slim In-dashboard Reminders Strip */}
             {!loading && reminderItems.length > 0 && (
-                <div className="mb-5 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/25 px-3.5 py-2.5">
+                <div className="mb-3 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 mr-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 dark:text-amber-300">
                             <Icons.Bell className="w-3.5 h-3.5" />
-                            <span>Deadline Reminders:</span>
+                            <span>Due Alerts:</span>
                         </span>
                         {reminderItems.map(({ order, countdown }) => (
                             <button
                                 key={order._id}
                                 type="button"
-                                onClick={() => handleOpenOrderDetail(order)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-transform hover:scale-[1.01] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                onClick={() => handleOpenOrderDetail(order, 'DEADLINES')}
+                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-xs font-semibold transition-transform hover:scale-[1.01] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
                             >
                                 <span className="font-mono font-bold">
                                     {countdown.urgency === 'OVERDUE'
                                         ? `${countdown.paddedCountdown}d late`
                                         : countdown.urgency === 'DUE_TODAY'
                                         ? 'Due Today'
-                                        : `${countdown.paddedCountdown}d left`}
+                                        : `${countdown.paddedCountdown}d`}
                                 </span>
                                 <span className="text-gray-400 dark:text-gray-500">·</span>
-                                <span className="truncate max-w-[160px]">{order.customer_name}</span>
+                                <span className="truncate max-w-[150px]">{order.customer_name}</span>
                             </button>
                         ))}
                     </div>
                 </div>
             )}
 
-            {/* 3 Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                <button
-                    type="button"
-                    onClick={() => handleSelectSummaryFilter('DUE_THIS_WEEK')}
-                    className={`text-left p-3.5 rounded-xl border transition-all ${
-                        rightPanelMode === 'DEADLINES' && activeFilter === 'DUE_THIS_WEEK'
-                            ? 'border-[#1C47C5] bg-blue-50/60 dark:bg-blue-950/30 ring-1 ring-[#1C47C5]/30'
-                            : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
-                    }`}
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            Due This Week
-                        </span>
-                        <span className="w-2 h-2 rounded-full bg-[#1C47C5]" />
-                    </div>
-                    <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-dark-text font-mono">
-                        {String(summary.dueThisWeekCount).padStart(2, '0')}
-                    </p>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => handleSelectSummaryFilter('OVERDUE')}
-                    className={`text-left p-3.5 rounded-xl border transition-all ${
-                        rightPanelMode === 'DEADLINES' && activeFilter === 'OVERDUE'
-                            ? 'border-red-500 bg-red-50/70 dark:bg-red-950/35 ring-1 ring-red-500/30'
-                            : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
-                    }`}
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            Overdue Orders
-                        </span>
-                        <span
-                            className={`w-2 h-2 rounded-full ${
-                                summary.overdueCount > 0 ? 'bg-red-500 animate-pulse' : 'bg-gray-300 dark:bg-gray-600'
-                            }`}
-                        />
-                    </div>
-                    <p
-                        className={`mt-1 text-2xl font-bold font-mono ${
-                            summary.overdueCount > 0
-                                ? 'text-red-600 dark:text-red-400'
-                                : 'text-gray-900 dark:text-dark-text'
-                        }`}
-                    >
-                        {String(summary.overdueCount).padStart(2, '0')}
-                    </p>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => handleSelectSummaryFilter('COMPLETED')}
-                    className={`text-left p-3.5 rounded-xl border transition-all ${
-                        rightPanelMode === 'DEADLINES' && activeFilter === 'COMPLETED'
-                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/35 ring-1 ring-emerald-500/30'
-                            : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
-                    }`}
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            Completed Orders
-                        </span>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    </div>
-                    <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-mono">
-                        {String(summary.completedCount).padStart(2, '0')}
-                    </p>
-                </button>
-            </div>
-
             {loadError ? (
-                <div className="p-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/30 flex items-center justify-between gap-3">
-                    <span className="text-sm text-red-700 dark:text-red-300">{loadError}</span>
+                <div className="p-3 rounded-xl border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/30 flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                        {loadError}
+                    </span>
                     <button
                         type="button"
                         onClick={fetchOverview}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white"
+                        className="px-3 py-1 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white"
                     >
                         Retry
                     </button>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                    {/* Left: Monthly Calendar + Selected Day Agenda */}
-                    <div className="xl:col-span-7 space-y-4">
-                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-surface p-3.5 sm:p-4">
-                            {/* Calendar Navigation */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                    {/* Left (8 cols): Wide Readable Monthly Calendar ONLY (no duplicate bottom list) */}
+                    <div className="xl:col-span-8 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-surface p-3 sm:p-3.5 flex flex-col justify-between">
+                        <div>
+                            {/* Calendar Navigation + Color Legend inline on wide screens */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                                 <div className="flex items-center gap-1.5">
                                     <button
                                         type="button"
@@ -435,7 +440,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     >
                                         <Icons.ChevronLeft className="w-4 h-4" />
                                     </button>
-                                    <h3 className="text-sm font-bold text-gray-900 dark:text-dark-text min-w-[140px] text-center">
+                                    <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-dark-text min-w-[148px] text-center">
                                         {monthTitle}
                                     </h3>
                                     <button
@@ -451,21 +456,21 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={handleJumpToToday}
-                                    className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-dark-card dark:hover:bg-dark-border text-gray-700 dark:text-gray-200 transition-colors"
+                                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-dark-card dark:hover:bg-dark-border text-gray-700 dark:text-gray-200 transition-colors"
                                 >
                                     Today
                                 </button>
                             </div>
 
-                            {/* Weekday Header */}
+                            {/* Weekday Headers */}
                             <div className="grid grid-cols-7 gap-1 mb-1">
                                 {WEEKDAY_HEADERS.map((day, idx) => (
                                     <div
                                         key={day}
-                                        className={`text-center text-[11px] font-semibold py-1 ${
+                                        className={`text-center text-xs font-bold py-0.5 ${
                                             idx === 0
                                                 ? 'text-rose-500 dark:text-rose-400'
-                                                : 'text-gray-400 dark:text-gray-500'
+                                                : 'text-gray-500 dark:text-gray-400'
                                         }`}
                                     >
                                         {day}
@@ -473,7 +478,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 ))}
                             </div>
 
-                            {/* Calendar Day Grid */}
+                            {/* Monthly Calendar Grid (Larger Easy-to-Read Date Numbers) */}
                             <div className="grid grid-cols-7 gap-1">
                                 {calendarCells.map((cell) => {
                                     const holidayInfo = resolveDayHolidays(
@@ -490,18 +495,23 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         (o) => o.expected_completion_date === cell.dateStr
                                     );
                                     const hasOverdueDueHere = dueHereOrders.some(
-                                        (o) => o.status === 'ACTIVE' && o.expected_completion_date < todayStr
+                                        (o) =>
+                                            o.status === 'ACTIVE' &&
+                                            o.expected_completion_date < todayStr
                                     );
                                     const hasActiveDueHere = dueHereOrders.some(
-                                        (o) => o.status === 'ACTIVE' && o.expected_completion_date >= todayStr
+                                        (o) =>
+                                            o.status === 'ACTIVE' &&
+                                            o.expected_completion_date >= todayStr
                                     );
 
                                     const isToday = cell.dateStr === todayStr;
-                                    const isSelected = cell.dateStr === selectedDateStr;
+                                    const isSelected =
+                                        rightPanelMode === 'DAY' && cell.dateStr === selectedDateStr;
 
                                     let cellBg = 'bg-white dark:bg-dark-card';
                                     if (!cell.inCurrentMonth) {
-                                        cellBg = 'bg-gray-50/70 dark:bg-dark-surface/40 opacity-50';
+                                        cellBg = 'bg-gray-50/70 dark:bg-dark-surface/40 opacity-45';
                                     } else if (holidayInfo.customHoliday) {
                                         cellBg = 'bg-teal-50/70 dark:bg-teal-950/30';
                                     } else if (holidayInfo.nationalHoliday) {
@@ -529,23 +539,23 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             key={cell.dateStr}
                                             type="button"
                                             title={tooltipParts.join(' · ')}
-                                            onClick={() => setSelectedDateStr(cell.dateStr)}
-                                            className={`relative min-h-[54px] sm:min-h-[60px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition-all ${cellBg} ${
+                                            onClick={() => handleSelectCalendarDate(cell.dateStr)}
+                                            className={`relative min-h-[48px] sm:min-h-[52px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition-all ${cellBg} ${
                                                 isSelected
-                                                    ? 'border-[#1C47C5] ring-2 ring-[#1C47C5]/30 z-10'
+                                                    ? 'border-[#1C47C5] ring-2 ring-[#1C47C5]/35 z-10'
                                                     : isToday
-                                                    ? 'border-[#1C47C5]/70'
+                                                    ? 'border-[#1C47C5]/80'
                                                     : 'border-gray-100 dark:border-dark-border hover:border-gray-300 dark:hover:border-gray-600'
                                             }`}
                                         >
-                                            <div className="flex items-start justify-between gap-0.5 w-full">
+                                            <div className="flex items-start justify-between gap-1 w-full">
                                                 <span
-                                                    className={`text-xs font-bold leading-none ${
+                                                    className={`text-sm sm:text-base font-extrabold leading-none ${
                                                         isToday
                                                             ? 'px-1.5 py-0.5 rounded-md bg-[#1C47C5] text-white'
                                                             : holidayInfo.isSunday
                                                             ? 'text-rose-600 dark:text-rose-400'
-                                                            : 'text-gray-800 dark:text-dark-text'
+                                                            : 'text-slate-900 dark:text-white'
                                                     }`}
                                                 >
                                                     {cell.dayNumber}
@@ -553,7 +563,7 @@ export const ProductionCalendarWidget: React.FC = () => {
 
                                                 {dueHereOrders.length > 0 && (
                                                     <span
-                                                        className={`w-2 h-2 rounded-full shrink-0 ${
+                                                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                                                             hasOverdueDueHere
                                                                 ? 'bg-red-500'
                                                                 : hasActiveDueHere
@@ -567,7 +577,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             <div className="space-y-0.5 w-full">
                                                 {holidayInfo.labels.length > 0 && (
                                                     <div
-                                                        className={`truncate text-[9px] font-semibold px-1 rounded ${
+                                                        className={`truncate text-[10px] font-semibold px-1 rounded leading-tight ${
                                                             holidayInfo.customHoliday
                                                                 ? 'text-teal-700 dark:text-teal-300 bg-teal-100/80 dark:bg-teal-900/50'
                                                                 : holidayInfo.nationalHoliday
@@ -582,7 +592,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 {activeSpanOrders.length > 0 && (
                                                     <div className="flex items-center gap-1">
                                                         <span className="h-1.5 flex-1 rounded-full bg-[#1C47C5]/80 dark:bg-blue-400/80" />
-                                                        <span className="text-[9px] font-bold text-[#1C47C5] dark:text-blue-300 leading-none">
+                                                        <span className="text-[10px] font-bold text-[#1C47C5] dark:text-blue-300 leading-none">
                                                             {activeSpanOrders.length}
                                                         </span>
                                                     </div>
@@ -592,135 +602,45 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     );
                                 })}
                             </div>
-
-                            {/* Color Legend */}
-                            <div className="mt-3 pt-3 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-gray-500 dark:text-gray-400">
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-3 h-1.5 rounded-full bg-[#1C47C5]" />
-                                    Schedule
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                                    Due Date
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-red-500" />
-                                    Overdue
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-300" />
-                                    National
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded bg-violet-100 border border-violet-300" />
-                                    Gujarat
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded bg-teal-100 border border-teal-300" />
-                                    Factory
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded bg-rose-100 border border-rose-300" />
-                                    Sunday
-                                </span>
-                            </div>
                         </div>
 
-                        {/* Selected Date Schedule Drawer */}
-                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h4 className="text-xs font-bold uppercase tracking-wide text-gray-800 dark:text-dark-text">
-                                        {formatDisplayDate(selectedDateStr)}
-                                    </h4>
-                                    {selectedDateHolidayInfo.isSunday && (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                                            Sunday Off
-                                        </span>
-                                    )}
-                                    {selectedDateHolidayInfo.labels.map((label) => (
-                                        <span
-                                            key={label}
-                                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
-                                        >
-                                            {label}
-                                        </span>
-                                    ))}
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                                        {selectedDateOrders.length}{' '}
-                                        {selectedDateOrders.length === 1 ? 'order' : 'orders'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={handleOpenAddOrder}
-                                        className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-[#1C47C5] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
-                                    >
-                                        + Add
-                                    </button>
-                                </div>
-                            </div>
-
-                            {selectedDateOrders.length === 0 ? (
-                                <p className="text-xs text-gray-500 dark:text-gray-400 py-1">
-                                    No production orders scheduled on this date.
-                                </p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {selectedDateOrders.map(({ order, countdown }) => {
-                                        const isDueOnSelected =
-                                            order.expected_completion_date === selectedDateStr;
-                                        const isActiveInPanel =
-                                            rightPanelMode === 'DETAIL' &&
-                                            selectedOrderId === order._id;
-                                        return (
-                                            <button
-                                                key={order._id}
-                                                type="button"
-                                                onClick={() => handleOpenOrderDetail(order)}
-                                                className={`w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border transition-colors flex items-center justify-between gap-3 ${
-                                                    isActiveInPanel
-                                                        ? 'border-[#1C47C5] ring-1 ring-[#1C47C5]/30'
-                                                        : 'border-gray-200/80 dark:border-dark-border hover:border-[#1C47C5]/60'
-                                                }`}
-                                            >
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm font-semibold text-gray-900 dark:text-dark-text truncate">
-                                                            {order.customer_name}
-                                                        </span>
-                                                        {isDueOnSelected && (
-                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                                                                Due Date
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                                                        {order.location || 'No location'} ·{' '}
-                                                        {formatShortDate(order.start_date)} →{' '}
-                                                        {formatShortDate(order.expected_completion_date)}
-                                                    </p>
-                                                </div>
-
-                                                <span
-                                                    className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold font-mono ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
-                                                >
-                                                    {countdown.paddedCountdown}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
+                        {/* Compact Color Legend */}
+                        <div className="mt-2.5 pt-2 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-3 h-1.5 rounded-full bg-[#1C47C5]" />
+                                Schedule
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                                Due
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-red-500" />
+                                Overdue
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-300" />
+                                National
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded bg-violet-100 border border-violet-300" />
+                                Gujarat
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded bg-teal-100 border border-teal-300" />
+                                Factory
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded bg-rose-100 border border-rose-300" />
+                                Sunday
+                            </span>
                         </div>
                     </div>
 
-                    {/* Right: Inline Dynamic Workspace (Deadlines / Detail / Form / Holidays) */}
+                    {/* Right (4 cols): Single Unified Workspace (Deadlines | Clicked Day | Detail | Form | Holidays) */}
                     <div
                         ref={rightPanelRef}
-                        className="xl:col-span-5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface p-3.5 sm:p-4 flex flex-col"
+                        className="xl:col-span-4 rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3.5 flex flex-col"
                     >
                         {rightPanelMode === 'FORM' ? (
                             <ProductionOrderFormPanel
@@ -729,7 +649,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 customHolidayMap={customHolidayMap}
                                 onCancel={() => {
                                     setEditingOrder(null);
-                                    setRightPanelMode(selectedOrder ? 'DETAIL' : 'DEADLINES');
+                                    setRightPanelMode(selectedOrder ? 'DETAIL' : returnMode);
                                 }}
                                 onSuccess={handleOrderSaved}
                             />
@@ -740,7 +660,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 customHolidayMap={customHolidayMap}
                                 onBack={() => {
                                     setSelectedOrderId(null);
-                                    setRightPanelMode('DEADLINES');
+                                    setRightPanelMode(returnMode);
                                 }}
                                 onEdit={handleOpenEditOrder}
                                 onDelete={handleDeleteOrder}
@@ -753,26 +673,138 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 onBack={() => setRightPanelMode('DEADLINES')}
                                 onChanged={fetchOverview}
                             />
+                        ) : rightPanelMode === 'DAY' ? (
+                            <>
+                                {/* Clicked Date Schedule Header */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setReturnMode('DEADLINES');
+                                                setRightPanelMode('DEADLINES');
+                                            }}
+                                            title="Back to All Deadlines"
+                                            className="p-1.5 rounded-lg border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-dark-card transition-colors shrink-0"
+                                        >
+                                            <Icons.ArrowLeft className="w-3.5 h-3.5" />
+                                        </button>
+                                        <div className="min-w-0">
+                                            <h3 className="text-sm font-bold text-gray-900 dark:text-dark-text truncate">
+                                                {formatDisplayDate(selectedDateStr)}
+                                            </h3>
+                                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                                {selectedDateHolidayInfo.isSunday && (
+                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                                        Sunday Off
+                                                    </span>
+                                                )}
+                                                {selectedDateHolidayInfo.labels.map((label) => (
+                                                    <span
+                                                        key={label}
+                                                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
+                                                    >
+                                                        {label}
+                                                    </span>
+                                                ))}
+                                                {!selectedDateHolidayInfo.isNonWorking && (
+                                                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                                        {selectedDateOrders.length}{' '}
+                                                        {selectedDateOrders.length === 1
+                                                            ? 'order scheduled'
+                                                            : 'orders scheduled'}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenAddOrder}
+                                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1C47C5] hover:bg-[#16389E] text-white transition-colors shrink-0"
+                                    >
+                                        + Add
+                                    </button>
+                                </div>
+
+                                {selectedDateOrders.length === 0 ? (
+                                    <div className="py-8 text-center space-y-2">
+                                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                            No production orders scheduled for {formatDisplayDate(selectedDateStr)}.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setRightPanelMode('DEADLINES')}
+                                            className="px-3 py-1 text-xs font-semibold rounded-lg border border-gray-200 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-dark-card transition-colors"
+                                        >
+                                            View All Deadlines
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                                        {selectedDateOrders.map(({ order, countdown }) => {
+                                            const isDueOnSelected =
+                                                order.expected_completion_date === selectedDateStr;
+                                            return (
+                                                <button
+                                                    key={order._id}
+                                                    type="button"
+                                                    onClick={() => handleOpenOrderDetail(order, 'DAY')}
+                                                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border border-gray-200/80 dark:border-dark-border hover:border-[#1C47C5]/60 transition-colors flex items-center justify-between gap-3"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-sm font-bold text-gray-900 dark:text-dark-text truncate">
+                                                                {order.customer_name}
+                                                            </span>
+                                                            {isDueOnSelected && (
+                                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                                    Due Date
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                                            {order.location || 'No location'} ·{' '}
+                                                            {formatShortDate(order.start_date)} →{' '}
+                                                            {formatDisplayDate(
+                                                                order.expected_completion_date
+                                                            )}
+                                                        </p>
+                                                    </div>
+
+                                                    <span
+                                                        className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-extrabold font-mono ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                                    >
+                                                        {countdown.paddedCountdown}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </>
                         ) : (
                             <>
-                                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                {/* Default View: All Order Deadlines */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                                     <h3 className="text-sm font-bold text-gray-900 dark:text-dark-text">
                                         Order Deadlines
                                     </h3>
                                     <div className="flex flex-wrap items-center gap-1">
                                         {(
                                             [
-                                                ['UPCOMING', 'All Active'],
-                                                ['DUE_THIS_WEEK', 'This Week'],
+                                                ['UPCOMING', 'Active'],
+                                                ['DUE_THIS_WEEK', 'Week'],
                                                 ['OVERDUE', 'Overdue'],
-                                                ['COMPLETED', 'Completed']
+                                                ['COMPLETED', 'Done']
                                             ] as [DeadlineFilterTab, string][]
                                         ).map(([tabKey, tabLabel]) => (
                                             <button
                                                 key={tabKey}
                                                 type="button"
                                                 onClick={() => setActiveFilter(tabKey)}
-                                                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                                                className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-colors ${
                                                     activeFilter === tabKey
                                                         ? 'bg-[#1C47C5] text-white'
                                                         : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-dark-card'
@@ -785,13 +817,13 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 </div>
 
                                 {loading ? (
-                                    <div className="py-10 flex items-center justify-center text-gray-400 text-sm gap-2">
+                                    <div className="py-8 flex items-center justify-center text-gray-400 text-xs gap-2">
                                         <Icons.Loader className="w-4 h-4 animate-spin" />
                                         <span>Loading schedules...</span>
                                     </div>
                                 ) : filteredListOrders.length === 0 ? (
-                                    <div className="py-10 text-center space-y-2">
-                                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    <div className="py-8 text-center space-y-2">
+                                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
                                             No production orders in this view.
                                         </p>
                                         {activeFilter === 'UPCOMING' && (
@@ -805,20 +837,22 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                                         {filteredListOrders.map(({ order, countdown }) => (
                                             <button
                                                 key={order._id}
                                                 type="button"
-                                                onClick={() => handleOpenOrderDetail(order)}
-                                                className="w-full text-left p-3 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-card hover:border-[#1C47C5]/60 transition-all group"
+                                                onClick={() =>
+                                                    handleOpenOrderDetail(order, 'DEADLINES')
+                                                }
+                                                className="w-full text-left p-2.5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-card hover:border-[#1C47C5]/60 transition-all group"
                                             >
-                                                <div className="flex items-start justify-between gap-3">
+                                                <div className="flex items-start justify-between gap-2.5">
                                                     <div className="min-w-0 flex-1">
                                                         <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 transition-colors">
                                                             {order.customer_name}
                                                         </p>
-                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                                                             {order.location && (
                                                                 <span className="inline-flex items-center gap-1">
                                                                     <Icons.MapPin className="w-3 h-3" />
@@ -832,34 +866,32 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <p className="mt-1.5 text-[11px] font-medium text-gray-600 dark:text-gray-300">
+                                                        <p className="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
                                                             {formatShortDate(order.start_date)} →{' '}
-                                                            <span className="font-semibold">
-                                                                {formatDisplayDate(
-                                                                    order.expected_completion_date
-                                                                )}
-                                                            </span>
+                                                            {formatDisplayDate(
+                                                                order.expected_completion_date
+                                                            )}
                                                         </p>
                                                         {order.notes && (
-                                                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
+                                                            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
                                                                 {order.notes}
                                                             </p>
                                                         )}
                                                     </div>
 
                                                     <div
-                                                        className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-center min-w-[66px] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                                        className={`shrink-0 px-2.5 py-1 rounded-xl border text-center min-w-[58px] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
                                                     >
                                                         <div className="text-base font-extrabold font-mono leading-none">
                                                             {countdown.paddedCountdown}
                                                         </div>
-                                                        <div className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
+                                                        <div className="text-[10px] font-bold uppercase tracking-wider mt-0.5">
                                                             {countdown.urgency === 'OVERDUE'
-                                                                ? 'Overdue'
+                                                                ? 'Late'
                                                                 : countdown.urgency === 'DUE_TODAY'
                                                                 ? 'Today'
                                                                 : countdown.urgency === 'COMPLETED'
-                                                                ? 'Closed'
+                                                                ? 'Done'
                                                                 : 'Days'}
                                                         </div>
                                                     </div>
