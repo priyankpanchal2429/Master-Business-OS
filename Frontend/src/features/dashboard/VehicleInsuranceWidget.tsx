@@ -121,7 +121,7 @@ const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
     const displayTitle = cleanVehicleDisplayName(vehicle.nickname);
 
     return (
-        <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/40 dark:border-white/10 shadow-xs shrink-0 transition-transform duration-200 hover:scale-105">
+        <div className="relative w-20 h-14 rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/60 dark:border-white/10 shadow-xs shrink-0 transition-transform duration-200 hover:scale-105">
             {asset.imageUrl ? (
                 <img
                     src={asset.imageUrl}
@@ -385,43 +385,54 @@ export const VehicleInsuranceWidget: React.FC = () => {
         );
     };
 
-    const renderCompactActions = (v: IVehicle) => (
-        <div className="flex items-center gap-1 shrink-0">
-            <button
-                type="button"
-                onClick={() => setRenewingVehicle(v)}
-                className="px-2.5 py-1 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-lg text-xs font-bold shadow-xs inline-flex items-center gap-1 transition-all active:scale-95"
-                title="Log new policy renewal"
-            >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Renew
-            </button>
-            <button
-                type="button"
-                onClick={() => setHistoryVehicle(v)}
-                className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
-                title="View all past payments"
-            >
-                <History className="w-4 h-4" />
-            </button>
-            <button
-                type="button"
-                onClick={() => setEditingVehicle(v)}
-                className="p-1.5 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
-                title="Edit vehicle details"
-            >
-                <Edit2 className="w-4 h-4" />
-            </button>
-            <button
-                type="button"
-                onClick={() => setDeletingVehicleId(v._id)}
-                className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
-                title="Delete vehicle"
-            >
-                <Trash2 className="w-4 h-4" />
-            </button>
-        </div>
-    );
+    const renderCompactActions = (v: IVehicle) => {
+        const labelPrefix = cleanVehicleDisplayName(v.nickname) || v.registration_number;
+
+        return (
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+                <div className="flex items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={() => setHistoryVehicle(v)}
+                        aria-label={`View payment history for ${labelPrefix}`}
+                        className="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                        title="View all past payments"
+                    >
+                        <History className="w-4 h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setEditingVehicle(v)}
+                        aria-label={`Edit details for ${labelPrefix}`}
+                        className="p-2 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                        title="Edit vehicle details"
+                    >
+                        <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDeletingVehicleId(v._id)}
+                        aria-label={`Delete ${labelPrefix}`}
+                        className="p-2 text-slate-400 hover:text-red-500 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
+                        title="Delete vehicle"
+                    >
+                        <Trash2 className="w-4 h-4" />
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setRenewingVehicle(v)}
+                    aria-label={`Renew policy for ${labelPrefix}`}
+                    className="min-h-[36px] px-3.5 py-1.5 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/70"
+                    title="Log new policy renewal"
+                >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Renew Policy
+                </button>
+            </div>
+        );
+    };
 
     const showVehiclesPane = activeFilter !== 'ELECTRICITY';
     const showElectricityPane = activeFilter !== 'VEHICLES';
@@ -646,7 +657,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="space-y-2.5">
+                                <div className="space-y-3">
                                     {vehicles.map(v => {
                                         const insurance = v.current_insurance;
                                         const statusInfo = calculateInsuranceStatus(
@@ -658,53 +669,57 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                         return (
                                             <div
                                                 key={v._id}
-                                                className="rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card p-3 space-y-2.5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+                                                className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-bg/85 p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                                             >
-                                                {/* Row 1: Preview + Plate + Name + Insurer vs Premium + YoY */}
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                {/* Zone 1: Identity vs Annual Premium KPI */}
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
                                                         <VehicleThumbnail vehicle={v} />
-                                                        <div className="min-w-0">
-                                                            <div className="flex flex-wrap items-center gap-2">
-                                                                <IndianLicensePlate
-                                                                    registrationNumber={
-                                                                        v.registration_number
-                                                                    }
-                                                                />
-                                                                <h5 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                                                                    {displayTitle}
-                                                                </h5>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                                                <InsurerLogoBadge
-                                                                    companyName={
-                                                                        insurance?.insurance_company
-                                                                    }
-                                                                />
-                                                                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                                                                    {insurance?.insurance_company ||
-                                                                        'Not Recorded'}
-                                                                </span>
-                                                                <span className="text-[11px] font-medium text-slate-400">
-                                                                    ·
-                                                                </span>
-                                                                {renderPolicyCopyButton(
-                                                                    insurance?.policy_number
-                                                                )}
-                                                            </div>
+                                                        <div className="min-w-0 space-y-1.5">
+                                                            <h5 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight truncate leading-tight">
+                                                                {displayTitle}
+                                                            </h5>
+                                                            <IndianLicensePlate
+                                                                registrationNumber={
+                                                                    v.registration_number
+                                                                }
+                                                            />
                                                         </div>
                                                     </div>
 
-                                                    <div className="text-right shrink-0">
-                                                        <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                                                    <div className="text-right shrink-0 ml-auto">
+                                                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                                            Annual Premium
+                                                        </div>
+                                                        <div className="mt-1 font-['Outfit',sans-serif] text-2xl sm:text-[28px] font-extrabold tabular-nums text-slate-900 dark:text-white tracking-tight leading-none">
                                                             ₹{yoy.thisYearPaid.toLocaleString('en-IN')}
                                                         </div>
-                                                        <div className="mt-1">{renderYoYText(v)}</div>
+                                                        <div className="mt-1.5 flex justify-end">
+                                                            {renderYoYText(v)}
+                                                        </div>
                                                     </div>
                                                 </div>
 
-                                                {/* Row 2: Status + Expiry + PUC vs Action Buttons */}
-                                                <div className="pt-2 border-t border-slate-100 dark:border-dark-border flex flex-wrap items-center justify-between gap-2">
+                                                {/* Zone 2: Policy & Compliance Strip */}
+                                                <div className="rounded-xl bg-slate-50 dark:bg-dark-bg/70 border border-slate-200/70 dark:border-dark-border px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                                                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                                        <InsurerLogoBadge
+                                                            companyName={
+                                                                insurance?.insurance_company
+                                                            }
+                                                        />
+                                                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                                                            {insurance?.insurance_company ||
+                                                                'Not Recorded'}
+                                                        </span>
+                                                        <span className="text-[11px] font-medium text-slate-400">
+                                                            ·
+                                                        </span>
+                                                        {renderPolicyCopyButton(
+                                                            insurance?.policy_number
+                                                        )}
+                                                    </div>
+
                                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                         {renderInlineStatus(
                                                             statusInfo,
@@ -712,9 +727,10 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                                         )}
                                                         {renderPucPill(v.puc_expiry_date)}
                                                     </div>
-
-                                                    {renderCompactActions(v)}
                                                 </div>
+
+                                                {/* Zone 3: Action Footer */}
+                                                {renderCompactActions(v)}
                                             </div>
                                         );
                                     })}
