@@ -84,7 +84,7 @@ const InsurerLogoBadge: React.FC<{ companyName?: string }> = ({ companyName }) =
 
     if (logoUrl && !imgFailed) {
         return (
-            <div className="w-6 h-6 rounded-md p-0.5 bg-white border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-6 h-6 rounded-md p-0.5 bg-white dark:bg-slate-100 border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 overflow-hidden">
                 <img
                     src={logoUrl}
                     alt={displayName}
@@ -104,7 +104,7 @@ const InsurerLogoBadge: React.FC<{ companyName?: string }> = ({ companyName }) =
 
 // Readable Indian HSRP License Plate pill
 const IndianLicensePlate: React.FC<{ registrationNumber: string }> = ({ registrationNumber }) => (
-    <div className="inline-flex items-stretch rounded-md overflow-hidden border border-slate-300 dark:border-slate-500 bg-white shadow-2xs select-all shrink-0">
+    <div className="inline-flex items-stretch rounded-md overflow-hidden border border-slate-300 dark:border-slate-500 bg-white dark:bg-slate-100 shadow-2xs select-all shrink-0">
         <div className="bg-blue-700 px-1.5 flex items-center justify-center font-black text-white text-[8px] leading-none tracking-tighter">
             IND
         </div>
@@ -614,7 +614,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 <div className={`grid ${gridColumnsClass} gap-3.5 items-start`}>
                     {/* LEFT PART: Fleet Insurance */}
                     {showVehiclesPane && (
-                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3">
+                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
                             <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                                 <div className="flex items-center gap-2">
                                     <Car className="w-4 h-4 text-[#1C47C5] dark:text-blue-400" />
@@ -725,7 +725,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
                     {/* RIGHT PART: Electricity & Utility Bills */}
                     {showElectricityPane && (
-                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3">
+                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
                             <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                                 <div className="flex items-center gap-2">
                                     <Zap className="w-4 h-4 text-amber-500" />

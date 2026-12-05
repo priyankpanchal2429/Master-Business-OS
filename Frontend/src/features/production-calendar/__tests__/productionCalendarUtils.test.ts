@@ -144,10 +144,10 @@ describe('productionCalendarUtils', () => {
     });
 
     it('resolves festival-specific icons and colors for National, Gujarat, and Custom holidays', () => {
-        expect(resolveHolidayVisualStyle('Christmas').icon).toBe('🎄');
-        expect(resolveHolidayVisualStyle('Makar Sankranti (Uttarayan)').icon).toBe('🪁');
-        expect(resolveHolidayVisualStyle('Diwali').icon).toBe('🪔');
-        expect(resolveHolidayVisualStyle('Republic Day').icon).toBe('🇮🇳');
-        expect(resolveHolidayVisualStyle('Factory Shutdown', true).icon).toBe('🏭');
+        expect(resolveHolidayVisualStyle('Christmas').iconKey).toBe('christmas_tree');
+        expect(resolveHolidayVisualStyle('Makar Sankranti (Uttarayan)').iconKey).toBe('kite');
+        expect(resolveHolidayVisualStyle('Diwali').iconKey).toBe('diya_lamp');
+        expect(resolveHolidayVisualStyle('Republic Day').iconKey).toBe('tricolor_emblem');
+        expect(resolveHolidayVisualStyle('Factory Shutdown', true).iconKey).toBe('factory');
     });
 });

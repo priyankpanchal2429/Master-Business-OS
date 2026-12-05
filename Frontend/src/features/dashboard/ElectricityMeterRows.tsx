@@ -129,9 +129,13 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                                         >
                                             {discom.shortCode}
                                         </span>
-                                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
-                                            {m.provider}
-                                        </span>
+                                        {m.provider &&
+                                            m.provider.trim().toLowerCase() !==
+                                                discom.shortCode.trim().toLowerCase() && (
+                                                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
+                                                    {m.provider}
+                                                </span>
+                                            )}
                                     </div>
                                 </div>
                             </div>

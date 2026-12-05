@@ -1,4 +1,5 @@
 import { getHolidayEntriesForDate } from '../payroll/holiday-utils';
+import type { HolidayIconKey } from './HolidayIcon';
 import type {
     CalendarGridCell,
     DayHolidayInfo,
@@ -333,7 +334,7 @@ export function buildMonthGridCells(year: number, monthIndex: number): CalendarG
 }
 
 export interface HolidayVisualStyle {
-    icon: string;
+    iconKey: HolidayIconKey;
     cellBgClass: string;
     badgeClass: string;
 }
@@ -345,19 +346,19 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['christmas'],
         style: {
-            icon: '🎄',
+            iconKey: 'christmas_tree',
             cellBgClass:
                 'bg-gradient-to-br from-red-50 via-white to-emerald-50 dark:from-red-950/35 dark:via-dark-card dark:to-emerald-950/35 border-red-200/80 dark:border-emerald-800/60',
             badgeClass:
-                'bg-gradient-to-r from-red-100 via-rose-50 to-emerald-100 text-red-800 dark:from-red-900/60 dark:to-emerald-900/60 dark:text-emerald-200 border border-red-200/60 dark:border-emerald-800/50'
+                'bg-gradient-to-r from-red-100 via-rose-50 to-emerald-100 text-red-800 dark:from-red-900/60 dark:via-dark-card dark:to-emerald-900/60 dark:text-emerald-200 border border-red-200/60 dark:border-emerald-800/50'
         }
     },
     {
         keywords: ['good friday'],
         style: {
-            icon: '✝️',
+            iconKey: 'cross',
             cellBgClass:
-                'bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-indigo-950/35 dark:to-purple-950/35 border-indigo-200/80 dark:border-indigo-900/50',
+                'bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-indigo-950/35 dark:via-dark-card dark:to-purple-950/35 border-indigo-200/80 dark:border-indigo-900/50',
             badgeClass:
                 'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
         }
@@ -365,28 +366,28 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['republic day', 'independence day', 'gandhi jayanti', 'sardar patel'],
         style: {
-            icon: '🇮🇳',
+            iconKey: 'tricolor_emblem',
             cellBgClass:
                 'bg-gradient-to-br from-orange-50 via-white to-emerald-50 dark:from-orange-950/30 dark:via-dark-card dark:to-emerald-950/30 border-orange-200/80 dark:border-emerald-800/50',
             badgeClass:
-                'bg-gradient-to-r from-orange-100 via-white to-emerald-100 text-orange-900 dark:from-orange-900/50 dark:to-emerald-900/50 dark:text-orange-100 border border-orange-200/70'
+                'bg-gradient-to-r from-orange-100 via-white to-emerald-100 text-orange-900 dark:from-orange-900/50 dark:via-dark-card dark:to-emerald-900/50 dark:text-orange-100 border border-orange-200/70 dark:border-emerald-800/50'
         }
     },
     {
         keywords: ['uttarayan', 'sankranti'],
         style: {
-            icon: '🪁',
+            iconKey: 'kite',
             cellBgClass:
-                'bg-gradient-to-br from-sky-50 via-white to-cyan-50 dark:from-sky-950/35 dark:to-cyan-950/35 border-sky-200/80 dark:border-sky-900/50',
+                'bg-gradient-to-br from-sky-50 via-white to-cyan-50 dark:from-sky-950/35 dark:via-dark-card dark:to-cyan-950/35 border-sky-200/80 dark:border-sky-900/50',
             badgeClass: 'text-sky-800 dark:text-sky-200 bg-sky-100/90 dark:bg-sky-900/60'
         }
     },
     {
         keywords: ['holi', 'dhuleti'],
         style: {
-            icon: '🎨',
+            iconKey: 'holi_palette',
             cellBgClass:
-                'bg-gradient-to-br from-fuchsia-50 via-pink-50 to-amber-50 dark:from-fuchsia-950/35 dark:to-amber-950/30 border-fuchsia-200/80 dark:border-fuchsia-900/50',
+                'bg-gradient-to-br from-fuchsia-50 via-pink-50 to-amber-50 dark:from-fuchsia-950/35 dark:via-dark-card dark:to-amber-950/30 border-fuchsia-200/80 dark:border-fuchsia-900/50',
             badgeClass:
                 'bg-gradient-to-r from-fuchsia-100 to-amber-100 text-fuchsia-800 dark:from-fuchsia-900/60 dark:to-amber-900/50 dark:text-fuchsia-200'
         }
@@ -394,18 +395,18 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['raksha bandhan'],
         style: {
-            icon: '🧵',
+            iconKey: 'rakhi_ribbon',
             cellBgClass:
-                'bg-gradient-to-br from-pink-50 via-white to-amber-50 dark:from-pink-950/35 dark:to-amber-950/25 border-pink-200/80 dark:border-pink-900/50',
+                'bg-gradient-to-br from-pink-50 via-white to-amber-50 dark:from-pink-950/35 dark:via-dark-card dark:to-amber-950/25 border-pink-200/80 dark:border-pink-900/50',
             badgeClass: 'text-pink-800 dark:text-pink-200 bg-pink-100/90 dark:bg-pink-900/60'
         }
     },
     {
         keywords: ['diwali', 'bestu varas', 'gujarati new year', 'bhai dooj', 'bhai bij'],
         style: {
-            icon: '🪔',
+            iconKey: 'diya_lamp',
             cellBgClass:
-                'bg-gradient-to-br from-amber-50 via-yellow-50/70 to-orange-50 dark:from-amber-950/35 dark:to-orange-950/30 border-amber-200/85 dark:border-amber-800/60',
+                'bg-gradient-to-br from-amber-50 via-yellow-50/70 to-orange-50 dark:from-amber-950/35 dark:via-dark-card dark:to-orange-950/30 border-amber-200/85 dark:border-amber-800/60',
             badgeClass:
                 'bg-gradient-to-r from-amber-100 to-orange-100 text-amber-900 dark:from-amber-900/60 dark:to-orange-900/60 dark:text-amber-200'
         }
@@ -413,9 +414,9 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['dussehra'],
         style: {
-            icon: '🏹',
+            iconKey: 'dussehra_bow',
             cellBgClass:
-                'bg-gradient-to-br from-orange-50 via-amber-50/70 to-red-50 dark:from-orange-950/30 dark:to-red-950/25 border-orange-200/80 dark:border-orange-900/50',
+                'bg-gradient-to-br from-orange-50 via-amber-50/70 to-red-50 dark:from-orange-950/30 dark:via-dark-card dark:to-red-950/25 border-orange-200/80 dark:border-orange-900/50',
             badgeClass:
                 'text-orange-800 dark:text-orange-200 bg-orange-100/90 dark:bg-orange-900/60'
         }
@@ -423,18 +424,18 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['eid', 'muharram', 'milad'],
         style: {
-            icon: '🌙',
+            iconKey: 'crescent_moon',
             cellBgClass:
-                'bg-gradient-to-br from-cyan-50 via-teal-50/70 to-emerald-50 dark:from-cyan-950/35 dark:to-emerald-950/35 border-cyan-200/80 dark:border-cyan-900/50',
+                'bg-gradient-to-br from-cyan-50 via-teal-50/70 to-emerald-50 dark:from-cyan-950/35 dark:via-dark-card dark:to-emerald-950/35 border-cyan-200/80 dark:border-cyan-900/50',
             badgeClass: 'text-cyan-800 dark:text-cyan-200 bg-cyan-100/90 dark:bg-cyan-900/60'
         }
     },
     {
         keywords: ['janmashtami'],
         style: {
-            icon: '🦚',
+            iconKey: 'flute_feather',
             cellBgClass:
-                'bg-gradient-to-br from-indigo-50 via-blue-50/70 to-amber-50 dark:from-indigo-950/35 dark:to-amber-950/25 border-indigo-200/80 dark:border-indigo-900/50',
+                'bg-gradient-to-br from-indigo-50 via-blue-50/70 to-amber-50 dark:from-indigo-950/35 dark:via-dark-card dark:to-amber-950/25 border-indigo-200/80 dark:border-indigo-900/50',
             badgeClass:
                 'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
         }
@@ -442,9 +443,9 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['ganesh'],
         style: {
-            icon: '🐘',
+            iconKey: 'ganesh_lotus',
             cellBgClass:
-                'bg-gradient-to-br from-purple-50 via-rose-50/60 to-amber-50 dark:from-purple-950/35 dark:to-amber-950/25 border-purple-200/80 dark:border-purple-900/50',
+                'bg-gradient-to-br from-purple-50 via-rose-50/60 to-amber-50 dark:from-purple-950/35 dark:via-dark-card dark:to-amber-950/25 border-purple-200/80 dark:border-purple-900/50',
             badgeClass:
                 'text-purple-800 dark:text-purple-200 bg-purple-100/90 dark:bg-purple-900/60'
         }
@@ -452,9 +453,9 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['shivaratri', 'ram navami', 'mahavir', 'guru nanak', 'ambedkar'],
         style: {
-            icon: '🛕',
+            iconKey: 'temple_arch',
             cellBgClass:
-                'bg-gradient-to-br from-violet-50 via-white to-amber-50/70 dark:from-violet-950/35 dark:to-amber-950/25 border-violet-200/80 dark:border-violet-900/50',
+                'bg-gradient-to-br from-violet-50 via-white to-amber-50/70 dark:from-violet-950/35 dark:via-dark-card dark:to-amber-950/25 border-violet-200/80 dark:border-violet-900/50',
             badgeClass:
                 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
         }
@@ -462,9 +463,9 @@ const HOLIDAY_THEME_TABLE: Array<{
     {
         keywords: ['gujarat foundation', 'cheti chand', 'parsi', 'samvatsari'],
         style: {
-            icon: '✨',
+            iconKey: 'gujarat_spark',
             cellBgClass:
-                'bg-gradient-to-br from-violet-50 via-fuchsia-50/60 to-pink-50 dark:from-violet-950/35 dark:to-pink-950/25 border-violet-200/80 dark:border-violet-900/50',
+                'bg-gradient-to-br from-violet-50 via-fuchsia-50/60 to-pink-50 dark:from-violet-950/35 dark:via-dark-card dark:to-pink-950/25 border-violet-200/80 dark:border-violet-900/50',
             badgeClass:
                 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
         }
@@ -472,13 +473,13 @@ const HOLIDAY_THEME_TABLE: Array<{
 ];
 
 const CUSTOM_FACTORY_HOLIDAY_STYLE: HolidayVisualStyle = {
-    icon: '🏭',
+    iconKey: 'factory',
     cellBgClass: 'bg-teal-50/85 dark:bg-teal-950/35 border-teal-200/80 dark:border-teal-900/50',
     badgeClass: 'text-teal-800 dark:text-teal-200 bg-teal-100/90 dark:bg-teal-900/60'
 };
 
 const DEFAULT_STATUTORY_HOLIDAY_STYLE: HolidayVisualStyle = {
-    icon: '🎉',
+    iconKey: 'celebration',
     cellBgClass:
         'bg-emerald-50/85 dark:bg-emerald-950/35 border-emerald-200/80 dark:border-emerald-900/50',
     badgeClass: 'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'

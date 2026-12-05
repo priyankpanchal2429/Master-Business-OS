@@ -8,6 +8,7 @@ import {
     resolveHolidayVisualStyle,
     toLocalIsoDate
 } from './productionCalendarUtils';
+import { HolidayIcon } from './HolidayIcon';
 import {
     createFactoryHoliday,
     deleteFactoryHoliday,
@@ -115,7 +116,7 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                         required
                         containerClassName="w-full"
                         onDateChange={setDate}
-                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
+                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
                     />
                     <div className="flex gap-2 w-full">
                         <input
@@ -124,7 +125,7 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Holiday name..."
-                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
+                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
                         />
                         <button
                             type="submit"
@@ -157,7 +158,10 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                                 >
                                     <div className="flex items-center gap-2 min-w-0">
                                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 inline-flex items-center gap-1 ${theme.badgeClass}`}>
-                                            <span>{theme.icon}</span>
+                                            <HolidayIcon
+                                                iconKey={theme.iconKey}
+                                                className="w-3.5 h-3.5 shrink-0"
+                                            />
                                             <span>{formatDisplayDate(holiday.date)}</span>
                                         </span>
                                         <span className="font-medium text-slate-800 dark:text-dark-text truncate">
@@ -201,9 +205,10 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                                         <span className="font-semibold text-slate-600 dark:text-slate-300 w-20 shrink-0">
                                             {formatDisplayDate(entry.date)}
                                         </span>
-                                        <span className="text-sm leading-none shrink-0" aria-hidden="true">
-                                            {theme.icon}
-                                        </span>
+                                        <HolidayIcon
+                                            iconKey={theme.iconKey}
+                                            className="w-4 h-4 shrink-0"
+                                        />
                                         <span className="text-slate-800 dark:text-dark-text font-medium truncate">
                                             {entry.name}
                                         </span>
