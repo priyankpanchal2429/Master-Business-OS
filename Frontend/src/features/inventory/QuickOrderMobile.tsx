@@ -302,13 +302,32 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return () => observer.disconnect();
     }, [hasMoreCatalog, visibleCatalog.length]);
 
+    const catalogImageMap = useMemo(() => {
+        const map: Record<string, string> = {};
+        for (const item of catalog) {
+            if (item._id && item.image_url) {
+                map[item._id] = item.image_url;
+            }
+        }
+        return map;
+    }, [catalog]);
+
+    const prioritizedHydrationItems = useMemo(() => {
+        const pendingIds = new Set(
+            recentOrders.map(o => o.inventory_item_id).filter(Boolean) as string[]
+        );
+        const pendingCatalogItems =
+            pendingIds.size > 0 ? catalog.filter(item => pendingIds.has(item._id)) : [];
+        return [...pendingCatalogItems, ...visibleCatalog];
+    }, [recentOrders, catalog, visibleCatalog]);
+
     const handleBatchImagesHydrated = useCallback((imageMap: Record<string, string>) => {
         setCatalog(prev => applyHydratedImageMap(prev, imageMap));
     }, []);
 
     useProgressiveImageHydration({
         enabled: true,
-        prioritizedItems: visibleCatalog,
+        prioritizedItems: prioritizedHydrationItems,
         allItems: catalog,
         onBatchHydrated: handleBatchImagesHydrated,
         batchSize: PWA_IMAGE_HYDRATION_BATCH_SIZE
@@ -632,6 +651,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             <PendingFloorOrdersDrawer
                 totalPendingCount={recentOrders.length}
                 vendorGroups={pendingVendorGroups}
+                itemImages={catalogImageMap}
                 onClose={() => setShowSyncedDrawer(false)}
                 onShareVendorPdf={handleSharePendingVendorPdf}
                 onOrderUpdated={handlePendingOrderUpdated}
@@ -793,13 +813,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     className={
                         embedded
                             ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
-                            : 'grid grid-cols-2 gap-2.5'
+                            : 'grid grid-cols-3 gap-1.5'
                     }
                 >
-                    {[1, 2, 3, 4].map(n => (
+                    {[1, 2, 3, 4, 5, 6].map(n => (
                         <div
                             key={n}
-                            className="h-44 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
+                            className="h-36 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
                         />
                     ))}
                 </div>
@@ -834,12 +854,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     className={
                         embedded
                             ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
-                            : 'grid grid-cols-2 gap-2.5'
+                            : 'grid grid-cols-3 gap-1.5'
                     }
                 >
                     {visibleCatalog.map(item => {
                         const inCart = cartByCatalogId.get(item._id);
                         const modelTitle = resolveCatalogModelTitle(item);
+                        const isThreeCol = !embedded;
 
                         return (
                             <div
@@ -853,14 +874,24 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         openItemDetails(item);
                                     }
                                 }}
-                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card rounded-2xl border p-2 flex flex-col justify-between gap-2 transition-all shadow-2xs ${
+                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card flex flex-col justify-between transition-all shadow-2xs border ${
+                                    isThreeCol
+                                        ? 'rounded-xl p-1.5 gap-1.5'
+                                        : 'rounded-2xl p-2 gap-2'
+                                } ${
                                     inCart
                                         ? 'border-[#1C47C5] ring-2 ring-blue-500/15'
                                         : 'border-slate-200/80 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
                                 }`}
                             >
-                                {/* Proportion-matched 16:10 uncropped white studio tile */}
-                                <div className="aspect-[16/10] w-full rounded-xl bg-white border border-slate-200/70 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5">
+                                {/* Proportion-matched white studio tile */}
+                                <div
+                                    className={`relative w-full bg-white border border-slate-200/70 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5 ${
+                                        isThreeCol
+                                            ? 'aspect-[4/3] rounded-lg'
+                                            : 'aspect-[16/10] rounded-xl'
+                                    }`}
+                                >
                                     {item.image_url && !failedImageUrls.has(item.image_url) ? (
                                         <img
                                             src={item.image_url}
@@ -872,17 +903,50 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         />
                                     ) : (
                                         <Icons.Inventory
-                                            className={`w-7 h-7 text-slate-300 dark:text-slate-600 ${
+                                            className={`w-6 h-6 text-slate-300 dark:text-slate-600 ${
                                                 item.has_inline_image && !item.image_url
                                                     ? 'animate-pulse'
                                                     : ''
                                             }`}
                                         />
                                     )}
+
+                                    {isThreeCol && inCart && (
+                                        <button
+                                            type="button"
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                                setNoteTargetKey(prev =>
+                                                    prev === inCart.localKey
+                                                        ? null
+                                                        : inCart.localKey
+                                                );
+                                            }}
+                                            title={
+                                                inCart.notes
+                                                    ? `Note: ${inCart.notes}`
+                                                    : 'Add quick note'
+                                            }
+                                            aria-label={`Note for ${modelTitle}`}
+                                            className={`absolute top-1 right-1 w-5 h-5 rounded-md border flex items-center justify-center shadow-2xs transition-colors ${
+                                                inCart.notes
+                                                    ? 'bg-amber-500 border-amber-500 text-white'
+                                                    : 'bg-white/95 border-slate-200 text-slate-600'
+                                            }`}
+                                        >
+                                            <Icons.Edit className="w-3 h-3" />
+                                        </button>
+                                    )}
                                 </div>
 
                                 {/* Model Number Only */}
-                                <div className="px-0.5 text-xs sm:text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
+                                <div
+                                    className={`px-0.5 font-black tracking-tight text-slate-900 dark:text-dark-text ${
+                                        isThreeCol
+                                            ? 'text-xs leading-tight line-clamp-2 min-h-[30px]'
+                                            : 'text-xs sm:text-sm truncate'
+                                    }`}
+                                >
                                     {modelTitle}
                                 </div>
 
@@ -892,7 +956,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         onClick={e => e.stopPropagation()}
                                         className="flex items-center gap-1"
                                     >
-                                        <div className="flex-1 h-8 rounded-xl bg-[#1C47C5] text-white flex items-center justify-between px-0.5 shadow-xs">
+                                        <div
+                                            className={`flex-1 bg-[#1C47C5] text-white flex items-center justify-between px-0.5 shadow-xs ${
+                                                isThreeCol
+                                                    ? 'h-7 rounded-lg'
+                                                    : 'h-8 rounded-xl'
+                                            }`}
+                                        >
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -901,7 +971,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                         inCart.quantity - 1
                                                     )
                                                 }
-                                                className="w-7 h-7 rounded-lg hover:bg-white/15 font-black text-sm flex items-center justify-center active:scale-90"
+                                                className={`hover:bg-white/15 font-black flex items-center justify-center active:scale-90 ${
+                                                    isThreeCol
+                                                        ? 'w-6 h-6 rounded text-xs'
+                                                        : 'w-7 h-7 rounded-lg text-sm'
+                                                }`}
                                                 aria-label={`Decrease quantity for ${modelTitle}`}
                                             >
                                                 −
@@ -917,38 +991,44 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                         inCart.quantity + 1
                                                     )
                                                 }
-                                                className="w-7 h-7 rounded-lg hover:bg-white/15 font-black text-sm flex items-center justify-center active:scale-90"
+                                                className={`hover:bg-white/15 font-black flex items-center justify-center active:scale-90 ${
+                                                    isThreeCol
+                                                        ? 'w-6 h-6 rounded text-xs'
+                                                        : 'w-7 h-7 rounded-lg text-sm'
+                                                }`}
                                                 aria-label={`Increase quantity for ${modelTitle}`}
                                             >
                                                 +
                                             </button>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setNoteTargetKey(prev =>
-                                                    prev === inCart.localKey
-                                                        ? null
-                                                        : inCart.localKey
-                                                )
-                                            }
-                                            title={
-                                                inCart.notes
-                                                    ? `Note: ${inCart.notes}`
-                                                    : 'Add quick note'
-                                            }
-                                            aria-label={`Note for ${modelTitle}`}
-                                            className={`relative w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-                                                inCart.notes
-                                                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
-                                                    : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300'
-                                            }`}
-                                        >
-                                            <Icons.Edit className="w-3.5 h-3.5" />
-                                            {inCart.notes && (
-                                                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                            )}
-                                        </button>
+                                        {!isThreeCol && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setNoteTargetKey(prev =>
+                                                        prev === inCart.localKey
+                                                            ? null
+                                                            : inCart.localKey
+                                                    )
+                                                }
+                                                title={
+                                                    inCart.notes
+                                                        ? `Note: ${inCart.notes}`
+                                                        : 'Add quick note'
+                                                }
+                                                aria-label={`Note for ${modelTitle}`}
+                                                className={`relative w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                                                    inCart.notes
+                                                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+                                                        : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300'
+                                                }`}
+                                            >
+                                                <Icons.Edit className="w-3.5 h-3.5" />
+                                                {inCart.notes && (
+                                                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                                )}
+                                            </button>
+                                        )}
                                     </div>
                                 ) : (
                                     <button
@@ -957,7 +1037,9 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                             e.stopPropagation();
                                             addOrIncrementCatalogItem(item);
                                         }}
-                                        className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-[#1C47C5] hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95"
+                                        className={`w-full bg-slate-100 dark:bg-dark-bg hover:bg-[#1C47C5] hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95 ${
+                                            isThreeCol ? 'h-7 rounded-lg' : 'h-8 rounded-xl'
+                                        }`}
                                     >
                                         + Add
                                     </button>
@@ -1514,6 +1596,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         standalone
                         totalPendingCount={recentOrders.length}
                         vendorGroups={pendingVendorGroups}
+                        itemImages={catalogImageMap}
                         onShareVendorPdf={handleSharePendingVendorPdf}
                         onOrderUpdated={handlePendingOrderUpdated}
                         onOrderDeleted={handlePendingOrderDeleted}

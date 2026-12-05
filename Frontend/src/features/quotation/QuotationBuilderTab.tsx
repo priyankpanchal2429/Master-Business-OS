@@ -341,9 +341,9 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                         <button
                             type="button"
                             onClick={() => setMobileSection('machines')}
-                            className={`py-2 rounded-lg text-xs font-extrabold transition-all ${
+                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                                 mobileSection === 'machines'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-[#1C47C5] text-white shadow-xs'
                                     : 'text-slate-700 dark:text-slate-300'
                             }`}
                         >
@@ -352,18 +352,18 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                         <button
                             type="button"
                             onClick={() => setMobileSection('accessories')}
-                            className={`py-2 rounded-lg text-xs font-extrabold transition-all ${
+                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                                 mobileSection === 'accessories'
                                     ? 'bg-emerald-600 text-white shadow-xs'
                                     : 'text-slate-700 dark:text-slate-300'
                             }`}
                         >
-                            Accessories ({accessories.length})
+                            Access. ({accessories.length})
                         </button>
                         <button
                             type="button"
                             onClick={() => setMobileSection('quote')}
-                            className={`py-2 rounded-lg text-xs font-extrabold transition-all ${
+                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                                 mobileSection === 'quote'
                                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
                                     : 'text-slate-700 dark:text-slate-300'
@@ -1076,26 +1076,26 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                 )}
             </div>
 
-            {/* Sticky Phone Bottom Action Bar */}
+            {/* Floating Glass Phone Bottom Action Dock */}
             {standaloneMobile && draft.items.length > 0 && (
                 <div
-                    style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.65rem)' }}
-                    className="fixed bottom-0 inset-x-0 z-40 bg-slate-900 dark:bg-slate-950 text-white border-t border-slate-800 px-3.5 pt-2.5 shadow-2xl"
+                    style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
+                    className="fixed inset-x-3 max-w-md mx-auto z-40 rounded-2xl bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white border border-white/10 p-2 pl-3.5 shadow-2xl"
                 >
-                    <div className="max-w-4xl mx-auto flex items-center justify-between gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
                         <button
                             type="button"
                             onClick={() =>
                                 setMobileSection(prev => (prev === 'quote' ? 'machines' : 'quote'))
                             }
-                            className="text-left min-w-0"
+                            className="text-left min-w-0 flex-1"
                         >
-                            <div className="text-[11px] font-bold text-slate-300">
+                            <div className="text-[11px] font-semibold text-slate-300 truncate">
                                 {draft.items.length}{' '}
                                 {draft.items.length === 1 ? 'Item' : 'Items'} •{' '}
                                 {mobileSection === 'quote' ? 'Back to Machines' : 'Tap to Review'}
                             </div>
-                            <div className="text-xl font-black tracking-tight text-white">
+                            <div className="text-base sm:text-lg font-black tabular-nums tracking-tight text-white leading-tight">
                                 ₹{formatInr(totals.grand_total)}
                             </div>
                         </button>
@@ -1105,18 +1105,18 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                 type="button"
                                 disabled={saving}
                                 onClick={handleDownloadPdf}
-                                className="px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-1"
+                                className="h-9 px-3 rounded-xl bg-[#1C47C5] hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95 transition-all"
                             >
-                                <Icons.Download className="w-4 h-4" />
+                                <Icons.Download className="w-3.5 h-3.5" />
                                 <span>PDF</span>
                             </button>
                             <button
                                 type="button"
                                 disabled={saving || sharingWhatsApp}
                                 onClick={handleWhatsAppShare}
-                                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-1.5"
+                                className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition-all"
                             >
-                                <Icons.Whatsapp className="w-4 h-4" />
+                                <Icons.Whatsapp className="w-3.5 h-3.5" />
                                 <span>{sharingWhatsApp ? '...' : 'WhatsApp'}</span>
                             </button>
                         </div>

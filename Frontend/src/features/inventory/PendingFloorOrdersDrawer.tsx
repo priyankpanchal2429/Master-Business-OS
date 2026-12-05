@@ -14,6 +14,7 @@ import {
 interface PendingFloorOrdersDrawerProps {
     totalPendingCount: number;
     vendorGroups: VendorOrderGroup[];
+    itemImages?: Record<string, string>;
     standalone?: boolean;
     onClose?: () => void;
     onShareVendorPdf: (vendorName: string, orders: FloorOrder[]) => void;
@@ -33,6 +34,7 @@ const resolvePendingModelLabel = (order: FloorOrder): string => {
 export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> = ({
     totalPendingCount,
     vendorGroups,
+    itemImages = {},
     standalone = false,
     onClose,
     onShareVendorPdf,
@@ -44,6 +46,17 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
     const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
     const [editQty, setEditQty] = useState<string>('1');
     const [deletingOrder, setDeletingOrder] = useState<FloorOrder | null>(null);
+    const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(() => new Set());
+
+    const markImageFailed = (url?: string) => {
+        if (!url) return;
+        setFailedImageUrls(prev => {
+            if (prev.has(url)) return prev;
+            const next = new Set(prev);
+            next.add(url);
+            return next;
+        });
+    };
 
     const startEditingQty = (order: FloorOrder) => {
         setEditingOrderId(order._id);
@@ -165,21 +178,39 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                             </button>
                         </div>
 
-                        {/* Model-Only Pending Item Rows */}
+                        {/* Model-Only Pending Item Rows with Thumbnails */}
                         <div className="divide-y divide-slate-100 dark:divide-dark-border">
                             {group.orders.map(ord => {
                                 const isEditing = editingOrderId === ord._id;
                                 const isBusy = busyOrderId === ord._id;
                                 const draftQtyNumber = Math.max(1, parseInt(editQty, 10) || 1);
                                 const modelLabel = resolvePendingModelLabel(ord);
+                                const imageUrl = ord.inventory_item_id
+                                    ? itemImages[ord.inventory_item_id]
+                                    : undefined;
 
                                 return (
                                     <div
                                         key={ord._id}
-                                        className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                                        className="px-3 py-2.5 flex items-center justify-between gap-2.5"
                                     >
+                                        <div className="w-16 h-11 rounded-xl bg-white border border-slate-200/80 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5 shrink-0">
+                                            {imageUrl && !failedImageUrls.has(imageUrl) ? (
+                                                <img
+                                                    src={imageUrl}
+                                                    alt={modelLabel}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    onError={() => markImageFailed(imageUrl)}
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            ) : (
+                                                <Icons.Inventory className="w-5 h-5 text-slate-300 dark:text-slate-600" />
+                                            )}
+                                        </div>
+
                                         <div className="min-w-0 flex-1">
-                                            <div className="text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
+                                            <div className="text-xs sm:text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
                                                 {modelLabel}
                                             </div>
                                             {ord.notes && (
@@ -200,7 +231,7 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                                         disabled={draftQtyNumber <= 1}
                                                         onClick={() => adjustDraftQty(-1)}
                                                         aria-label={`Decrease quantity for ${modelLabel}`}
-                                                        className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card disabled:opacity-35"
+                                                        className="w-6 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card disabled:opacity-35"
                                                     >
                                                         −
                                                     </button>
@@ -212,13 +243,13 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                                         value={editQty}
                                                         onChange={e => setEditQty(e.target.value)}
                                                         aria-label={`Edit quantity for ${modelLabel}`}
-                                                        className="w-10 h-7 text-center font-black text-xs text-slate-900 dark:text-dark-text bg-transparent focus:outline-none tabular-nums appearance-none"
+                                                        className="w-9 h-7 text-center font-black text-xs text-slate-900 dark:text-dark-text bg-transparent focus:outline-none tabular-nums appearance-none"
                                                     />
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustDraftQty(1)}
                                                         aria-label={`Increase quantity for ${modelLabel}`}
-                                                        className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card"
+                                                        className="w-6 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card"
                                                     >
                                                         +
                                                     </button>
@@ -227,28 +258,28 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                                 <button
                                                     type="submit"
                                                     aria-label={`Save quantity for ${modelLabel}`}
-                                                    className="w-8 h-8 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white flex items-center justify-center active:scale-95"
+                                                    className="w-7 h-8 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white flex items-center justify-center active:scale-95"
                                                 >
-                                                    <Icons.Check className="w-4 h-4" />
+                                                    <Icons.Check className="w-3.5 h-3.5" />
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={cancelEditing}
                                                     aria-label="Cancel edit"
-                                                    className="w-8 h-8 rounded-xl border border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center"
+                                                    className="w-7 h-8 rounded-xl border border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center"
                                                 >
                                                     <Icons.X className="w-3.5 h-3.5" />
                                                 </button>
                                             </form>
                                         ) : (
-                                            <div className="flex items-center gap-1.5 shrink-0">
+                                            <div className="flex items-center gap-1 shrink-0">
                                                 <button
                                                     type="button"
                                                     disabled={isBusy}
                                                     onClick={() => startEditingQty(ord)}
                                                     title="Edit quantity"
                                                     aria-label={`Edit quantity for ${modelLabel}`}
-                                                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-dark-border text-xs font-extrabold tabular-nums text-slate-900 dark:text-dark-text inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                                    className="h-8 px-2 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-dark-border text-xs font-extrabold tabular-nums text-slate-900 dark:text-dark-text inline-flex items-center gap-1 transition-colors disabled:opacity-50"
                                                 >
                                                     <span>Qty {ord.quantity}</span>
                                                     <Icons.Edit className="w-3 h-3 text-[#1C47C5] dark:text-blue-400" />
@@ -260,9 +291,9 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                                     onClick={() => setDeletingOrder(ord)}
                                                     title="Remove pending order"
                                                     aria-label={`Delete ${modelLabel}`}
-                                                    className="w-8 h-8 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors disabled:opacity-50"
+                                                    className="w-7 h-8 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors disabled:opacity-50"
                                                 >
-                                                    <Icons.Trash2 className="w-4 h-4" />
+                                                    <Icons.Trash2 className="w-3.5 h-3.5" />
                                                 </button>
                                             </div>
                                         )}

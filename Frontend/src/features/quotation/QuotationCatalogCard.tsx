@@ -13,6 +13,7 @@ import { useTransparentShowcaseImage } from './useTransparentShowcaseImage';
 interface QuotationCatalogCardProps {
     item: QuotationCatalogItem;
     isSelected?: boolean;
+    compactCard?: boolean;
     extraTopLeftBadges?: React.ReactNode;
     topRightActions?: React.ReactNode;
     bottomRightAction?: React.ReactNode;
@@ -26,6 +27,7 @@ interface QuotationCatalogCardProps {
 export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     item,
     isSelected = false,
+    compactCard = false,
     extraTopLeftBadges,
     topRightActions,
     bottomRightAction,
@@ -38,6 +40,100 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     const modelBadge = (item.model_number || '').trim();
     const displayTitle = modelBadge ? `${item.name} - ${modelBadge}` : item.name;
     const showcaseImageUrl = useTransparentShowcaseImage(item.image_url);
+
+    if (compactCard) {
+        const capacitySummary = cattleCap.numberPart
+            ? `${cattleCap.numberPart}${cattleCap.unitPart ? ` ${cattleCap.unitPart}` : ''}`
+            : poultryCap.numberPart
+            ? `${poultryCap.numberPart}${poultryCap.unitPart ? ` ${poultryCap.unitPart}` : ''}`
+            : '';
+        const conciseSpecLine = [
+            item.item_type === 'machine' ? motorSpec.primary : '',
+            item.item_type === 'machine' ? capacitySummary : '',
+            item.item_type !== 'machine' ? extraDescription : '',
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
+        return (
+            <div
+                className={`w-full sm:w-[240px] bg-white dark:bg-dark-card rounded-2xl p-2 border flex flex-col justify-between gap-2 transition-all shadow-2xs ${
+                    isSelected
+                        ? 'border-[#1C47C5] ring-2 ring-blue-500/15'
+                        : 'border-slate-200/80 dark:border-dark-border'
+                }`}
+            >
+                <div className="space-y-2">
+                    <div className="relative aspect-[16/10] w-full rounded-xl bg-gradient-to-b from-white via-[#eff4fc] to-[#e6eefb] dark:from-[#262b36] dark:via-[#22252d] dark:to-[#1d2028] border border-slate-200/60 dark:border-dark-border p-1 flex items-center justify-center overflow-hidden">
+                        {extraTopLeftBadges && (
+                            <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
+                                {extraTopLeftBadges}
+                            </div>
+                        )}
+                        {topRightActions && (
+                            <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                                {topRightActions}
+                            </div>
+                        )}
+                        {showcaseImageUrl ? (
+                            onZoomImage ? (
+                                <button
+                                    type="button"
+                                    onClick={() => onZoomImage({ url: showcaseImageUrl, title: displayTitle })}
+                                    className="w-full h-full flex items-center justify-center overflow-hidden"
+                                    title="Tap to zoom photo"
+                                >
+                                    <img
+                                        src={showcaseImageUrl}
+                                        alt={displayTitle}
+                                        className="w-full h-full object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.14)]"
+                                    />
+                                </button>
+                            ) : (
+                                <img
+                                    src={showcaseImageUrl}
+                                    alt={displayTitle}
+                                    className="w-full h-full object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.14)]"
+                                />
+                            )
+                        ) : (
+                            <div className="flex flex-col items-center justify-center text-slate-300 dark:text-slate-600">
+                                {item.item_type === 'machine' ? (
+                                    <Icons.Grinder className="w-8 h-8" />
+                                ) : (
+                                    <Icons.Tools className="w-7 h-7" />
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="px-0.5 space-y-0.5">
+                        <h3 className="text-xs font-black text-slate-900 dark:text-white tracking-tight leading-snug line-clamp-2 break-words">
+                            {displayTitle}
+                        </h3>
+                        {conciseSpecLine && (
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                                {conciseSpecLine}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="space-y-1.5 pt-1.5 border-t border-slate-100 dark:border-dark-border">
+                    <div className="flex items-baseline justify-between gap-1 px-0.5">
+                        <span className="text-sm font-black tabular-nums text-slate-900 dark:text-white">
+                            ₹{formatInr(item.unit_price)}
+                        </span>
+                        <span className="text-[11px] font-bold text-[#1C47C5] dark:text-blue-400">
+                            +{item.gst_rate}% GST
+                        </span>
+                    </div>
+
+                    {bottomRightAction && <div className="w-full">{bottomRightAction}</div>}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div
