@@ -334,7 +334,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </div>
                     
-                    <div className="flex-1 flex flex-wrap gap-2.5 pb-3 pt-1 px-2">
+                    <div className="grid grid-flow-col auto-cols-[minmax(128px,1fr)] gap-2.5 overflow-x-auto pb-2 pt-1 px-2">
                         {(() => {
                             return [...attendanceStats.details].sort((a, b) => {
                                 const aPres = a.status === 'Present' ? 1 : 0;
@@ -347,6 +347,7 @@ export const Dashboard: React.FC = () => {
                             const nameParts = (emp.name || '').split(' ');
                             const firstName = nameParts[0] || '';
                             const lastName = nameParts.slice(1).join(' ');
+                            const cleanRole = (emp.role || '').trim();
                             
                             const realNow = new Date();
                             const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
@@ -358,7 +359,7 @@ export const Dashboard: React.FC = () => {
                                     type="button"
                                     onClick={() => setClockInTarget(emp)}
                                     title={`Click to set today's clock-in time for ${emp.name}`}
-                                    className="relative w-[138px] h-[206px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-[#1C47C5]/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] transition-all"
+                                    className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-[#1C47C5]/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] transition-all"
                                 >
                                     
                                     {isBirthday && (
@@ -377,7 +378,7 @@ export const Dashboard: React.FC = () => {
                                             size={50} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`absolute inset-0 w-full h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
+                                            className={`!w-full !h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
                                         />
                                         
                                         {/* Main Photo */}
@@ -388,7 +389,7 @@ export const Dashboard: React.FC = () => {
                                             size={220} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`relative w-full h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
+                                            className={`!w-full !h-full relative object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
                                         />
                                         
                                         {/* Gradient to ensure text readability */}
@@ -401,10 +402,12 @@ export const Dashboard: React.FC = () => {
                                             <span className="text-[14px] font-bold truncate">{firstName}</span>
                                             <span className="text-[14px] font-bold truncate">{lastName}</span>
                                         </div>
-                                        <div className="flex items-center gap-1.5">
-                                            <div className="w-2.5 h-[1.5px] bg-zinc-500 shrink-0"></div>
-                                            <span className="text-zinc-600 dark:text-zinc-300 font-bold text-[9px] italic truncate">{emp.role}</span>
-                                        </div>
+                                        {cleanRole && cleanRole !== '-' && (
+                                            <div className="flex items-center gap-1.5">
+                                                <div className="w-2.5 h-[1.5px] bg-zinc-500 shrink-0"></div>
+                                                <span className="text-zinc-600 dark:text-zinc-300 font-bold text-[9px] italic truncate">{cleanRole}</span>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Vertical Text */}
@@ -420,9 +423,9 @@ export const Dashboard: React.FC = () => {
                             );
                         })}
                         {attendanceStats.details.length === 0 && isRefreshing && (
-                            <div className="flex-1 flex flex-wrap gap-2.5 w-full">
+                            <>
                                 {Array.from({ length: 8 }).map((_, idx) => (
-                                    <div key={idx} className="relative w-[138px] h-[206px] bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm shrink-0 flex flex-col overflow-hidden animate-pulse">
+                                    <div key={idx} className="relative w-full min-w-0 h-[220px] bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden animate-pulse">
                                         <div className="absolute top-0 inset-x-0 bottom-[28px] bg-slate-200/70 dark:bg-dark-hover" />
                                         <div className="pt-2.5 px-2.5 relative z-10 flex flex-col gap-1.5">
                                             <div className="h-3.5 w-18 bg-slate-300 dark:bg-zinc-700 rounded" />
@@ -432,10 +435,10 @@ export const Dashboard: React.FC = () => {
                                         <div className="absolute bottom-0 inset-x-0 h-[28px] bg-slate-300/80 dark:bg-zinc-800" />
                                     </div>
                                 ))}
-                            </div>
+                            </>
                         )}
                         {attendanceStats.details.length === 0 && !isRefreshing && (
-                            <div className="w-full text-center text-zinc-400 py-12 text-[14px] font-medium">No attendance records found</div>
+                            <div className="col-span-full w-full text-center text-zinc-400 py-12 text-[14px] font-medium">No attendance records found</div>
                         )}
                     </div>
                 </div>

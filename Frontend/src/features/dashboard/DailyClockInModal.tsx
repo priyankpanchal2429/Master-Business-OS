@@ -126,15 +126,15 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
             >
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border shrink-0">
+                        <div className="w-[52px] h-[52px] rounded-2xl overflow-hidden bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border shrink-0">
                             <LazyAvatar
                                 employeeId={employee.id}
                                 name={employee.name}
                                 src={employee.profile_picture}
-                                size={96}
+                                size={52}
                                 variant="simple"
                                 shape="square"
-                                className="w-full h-full object-cover object-top"
+                                className="!w-full !h-full object-cover object-center"
                             />
                         </div>
                         <div className="min-w-0">
@@ -145,7 +145,9 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                                 {employee.name}
                             </h3>
                             <p className="text-xs font-medium text-slate-500 dark:text-dark-muted truncate">
-                                {employee.role || 'Team Member'} · {todayFormatted}
+                                {employee.role && employee.role.trim() && employee.role.trim() !== '-'
+                                    ? `${employee.role.trim()} · ${todayFormatted}`
+                                    : todayFormatted}
                             </p>
                         </div>
                     </div>
