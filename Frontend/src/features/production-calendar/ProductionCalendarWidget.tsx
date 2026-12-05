@@ -11,6 +11,7 @@ import {
     getOrderCountdown,
     orderCoversDate,
     resolveDayHolidays,
+    resolveHolidayVisualStyle,
     toLocalIsoDate
 } from './productionCalendarUtils';
 import {
@@ -508,16 +509,19 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     const isToday = cell.dateStr === todayStr;
                                     const isSelected =
                                         rightPanelMode === 'DAY' && cell.dateStr === selectedDateStr;
+                                    const primaryHolidayLabel = holidayInfo.labels[0] || '';
+                                    const holidayTheme = primaryHolidayLabel
+                                        ? resolveHolidayVisualStyle(
+                                              primaryHolidayLabel,
+                                              Boolean(holidayInfo.customHoliday)
+                                          )
+                                        : null;
 
                                     let cellBg = 'bg-white dark:bg-dark-card border-gray-200/75 dark:border-dark-border';
                                     if (!cell.inCurrentMonth) {
                                         cellBg = 'bg-gray-50/60 dark:bg-dark-surface/40 border-gray-100 dark:border-dark-border opacity-45';
-                                    } else if (holidayInfo.customHoliday) {
-                                        cellBg = 'bg-teal-50/80 dark:bg-teal-950/30 border-teal-200/70 dark:border-teal-900/50';
-                                    } else if (holidayInfo.nationalHoliday) {
-                                        cellBg = 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200/70 dark:border-emerald-900/50';
-                                    } else if (holidayInfo.gujaratHoliday) {
-                                        cellBg = 'bg-violet-50/80 dark:bg-violet-950/30 border-violet-200/70 dark:border-violet-900/50';
+                                    } else if (holidayTheme) {
+                                        cellBg = holidayTheme.cellBgClass;
                                     } else if (holidayInfo.isSunday) {
                                         cellBg = 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/60 dark:border-rose-900/40';
                                     } else if (activeSpanOrders.length > 0) {
@@ -563,33 +567,37 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     {cell.dayNumber}
                                                 </span>
 
-                                                {dueHereOrders.length > 0 && (
-                                                    <span
-                                                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none shrink-0 ${
-                                                            hasOverdueDueHere
-                                                                ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
-                                                                : hasActiveDueHere
-                                                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                                                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-                                                        }`}
-                                                    >
-                                                        Due
-                                                    </span>
-                                                )}
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    {holidayTheme && (
+                                                        <span
+                                                            aria-hidden="true"
+                                                            className="text-sm leading-none select-none"
+                                                        >
+                                                            {holidayTheme.icon}
+                                                        </span>
+                                                    )}
+                                                    {dueHereOrders.length > 0 && (
+                                                        <span
+                                                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none ${
+                                                                hasOverdueDueHere
+                                                                    ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
+                                                                    : hasActiveDueHere
+                                                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                                            }`}
+                                                        >
+                                                            Due
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             <div className="mt-auto pt-1.5 space-y-1 w-full">
-                                                {holidayInfo.labels.length > 0 && (
+                                                {holidayTheme && primaryHolidayLabel && (
                                                     <div
-                                                        className={`truncate text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-tight ${
-                                                            holidayInfo.customHoliday
-                                                                ? 'text-teal-800 dark:text-teal-200 bg-teal-100/90 dark:bg-teal-900/60'
-                                                                : holidayInfo.nationalHoliday
-                                                                ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'
-                                                                : 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
-                                                        }`}
+                                                        className={`truncate text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-tight ${holidayTheme.badgeClass}`}
                                                     >
-                                                        {holidayInfo.labels[0]}
+                                                        {primaryHolidayLabel}
                                                     </div>
                                                 )}
 
@@ -707,14 +715,22 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                         Sunday Off
                                                     </span>
                                                 )}
-                                                {selectedDateHolidayInfo.labels.map((label) => (
-                                                    <span
-                                                        key={label}
-                                                        className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
-                                                    >
-                                                        {label}
-                                                    </span>
-                                                ))}
+                                                {selectedDateHolidayInfo.labels.map((label) => {
+                                                    const style = resolveHolidayVisualStyle(
+                                                        label,
+                                                        selectedDateHolidayInfo.customHoliday?.name ===
+                                                            label
+                                                    );
+                                                    return (
+                                                        <span
+                                                            key={label}
+                                                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 ${style.badgeClass}`}
+                                                        >
+                                                            <span>{style.icon}</span>
+                                                            <span>{label}</span>
+                                                        </span>
+                                                    );
+                                                })}
                                                 {!selectedDateHolidayInfo.isNonWorking && (
                                                     <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
                                                         {selectedDateOrders.length}{' '}

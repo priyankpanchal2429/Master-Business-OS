@@ -331,3 +331,170 @@ export function buildMonthGridCells(year: number, monthIndex: number): CalendarG
 
     return cells;
 }
+
+export interface HolidayVisualStyle {
+    icon: string;
+    cellBgClass: string;
+    badgeClass: string;
+}
+
+const HOLIDAY_THEME_TABLE: Array<{
+    keywords: string[];
+    style: HolidayVisualStyle;
+}> = [
+    {
+        keywords: ['christmas'],
+        style: {
+            icon: '🎄',
+            cellBgClass:
+                'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200/80 dark:border-emerald-900/50',
+            badgeClass:
+                'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'
+        }
+    },
+    {
+        keywords: ['good friday'],
+        style: {
+            icon: '✝️',
+            cellBgClass:
+                'bg-indigo-50/85 dark:bg-indigo-950/35 border-indigo-200/80 dark:border-indigo-900/50',
+            badgeClass:
+                'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
+        }
+    },
+    {
+        keywords: ['republic day', 'independence day', 'gandhi jayanti', 'sardar patel'],
+        style: {
+            icon: '🇮🇳',
+            cellBgClass:
+                'bg-orange-50/85 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-900/50',
+            badgeClass:
+                'text-orange-800 dark:text-orange-200 bg-orange-100/90 dark:bg-orange-900/60'
+        }
+    },
+    {
+        keywords: ['uttarayan', 'sankranti'],
+        style: {
+            icon: '🪁',
+            cellBgClass:
+                'bg-sky-50/90 dark:bg-sky-950/35 border-sky-200/80 dark:border-sky-900/50',
+            badgeClass: 'text-sky-800 dark:text-sky-200 bg-sky-100/90 dark:bg-sky-900/60'
+        }
+    },
+    {
+        keywords: ['holi', 'dhuleti'],
+        style: {
+            icon: '🎨',
+            cellBgClass:
+                'bg-fuchsia-50/85 dark:bg-fuchsia-950/35 border-fuchsia-200/80 dark:border-fuchsia-900/50',
+            badgeClass:
+                'text-fuchsia-800 dark:text-fuchsia-200 bg-fuchsia-100/90 dark:bg-fuchsia-900/60'
+        }
+    },
+    {
+        keywords: ['raksha bandhan'],
+        style: {
+            icon: '🧵',
+            cellBgClass:
+                'bg-pink-50/85 dark:bg-pink-950/35 border-pink-200/80 dark:border-pink-900/50',
+            badgeClass: 'text-pink-800 dark:text-pink-200 bg-pink-100/90 dark:bg-pink-900/60'
+        }
+    },
+    {
+        keywords: ['diwali', 'bestu varas', 'gujarati new year', 'bhai dooj', 'bhai bij'],
+        style: {
+            icon: '🪔',
+            cellBgClass:
+                'bg-amber-50/90 dark:bg-amber-950/35 border-amber-200/85 dark:border-amber-900/50',
+            badgeClass: 'text-amber-800 dark:text-amber-200 bg-amber-100/90 dark:bg-amber-900/60'
+        }
+    },
+    {
+        keywords: ['dussehra'],
+        style: {
+            icon: '🏹',
+            cellBgClass:
+                'bg-orange-50/85 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-900/50',
+            badgeClass:
+                'text-orange-800 dark:text-orange-200 bg-orange-100/90 dark:bg-orange-900/60'
+        }
+    },
+    {
+        keywords: ['eid', 'muharram', 'milad'],
+        style: {
+            icon: '🌙',
+            cellBgClass:
+                'bg-cyan-50/85 dark:bg-cyan-950/35 border-cyan-200/80 dark:border-cyan-900/50',
+            badgeClass: 'text-cyan-800 dark:text-cyan-200 bg-cyan-100/90 dark:bg-cyan-900/60'
+        }
+    },
+    {
+        keywords: ['janmashtami'],
+        style: {
+            icon: '🦚',
+            cellBgClass:
+                'bg-indigo-50/85 dark:bg-indigo-950/35 border-indigo-200/80 dark:border-indigo-900/50',
+            badgeClass:
+                'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
+        }
+    },
+    {
+        keywords: ['ganesh'],
+        style: {
+            icon: '🐘',
+            cellBgClass:
+                'bg-purple-50/85 dark:bg-purple-950/35 border-purple-200/80 dark:border-purple-900/50',
+            badgeClass:
+                'text-purple-800 dark:text-purple-200 bg-purple-100/90 dark:bg-purple-900/60'
+        }
+    },
+    {
+        keywords: ['shivaratri', 'ram navami', 'mahavir', 'guru nanak', 'ambedkar'],
+        style: {
+            icon: '🛕',
+            cellBgClass:
+                'bg-violet-50/85 dark:bg-violet-950/35 border-violet-200/80 dark:border-violet-900/50',
+            badgeClass:
+                'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
+        }
+    },
+    {
+        keywords: ['gujarat foundation', 'cheti chand', 'parsi', 'samvatsari'],
+        style: {
+            icon: '✨',
+            cellBgClass:
+                'bg-violet-50/85 dark:bg-violet-950/35 border-violet-200/80 dark:border-violet-900/50',
+            badgeClass:
+                'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
+        }
+    }
+];
+
+const CUSTOM_FACTORY_HOLIDAY_STYLE: HolidayVisualStyle = {
+    icon: '🏭',
+    cellBgClass: 'bg-teal-50/85 dark:bg-teal-950/35 border-teal-200/80 dark:border-teal-900/50',
+    badgeClass: 'text-teal-800 dark:text-teal-200 bg-teal-100/90 dark:bg-teal-900/60'
+};
+
+const DEFAULT_STATUTORY_HOLIDAY_STYLE: HolidayVisualStyle = {
+    icon: '🎉',
+    cellBgClass:
+        'bg-emerald-50/85 dark:bg-emerald-950/35 border-emerald-200/80 dark:border-emerald-900/50',
+    badgeClass: 'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'
+};
+
+/**
+ * Resolves festival-specific color classes and emblem icon for a holiday name.
+ */
+export function resolveHolidayVisualStyle(
+    holidayName: string,
+    isCustomFactory = false
+): HolidayVisualStyle {
+    const normalized = (holidayName || '').toLowerCase();
+    for (const entry of HOLIDAY_THEME_TABLE) {
+        if (entry.keywords.some((kw) => normalized.includes(kw))) {
+            return entry.style;
+        }
+    }
+    return isCustomFactory ? CUSTOM_FACTORY_HOLIDAY_STYLE : DEFAULT_STATUTORY_HOLIDAY_STYLE;
+}

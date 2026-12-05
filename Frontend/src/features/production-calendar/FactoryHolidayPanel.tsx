@@ -3,7 +3,11 @@ import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Icons } from '../../components/Icons';
 import { INDIAN_HOLIDAYS } from '../payroll/holiday-utils';
-import { formatDisplayDate, toLocalIsoDate } from './productionCalendarUtils';
+import {
+    formatDisplayDate,
+    resolveHolidayVisualStyle,
+    toLocalIsoDate
+} from './productionCalendarUtils';
 import {
     createFactoryHoliday,
     deleteFactoryHoliday,
@@ -144,29 +148,33 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                     </p>
                 ) : (
                     <div className="max-h-32 overflow-y-auto divide-y divide-gray-100 dark:divide-dark-border rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card">
-                        {customHolidays.map((holiday) => (
-                            <div
-                                key={holiday._id}
-                                className="flex items-center justify-between px-3 py-2 text-xs"
-                            >
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300 shrink-0">
-                                        {formatDisplayDate(holiday.date)}
-                                    </span>
-                                    <span className="font-medium text-slate-800 dark:text-dark-text truncate">
-                                        {holiday.name}
-                                    </span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setDeletingHoliday(holiday)}
-                                    title="Remove custom holiday"
-                                    className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors shrink-0"
+                        {customHolidays.map((holiday) => {
+                            const theme = resolveHolidayVisualStyle(holiday.name, true);
+                            return (
+                                <div
+                                    key={holiday._id}
+                                    className="flex items-center justify-between px-3 py-2 text-xs"
                                 >
-                                    <Icons.Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        ))}
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 inline-flex items-center gap-1 ${theme.badgeClass}`}>
+                                            <span>{theme.icon}</span>
+                                            <span>{formatDisplayDate(holiday.date)}</span>
+                                        </span>
+                                        <span className="font-medium text-slate-800 dark:text-dark-text truncate">
+                                            {holiday.name}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDeletingHoliday(holiday)}
+                                        title="Remove custom holiday"
+                                        className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors shrink-0"
+                                    >
+                                        <Icons.Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>
@@ -182,30 +190,32 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                             Statutory presets cover 2025–2027. Use custom holidays above for additional years.
                         </p>
                     ) : (
-                        statutoryForYear.map((entry) => (
-                            <div
-                                key={`${entry.date}-${entry.name}`}
-                                className="flex items-center justify-between px-3 py-1.5 text-xs"
-                            >
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <span className="font-semibold text-slate-600 dark:text-slate-300 w-20 shrink-0">
-                                        {formatDisplayDate(entry.date)}
-                                    </span>
-                                    <span className="text-slate-800 dark:text-dark-text font-medium truncate">
-                                        {entry.name}
+                        statutoryForYear.map((entry) => {
+                            const theme = resolveHolidayVisualStyle(entry.name, false);
+                            return (
+                                <div
+                                    key={`${entry.date}-${entry.name}`}
+                                    className="flex items-center justify-between px-3 py-1.5 text-xs"
+                                >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="font-semibold text-slate-600 dark:text-slate-300 w-20 shrink-0">
+                                            {formatDisplayDate(entry.date)}
+                                        </span>
+                                        <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                                            {theme.icon}
+                                        </span>
+                                        <span className="text-slate-800 dark:text-dark-text font-medium truncate">
+                                            {entry.name}
+                                        </span>
+                                    </div>
+                                    <span
+                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${theme.badgeClass}`}
+                                    >
+                                        {entry.category === 'national' ? 'National' : 'Gujarat'}
                                     </span>
                                 </div>
-                                <span
-                                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                        entry.category === 'national'
-                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                            : 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
-                                    }`}
-                                >
-                                    {entry.category === 'national' ? 'National' : 'Gujarat'}
-                                </span>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
             </div>

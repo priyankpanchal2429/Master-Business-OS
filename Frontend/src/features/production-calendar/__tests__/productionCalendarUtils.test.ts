@@ -5,7 +5,8 @@ import {
     calculateWorkingDaysRemaining,
     computeProductionCalendarSummary,
     getOrderCountdown,
-    resolveDayHolidays
+    resolveDayHolidays,
+    resolveHolidayVisualStyle
 } from '../productionCalendarUtils';
 import type { FactoryHoliday, ProductionOrder } from '../productionCalendar.types';
 
@@ -140,5 +141,13 @@ describe('productionCalendarUtils', () => {
         expect(cells[0].isSunday).toBe(true);
         expect(cells[cells.length - 1].isSunday).toBe(false);
         expect(cells.some((c) => c.dateStr === '2026-04-01' && c.inCurrentMonth)).toBe(true);
+    });
+
+    it('resolves festival-specific icons and colors for National, Gujarat, and Custom holidays', () => {
+        expect(resolveHolidayVisualStyle('Christmas').icon).toBe('🎄');
+        expect(resolveHolidayVisualStyle('Makar Sankranti (Uttarayan)').icon).toBe('🪁');
+        expect(resolveHolidayVisualStyle('Diwali').icon).toBe('🪔');
+        expect(resolveHolidayVisualStyle('Republic Day').icon).toBe('🇮🇳');
+        expect(resolveHolidayVisualStyle('Factory Shutdown', true).icon).toBe('🏭');
     });
 });
