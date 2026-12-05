@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Icons } from '../../components/Icons';
 import { WeatherAnimatedIcon } from './WeatherAnimatedIcon';
 import { WeatherSnapshot, fetchLocalWeather, readCachedWeather } from './weather.service';
 
@@ -46,7 +45,7 @@ function resolveTimeGreetingContent(hour: number): GreetingContent {
 
 /**
  * Transparent editorial greeting header with large display typography,
- * larger "Sat, 05 Dec 2026" date chip, and animated live local weather.
+ * a stacked oversized day-numeral date block, and live animated weather underneath.
  */
 export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
     firstName,
@@ -68,15 +67,15 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
         };
     }, []);
 
-    const formattedDate = today.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: '2-digit',
+    const dayNumber = String(today.getDate()).padStart(2, '0');
+    const weekdayLabel = today.toLocaleDateString('en-IN', { weekday: 'long' });
+    const monthYearLabel = today.toLocaleDateString('en-IN', {
         month: 'short',
         year: 'numeric'
     });
 
     return (
-        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 px-1 sm:px-2 pt-2 pb-7">
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-1 sm:px-2 pt-2 pb-7">
             <div className="min-w-0">
                 <h1 className="font-['Plus_Jakarta_Sans','Outfit',sans-serif] text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.04] text-slate-900 dark:text-white">
                     {headline}
@@ -89,29 +88,45 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
                 </p>
             </div>
 
-            {/* Larger Date Chip + Animated Live Weather */}
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end shrink-0">
+            {/* Unified Two-Tier Right Panel: Oversized Day Date on Top + Today's Weather Underneath */}
+            <div className="self-start lg:self-auto shrink-0 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs overflow-hidden min-w-[184px]">
+                <div className="px-4 py-2.5 flex items-center gap-3">
+                    <span className="font-['Outfit',sans-serif] text-4xl font-extrabold leading-none tracking-tight tabular-nums text-slate-900 dark:text-white">
+                        {dayNumber}
+                    </span>
+                    <div className="h-8 w-px bg-slate-200 dark:bg-dark-border shrink-0" />
+                    <div className="leading-tight">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#1C47C5] dark:text-blue-400">
+                            {weekdayLabel}
+                        </div>
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
+                            {monthYearLabel}
+                        </div>
+                    </div>
+                </div>
+
                 {weather && (
                     <div
-                        className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs"
+                        className="border-t border-slate-100 dark:border-dark-border bg-slate-50/75 dark:bg-dark-bg/65 px-4 py-2 flex items-center justify-between gap-3"
                         title={`${weather.conditionLabel} in ${weather.locationLabel}`}
                     >
-                        <WeatherAnimatedIcon kind={weather.iconKind} className="w-6 h-6 shrink-0" />
-                        <div className="flex items-baseline gap-1.5 leading-none">
-                            <span className="font-['Outfit',sans-serif] text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <WeatherAnimatedIcon
+                                kind={weather.iconKind}
+                                className="w-5 h-5 shrink-0"
+                            />
+                            <span className="font-['Outfit',sans-serif] text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
                                 {weather.temperatureC}°C
                             </span>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
                                 {weather.conditionLabel}
                             </span>
                         </div>
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">
+                            Madhi
+                        </span>
                     </div>
                 )}
-
-                <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs text-sm font-bold text-slate-800 dark:text-slate-100">
-                    <Icons.Calendar className="w-4 h-4 text-[#1C47C5] dark:text-blue-400 shrink-0" />
-                    <span className="tabular-nums">{formattedDate}</span>
-                </div>
             </div>
         </header>
     );
