@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import {
     Car,
     Truck,
@@ -78,14 +77,14 @@ const getVehicleIcon = (type: string) => {
     }
 };
 
-// Insurer logo badge with resilient monogram fallback
+// Compact insurer logo badge with monogram fallback
 const InsurerLogoBadge: React.FC<{ companyName?: string }> = ({ companyName }) => {
     const [imgFailed, setImgFailed] = useState(false);
     const { logoUrl, displayName, initials } = resolveInsurerLogo(companyName);
 
     if (logoUrl && !imgFailed) {
         return (
-            <div className="w-11 h-11 rounded-xl p-1.5 bg-white border border-slate-200/90 dark:border-dark-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-5 h-5 rounded p-0.5 bg-white border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 overflow-hidden">
                 <img
                     src={logoUrl}
                     alt={displayName}
@@ -97,54 +96,32 @@ const InsurerLogoBadge: React.FC<{ companyName?: string }> = ({ companyName }) =
     }
 
     return (
-        <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/50 font-black text-xs flex items-center justify-center shrink-0">
+        <div className="w-5 h-5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/50 font-black text-[9px] flex items-center justify-center shrink-0">
             {initials}
         </div>
     );
 };
 
-// Prominent Indian HSRP License Plate pill
-const IndianLicensePlate: React.FC<{ registrationNumber: string; compact?: boolean }> = ({
-    registrationNumber,
-    compact = false
-}) => (
-    <div className="inline-flex items-stretch rounded-lg overflow-hidden border border-slate-300 dark:border-slate-500 bg-white shadow-sm select-all shrink-0">
-        <div
-            className={`bg-blue-700 flex flex-col items-center justify-center font-black text-white leading-none tracking-tighter ${
-                compact ? 'px-1.5 text-[7px]' : 'px-2 text-[9px]'
-            }`}
-        >
-            <span>IND</span>
+// Compact Indian HSRP License Plate pill
+const IndianLicensePlate: React.FC<{ registrationNumber: string }> = ({ registrationNumber }) => (
+    <div className="inline-flex items-stretch rounded-md overflow-hidden border border-slate-300 dark:border-slate-500 bg-white shadow-2xs select-all shrink-0">
+        <div className="bg-blue-700 px-1 flex items-center justify-center font-black text-white text-[7px] leading-none tracking-tighter">
+            IND
         </div>
-        <div
-            className={`font-black font-mono tracking-widest text-slate-900 ${
-                compact ? 'px-2.5 py-0.5 text-sm' : 'px-3 py-1 text-base sm:text-lg'
-            }`}
-        >
+        <div className="font-black font-mono tracking-wider text-slate-900 px-2 py-0.5 text-xs">
             {formatIndianPlate(registrationNumber)}
         </div>
     </div>
 );
 
-// Compact 3D-perspective interactive vehicle studio frame
-const Vehicle3DShowcaseFrame: React.FC<{ vehicle: IVehicle; sizeClass: string }> = ({
-    vehicle,
-    sizeClass
-}) => {
+// Compact vehicle preview thumbnail
+const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
     const Icon = getVehicleIcon(vehicle.vehicle_type);
     const asset = resolveVehicleAsset(vehicle.nickname, vehicle.vehicle_type);
     const displayTitle = cleanVehicleDisplayName(vehicle.nickname);
 
     return (
-        <motion.div
-            whileHover={{ rotateY: 6, rotateX: -3, scale: 1.04 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            style={{ transformPerspective: 800 }}
-            className={`relative ${sizeClass} rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/40 dark:border-white/10 shadow-sm shrink-0`}
-        >
-            {/* Subtle top studio spotlight rim */}
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.14),transparent_65%)] z-10" />
-
+        <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-gradient-to-br from-slate-800 via-zinc-900 to-neutral-950 border border-slate-200/40 dark:border-white/10 shadow-xs shrink-0 transition-transform duration-200 hover:scale-105">
             {asset.imageUrl ? (
                 <img
                     src={asset.imageUrl}
@@ -153,14 +130,11 @@ const Vehicle3DShowcaseFrame: React.FC<{ vehicle: IVehicle; sizeClass: string }>
                     className="w-full h-full object-cover"
                 />
             ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-slate-400">
-                    <Icon className="w-9 h-9 opacity-45" />
-                    <span className="text-[9px] font-bold uppercase tracking-widest opacity-55">
-                        {asset.modelLabel}
-                    </span>
+                <div className="w-full h-full flex items-center justify-center text-slate-400">
+                    <Icon className="w-5 h-5 opacity-60" />
                 </div>
             )}
-        </motion.div>
+        </div>
     );
 };
 
@@ -275,7 +249,9 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
     const complianceAlerts = getVehicleComplianceAlerts(vehicles);
     const electricityAlerts = getElectricityAlerts(meters);
-    const unpaidBillsCount = meters.filter(m => calculateBillStatus(m.current_bill).status !== 'PAID' && calculateBillStatus(m.current_bill).status !== 'NO_BILL').length;
+    const unpaidBillsCount = meters.filter(
+        m => calculateBillStatus(m.current_bill).status !== 'PAID' && calculateBillStatus(m.current_bill).status !== 'NO_BILL'
+    ).length;
 
     const renderPucPill = (pucExpiryDate?: string) => {
         const puc = calculatePucStatus(pucExpiryDate);
@@ -302,10 +278,9 @@ export const VehicleInsuranceWidget: React.FC = () => {
         );
     };
 
-    const renderStatusFocusBlock = (
+    const renderInlineStatus = (
         statusInfo: ReturnType<typeof calculateInsuranceStatus>,
-        expiryDate?: string,
-        compact = false
+        expiryDate?: string
     ) => {
         const badgeStyles =
             statusInfo.status === 'ACTIVE'
@@ -325,72 +300,51 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 ? 'bg-red-500'
                 : 'bg-slate-400';
 
-        const statusHeadline =
+        const statusLabel =
             statusInfo.status === 'ACTIVE'
-                ? `${statusInfo.daysLeft} Days Left`
+                ? `${statusInfo.daysLeft}d left`
                 : statusInfo.status === 'EXPIRING_SOON'
                 ? statusInfo.daysLeft === 0
-                    ? 'Expires Today'
-                    : `${statusInfo.daysLeft} Days Left`
+                    ? 'Expires today'
+                    : `${statusInfo.daysLeft}d left`
                 : statusInfo.status === 'EXPIRED'
-                ? `Lapsed ${Math.abs(statusInfo.daysLeft)}d Ago`
-                : 'No Policy';
-
-        const statusTag =
-            statusInfo.status === 'ACTIVE'
-                ? 'ACTIVE'
-                : statusInfo.status === 'EXPIRING_SOON'
-                ? 'EXPIRING SOON'
-                : statusInfo.status === 'EXPIRED'
-                ? 'EXPIRED'
-                : 'MISSING';
-
-        const headlineColor =
-            statusInfo.status === 'ACTIVE'
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : statusInfo.status === 'EXPIRING_SOON'
-                ? 'text-amber-600 dark:text-amber-400'
-                : statusInfo.status === 'EXPIRED'
-                ? 'text-red-600 dark:text-red-400'
-                : 'text-slate-400';
+                ? `Lapsed ${Math.abs(statusInfo.daysLeft)}d`
+                : 'No policy';
 
         return (
-            <div className="flex flex-col items-start gap-1">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span
-                    className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${badgeStyles}`}
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${badgeStyles}`}
                 >
                     <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-                    {statusTag}
+                    <span>{statusLabel}</span>
                 </span>
-                <div
-                    className={`${
-                        compact ? 'text-lg' : 'text-xl sm:text-2xl'
-                    } font-black tracking-tight leading-tight ${headlineColor}`}
-                >
-                    {statusHeadline}
-                </div>
-                <div className="text-xs font-bold text-slate-500 dark:text-dark-muted">
-                    Expires: <span className="text-slate-800 dark:text-slate-200">{formatReadableDate(expiryDate)}</span>
-                </div>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-dark-muted">
+                    Exp:{' '}
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {formatReadableDate(expiryDate)}
+                    </span>
+                </span>
             </div>
         );
     };
 
     const renderPolicyCopyButton = (policyNumber?: string) => {
         if (!policyNumber) {
-            return <span className="text-xs text-slate-400 font-medium">Not recorded</span>;
+            return <span className="text-[11px] text-slate-400 font-medium">No policy #</span>;
         }
         return (
             <button
+                type="button"
                 onClick={() => handleCopyPolicy(policyNumber)}
-                className="font-mono font-bold text-sm tracking-wide text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 inline-flex items-center gap-1.5 group/btn transition-colors text-left"
+                className="font-mono font-bold text-[11px] text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 group/btn text-left"
                 title="Click to copy policy number"
             >
                 <span>{policyNumber}</span>
                 {copiedPolicyId === policyNumber ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <Check className="w-3 h-3 text-emerald-500 shrink-0" />
                 ) : (
-                    <Copy className="w-3.5 h-3.5 text-slate-400 opacity-70 group-hover/btn:opacity-100 shrink-0" />
+                    <Copy className="w-3 h-3 text-slate-400 opacity-70 group-hover/btn:opacity-100 shrink-0" />
                 )}
             </button>
         );
@@ -400,33 +354,30 @@ export const VehicleInsuranceWidget: React.FC = () => {
         const yoy = getYoYComparison(v);
         if (!yoy.hasPriorHistory || yoy.lastYearPaid === null) {
             return (
-                <span className="text-[11px] font-medium text-slate-400 dark:text-dark-muted">
-                    Last Yr: No prior data
+                <span className="text-[10px] font-medium text-slate-400 dark:text-dark-muted">
+                    No prior yr
                 </span>
             );
         }
 
         return (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+            <div className="flex items-center lg:justify-end gap-1 text-[10px] font-semibold">
                 <span className="text-slate-400 dark:text-dark-muted">
-                    Last Yr:{' '}
-                    <span className="text-slate-700 dark:text-slate-300 font-bold">
-                        ₹{yoy.lastYearPaid.toLocaleString('en-IN')}
-                    </span>
+                    Prev: ₹{yoy.lastYearPaid.toLocaleString('en-IN')}
                 </span>
                 {yoy.diffAmount !== null && yoy.diffAmount > 0 ? (
                     <span className="text-amber-600 dark:text-amber-400 font-bold inline-flex items-center">
-                        <ArrowUpRight className="w-3 h-3" />
-                        +₹{yoy.diffAmount.toLocaleString('en-IN')} (+{yoy.diffPercent?.toFixed(1)}%)
+                        <ArrowUpRight className="w-2.5 h-2.5" />
+                        +₹{yoy.diffAmount.toLocaleString('en-IN')}
                     </span>
                 ) : yoy.diffAmount !== null && yoy.diffAmount < 0 ? (
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold inline-flex items-center">
-                        <ArrowDownRight className="w-3 h-3" />
-                        −₹{Math.abs(yoy.diffAmount).toLocaleString('en-IN')} ({yoy.diffPercent?.toFixed(1)}%)
+                        <ArrowDownRight className="w-2.5 h-2.5" />
+                        −₹{Math.abs(yoy.diffAmount).toLocaleString('en-IN')}
                     </span>
                 ) : (
                     <span className="text-slate-400 inline-flex items-center">
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-2.5 h-2.5" />
                         ₹0
                     </span>
                 )}
@@ -435,33 +386,36 @@ export const VehicleInsuranceWidget: React.FC = () => {
     };
 
     const renderCompactActions = (v: IVehicle) => (
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
             <button
+                type="button"
                 onClick={() => setRenewingVehicle(v)}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold shadow-xs shadow-blue-500/20 flex items-center gap-1 transition-all active:scale-95"
+                className="px-2.5 py-1 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-lg text-[11px] font-bold shadow-xs flex items-center gap-1 transition-all active:scale-95"
                 title="Log new policy renewal"
             >
                 <RefreshCw className="w-3 h-3" />
                 Renew
             </button>
             <button
+                type="button"
                 onClick={() => setHistoryVehicle(v)}
-                className="px-2.5 py-1.5 bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
+                className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-200/70 dark:hover:bg-dark-hover transition-colors"
                 title="View all past payments"
             >
-                <History className="w-3 h-3" />
-                History
+                <History className="w-3.5 h-3.5" />
             </button>
             <button
+                type="button"
                 onClick={() => setEditingVehicle(v)}
-                className="p-1.5 text-slate-400 hover:text-blue-500 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
+                className="p-1.5 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-lg hover:bg-slate-200/70 dark:hover:bg-dark-hover transition-colors"
                 title="Edit vehicle details"
             >
                 <Edit2 className="w-3.5 h-3.5" />
             </button>
             <button
+                type="button"
                 onClick={() => setDeletingVehicleId(v._id)}
-                className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
+                className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-200/70 dark:hover:bg-dark-hover transition-colors"
                 title="Delete vehicle"
             >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -469,28 +423,23 @@ export const VehicleInsuranceWidget: React.FC = () => {
         </div>
     );
 
-    const gridLayoutClass =
-        vehicles.length === 1
-            ? 'grid grid-cols-1 gap-3'
-            : vehicles.length === 2
-            ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
-            : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
-
     return (
-        <div className="bg-white dark:bg-dark-card rounded-3xl p-4 sm:p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card mb-6">
-            {/* Compact Header */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3.5">
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0">
-                            <Shield className="w-4 h-4" />
+        <section
+            aria-label="Fleet and Utility Bills"
+            className="bg-white dark:bg-dark-card rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-200/80 dark:border-dark-border mb-6"
+        >
+            {/* Compact Toolbar Header */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-950/50 text-[#1C47C5] dark:text-blue-400 flex items-center justify-center shrink-0">
+                            <Shield className="w-3.5 h-3.5" />
                         </div>
-                        <h3 className="text-zinc-800 dark:text-white font-light text-lg tracking-tight leading-none">
-                            Fleet &amp; <span className="font-bold">Utility Bills</span>
+                        <h3 className="text-gray-900 dark:text-white font-bold text-sm sm:text-base tracking-tight leading-none">
+                            Fleet &amp; Utility Bills
                         </h3>
                     </div>
 
-                    {/* Quick Section Filter Pills */}
                     <div className="inline-flex p-0.5 rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200/70 dark:border-dark-border">
                         {[
                             { id: 'ALL', label: 'All' },
@@ -513,85 +462,88 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                     {counts.expiringSoon > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                            <Clock className="w-2.5 h-2.5" />
                             {counts.expiringSoon} Expiring
                         </span>
                     )}
 
                     {counts.expired > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                            <AlertTriangle className="w-2.5 h-2.5" />
                             {counts.expired} Lapsed
                         </span>
                     )}
 
                     {counts.active > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-2.5 h-2.5" />
                             {counts.active} Active
                         </span>
                     )}
 
                     {counts.pucUrgent > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                            <AlertTriangle className="w-2.5 h-2.5" />
                             {counts.pucUrgent} PUC Due
                         </span>
                     )}
 
                     {unpaidBillsCount > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
-                            <Zap className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                            <Zap className="w-2.5 h-2.5" />
                             {unpaidBillsCount} Bill Due
                         </span>
                     )}
 
                     <button
+                        type="button"
                         onClick={() => setIsAddModalOpen(true)}
-                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-xs shadow-blue-500/20 transition-all flex items-center gap-1 active:scale-95"
+                        className="px-2.5 py-1.5 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-xl text-[11px] font-bold shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
                     >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3 h-3" />
                         Add Vehicle
                     </button>
                     <button
+                        type="button"
                         onClick={() => setIsAddMeterOpen(true)}
-                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black shadow-xs shadow-amber-500/20 transition-all flex items-center gap-1 active:scale-95"
+                        className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-[11px] font-black shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
                     >
-                        <Zap className="w-3.5 h-3.5" />
+                        <Zap className="w-3 h-3" />
                         Add Meter
                     </button>
                 </div>
             </div>
 
-            {/* Actionable Alerts Strip (Vehicle 30d Renewal / NCB Grace / PUC / Unpaid Electric Bills) */}
+            {/* Slim Actionable Alerts Strip */}
             {!loading && !loadError && (complianceAlerts.length > 0 || electricityAlerts.length > 0) && (
-                <div className="mb-3.5 space-y-2">
+                <div className="mb-2.5 space-y-1.5">
                     {complianceAlerts.map(alert => {
                         const isCritical = alert.severity === 'CRITICAL';
                         return (
                             <div
                                 key={alert.id}
-                                className={`px-3.5 py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                                className={`px-3 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
                                     isCritical
                                         ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
                                         : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 text-xs font-bold">
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold">
                                     {isCritical ? (
-                                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                                     ) : (
-                                        <Clock className="w-4 h-4 shrink-0" />
+                                        <Clock className="w-3.5 h-3.5 shrink-0" />
                                     )}
                                     <span>{alert.message}</span>
                                 </div>
                                 {alert.kind === 'INSURANCE' ? (
                                     <button
+                                        type="button"
                                         onClick={() => setRenewingVehicle(alert.vehicle)}
-                                        className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                        className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors ${
                                             isCritical
                                                 ? 'bg-red-600 hover:bg-red-500 text-white'
                                                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
@@ -601,8 +553,9 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     </button>
                                 ) : (
                                     <button
+                                        type="button"
                                         onClick={() => setEditingVehicle(alert.vehicle)}
-                                        className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                        className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors ${
                                             isCritical
                                                 ? 'bg-red-600 hover:bg-red-500 text-white'
                                                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
@@ -620,19 +573,20 @@ export const VehicleInsuranceWidget: React.FC = () => {
                         return (
                             <div
                                 key={alert.id}
-                                className={`px-3.5 py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                                className={`px-3 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
                                     isCritical
                                         ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
                                         : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 text-xs font-bold">
-                                    <Zap className="w-4 h-4 shrink-0" />
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                                    <Zap className="w-3.5 h-3.5 shrink-0" />
                                     <span>{alert.message}</span>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={() => handleMarkMeterPaid(alert.meter)}
-                                    className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors ${
+                                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors ${
                                         isCritical
                                             ? 'bg-red-600 hover:bg-red-500 text-white'
                                             : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -648,17 +602,18 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
             {/* Loading Skeleton */}
             {loading && (
-                <div className="h-28 bg-slate-100 dark:bg-dark-hover/40 rounded-2xl animate-pulse" />
+                <div className="h-20 bg-slate-100 dark:bg-dark-hover/40 rounded-xl animate-pulse" />
             )}
 
             {/* Error State */}
             {!loading && loadError && (
-                <div className="p-3.5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 rounded-2xl flex items-center justify-between gap-3">
+                <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 rounded-xl flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-xs font-bold text-red-600 dark:text-red-400">
                         <AlertTriangle className="w-4 h-4 shrink-0" />
                         <span>{loadError}</span>
                     </div>
                     <button
+                        type="button"
                         onClick={fetchVehiclesList}
                         className="px-3 py-1 bg-white dark:bg-dark-card border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-100/50 transition-colors shrink-0"
                     >
@@ -669,23 +624,27 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
             {/* Empty State */}
             {!loading && !loadError && vehicles.length === 0 && meters.length === 0 && (
-                <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/40">
-                    <Car className="w-8 h-8 text-slate-300 dark:text-zinc-600 mx-auto mb-1.5" />
-                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Vehicles or Meters Added</h4>
-                    <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-1 mb-3">
+                <div className="text-center py-6 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-xl bg-slate-50/50 dark:bg-dark-bg/40">
+                    <Car className="w-7 h-7 text-slate-300 dark:text-zinc-600 mx-auto mb-1" />
+                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                        No Vehicles or Meters Added
+                    </h4>
+                    <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-0.5 mb-2.5">
                         Track vehicle insurance, PUC expiry, and monthly electricity bills in one compact spot.
                     </p>
                     <div className="flex items-center justify-center gap-2">
                         <button
+                            type="button"
                             onClick={() => setIsAddModalOpen(true)}
-                            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1"
+                            className="px-3.5 py-1.5 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1"
                         >
                             <Plus className="w-3.5 h-3.5" />
                             Add Vehicle
                         </button>
                         <button
+                            type="button"
                             onClick={() => setIsAddMeterOpen(true)}
-                            className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
+                            className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
                         >
                             <Zap className="w-3.5 h-3.5" />
                             Add Meter
@@ -694,129 +653,60 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             )}
 
-            {/* Adaptive Compact Vehicles Layout */}
+            {/* Unified Dense Vehicle Strip List */}
             {!loading && activeFilter !== 'ELECTRICITY' && vehicles.length > 0 && (
-                <div className={gridLayoutClass}>
+                <div className="space-y-2">
                     {vehicles.map(v => {
                         const insurance = v.current_insurance;
                         const statusInfo = calculateInsuranceStatus(insurance?.expiry_date);
                         const yoy = getYoYComparison(v);
                         const displayTitle = cleanVehicleDisplayName(v.nickname);
-                        const isSingle = vehicles.length === 1;
 
-                        if (isSingle) {
-                            // Ultra-Compact Single-Row Horizontal Strip (~115px height)
-                            return (
-                                <div
-                                    key={v._id}
-                                    className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-slate-50/50 dark:bg-dark-bg/35 p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-4 xl:gap-5 group"
-                                >
-                                    {/* Zone 1: Side-by-side 3D Car Render + Big Plate & Model Name */}
-                                    <div className="flex items-center gap-4 min-w-0 xl:flex-[1.3]">
-                                        <Vehicle3DShowcaseFrame vehicle={v} sizeClass="w-36 sm:w-40 h-24" />
-                                        <div className="min-w-0 flex flex-col items-start gap-2">
-                                            <IndianLicensePlate registrationNumber={v.registration_number} />
-                                            <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight line-clamp-2">
-                                                {displayTitle}
-                                            </h4>
-                                        </div>
-                                    </div>
-
-                                    <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
-
-                                    {/* Zone 2: Insurer Logo + Company + Policy # */}
-                                    <div className="flex items-center gap-3 min-w-0 xl:flex-1">
-                                        <InsurerLogoBadge companyName={insurance?.insurance_company} />
-                                        <div className="min-w-0 flex flex-col gap-0.5">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
-                                                    {insurance?.insurance_company || 'Not Recorded'}
-                                                </span>
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                                    {(insurance?.policy_type || 'Comprehensive').toLowerCase().replace('_', ' ')}
-                                                </span>
-                                            </div>
-                                            {renderPolicyCopyButton(insurance?.policy_number)}
-                                        </div>
-                                    </div>
-
-                                    <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
-
-                                    {/* Zone 3: Status & Days Left Focus Block + Optional PUC Pill */}
-                                    <div className="shrink-0 flex flex-col items-start gap-1.5">
-                                        {renderStatusFocusBlock(statusInfo, insurance?.expiry_date)}
-                                        {renderPucPill(v.puc_expiry_date)}
-                                    </div>
-
-                                    <div className="hidden xl:block w-px h-16 bg-slate-200/80 dark:bg-dark-border shrink-0" />
-
-                                    {/* Zone 4: Premium Paid Hero + Actions */}
-                                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between xl:justify-end gap-4 shrink-0">
-                                        <div className="text-left xl:text-right">
-                                            <span className="text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider block">
-                                                This Year Paid
-                                            </span>
-                                            <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none my-0.5">
-                                                ₹{yoy.thisYearPaid.toLocaleString('en-IN')}
-                                            </div>
-                                            {renderYoYText(v)}
-                                        </div>
-
-                                        {renderCompactActions(v)}
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        // Compact 2-Column / 3-Column Bento Card (Side-by-side header thumbnail)
                         return (
                             <div
                                 key={v._id}
-                                className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-slate-50/50 dark:bg-dark-bg/35 p-4 flex flex-col justify-between gap-3.5 group hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+                                className="rounded-xl border border-slate-200/80 dark:border-dark-border bg-slate-50/50 dark:bg-dark-bg/35 px-3 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                             >
-                                {/* Top Compact Vehicle Row */}
-                                <div className="flex items-center gap-3">
-                                    <Vehicle3DShowcaseFrame vehicle={v} sizeClass="w-32 h-20" />
-                                    <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5">
-                                        <div className="w-full flex items-center justify-between gap-2">
-                                            <IndianLicensePlate registrationNumber={v.registration_number} compact />
+                                {/* Left: Thumbnail + Plate + Model + Insurer & Copyable Policy # */}
+                                <div className="flex items-center gap-3 min-w-0 lg:flex-[1.5]">
+                                    <VehicleThumbnail vehicle={v} />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <IndianLicensePlate registrationNumber={v.registration_number} />
+                                            <h4 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                                                {displayTitle}
+                                            </h4>
                                         </div>
-                                        <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-snug line-clamp-2">
-                                            {displayTitle}
-                                        </h4>
-                                    </div>
-                                </div>
 
-                                {/* Middle Insurer + Optional PUC Pill */}
-                                <div className="flex items-center justify-between gap-2 py-2.5 border-y border-slate-200/70 dark:border-dark-border/70">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <InsurerLogoBadge companyName={insurance?.insurance_company} />
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                            <InsurerLogoBadge companyName={insurance?.insurance_company} />
+                                            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                                                 {insurance?.insurance_company || 'Not Recorded'}
-                                            </div>
+                                            </span>
+                                            <span className="text-[10px] font-medium uppercase text-slate-400 dark:text-dark-muted">
+                                                ({(insurance?.policy_type || 'Comprehensive').toLowerCase().replace('_', ' ')})
+                                            </span>
+                                            <span className="text-slate-300 dark:text-slate-600">·</span>
                                             {renderPolicyCopyButton(insurance?.policy_number)}
                                         </div>
                                     </div>
+                                </div>
+
+                                {/* Middle: Inline Status + Expiry + PUC */}
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    {renderInlineStatus(statusInfo, insurance?.expiry_date)}
                                     {renderPucPill(v.puc_expiry_date)}
                                 </div>
 
-                                {/* Bottom Status Focus + Premium */}
-                                <div className="flex items-end justify-between gap-3">
-                                    {renderStatusFocusBlock(statusInfo, insurance?.expiry_date, true)}
-
-                                    <div className="text-right">
-                                        <span className="text-[10px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider block">
-                                            This Year
-                                        </span>
-                                        <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                                {/* Right: Compact Premium + YoY + Actions */}
+                                <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0">
+                                    <div className="text-left lg:text-right">
+                                        <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none">
                                             ₹{yoy.thisYearPaid.toLocaleString('en-IN')}
                                         </div>
-                                        {renderYoYText(v)}
+                                        <div className="mt-0.5">{renderYoYText(v)}</div>
                                     </div>
-                                </div>
 
-                                <div className="pt-2 border-t border-slate-200/60 dark:border-dark-border/60 flex justify-end">
                                     {renderCompactActions(v)}
                                 </div>
                             </div>
@@ -825,17 +715,20 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             )}
 
-            {/* Electricity Empty State (when user clicks Electricity tab directly with 0 meters) */}
+            {/* Electricity Empty State */}
             {!loading && !loadError && activeFilter === 'ELECTRICITY' && meters.length === 0 && (
-                <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50/50 dark:bg-dark-bg/40">
-                    <Zap className="w-8 h-8 text-amber-400/70 mx-auto mb-1.5" />
-                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No Electricity Meters Added</h4>
-                    <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-1 mb-3">
+                <div className="text-center py-6 px-4 border border-dashed border-slate-200 dark:border-dark-border rounded-xl bg-slate-50/50 dark:bg-dark-bg/40">
+                    <Zap className="w-7 h-7 text-amber-400/70 mx-auto mb-1" />
+                    <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                        No Electricity Meters Added
+                    </h4>
+                    <p className="text-xs text-slate-400 dark:text-dark-muted max-w-sm mx-auto mt-0.5 mb-2.5">
                         Add your factory, office, or home consumer numbers to track monthly bills and due dates.
                     </p>
                     <button
+                        type="button"
                         onClick={() => setIsAddMeterOpen(true)}
-                        className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
+                        className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all inline-flex items-center gap-1"
                     >
                         <Zap className="w-3.5 h-3.5" />
                         Add Electricity Meter
@@ -843,9 +736,15 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             )}
 
-            {/* Electricity Meter Rows */}
+            {/* Compact Electricity Meter Rows */}
             {!loading && activeFilter !== 'VEHICLES' && meters.length > 0 && (
-                <div className={activeFilter === 'ALL' && vehicles.length > 0 ? 'mt-3 pt-3 border-t border-slate-200/70 dark:border-dark-border/70' : ''}>
+                <div
+                    className={
+                        activeFilter === 'ALL' && vehicles.length > 0
+                            ? 'mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-dark-border/70'
+                            : ''
+                    }
+                >
                     <ElectricityMeterRows
                         meters={meters}
                         copiedId={copiedPolicyId}
@@ -929,6 +828,6 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     setDeletingMeterId(null);
                 }}
             />
-        </div>
+        </section>
     );
 };
