@@ -28,6 +28,7 @@ import vehicleRoutes from './modules/vehicles/vehicle.routes';
 import electricityRoutes from './modules/electricity/electricity.routes';
 import floorOrderRoutes from './modules/floorOrders/floorOrder.routes';
 import quotationRoutes from './modules/quotations/quotation.routes';
+import productionCalendarRoutes from './modules/productionCalendar/productionCalendar.routes';
 import { AppError } from './errors/AppError';
 
 const app: Application = express();
@@ -128,6 +129,7 @@ app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/electricity', electricityRoutes);
 app.use('/api/floor-orders', floorOrderRoutes);
 app.use('/api/quotations', quotationRoutes);
+app.use('/api/production-calendar', productionCalendarRoutes);
 // eSSL / ZK ADMS Biometric Hardware Push Protocol Routes (Standard /iclock root path)
 app.use('/iclock', biometricRoutes);
 app.use('/cdata', biometricRoutes);

@@ -12,6 +12,7 @@ import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
+import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -493,6 +494,9 @@ export const Dashboard: React.FC = () => {
                     <CourierRateWidget />
                 </div>
             </div>
+
+            {/* Production Calendar & Delivery Countdown Section */}
+            <ProductionCalendarWidget />
 
             {/* Vehicle Insurance & Fleet Compliance Section */}
             <VehicleInsuranceWidget />
