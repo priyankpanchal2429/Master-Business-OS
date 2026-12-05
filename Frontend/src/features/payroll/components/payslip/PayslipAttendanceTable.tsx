@@ -32,6 +32,34 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ 
     const week1Num = week1.length > 0 ? getISOWeekNumber(week1[0].date) : '01';
     const week2Num = week2.length > 0 ? getISOWeekNumber(week2[0].date) : '02';
 
+    const renderTimeEntries = (day: DailyWorkRecord, field: 'start' | 'end') => {
+        const times: Array<{ start: string; end: string; type: 'reg' | 'travel' | 'ot' }> = [];
+        if (day.startTime && day.endTime) times.push({ start: day.startTime, end: day.endTime, type: 'reg' });
+        if (day.travelStartTime && day.travelEndTime) times.push({ start: day.travelStartTime, end: day.travelEndTime, type: 'travel' });
+        if (day.otStartTime && day.otEndTime) times.push({ start: day.otStartTime, end: day.otEndTime, type: 'ot' });
+
+        if (times.length === 0) return <span className="text-slate-400">–</span>;
+
+        return (
+            <div className="flex flex-col gap-0.5 leading-tight">
+                {times.map((t, idx) => (
+                    <div
+                        key={idx}
+                        className={
+                            t.type === 'travel'
+                                ? 'text-blue-600 dark:text-blue-400'
+                                : t.type === 'ot'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-700 dark:text-slate-200'
+                        }
+                    >
+                        {formatTo12Hr(t[field])}
+                    </div>
+                ))}
+            </div>
+        );
+    };
+
     const renderRow = (day: DailyWorkRecord, i: number) => {
         const hasTime = !!day.startTime && !!day.endTime;
         const hasOT = day.otHours > 0;
@@ -69,61 +97,27 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ 
                     </span>
                 </td>
                 {/* IN */}
-                <td className="px-2 py-1 text-center font-mono text-xs border-r border-slate-200 dark:border-dark-border align-top">
-                    {(() => {
-                        const times = [];
-                        if (day.startTime && day.endTime) times.push({ start: day.startTime, end: day.endTime, type: 'reg' });
-                        if (day.travelStartTime && day.travelEndTime) times.push({ start: day.travelStartTime, end: day.travelEndTime, type: 'travel' });
-                        if (day.otStartTime && day.otEndTime) times.push({ start: day.otStartTime, end: day.otEndTime, type: 'ot' });
-
-                        if (times.length === 0) return <span className="text-slate-400">–</span>;
-
-                        return (
-                            <div className="flex flex-col gap-0.5">
-                                {times.map((t, idx) => (
-                                    <div key={idx} className={`${t.type === 'travel' ? 'text-blue-600' : t.type === 'ot' ? 'text-amber-600' : 'text-slate-600 dark:text-slate-300'}`}>
-                                        {formatTo12Hr(t.start)}
-                                    </div>
-                                ))}
-                            </div>
-                        );
-                    })()}
+                <td className="px-1.5 py-1 text-center font-mono text-sm font-semibold whitespace-nowrap border-r border-slate-200 dark:border-dark-border align-top">
+                    {renderTimeEntries(day, 'start')}
                 </td>
                 {/* OUT */}
-                <td className="px-2 py-1.5 text-center font-mono text-xs border-r border-slate-200 dark:border-dark-border align-top">
-                    {(() => {
-                        const times = [];
-                        if (day.startTime && day.endTime) times.push({ start: day.startTime, end: day.endTime, type: 'reg' });
-                        if (day.travelStartTime && day.travelEndTime) times.push({ start: day.travelStartTime, end: day.travelEndTime, type: 'travel' });
-                        if (day.otStartTime && day.otEndTime) times.push({ start: day.otStartTime, end: day.otEndTime, type: 'ot' });
-
-                        if (times.length === 0) return <span className="text-slate-400">–</span>;
-
-                        return (
-                            <div className="flex flex-col gap-0.5">
-                                {times.map((t, idx) => (
-                                    <div key={idx} className={`${t.type === 'travel' ? 'text-blue-600' : t.type === 'ot' ? 'text-amber-600' : 'text-slate-600 dark:text-slate-300'}`}>
-                                        {formatTo12Hr(t.end)}
-                                    </div>
-                                ))}
-                            </div>
-                        );
-                    })()}
+                <td className="px-1.5 py-1 text-center font-mono text-sm font-semibold whitespace-nowrap border-r border-slate-200 dark:border-dark-border align-top">
+                    {renderTimeEntries(day, 'end')}
                 </td>
                 {/* BRK */}
-                <td className="px-2 py-1 text-center font-mono text-xs text-slate-500 dark:text-dark-muted border-r border-slate-200 dark:border-dark-border align-top pt-1">
+                <td className="px-1.5 py-1 text-center font-mono text-xs text-slate-500 dark:text-dark-muted border-r border-slate-200 dark:border-dark-border align-top">
                     {day.breakMinutes > 0 ? `${day.breakMinutes}m` : '–'}
                 </td>
                 {/* HRS */}
-                <td className="px-2 py-1 text-center font-mono text-xs font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top pt-1">
+                <td className="px-1.5 py-1 text-center font-mono text-[13px] font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top">
                     {(hasTime || day.travelStartTime || day.otStartTime) ? formatDecimalAsTime(day.normalHours + day.otHours) : '–'}
                 </td>
                 {/* OT */}
-                <td className="px-2 py-1 text-center font-mono text-xs font-bold text-amber-600 border-r border-slate-200 dark:border-dark-border align-top pt-1">
+                <td className="px-1.5 py-1 text-center font-mono text-[13px] font-bold text-amber-600 border-r border-slate-200 dark:border-dark-border align-top">
                     {hasOT ? formatDecimalAsTime(day.otHours) : <span className="text-amber-400">–</span>}
                 </td>
                 {/* PAY */}
-                <td className="px-2 py-1 text-right font-mono text-xs font-bold text-slate-700 dark:text-slate-200 align-top pt-1">
+                <td className="px-2 py-1 text-right font-mono text-xs font-bold text-slate-700 dark:text-slate-200 align-top">
                     {(hasTime || day.travelStartTime || day.otStartTime) ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '–'}
                 </td>
             </tr>
@@ -140,12 +134,12 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ 
             <table className="w-full text-xs border-collapse border border-slate-200 dark:border-dark-border rounded-lg overflow-hidden bg-white dark:bg-dark-card flex-1 table-fixed">
                 <thead>
                     <tr className="bg-slate-100 dark:bg-dark-hover text-slate-500 dark:text-dark-muted">
-                        <th className="px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[18%]">Date</th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[14%]">In</th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[14%]">Out</th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[10%]">Brk</th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[12%]">Hrs</th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-amber-600 border-b border-r border-slate-200 dark:border-dark-border w-[12%]">OT</th>
+                        <th className="px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[19%]">Date</th>
+                        <th className="px-1.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[16%]">In</th>
+                        <th className="px-1.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[16%]">Out</th>
+                        <th className="px-1.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[10%]">Brk</th>
+                        <th className="px-1.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider border-b border-r border-slate-200 dark:border-dark-border w-[13%]">Hrs</th>
+                        <th className="px-1.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-amber-600 border-b border-r border-slate-200 dark:border-dark-border w-[12%]">OT</th>
                         <th className="px-2 py-1.5 text-right text-[11px] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-dark-border w-[14%]">Pay</th>
                     </tr>
                 </thead>
