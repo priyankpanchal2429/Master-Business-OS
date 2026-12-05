@@ -54,8 +54,9 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     const [newNotes, setNewNotes] = useState('');
     const [addingItem, setAddingItem] = useState(false);
 
-    // Inline row edit drafts for text fields (committed on blur/Enter)
-    const [draftEdits, setDraftEdits] = useState<Record<string, { vendor_name?: string; notes?: string; item_name?: string }>>({});
+    // QTY-only row edit state (user must click Edit before modifying quantity)
+    const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+    const [editQtyValue, setEditQtyValue] = useState<string>('1');
     const [orderToDelete, setOrderToDelete] = useState<FloorOrder | null>(null);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
@@ -240,28 +241,33 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         }
     };
 
-    const commitDraftField = async (order: FloorOrder, field: 'vendor_name' | 'notes' | 'item_name') => {
-        const draftValue = draftEdits[order._id]?.[field];
-        if (draftValue === undefined) return;
+    const startEditingQty = (order: FloorOrder) => {
+        setEditingOrderId(order._id);
+        setEditQtyValue(String(order.quantity || 1));
+    };
 
-        setDraftEdits(prev => {
-            const next = { ...prev };
-            if (next[order._id]) {
-                const copy = { ...next[order._id] };
-                delete copy[field];
-                if (Object.keys(copy).length === 0) delete next[order._id];
-                else next[order._id] = copy;
-            }
-            return next;
+    const cancelEditingQty = () => {
+        setEditingOrderId(null);
+        setEditQtyValue('1');
+    };
+
+    const adjustDraftQty = (delta: number) => {
+        setEditQtyValue(prev => {
+            const current = Math.max(1, parseInt(prev, 10) || 1);
+            return String(Math.max(1, current + delta));
         });
+    };
 
-        const normalized = field === 'vendor_name' ? normalizeVendorName(draftValue) : draftValue.trim();
-        if (normalized === (order[field] || '')) return;
-        if (field === 'item_name' && !normalized) {
-            showToast('Item name cannot be empty', 'warning');
+    const handleSaveQty = async (order: FloorOrder) => {
+        const parsedQty = parseInt(editQtyValue, 10);
+        if (!Number.isFinite(parsedQty) || parsedQty < 1) {
+            showToast('Quantity must be at least 1', 'warning');
             return;
         }
-        await handlePatchOrder(order, { [field]: normalized });
+        cancelEditingQty();
+        if (parsedQty === order.quantity) return;
+        await handlePatchOrder(order, { quantity: parsedQty });
+        showToast(`Updated "${order.item_name}" qty to ${parsedQty}`, 'success');
     };
 
     const handleExportVendorPdf = (vendorName: string, groupOrders: FloorOrder[]) => {
@@ -638,7 +644,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                             <span>{group.vendorName}</span>
                                             {group.vendorName === 'Unassigned Vendor' && (
                                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                                                    Edit vendor below before sending PO
+                                                    Unassigned Vendor
                                                 </span>
                                             )}
                                         </h4>
@@ -719,19 +725,18 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                             </th>
                                             <th className="py-2.5 pl-2 pr-3">Item Name</th>
                                             <th className="py-2.5 px-3">Model / Size</th>
-                                            <th className="py-2.5 px-3 min-w-[170px]">Vendor (Editable)</th>
-                                            <th className="py-2.5 px-3 text-center w-[150px]">Qty</th>
-                                            <th className="py-2.5 px-3 min-w-[170px]">Notes</th>
+                                            <th className="py-2.5 px-3 min-w-[150px]">Vendor</th>
+                                            <th className="py-2.5 px-3 text-center w-[190px]">Qty</th>
+                                            <th className="py-2.5 px-3 min-w-[150px]">Notes</th>
                                             <th className="py-2.5 px-3">Status</th>
-                                            <th className="py-2.5 pr-5 pl-2 text-right">Remove</th>
+                                            <th className="py-2.5 pr-5 pl-2 text-right">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-dark-border/50 text-sm">
                                         {group.orders.map(order => {
-                                            const itemNameDraft = draftEdits[order._id]?.item_name ?? order.item_name;
-                                            const vendorDraft = draftEdits[order._id]?.vendor_name ?? order.vendor_name;
-                                            const notesDraft = draftEdits[order._id]?.notes ?? order.notes;
                                             const isSelected = selectedIds.has(order._id);
+                                            const isEditingQty = editingOrderId === order._id;
+                                            const draftQtyNumber = Math.max(1, parseInt(editQtyValue, 10) || 1);
 
                                             return (
                                                 <tr
@@ -752,127 +757,117 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                                         />
                                                     </td>
                                                     <td className="py-3 pl-2 pr-3 align-middle">
-                                                        <input
-                                                            type="text"
-                                                            value={itemNameDraft}
-                                                            onChange={e =>
-                                                                setDraftEdits(prev => ({
-                                                                    ...prev,
-                                                                    [order._id]: { ...prev[order._id], item_name: e.target.value }
-                                                                }))
-                                                            }
-                                                            onBlur={() => commitDraftField(order, 'item_name')}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                                            }}
-                                                            className="w-full min-w-[180px] bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-dark-border focus:border-blue-400 focus:bg-white dark:focus:bg-dark-bg rounded-lg px-2 py-1 font-bold text-slate-900 dark:text-dark-text focus:outline-none"
-                                                        />
+                                                        <span className="font-bold text-slate-900 dark:text-dark-text">
+                                                            {order.item_name}
+                                                        </span>
                                                     </td>
                                                     <td className="py-3 px-3 align-middle text-xs font-semibold text-slate-600 dark:text-slate-300">
                                                         {formatModelAndSize(order)}
                                                     </td>
                                                     <td className="py-3 px-3 align-middle">
-                                                        <input
-                                                            type="text"
-                                                            list="floor-order-vendor-list"
-                                                            value={vendorDraft}
-                                                            onChange={e =>
-                                                                setDraftEdits(prev => ({
-                                                                    ...prev,
-                                                                    [order._id]: { ...prev[order._id], vendor_name: e.target.value }
-                                                                }))
-                                                            }
-                                                            onBlur={() => commitDraftField(order, 'vendor_name')}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                                            }}
-                                                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-blue-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
-                                                        />
+                                                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                                            {normalizeVendorName(order.vendor_name)}
+                                                        </span>
                                                     </td>
                                                     <td className="py-3 px-3 align-middle">
-                                                        <div className="flex items-center justify-center gap-1">
-                                                            <button
-                                                                type="button"
-                                                                disabled={order.quantity <= 1}
-                                                                onClick={() =>
-                                                                    handlePatchOrder(order, {
-                                                                        quantity: Math.max(1, order.quantity - 1)
-                                                                    })
-                                                                }
-                                                                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover disabled:opacity-40 font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                                                aria-label="Decrease order quantity"
-                                                            >
-                                                                −
-                                                            </button>
-                                                            <input
-                                                                type="number"
-                                                                min={1}
-                                                                value={order.quantity}
-                                                                onChange={e => {
-                                                                    const next = Math.max(1, parseInt(e.target.value, 10) || 1);
-                                                                    handlePatchOrder(order, { quantity: next });
-                                                                }}
-                                                                className="w-12 h-7 text-center font-black text-sm text-slate-900 dark:text-dark-text bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg appearance-none"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    handlePatchOrder(order, {
-                                                                        quantity: order.quantity + 1
-                                                                    })
-                                                                }
-                                                                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                                                aria-label="Increase order quantity"
-                                                            >
-                                                                +
-                                                            </button>
-                                                        </div>
+                                                        {isEditingQty ? (
+                                                            <div className="flex items-center justify-center gap-1">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={draftQtyNumber <= 1}
+                                                                    onClick={() => adjustDraftQty(-1)}
+                                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover disabled:opacity-40 font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                                                                    aria-label="Decrease order quantity"
+                                                                >
+                                                                    −
+                                                                </button>
+                                                                <input
+                                                                    type="number"
+                                                                    min={1}
+                                                                    autoFocus
+                                                                    value={editQtyValue}
+                                                                    onChange={e => setEditQtyValue(e.target.value)}
+                                                                    onKeyDown={e => {
+                                                                        if (e.key === 'Enter') {
+                                                                            e.preventDefault();
+                                                                            void handleSaveQty(order);
+                                                                        } else if (e.key === 'Escape') {
+                                                                            cancelEditingQty();
+                                                                        }
+                                                                    }}
+                                                                    aria-label={`Edit quantity for ${order.item_name}`}
+                                                                    className="w-12 h-7 text-center font-black text-sm text-slate-900 dark:text-dark-text bg-white dark:bg-dark-bg border border-blue-400 rounded-lg focus:outline-none appearance-none"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => adjustDraftQty(1)}
+                                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-dark-hover font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                                                                    aria-label="Increase order quantity"
+                                                                >
+                                                                    +
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => void handleSaveQty(order)}
+                                                                    className="h-7 px-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold"
+                                                                >
+                                                                    Save
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={cancelEditingQty}
+                                                                    className="h-7 px-2 rounded-lg border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex justify-center">
+                                                                <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-black text-xs text-slate-900 dark:text-dark-text tabular-nums">
+                                                                    Qty: {order.quantity}
+                                                                </span>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="py-3 px-3 align-middle">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Add note..."
-                                                            value={notesDraft}
-                                                            onChange={e =>
-                                                                setDraftEdits(prev => ({
-                                                                    ...prev,
-                                                                    [order._id]: { ...prev[order._id], notes: e.target.value }
-                                                                }))
-                                                            }
-                                                            onBlur={() => commitDraftField(order, 'notes')}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                                            }}
-                                                            className="w-full bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-dark-border focus:border-blue-400 focus:bg-white dark:focus:bg-dark-bg rounded-lg px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 focus:outline-none"
-                                                        />
+                                                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                                            {order.notes || '—'}
+                                                        </span>
                                                     </td>
                                                     <td className="py-3 px-3 align-middle">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handlePatchOrder(order, {
-                                                                    status: order.status === 'PENDING' ? 'ORDERED' : 'PENDING'
-                                                                })
-                                                            }
-                                                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                                                        <span
+                                                            className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold ${
                                                                 order.status === 'PENDING'
                                                                     ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60'
                                                                     : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60'
                                                             }`}
-                                                            title="Click to toggle status"
                                                         >
                                                             {order.status}
-                                                        </button>
+                                                        </span>
                                                     </td>
                                                     <td className="py-3 pr-5 pl-2 align-middle text-right">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setOrderToDelete(order)}
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
-                                                            title="Remove order line"
-                                                        >
-                                                            <Icons.Trash className="w-4 h-4" />
-                                                        </button>
+                                                        <div className="inline-flex items-center justify-end gap-1">
+                                                            {order.status === 'PENDING' && !isEditingQty && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => startEditingQty(order)}
+                                                                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 inline-flex items-center gap-1 transition-colors"
+                                                                    title="Edit quantity"
+                                                                >
+                                                                    <Icons.Edit className="w-3 h-3" />
+                                                                    <span>Edit</span>
+                                                                </button>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setOrderToDelete(order)}
+                                                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                                                                title="Remove order line"
+                                                                aria-label={`Remove ${order.item_name}`}
+                                                            >
+                                                                <Icons.Trash className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             );

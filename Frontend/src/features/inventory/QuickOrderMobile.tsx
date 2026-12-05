@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
@@ -91,6 +92,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [cartOpen, setCartOpen] = useState(false);
     const [expandedNoteKey, setExpandedNoteKey] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [showSendConfirm, setShowSendConfirm] = useState(false);
+    const [pendingCartDelete, setPendingCartDelete] = useState<
+        { mode: 'single'; entry: CartEntry } | { mode: 'clear' } | null
+    >(null);
     const [orderSuccessPopup, setOrderSuccessPopup] = useState<{ itemCount: number; totalQty: number } | null>(null);
 
     const [recentOrders, setRecentOrders] = useState<FloorOrder[]>([]);
@@ -416,13 +421,35 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const updateCartQty = (localKey: string, nextQty: number) => {
         if (nextQty <= 0) {
-            setCart(prev => prev.filter(c => c.localKey !== localKey));
-            setExpandedNoteKey(prev => (prev === localKey ? null : prev));
+            const target = cart.find(c => c.localKey === localKey);
+            if (target) {
+                setPendingCartDelete({ mode: 'single', entry: target });
+            }
             return;
         }
         setCart(prev =>
             prev.map(c => (c.localKey === localKey ? { ...c, quantity: Math.round(nextQty) } : c))
         );
+    };
+
+    const requestClearCart = () => {
+        if (cart.length > 0) {
+            setPendingCartDelete({ mode: 'clear' });
+        }
+    };
+
+    const confirmCartDelete = () => {
+        if (!pendingCartDelete) return;
+        if (pendingCartDelete.mode === 'clear') {
+            setCart([]);
+            setExpandedNoteKey(null);
+            setCartOpen(false);
+        } else {
+            const targetKey = pendingCartDelete.entry.localKey;
+            setCart(prev => prev.filter(c => c.localKey !== targetKey));
+            setExpandedNoteKey(prev => (prev === targetKey ? null : prev));
+        }
+        setPendingCartDelete(null);
     };
 
     const updateCartField = (localKey: string, field: 'notes' | 'vendor_name', value: string) => {
@@ -475,8 +502,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return () => clearTimeout(timer);
     }, [orderSuccessPopup]);
 
+    const requestSubmitOrder = () => {
+        if (cart.length === 0 || submitting) return;
+        setShowSendConfirm(true);
+    };
+
     const handleSubmitOrder = async () => {
         if (cart.length === 0 || submitting) return;
+        setShowSendConfirm(false);
         setSubmitting(true);
         try {
             const submittedQty = totalCartQty;
@@ -1196,6 +1229,38 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             </div>
         ) : null;
 
+    const renderOrderConfirmDialogs = () => (
+        <>
+            <ConfirmDialog
+                isOpen={showSendConfirm}
+                title="Confirm Order Submission"
+                message={`Send ${cart.length} ${cart.length === 1 ? 'item' : 'items'} (Total Qty ${totalCartQty}) to Office Inventory?`}
+                confirmLabel="Confirm & Send"
+                onConfirm={handleSubmitOrder}
+                onCancel={() => setShowSendConfirm(false)}
+            />
+            <ConfirmDialog
+                isOpen={Boolean(pendingCartDelete)}
+                title={
+                    pendingCartDelete?.mode === 'clear'
+                        ? 'Clear Draft Order?'
+                        : 'Remove Item from Order?'
+                }
+                message={
+                    pendingCartDelete?.mode === 'clear'
+                        ? `Remove all ${cart.length} ${cart.length === 1 ? 'item' : 'items'} (Total Qty ${totalCartQty}) from your draft order?`
+                        : pendingCartDelete
+                        ? `Remove "${pendingCartDelete.entry.item_name}" (Qty ${pendingCartDelete.entry.quantity}) from your draft order?`
+                        : ''
+                }
+                confirmLabel={pendingCartDelete?.mode === 'clear' ? 'Clear All' : 'Remove'}
+                variant="danger"
+                onConfirm={confirmCartDelete}
+                onCancel={() => setPendingCartDelete(null)}
+            />
+        </>
+    );
+
     const renderLightbox = () =>
         zoomedImage ? (
             <div
@@ -1252,8 +1317,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     submitting={submitting}
                                     onUpdateQty={updateCartQty}
                                     onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
-                                    onClearCart={() => setCart([])}
-                                    onSubmit={handleSubmitOrder}
+                                    onClearCart={requestClearCart}
+                                    onSubmit={requestSubmitOrder}
                                 />
                             </div>
                         </aside>
@@ -1272,7 +1337,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     submitting={submitting}
                                     onUpdateQty={updateCartQty}
                                     onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
-                                    onSubmit={handleSubmitOrder}
+                                    onSubmit={requestSubmitOrder}
                                 />
                             </div>
                         )}
@@ -1292,7 +1357,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             <button
                                 type="button"
                                 disabled={submitting}
-                                onClick={handleSubmitOrder}
+                                onClick={requestSubmitOrder}
                                 className="h-10 px-4 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center gap-1.5"
                             >
                                 <Icons.Check className="w-4 h-4" />
@@ -1305,6 +1370,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 {renderItemDetailPopup()}
                 {renderLightbox()}
                 {renderOrderSuccessPopup()}
+                {renderOrderConfirmDialogs()}
             </div>
         );
     }
@@ -1440,7 +1506,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 submitting={submitting}
                                 onUpdateQty={updateCartQty}
                                 onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
-                                onSubmit={handleSubmitOrder}
+                                onSubmit={requestSubmitOrder}
                             />
                         </div>
                     )}
@@ -1466,7 +1532,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             <button
                                 type="button"
                                 disabled={submitting}
-                                onClick={handleSubmitOrder}
+                                onClick={requestSubmitOrder}
                                 className="h-12 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-black text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all shrink-0"
                             >
                                 <Icons.Check className="w-4 h-4" />
@@ -1480,6 +1546,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {renderItemDetailPopup()}
             {renderLightbox()}
             {renderOrderSuccessPopup()}
+            {renderOrderConfirmDialogs()}
         </div>
     );
 };
