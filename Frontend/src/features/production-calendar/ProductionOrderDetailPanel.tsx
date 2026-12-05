@@ -1,0 +1,223 @@
+import React, { useMemo, useState } from 'react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Icons } from '../../components/Icons';
+import {
+    countOrderScheduledWorkingDays,
+    formatDisplayDate,
+    getOrderCountdown
+} from './productionCalendarUtils';
+import type {
+    FactoryHoliday,
+    OrderUrgencyLevel,
+    ProductionOrder
+} from './productionCalendar.types';
+
+interface ProductionOrderDetailPanelProps {
+    order: ProductionOrder;
+    todayStr: string;
+    customHolidayMap: Map<string, FactoryHoliday>;
+    onBack: () => void;
+    onEdit: (order: ProductionOrder) => void;
+    onDelete: (order: ProductionOrder) => Promise<void>;
+    onToggleStatus: (order: ProductionOrder) => Promise<void>;
+}
+
+const URGENCY_BADGE_CLASSES: Record<OrderUrgencyLevel, string> = {
+    COMPLETED:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+    OVERDUE:
+        'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800',
+    DUE_TODAY:
+        'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+    APPROACHING:
+        'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
+    SCHEDULED:
+        'bg-blue-50 text-[#1C47C5] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+};
+
+export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProps> = ({
+    order,
+    todayStr,
+    customHolidayMap,
+    onBack,
+    onEdit,
+    onDelete,
+    onToggleStatus
+}) => {
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [toggling, setToggling] = useState(false);
+
+    const countdown = useMemo(
+        () => getOrderCountdown(order, todayStr, customHolidayMap),
+        [order, todayStr, customHolidayMap]
+    );
+
+    const totalWorkingDays = useMemo(
+        () => countOrderScheduledWorkingDays(order, customHolidayMap),
+        [order, customHolidayMap]
+    );
+
+    const handleToggleCompleted = async () => {
+        try {
+            setToggling(true);
+            await onToggleStatus(order);
+        } finally {
+            setToggling(false);
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        await onDelete(order);
+        setShowDeleteConfirm(false);
+    };
+
+    return (
+        <div className="flex flex-col space-y-3.5">
+            {/* Header Bar */}
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-gray-100 dark:border-dark-border">
+                <div className="flex items-start gap-2 min-w-0">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        title="Back to deadlines"
+                        className="mt-0.5 p-1.5 rounded-lg border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors shrink-0"
+                    >
+                        <Icons.ArrowLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-dark-text truncate">
+                            {order.customer_name}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {String(totalWorkingDays).padStart(2, '0')} working{' '}
+                            {totalWorkingDays === 1 ? 'day' : 'days'} scheduled
+                        </p>
+                    </div>
+                </div>
+
+                <span
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${URGENCY_BADGE_CLASSES[countdown.urgency]}`}
+                >
+                    <Icons.Clock className="w-3 h-3" />
+                    <span>{countdown.badgeLabel}</span>
+                </span>
+            </div>
+
+            {/* Metadata Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        Phone Number
+                    </p>
+                    {order.phone_number ? (
+                        <a
+                            href={`tel:${order.phone_number}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C47C5] dark:text-blue-400 hover:underline"
+                        >
+                            <Icons.Phone className="w-3.5 h-3.5" />
+                            <span>{order.phone_number}</span>
+                        </a>
+                    ) : (
+                        <p className="text-xs text-slate-400">Not specified</p>
+                    )}
+                </div>
+
+                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        Location
+                    </p>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text truncate max-w-full">
+                        <Icons.MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{order.location || 'Not specified'}</span>
+                    </p>
+                </div>
+
+                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        Start Date
+                    </p>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text">
+                        <Icons.Calendar className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400" />
+                        <span>{formatDisplayDate(order.start_date)}</span>
+                    </p>
+                </div>
+
+                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        Expected Completion
+                    </p>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text">
+                        <Icons.Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                        <span>{formatDisplayDate(order.expected_completion_date)}</span>
+                    </p>
+                </div>
+            </div>
+
+            {/* Notes Box */}
+            <div className="p-3 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 inline-flex items-center gap-1">
+                    <Icons.FileText className="w-3 h-3" />
+                    <span>Notes &amp; Specifications</span>
+                </p>
+                <p className="text-xs text-slate-800 dark:text-dark-text whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                    {order.notes || 'No specifications or notes added for this order.'}
+                </p>
+            </div>
+
+            {/* Inline Action Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="px-3 py-1.5 text-xs font-bold rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-200 dark:border-red-900 transition-colors inline-flex items-center gap-1.5"
+                >
+                    <Icons.Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => onEdit(order)}
+                        className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors inline-flex items-center gap-1.5"
+                    >
+                        <Icons.Edit className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleToggleCompleted}
+                        disabled={toggling}
+                        className={`px-3.5 py-1.5 text-xs font-bold rounded-xl shadow-sm transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 ${
+                            order.status === 'COMPLETED'
+                                ? 'bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        }`}
+                    >
+                        {toggling ? (
+                            <Icons.Loader className="w-3.5 h-3.5 animate-spin" />
+                        ) : order.status === 'COMPLETED' ? (
+                            <Icons.RotateCcw className="w-3.5 h-3.5" />
+                        ) : (
+                            <Icons.Check className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                            {order.status === 'COMPLETED' ? 'Reopen Order' : 'Mark Completed'}
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <ConfirmDialog
+                isOpen={showDeleteConfirm}
+                title="Delete Production Order"
+                message={`Delete the production order for "${order.customer_name}"? This cannot be undone.`}
+                confirmLabel="Delete Order"
+                variant="danger"
+                onConfirm={handleConfirmDelete}
+                onCancel={() => setShowDeleteConfirm(false)}
+            />
+        </div>
+    );
+};

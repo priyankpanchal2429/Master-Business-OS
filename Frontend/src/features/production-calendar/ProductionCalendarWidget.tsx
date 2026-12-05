@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import {
@@ -19,9 +19,9 @@ import {
     getProductionOverview,
     updateProductionOrder
 } from './productionCalendar.service';
-import { ProductionOrderModal } from './ProductionOrderModal';
-import { ProductionOrderDetailModal } from './ProductionOrderDetailModal';
-import { FactoryHolidayModal } from './FactoryHolidayModal';
+import { ProductionOrderFormPanel } from './ProductionOrderFormPanel';
+import { ProductionOrderDetailPanel } from './ProductionOrderDetailPanel';
+import { FactoryHolidayPanel } from './FactoryHolidayPanel';
 import type {
     FactoryHoliday,
     OrderUrgencyLevel,
@@ -30,6 +30,7 @@ import type {
 } from './productionCalendar.types';
 
 type DeadlineFilterTab = 'UPCOMING' | 'DUE_THIS_WEEK' | 'OVERDUE' | 'COMPLETED';
+type RightPanelMode = 'DEADLINES' | 'DETAIL' | 'FORM' | 'HOLIDAYS';
 
 const WEEKDAY_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 
@@ -48,6 +49,7 @@ const COUNTDOWN_PILL_STYLE: Record<OrderUrgencyLevel, string> = {
 
 export const ProductionCalendarWidget: React.FC = () => {
     const { showToast } = useToast();
+    const rightPanelRef = useRef<HTMLDivElement>(null);
 
     const todayStr = useMemo(() => toLocalIsoDate(new Date()), []);
     const [viewMonthDate, setViewMonthDate] = useState<Date>(() => {
@@ -56,17 +58,15 @@ export const ProductionCalendarWidget: React.FC = () => {
     });
     const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr);
     const [activeFilter, setActiveFilter] = useState<DeadlineFilterTab>('UPCOMING');
+    const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('DEADLINES');
 
     const [orders, setOrders] = useState<ProductionOrder[]>([]);
     const [holidays, setHolidays] = useState<FactoryHoliday[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
 
-    // Modals state
-    const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+    const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [editingOrder, setEditingOrder] = useState<ProductionOrder | null>(null);
-    const [detailOrder, setDetailOrder] = useState<ProductionOrder | null>(null);
-    const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
 
     const fetchOverview = useCallback(async () => {
         try {
@@ -85,6 +85,17 @@ export const ProductionCalendarWidget: React.FC = () => {
     useEffect(() => {
         fetchOverview();
     }, [fetchOverview]);
+
+    const scrollPanelIntoViewOnMobile = useCallback(() => {
+        if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+            rightPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }, []);
+
+    const selectedOrder = useMemo(
+        () => orders.find((o) => o._id === selectedOrderId) || null,
+        [orders, selectedOrderId]
+    );
 
     const customHolidayMap = useMemo(() => buildCustomHolidayMap(holidays), [holidays]);
 
@@ -118,7 +129,6 @@ export const ProductionCalendarWidget: React.FC = () => {
                 countdown: getOrderCountdown(order, todayStr, customHolidayMap)
             }))
             .sort((a, b) => {
-                // Due-today-on-selected-date first, then active before completed
                 const aDueHere = a.order.expected_completion_date === selectedDateStr ? 0 : 1;
                 const bDueHere = b.order.expected_completion_date === selectedDateStr ? 0 : 1;
                 if (aDueHere !== bDueHere) return aDueHere - bDueHere;
@@ -171,9 +181,32 @@ export const ProductionCalendarWidget: React.FC = () => {
         setSelectedDateStr(todayStr);
     };
 
+    const handleOpenOrderDetail = (order: ProductionOrder) => {
+        setSelectedOrderId(order._id);
+        setRightPanelMode('DETAIL');
+        scrollPanelIntoViewOnMobile();
+    };
+
     const handleOpenAddOrder = () => {
         setEditingOrder(null);
-        setIsOrderModalOpen(true);
+        setRightPanelMode('FORM');
+        scrollPanelIntoViewOnMobile();
+    };
+
+    const handleOpenEditOrder = (order: ProductionOrder) => {
+        setEditingOrder(order);
+        setRightPanelMode('FORM');
+        scrollPanelIntoViewOnMobile();
+    };
+
+    const handleOpenHolidays = () => {
+        setRightPanelMode((prev) => (prev === 'HOLIDAYS' ? 'DEADLINES' : 'HOLIDAYS'));
+        scrollPanelIntoViewOnMobile();
+    };
+
+    const handleSelectSummaryFilter = (filter: DeadlineFilterTab) => {
+        setActiveFilter((prev) => (prev === filter ? 'UPCOMING' : filter));
+        setRightPanelMode('DEADLINES');
     };
 
     const handleOrderSaved = (savedOrder: ProductionOrder, isEdit: boolean) => {
@@ -184,6 +217,9 @@ export const ProductionCalendarWidget: React.FC = () => {
             'success'
         );
         setSelectedDateStr(savedOrder.expected_completion_date);
+        setSelectedOrderId(savedOrder._id);
+        setEditingOrder(null);
+        setRightPanelMode('DETAIL');
         fetchOverview();
     };
 
@@ -191,6 +227,10 @@ export const ProductionCalendarWidget: React.FC = () => {
         try {
             await deleteProductionOrder(order._id);
             showToast(`Deleted order for ${order.customer_name}`, 'success');
+            if (selectedOrderId === order._id) {
+                setSelectedOrderId(null);
+                setRightPanelMode('DEADLINES');
+            }
             fetchOverview();
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to delete production order'), 'error');
@@ -201,7 +241,7 @@ export const ProductionCalendarWidget: React.FC = () => {
         const nextStatus = order.status === 'COMPLETED' ? 'ACTIVE' : 'COMPLETED';
         try {
             const updated = await updateProductionOrder(order._id, { status: nextStatus });
-            setDetailOrder(updated);
+            setSelectedOrderId(updated._id);
             showToast(
                 nextStatus === 'COMPLETED'
                     ? `Marked ${order.customer_name} completed`
@@ -215,7 +255,6 @@ export const ProductionCalendarWidget: React.FC = () => {
     };
 
     const reminderItems = useMemo(() => {
-        // Combine overdue + approaching (00..03 working days) capped to avoid clutter
         const merged = [...summary.overdueOrders, ...summary.approachingOrders];
         return merged.slice(0, 4);
     }, [summary]);
@@ -244,8 +283,12 @@ export const ProductionCalendarWidget: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
-                        onClick={() => setIsHolidayModalOpen(true)}
-                        className="px-3 py-2 text-xs font-semibold rounded-xl border border-gray-200 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-border/50 transition-colors inline-flex items-center gap-1.5"
+                        onClick={handleOpenHolidays}
+                        className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 ${
+                            rightPanelMode === 'HOLIDAYS'
+                                ? 'border-violet-400 bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-700'
+                                : 'border-gray-200 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-border/50'
+                        }`}
                     >
                         <Icons.Landmark className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
                         <span>Holidays</span>
@@ -274,7 +317,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                             <button
                                 key={order._id}
                                 type="button"
-                                onClick={() => setDetailOrder(order)}
+                                onClick={() => handleOpenOrderDetail(order)}
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-transform hover:scale-[1.01] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
                             >
                                 <span className="font-mono font-bold">
@@ -296,13 +339,9 @@ export const ProductionCalendarWidget: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <button
                     type="button"
-                    onClick={() =>
-                        setActiveFilter((prev) =>
-                            prev === 'DUE_THIS_WEEK' ? 'UPCOMING' : 'DUE_THIS_WEEK'
-                        )
-                    }
+                    onClick={() => handleSelectSummaryFilter('DUE_THIS_WEEK')}
                     className={`text-left p-3.5 rounded-xl border transition-all ${
-                        activeFilter === 'DUE_THIS_WEEK'
+                        rightPanelMode === 'DEADLINES' && activeFilter === 'DUE_THIS_WEEK'
                             ? 'border-[#1C47C5] bg-blue-50/60 dark:bg-blue-950/30 ring-1 ring-[#1C47C5]/30'
                             : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
@@ -320,11 +359,9 @@ export const ProductionCalendarWidget: React.FC = () => {
 
                 <button
                     type="button"
-                    onClick={() =>
-                        setActiveFilter((prev) => (prev === 'OVERDUE' ? 'UPCOMING' : 'OVERDUE'))
-                    }
+                    onClick={() => handleSelectSummaryFilter('OVERDUE')}
                     className={`text-left p-3.5 rounded-xl border transition-all ${
-                        activeFilter === 'OVERDUE'
+                        rightPanelMode === 'DEADLINES' && activeFilter === 'OVERDUE'
                             ? 'border-red-500 bg-red-50/70 dark:bg-red-950/35 ring-1 ring-red-500/30'
                             : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
@@ -352,11 +389,9 @@ export const ProductionCalendarWidget: React.FC = () => {
 
                 <button
                     type="button"
-                    onClick={() =>
-                        setActiveFilter((prev) => (prev === 'COMPLETED' ? 'UPCOMING' : 'COMPLETED'))
-                    }
+                    onClick={() => handleSelectSummaryFilter('COMPLETED')}
                     className={`text-left p-3.5 rounded-xl border transition-all ${
-                        activeFilter === 'COMPLETED'
+                        rightPanelMode === 'DEADLINES' && activeFilter === 'COMPLETED'
                             ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/35 ring-1 ring-emerald-500/30'
                             : 'border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
@@ -516,7 +551,6 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     {cell.dayNumber}
                                                 </span>
 
-                                                {/* Completion Date Dot */}
                                                 {dueHereOrders.length > 0 && (
                                                     <span
                                                         className={`w-2 h-2 rounded-full shrink-0 ${
@@ -530,7 +564,6 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 )}
                                             </div>
 
-                                            {/* Holiday Pill or Schedule Span Bar */}
                                             <div className="space-y-0.5 w-full">
                                                 {holidayInfo.labels.length > 0 && (
                                                     <div
@@ -614,10 +647,20 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         </span>
                                     ))}
                                 </div>
-                                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                                    {selectedDateOrders.length}{' '}
-                                    {selectedDateOrders.length === 1 ? 'order' : 'orders'}
-                                </span>
+
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                        {selectedDateOrders.length}{' '}
+                                        {selectedDateOrders.length === 1 ? 'order' : 'orders'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenAddOrder}
+                                        className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-[#1C47C5] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+                                    >
+                                        + Add
+                                    </button>
+                                </div>
                             </div>
 
                             {selectedDateOrders.length === 0 ? (
@@ -629,12 +672,19 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     {selectedDateOrders.map(({ order, countdown }) => {
                                         const isDueOnSelected =
                                             order.expected_completion_date === selectedDateStr;
+                                        const isActiveInPanel =
+                                            rightPanelMode === 'DETAIL' &&
+                                            selectedOrderId === order._id;
                                         return (
                                             <button
                                                 key={order._id}
                                                 type="button"
-                                                onClick={() => setDetailOrder(order)}
-                                                className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border border-gray-200/80 dark:border-dark-border hover:border-[#1C47C5]/60 transition-colors flex items-center justify-between gap-3"
+                                                onClick={() => handleOpenOrderDetail(order)}
+                                                className={`w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border transition-colors flex items-center justify-between gap-3 ${
+                                                    isActiveInPanel
+                                                        ? 'border-[#1C47C5] ring-1 ring-[#1C47C5]/30'
+                                                        : 'border-gray-200/80 dark:border-dark-border hover:border-[#1C47C5]/60'
+                                                }`}
                                             >
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
@@ -667,161 +717,162 @@ export const ProductionCalendarWidget: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Right: Upcoming Order Deadlines & Filter List */}
-                    <div className="xl:col-span-5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-surface p-3.5 sm:p-4 flex flex-col">
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <h3 className="text-sm font-bold text-gray-900 dark:text-dark-text">
-                                Order Deadlines
-                            </h3>
-                            <div className="flex flex-wrap items-center gap-1">
-                                {(
-                                    [
-                                        ['UPCOMING', 'All Active'],
-                                        ['DUE_THIS_WEEK', 'This Week'],
-                                        ['OVERDUE', 'Overdue'],
-                                        ['COMPLETED', 'Completed']
-                                    ] as [DeadlineFilterTab, string][]
-                                ).map(([tabKey, tabLabel]) => (
-                                    <button
-                                        key={tabKey}
-                                        type="button"
-                                        onClick={() => setActiveFilter(tabKey)}
-                                        className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                                            activeFilter === tabKey
-                                                ? 'bg-[#1C47C5] text-white'
-                                                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-card'
-                                        }`}
-                                    >
-                                        {tabLabel}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {loading ? (
-                            <div className="py-10 flex items-center justify-center text-gray-400 text-sm gap-2">
-                                <Icons.Loader className="w-4 h-4 animate-spin" />
-                                <span>Loading schedules...</span>
-                            </div>
-                        ) : filteredListOrders.length === 0 ? (
-                            <div className="py-10 text-center space-y-2">
-                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                                    No production orders in this view.
-                                </p>
-                                {activeFilter === 'UPCOMING' && (
-                                    <button
-                                        type="button"
-                                        onClick={handleOpenAddOrder}
-                                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-950/40 dark:text-blue-300 hover:bg-[#1C47C5]/20 transition-colors"
-                                    >
-                                        + Schedule First Order
-                                    </button>
-                                )}
-                            </div>
+                    {/* Right: Inline Dynamic Workspace (Deadlines / Detail / Form / Holidays) */}
+                    <div
+                        ref={rightPanelRef}
+                        className="xl:col-span-5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface p-3.5 sm:p-4 flex flex-col"
+                    >
+                        {rightPanelMode === 'FORM' ? (
+                            <ProductionOrderFormPanel
+                                editingOrder={editingOrder}
+                                defaultStartDate={selectedDateStr}
+                                customHolidayMap={customHolidayMap}
+                                onCancel={() => {
+                                    setEditingOrder(null);
+                                    setRightPanelMode(selectedOrder ? 'DETAIL' : 'DEADLINES');
+                                }}
+                                onSuccess={handleOrderSaved}
+                            />
+                        ) : rightPanelMode === 'DETAIL' && selectedOrder ? (
+                            <ProductionOrderDetailPanel
+                                order={selectedOrder}
+                                todayStr={todayStr}
+                                customHolidayMap={customHolidayMap}
+                                onBack={() => {
+                                    setSelectedOrderId(null);
+                                    setRightPanelMode('DEADLINES');
+                                }}
+                                onEdit={handleOpenEditOrder}
+                                onDelete={handleDeleteOrder}
+                                onToggleStatus={handleToggleOrderStatus}
+                            />
+                        ) : rightPanelMode === 'HOLIDAYS' ? (
+                            <FactoryHolidayPanel
+                                customHolidays={holidays}
+                                viewYear={viewYear}
+                                onBack={() => setRightPanelMode('DEADLINES')}
+                                onChanged={fetchOverview}
+                            />
                         ) : (
-                            <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                                {filteredListOrders.map(({ order, countdown }) => (
-                                    <button
-                                        key={order._id}
-                                        type="button"
-                                        onClick={() => setDetailOrder(order)}
-                                        className="w-full text-left p-3 rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/50 dark:bg-dark-card hover:border-[#1C47C5]/60 hover:bg-white dark:hover:bg-dark-card transition-all group"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 transition-colors">
-                                                    {order.customer_name}
-                                                </p>
-                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                                                    {order.location && (
-                                                        <span className="inline-flex items-center gap-1">
-                                                            <Icons.MapPin className="w-3 h-3" />
-                                                            {order.location}
-                                                        </span>
-                                                    )}
-                                                    {order.phone_number && (
-                                                        <span className="inline-flex items-center gap-1">
-                                                            <Icons.Phone className="w-3 h-3" />
-                                                            {order.phone_number}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <p className="mt-1.5 text-[11px] font-medium text-gray-600 dark:text-gray-300">
-                                                    {formatShortDate(order.start_date)} →{' '}
-                                                    <span className="font-semibold">
-                                                        {formatDisplayDate(
-                                                            order.expected_completion_date
-                                                        )}
-                                                    </span>
-                                                </p>
-                                                {order.notes && (
-                                                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
-                                                        {order.notes}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div
-                                                className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-center min-w-[66px] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                            <>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <h3 className="text-sm font-bold text-gray-900 dark:text-dark-text">
+                                        Order Deadlines
+                                    </h3>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        {(
+                                            [
+                                                ['UPCOMING', 'All Active'],
+                                                ['DUE_THIS_WEEK', 'This Week'],
+                                                ['OVERDUE', 'Overdue'],
+                                                ['COMPLETED', 'Completed']
+                                            ] as [DeadlineFilterTab, string][]
+                                        ).map(([tabKey, tabLabel]) => (
+                                            <button
+                                                key={tabKey}
+                                                type="button"
+                                                onClick={() => setActiveFilter(tabKey)}
+                                                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                                                    activeFilter === tabKey
+                                                        ? 'bg-[#1C47C5] text-white'
+                                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-dark-card'
+                                                }`}
                                             >
-                                                <div className="text-base font-extrabold font-mono leading-none">
-                                                    {countdown.paddedCountdown}
+                                                {tabLabel}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {loading ? (
+                                    <div className="py-10 flex items-center justify-center text-gray-400 text-sm gap-2">
+                                        <Icons.Loader className="w-4 h-4 animate-spin" />
+                                        <span>Loading schedules...</span>
+                                    </div>
+                                ) : filteredListOrders.length === 0 ? (
+                                    <div className="py-10 text-center space-y-2">
+                                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                                            No production orders in this view.
+                                        </p>
+                                        {activeFilter === 'UPCOMING' && (
+                                            <button
+                                                type="button"
+                                                onClick={handleOpenAddOrder}
+                                                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-950/40 dark:text-blue-300 hover:bg-[#1C47C5]/20 transition-colors"
+                                            >
+                                                + Schedule First Order
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                                        {filteredListOrders.map(({ order, countdown }) => (
+                                            <button
+                                                key={order._id}
+                                                type="button"
+                                                onClick={() => handleOpenOrderDetail(order)}
+                                                className="w-full text-left p-3 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-card hover:border-[#1C47C5]/60 transition-all group"
+                                            >
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 transition-colors">
+                                                            {order.customer_name}
+                                                        </p>
+                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                                            {order.location && (
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Icons.MapPin className="w-3 h-3" />
+                                                                    {order.location}
+                                                                </span>
+                                                            )}
+                                                            {order.phone_number && (
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Icons.Phone className="w-3 h-3" />
+                                                                    {order.phone_number}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="mt-1.5 text-[11px] font-medium text-gray-600 dark:text-gray-300">
+                                                            {formatShortDate(order.start_date)} →{' '}
+                                                            <span className="font-semibold">
+                                                                {formatDisplayDate(
+                                                                    order.expected_completion_date
+                                                                )}
+                                                            </span>
+                                                        </p>
+                                                        {order.notes && (
+                                                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
+                                                                {order.notes}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <div
+                                                        className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-center min-w-[66px] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                                    >
+                                                        <div className="text-base font-extrabold font-mono leading-none">
+                                                            {countdown.paddedCountdown}
+                                                        </div>
+                                                        <div className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
+                                                            {countdown.urgency === 'OVERDUE'
+                                                                ? 'Overdue'
+                                                                : countdown.urgency === 'DUE_TODAY'
+                                                                ? 'Today'
+                                                                : countdown.urgency === 'COMPLETED'
+                                                                ? 'Closed'
+                                                                : 'Days'}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
-                                                    {countdown.urgency === 'OVERDUE'
-                                                        ? 'Overdue'
-                                                        : countdown.urgency === 'DUE_TODAY'
-                                                        ? 'Today'
-                                                        : countdown.urgency === 'COMPLETED'
-                                                        ? 'Closed'
-                                                        : 'Days'}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
             )}
-
-            {/* Add / Edit Order Modal (Strictly 6 fields) */}
-            <ProductionOrderModal
-                isOpen={isOrderModalOpen}
-                onClose={() => {
-                    setIsOrderModalOpen(false);
-                    setEditingOrder(null);
-                }}
-                onSuccess={handleOrderSaved}
-                editingOrder={editingOrder}
-                defaultStartDate={selectedDateStr}
-                customHolidayMap={customHolidayMap}
-            />
-
-            {/* Order Detail Modal (includes Mark Completed toggle, Edit, Delete) */}
-            <ProductionOrderDetailModal
-                order={detailOrder}
-                isOpen={Boolean(detailOrder)}
-                onClose={() => setDetailOrder(null)}
-                onEdit={(order) => {
-                    setEditingOrder(order);
-                    setIsOrderModalOpen(true);
-                }}
-                onDelete={handleDeleteOrder}
-                onToggleStatus={handleToggleOrderStatus}
-                todayStr={todayStr}
-                customHolidayMap={customHolidayMap}
-            />
-
-            {/* Factory & Gujarat Public Holidays Modal */}
-            <FactoryHolidayModal
-                isOpen={isHolidayModalOpen}
-                onClose={() => setIsHolidayModalOpen(false)}
-                customHolidays={holidays}
-                viewYear={viewYear}
-                onChanged={fetchOverview}
-            />
         </section>
     );
 };

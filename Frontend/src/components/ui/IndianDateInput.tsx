@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, X } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
     formatToIndianDisplay,
-    parseIndianDate,
-    isValidIndianDate
+    parseIndianDate
 } from '../../utils/dateUtils';
+import { getHolidayEntriesForDate } from '../../features/payroll/holiday-utils';
 
 export interface IndianDateInputProps {
     value?: string; // Standard ISO 'YYYY-MM-DD'
@@ -25,6 +26,22 @@ export interface IndianDateInputProps {
     title?: string;
 }
 
+const WEEKDAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+
+const toLocalIso = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const parseIsoLocal = (iso: string): Date | null => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const [y, m, d] = iso.split('-').map(Number);
+    const parsed = new Date(y, m - 1, d);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
 export const IndianDateInput: React.FC<IndianDateInputProps> = ({
     value = '',
     onChange,
@@ -43,11 +60,21 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
     autoFocus = false,
     title = 'Select Date (DD/MM/YYYY)'
 }) => {
-    // Local display text (DD/MM/YYYY)
     const [displayVal, setDisplayVal] = useState<string>(() => formatToIndianDisplay(value));
     const [isFocused, setIsFocused] = useState<boolean>(false);
+    const [isOpen, setIsOpen] = useState<boolean>(false);
+    const [popoverPos, setPopoverPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+    const [viewMonth, setViewMonth] = useState<Date>(() => {
+        const parsed = parseIsoLocal(value) || new Date();
+        return new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    });
+
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
     const nativePickerRef = useRef<HTMLInputElement>(null);
     const textInputRef = useRef<HTMLInputElement>(null);
+
+    const todayIso = useMemo(() => toLocalIso(new Date()), []);
 
     // Synchronize local display with incoming external `value` prop
     useEffect(() => {
@@ -57,32 +84,81 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
     }, [value, isFocused]);
 
     // Emit change back to parent as standard YYYY-MM-DD
-    const notifyChange = (isoDate: string) => {
-        if (isoDate !== value) {
-            if (onChange) {
-                onChange({ target: { value: isoDate, name } });
+    const notifyChange = useCallback(
+        (isoDate: string) => {
+            if (isoDate !== value) {
+                if (onChange) {
+                    onChange({ target: { value: isoDate, name } });
+                }
+                if (onDateChange) {
+                    onDateChange(isoDate);
+                }
             }
-            if (onDateChange) {
-                onDateChange(isoDate);
+        },
+        [value, onChange, onDateChange, name]
+    );
+
+    const computePopoverPosition = useCallback(() => {
+        if (!wrapperRef.current || typeof window === 'undefined') return;
+        const rect = wrapperRef.current.getBoundingClientRect();
+        const popoverWidth = 276;
+        const estimatedHeight = 310;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const top =
+            spaceBelow >= estimatedHeight || spaceBelow >= rect.top
+                ? rect.bottom + 6
+                : Math.max(8, rect.top - estimatedHeight);
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8));
+        setPopoverPos({ top, left });
+    }, []);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        computePopoverPosition();
+
+        const handleOutsideMouseDown = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (
+                wrapperRef.current?.contains(target) ||
+                popoverRef.current?.contains(target)
+            ) {
+                return;
             }
-        }
-    };
+            setIsOpen(false);
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsOpen(false);
+            }
+        };
+
+        const handleViewportChange = () => computePopoverPosition();
+
+        document.addEventListener('mousedown', handleOutsideMouseDown);
+        document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('resize', handleViewportChange);
+        window.addEventListener('scroll', handleViewportChange, true);
+
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideMouseDown);
+            document.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('resize', handleViewportChange);
+            window.removeEventListener('scroll', handleViewportChange, true);
+        };
+    }, [isOpen, computePopoverPosition]);
 
     // Auto-mask digits into DD/MM/YYYY format as user types
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const raw = e.target.value;
 
-        // Allow user to clear completely
         if (!raw) {
             setDisplayVal('');
             notifyChange('');
             return;
         }
 
-        // Strip non-digit and non-slash characters
         const cleaned = raw.replace(/[^\d/]/g, '');
-
-        // Auto-insert slashes if user is typing continuous digits
         let masked = cleaned;
         const digitsOnly = cleaned.replace(/\D/g, '');
 
@@ -98,11 +174,9 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
 
         setDisplayVal(masked);
 
-        // If a full 10-char DD/MM/YYYY string is formed, validate and commit
         if (masked.length === 10) {
             const iso = parseIndianDate(masked);
             if (iso) {
-                // Check min/max bounds if specified
                 if (min && iso < min) return;
                 if (max && iso > max) return;
                 notifyChange(iso);
@@ -117,7 +191,6 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
             return;
         }
 
-        // On blur, if date is valid, ensure formatted; if invalid, revert to last known value
         const iso = parseIndianDate(displayVal);
         if (iso) {
             if (min && iso < min) {
@@ -131,7 +204,6 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
             setDisplayVal(formatToIndianDisplay(iso));
             notifyChange(iso);
         } else {
-            // Revert back to last valid prop value
             setDisplayVal(formatToIndianDisplay(value));
         }
     };
@@ -140,26 +212,16 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
         setIsFocused(true);
     };
 
-    // Open native browser picker dialog
-    const openDatePicker = () => {
+    const toggleDatePicker = () => {
         if (disabled) return;
-        if (nativePickerRef.current) {
-            try {
-                if (typeof nativePickerRef.current.showPicker === 'function') {
-                    nativePickerRef.current.showPicker();
-                } else {
-                    nativePickerRef.current.focus();
-                    nativePickerRef.current.click();
-                }
-            } catch {
-                // Fallback for older browser engines
-                nativePickerRef.current.focus();
-                nativePickerRef.current.click();
-            }
+        if (!isOpen) {
+            const anchor = parseIsoLocal(value) || new Date();
+            setViewMonth(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
+            computePopoverPosition();
         }
+        setIsOpen((prev) => !prev);
     };
 
-    // Handler when user selects a date from native browser calendar dialog
     const handleNativeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const pickedIso = e.target.value;
         if (pickedIso) {
@@ -168,18 +230,176 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
         }
     };
 
+    const handleSelectIso = (isoDate: string) => {
+        if (min && isoDate < min) return;
+        if (max && isoDate > max) return;
+        setDisplayVal(formatToIndianDisplay(isoDate));
+        notifyChange(isoDate);
+        setIsOpen(false);
+    };
+
     const handleClear = (e: React.MouseEvent) => {
         e.stopPropagation();
         setDisplayVal('');
         notifyChange('');
-        if (textInputRef.current) {
-            textInputRef.current.focus();
-        }
+        setIsOpen(false);
+        textInputRef.current?.focus();
     };
 
+    const calendarCells = useMemo(() => {
+        const year = viewMonth.getFullYear();
+        const month = viewMonth.getMonth();
+        const firstWeekday = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const total = firstWeekday + daysInMonth > 35 ? 42 : 35;
+        const start = new Date(year, month, 1 - firstWeekday);
+
+        return Array.from({ length: total }, (_, idx) => {
+            const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + idx);
+            const iso = toLocalIso(d);
+            const holidays = getHolidayEntriesForDate(iso);
+            return {
+                iso,
+                day: d.getDate(),
+                inMonth: d.getMonth() === month,
+                isSunday: d.getDay() === 0,
+                holidays
+            };
+        });
+    }, [viewMonth]);
+
+    const monthHeader = viewMonth.toLocaleDateString('en-IN', {
+        month: 'short',
+        year: 'numeric'
+    });
+
+    const portalPopover =
+        isOpen && typeof document !== 'undefined'
+            ? createPortal(
+                  <div
+                      ref={popoverRef}
+                      role="dialog"
+                      aria-label="Choose date"
+                      style={{ top: popoverPos.top, left: popoverPos.left, width: 276 }}
+                      className="fixed z-[9999] rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-xl shadow-slate-900/10 p-3 select-none"
+                  >
+                      {/* Month Switcher */}
+                      <div className="flex items-center justify-between mb-2.5">
+                          <button
+                              type="button"
+                              onClick={() =>
+                                  setViewMonth(
+                                      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+                                  )
+                              }
+                              aria-label="Previous month"
+                              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-border/60 transition-colors"
+                          >
+                              <ChevronLeft className="w-4 h-4" />
+                          </button>
+
+                          <span className="text-xs font-bold text-slate-900 dark:text-dark-text tracking-tight">
+                              {monthHeader}
+                          </span>
+
+                          <button
+                              type="button"
+                              onClick={() =>
+                                  setViewMonth(
+                                      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+                                  )
+                              }
+                              aria-label="Next month"
+                              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-border/60 transition-colors"
+                          >
+                              <ChevronRight className="w-4 h-4" />
+                          </button>
+                      </div>
+
+                      {/* Weekday Headers */}
+                      <div className="grid grid-cols-7 gap-0.5 mb-1">
+                          {WEEKDAY_SHORT.map((label, idx) => (
+                              <div
+                                  key={label}
+                                  className={`text-center text-[10px] font-bold py-1 ${
+                                      idx === 0
+                                          ? 'text-rose-500 dark:text-rose-400'
+                                          : 'text-slate-400 dark:text-slate-500'
+                                  }`}
+                              >
+                                  {label}
+                              </div>
+                          ))}
+                      </div>
+
+                      {/* Day Buttons */}
+                      <div className="grid grid-cols-7 gap-0.5">
+                          {calendarCells.map((cell) => {
+                              const isOutOfBounds =
+                                  (Boolean(min) && cell.iso < min!) ||
+                                  (Boolean(max) && cell.iso > max!);
+                              const isSelected = cell.iso === value;
+                              const isToday = cell.iso === todayIso;
+                              const holidayTitle =
+                                  cell.holidays.map((h) => h.name).join(' / ') ||
+                                  (cell.isSunday ? 'Sunday' : '');
+
+                              return (
+                                  <button
+                                      key={cell.iso}
+                                      type="button"
+                                      disabled={isOutOfBounds}
+                                      title={holidayTitle}
+                                      onClick={() => handleSelectIso(cell.iso)}
+                                      className={`relative h-8 w-full rounded-lg text-xs font-semibold flex flex-col items-center justify-center transition-colors ${
+                                          isSelected
+                                              ? 'bg-[#1C47C5] text-white shadow-sm'
+                                              : isToday
+                                              ? 'border border-[#1C47C5]/60 text-[#1C47C5] dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
+                                              : !cell.inMonth
+                                              ? 'text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-dark-border/30'
+                                              : cell.holidays.length > 0
+                                              ? 'text-violet-700 dark:text-violet-300 bg-violet-50/70 dark:bg-violet-950/30 hover:bg-violet-100/80'
+                                              : cell.isSunday
+                                              ? 'text-rose-500 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
+                                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-border/50'
+                                      } disabled:opacity-30 disabled:cursor-not-allowed`}
+                                  >
+                                      <span>{cell.day}</span>
+                                      {cell.holidays.length > 0 && !isSelected && (
+                                          <span className="w-1 h-1 rounded-full bg-violet-500 dark:bg-violet-400 -mt-0.5" />
+                                      )}
+                                  </button>
+                              );
+                          })}
+                      </div>
+
+                      {/* Footer Actions */}
+                      <div className="mt-2 pt-2 border-t border-slate-100 dark:border-dark-border flex items-center justify-between text-[11px]">
+                          <button
+                              type="button"
+                              disabled={(Boolean(min) && todayIso < min!) || (Boolean(max) && todayIso > max!)}
+                              onClick={() => handleSelectIso(todayIso)}
+                              className="px-2 py-1 rounded-md font-semibold text-[#1C47C5] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
+                          >
+                              Today
+                          </button>
+                          <button
+                              type="button"
+                              onClick={() => setIsOpen(false)}
+                              className="px-2 py-1 rounded-md font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-border/50 transition-colors"
+                          >
+                              Close
+                          </button>
+                      </div>
+                  </div>,
+                  document.body
+              )
+            : null;
+
     return (
-        <div className={`relative inline-flex items-center ${containerClassName}`}>
-            {/* The visible, masked text input displaying DD/MM/YYYY */}
+        <div ref={wrapperRef} className={`relative inline-flex items-center ${containerClassName}`}>
+            {/* Visible masked text input displaying DD/MM/YYYY */}
             <input
                 ref={textInputRef}
                 type="text"
@@ -196,37 +416,43 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                 onBlur={handleBlur}
                 title={title}
                 maxLength={10}
-                className={className || "w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"}
+                className={
+                    className ||
+                    'w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-all'
+                }
             />
 
-            {/* Clear Button (Optional, when date is populated) */}
             {allowClear && !disabled && displayVal && (
                 <button
                     type="button"
                     tabIndex={-1}
                     onClick={handleClear}
                     title="Clear date"
-                    className="absolute right-7 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                    className="absolute right-8 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                 >
                     <X className="w-3.5 h-3.5" />
                 </button>
             )}
 
-            {/* Calendar Icon Button */}
             {showCalendarIcon && (
                 <button
                     type="button"
                     tabIndex={-1}
                     disabled={disabled}
-                    onClick={openDatePicker}
+                    onClick={toggleDatePicker}
                     title="Open calendar"
-                    className="absolute right-2.5 p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    aria-expanded={isOpen}
+                    className={`absolute right-2.5 p-1 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        isOpen
+                            ? 'text-[#1C47C5] dark:text-blue-400'
+                            : 'text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400'
+                    }`}
                 >
                     <Calendar className="w-4 h-4" />
                 </button>
             )}
 
-            {/* Hidden native date input used purely as the picker engine */}
+            {/* Preserved sr-only input for screen-reader & SSR structural compatibility */}
             <input
                 ref={nativePickerRef}
                 type="date"
@@ -239,6 +465,8 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                 onChange={handleNativeChange}
                 className="sr-only pointer-events-none"
             />
+
+            {portalPopover}
         </div>
     );
 };
