@@ -11,6 +11,7 @@ import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
+import { DashboardHeroHeader } from './DashboardHeroHeader';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 
@@ -183,33 +184,18 @@ export const Dashboard: React.FC = () => {
     return (
         <div className="font-['DM_Sans',sans-serif]">
             
-            {/* Header Area */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-7 gap-3 px-2 mt-4">
-                <div>
-                    <p className="text-sm font-semibold text-[#1C47C5] dark:text-blue-400 tracking-tight mb-0.5">
-                        {today.getHours() < 12
-                            ? 'Good Morning'
-                            : today.getHours() < 17
-                            ? 'Good Afternoon'
-                            : 'Good Evening'}
-                        {user?.first_name ? `, ${user.first_name}` : ''} — Welcome back to Rajesh Engineering
-                    </p>
-                    <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-dark-text tracking-tight">
-                        Dashboard Overview
-                    </h1>
-                </div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs text-xs font-bold text-slate-700 dark:text-slate-200 self-start sm:self-auto">
-                    <Icons.Calendar className="w-4 h-4 text-[#1C47C5] dark:text-blue-400" />
-                    <span>
-                        {today.toLocaleDateString('en-IN', {
-                            weekday: 'long',
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric'
-                        })}
-                    </span>
-                </div>
-            </div>
+            {/* Executive Operations Command Header */}
+            <DashboardHeroHeader
+                firstName={user?.first_name}
+                today={today}
+                presentCount={attendanceStats.present}
+                totalEmployees={attendanceStats.total}
+                daysUntilPayday={daysUntilPayday}
+                nextHolidayName={nextHoliday?.name}
+                daysUntilHoliday={daysUntilHoliday}
+                isRefreshing={isRefreshing}
+                onRefresh={fetchStats}
+            />
 
             {/* Birthday Banners */}
             {birthdaysToday.map((emp, i) => {
