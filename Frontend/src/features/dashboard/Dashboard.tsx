@@ -76,8 +76,6 @@ export const Dashboard: React.FC = () => {
         };
     });
 
-    const [calendarDate, setCalendarDate] = React.useState(new Date());
-
     // Fetch Stats
     const fetchStats = React.useCallback(async () => {
         setIsRefreshing(true);
@@ -316,56 +314,11 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Column 5: Bank Status & Calendar */}
-                <div className="flex flex-col gap-6 lg:row-span-2">
-                    {/* Bank Status Card */}
-                    <BankStatusCard />
+                {/* Column 5: Bank Status Card */}
+                <BankStatusCard />
 
-                    {/* Calendar Card */}
-                    <div className="bg-white dark:bg-dark-card rounded-3xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col relative overflow-hidden shrink-0">
-                        <div className="flex justify-between items-center mb-3">
-                            <div className="flex items-center gap-1 -ml-2">
-                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors">
-                                    <Icons.ChevronLeft className="w-4 h-4" />
-                                </button>
-                                <h3 className="text-slate-900 dark:text-dark-text font-bold text-[14px] tracking-tight text-center">
-                                    {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                                </h3>
-                                <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors">
-                                    <Icons.ChevronRight className="w-4 h-4" />
-                                </button>
-                            </div>
-                            <button onClick={() => setCalendarDate(new Date())} className="w-7 h-7 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-dark-hover text-blue-500 transition-colors" title="Go to Today">
-                                <Icons.Calendar className="w-3.5 h-3.5" />
-                            </button>
-                        </div>
-                        <div className="grid grid-cols-7 gap-1 text-center mb-1">
-                            {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => (
-                                <div key={day} className="text-[10px] font-bold text-slate-400 py-1">{day}</div>
-                            ))}
-                        </div>
-                        <div className="grid grid-cols-7 gap-1 text-center">
-                            {(() => {
-                                const daysInMonth = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
-                                const firstDay = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1).getDay();
-                                const days = [];
-                                for(let i=0; i<firstDay; i++) days.push(<div key={`empty-${i}`} className="p-1"></div>);
-                                for(let i=1; i<=daysInMonth; i++) {
-                                    const isToday = i === today.getDate() && calendarDate.getMonth() === today.getMonth() && calendarDate.getFullYear() === today.getFullYear();
-                                    days.push(
-                                        <div key={i} className={`text-[11px] font-bold p-1 rounded-full flex items-center justify-center aspect-square transition-colors ${isToday ? 'bg-blue-500 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover cursor-pointer'}`}>
-                                            {i}
-                                        </div>
-                                    );
-                                }
-                                return days;
-                            })()}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Daily Attendance Card (Spans across Col 1 to 4) */}
-                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col lg:col-span-4 shrink-0 relative overflow-hidden self-start h-auto">
+                {/* Daily Attendance Card (Full Width Across All 5 Columns) */}
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col md:col-span-3 lg:col-span-5 shrink-0 relative overflow-hidden self-start h-auto">
                     <div className="flex justify-between items-end mb-6 shrink-0 px-2">
                         <div>
                             <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
@@ -482,15 +435,15 @@ export const Dashboard: React.FC = () => {
 
             </div>
 
-            {/* Operations Section: To Do List, Daily Cash Bag & Courier Rate */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-stretch">
-                <div className="lg:col-span-3">
+            {/* Operations Section: To Do List (40%), Daily Cash Bag (35%) & Courier Rate (25%) */}
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,40fr)_minmax(0,35fr)_minmax(0,25fr)] gap-5 mb-8 items-stretch">
+                <div className="min-w-0">
                     <FactoryLogWidget />
                 </div>
-                <div className="lg:col-span-6">
+                <div className="min-w-0">
                     <DailyCashWidget />
                 </div>
-                <div className="lg:col-span-3">
+                <div className="min-w-0">
                     <CourierRateWidget />
                 </div>
             </div>

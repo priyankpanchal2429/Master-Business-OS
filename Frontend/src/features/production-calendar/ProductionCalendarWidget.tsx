@@ -546,7 +546,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             type="button"
                                             title={tooltipParts.join(' · ')}
                                             onClick={() => handleSelectCalendarDate(cell.dateStr)}
-                                            className={`relative min-h-[68px] sm:min-h-[76px] p-2 sm:p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all ${cellBg} ${
+                                            className={`relative min-h-[76px] sm:min-h-[84px] p-2 sm:p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all ${cellBg} ${
                                                 isSelected
                                                     ? 'border-[#1C47C5] ring-2 ring-[#1C47C5]/35 z-10'
                                                     : isToday
@@ -567,23 +567,23 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     {cell.dayNumber}
                                                 </span>
 
-                                                <div className="flex items-center gap-1 shrink-0">
+                                                <div className="flex items-center gap-1.5 shrink-0">
                                                     {holidayTheme && (
                                                         <span
                                                             aria-hidden="true"
-                                                            className="text-sm leading-none select-none"
+                                                            className="text-xl sm:text-2xl leading-none select-none drop-shadow-2xs"
                                                         >
                                                             {holidayTheme.icon}
                                                         </span>
                                                     )}
                                                     {dueHereOrders.length > 0 && (
                                                         <span
-                                                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none ${
+                                                            className={`px-2 py-0.5 rounded-lg text-xs font-black uppercase tracking-wide leading-tight shadow-2xs ${
                                                                 hasOverdueDueHere
-                                                                    ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
+                                                                    ? 'bg-red-600 text-white'
                                                                     : hasActiveDueHere
-                                                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                                                    ? 'bg-amber-500 text-white'
+                                                                    : 'bg-emerald-600 text-white'
                                                             }`}
                                                         >
                                                             Due
@@ -623,13 +623,13 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 Schedule
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">
+                                <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-black uppercase">
                                     Due
                                 </span>
                                 Due Date
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-bold">
+                                <span className="px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black uppercase">
                                     Due
                                 </span>
                                 Overdue

@@ -347,9 +347,9 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🎄',
             cellBgClass:
-                'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200/80 dark:border-emerald-900/50',
+                'bg-gradient-to-br from-red-50 via-white to-emerald-50 dark:from-red-950/35 dark:via-dark-card dark:to-emerald-950/35 border-red-200/80 dark:border-emerald-800/60',
             badgeClass:
-                'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'
+                'bg-gradient-to-r from-red-100 via-rose-50 to-emerald-100 text-red-800 dark:from-red-900/60 dark:to-emerald-900/60 dark:text-emerald-200 border border-red-200/60 dark:border-emerald-800/50'
         }
     },
     {
@@ -357,7 +357,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '✝️',
             cellBgClass:
-                'bg-indigo-50/85 dark:bg-indigo-950/35 border-indigo-200/80 dark:border-indigo-900/50',
+                'bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-indigo-950/35 dark:to-purple-950/35 border-indigo-200/80 dark:border-indigo-900/50',
             badgeClass:
                 'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
         }
@@ -367,9 +367,9 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🇮🇳',
             cellBgClass:
-                'bg-orange-50/85 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-900/50',
+                'bg-gradient-to-br from-orange-50 via-white to-emerald-50 dark:from-orange-950/30 dark:via-dark-card dark:to-emerald-950/30 border-orange-200/80 dark:border-emerald-800/50',
             badgeClass:
-                'text-orange-800 dark:text-orange-200 bg-orange-100/90 dark:bg-orange-900/60'
+                'bg-gradient-to-r from-orange-100 via-white to-emerald-100 text-orange-900 dark:from-orange-900/50 dark:to-emerald-900/50 dark:text-orange-100 border border-orange-200/70'
         }
     },
     {
@@ -377,7 +377,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🪁',
             cellBgClass:
-                'bg-sky-50/90 dark:bg-sky-950/35 border-sky-200/80 dark:border-sky-900/50',
+                'bg-gradient-to-br from-sky-50 via-white to-cyan-50 dark:from-sky-950/35 dark:to-cyan-950/35 border-sky-200/80 dark:border-sky-900/50',
             badgeClass: 'text-sky-800 dark:text-sky-200 bg-sky-100/90 dark:bg-sky-900/60'
         }
     },
@@ -386,9 +386,9 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🎨',
             cellBgClass:
-                'bg-fuchsia-50/85 dark:bg-fuchsia-950/35 border-fuchsia-200/80 dark:border-fuchsia-900/50',
+                'bg-gradient-to-br from-fuchsia-50 via-pink-50 to-amber-50 dark:from-fuchsia-950/35 dark:to-amber-950/30 border-fuchsia-200/80 dark:border-fuchsia-900/50',
             badgeClass:
-                'text-fuchsia-800 dark:text-fuchsia-200 bg-fuchsia-100/90 dark:bg-fuchsia-900/60'
+                'bg-gradient-to-r from-fuchsia-100 to-amber-100 text-fuchsia-800 dark:from-fuchsia-900/60 dark:to-amber-900/50 dark:text-fuchsia-200'
         }
     },
     {
@@ -396,7 +396,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🧵',
             cellBgClass:
-                'bg-pink-50/85 dark:bg-pink-950/35 border-pink-200/80 dark:border-pink-900/50',
+                'bg-gradient-to-br from-pink-50 via-white to-amber-50 dark:from-pink-950/35 dark:to-amber-950/25 border-pink-200/80 dark:border-pink-900/50',
             badgeClass: 'text-pink-800 dark:text-pink-200 bg-pink-100/90 dark:bg-pink-900/60'
         }
     },
@@ -405,8 +405,9 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🪔',
             cellBgClass:
-                'bg-amber-50/90 dark:bg-amber-950/35 border-amber-200/85 dark:border-amber-900/50',
-            badgeClass: 'text-amber-800 dark:text-amber-200 bg-amber-100/90 dark:bg-amber-900/60'
+                'bg-gradient-to-br from-amber-50 via-yellow-50/70 to-orange-50 dark:from-amber-950/35 dark:to-orange-950/30 border-amber-200/85 dark:border-amber-800/60',
+            badgeClass:
+                'bg-gradient-to-r from-amber-100 to-orange-100 text-amber-900 dark:from-amber-900/60 dark:to-orange-900/60 dark:text-amber-200'
         }
     },
     {
@@ -414,7 +415,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🏹',
             cellBgClass:
-                'bg-orange-50/85 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-900/50',
+                'bg-gradient-to-br from-orange-50 via-amber-50/70 to-red-50 dark:from-orange-950/30 dark:to-red-950/25 border-orange-200/80 dark:border-orange-900/50',
             badgeClass:
                 'text-orange-800 dark:text-orange-200 bg-orange-100/90 dark:bg-orange-900/60'
         }
@@ -424,7 +425,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🌙',
             cellBgClass:
-                'bg-cyan-50/85 dark:bg-cyan-950/35 border-cyan-200/80 dark:border-cyan-900/50',
+                'bg-gradient-to-br from-cyan-50 via-teal-50/70 to-emerald-50 dark:from-cyan-950/35 dark:to-emerald-950/35 border-cyan-200/80 dark:border-cyan-900/50',
             badgeClass: 'text-cyan-800 dark:text-cyan-200 bg-cyan-100/90 dark:bg-cyan-900/60'
         }
     },
@@ -433,7 +434,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🦚',
             cellBgClass:
-                'bg-indigo-50/85 dark:bg-indigo-950/35 border-indigo-200/80 dark:border-indigo-900/50',
+                'bg-gradient-to-br from-indigo-50 via-blue-50/70 to-amber-50 dark:from-indigo-950/35 dark:to-amber-950/25 border-indigo-200/80 dark:border-indigo-900/50',
             badgeClass:
                 'text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-900/60'
         }
@@ -443,7 +444,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🐘',
             cellBgClass:
-                'bg-purple-50/85 dark:bg-purple-950/35 border-purple-200/80 dark:border-purple-900/50',
+                'bg-gradient-to-br from-purple-50 via-rose-50/60 to-amber-50 dark:from-purple-950/35 dark:to-amber-950/25 border-purple-200/80 dark:border-purple-900/50',
             badgeClass:
                 'text-purple-800 dark:text-purple-200 bg-purple-100/90 dark:bg-purple-900/60'
         }
@@ -453,7 +454,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '🛕',
             cellBgClass:
-                'bg-violet-50/85 dark:bg-violet-950/35 border-violet-200/80 dark:border-violet-900/50',
+                'bg-gradient-to-br from-violet-50 via-white to-amber-50/70 dark:from-violet-950/35 dark:to-amber-950/25 border-violet-200/80 dark:border-violet-900/50',
             badgeClass:
                 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
         }
@@ -463,7 +464,7 @@ const HOLIDAY_THEME_TABLE: Array<{
         style: {
             icon: '✨',
             cellBgClass:
-                'bg-violet-50/85 dark:bg-violet-950/35 border-violet-200/80 dark:border-violet-900/50',
+                'bg-gradient-to-br from-violet-50 via-fuchsia-50/60 to-pink-50 dark:from-violet-950/35 dark:to-pink-950/25 border-violet-200/80 dark:border-violet-900/50',
             badgeClass:
                 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
         }

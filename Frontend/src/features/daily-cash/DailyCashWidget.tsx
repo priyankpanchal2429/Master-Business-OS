@@ -297,7 +297,7 @@ export const DailyCashWidget: React.FC = () => {
         <div className="bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-2xl p-4 shadow-xs transition-all flex flex-col justify-between h-full">
             <div className="flex-1 flex flex-col min-h-0">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-dark-border">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5 pb-3 border-b border-slate-100 dark:border-dark-border">
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                             <Wallet className="w-4 h-4 stroke-[2.2]" />
@@ -367,8 +367,8 @@ export const DailyCashWidget: React.FC = () => {
 
                 {/* Step 1: Morning Opening Count Prominent Banner (When uncounted) */}
                 {opening === 0 && !isClosed && (
-                    <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border-2 border-emerald-500/40 shadow-xs">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="mb-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border-2 border-emerald-500/40 shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
                             <div className="flex items-start gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                                     <Coins className="w-5 h-5 stroke-[2.2]" />
@@ -412,23 +412,23 @@ export const DailyCashWidget: React.FC = () => {
                 )}
 
                 {/* 3 Top Stat Cards */}
-                <div className="grid grid-cols-3 gap-2 mb-3">
+                <div className="grid grid-cols-3 gap-1.5 mb-3">
                     {/* Opening Cash */}
-                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-xl p-2.5 flex flex-col justify-between">
-                        <div className="flex items-center justify-between mb-1">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                    <div className="bg-slate-50 dark:bg-dark-bg/60 border border-slate-200/80 dark:border-dark-border rounded-xl p-2 flex flex-col justify-between min-w-0">
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                            <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-500 dark:text-dark-muted truncate">
                                 Opening Bag
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setDenominationModalMode('OPENING')}
-                                className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5"
+                                className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5 shrink-0"
                             >
                                 <Coins className="w-2.5 h-2.5" />
                                 {opening > 0 ? 'Edit' : 'Count'}
                             </button>
                         </div>
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                        <span className="text-sm xl:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
                             ₹{opening.toLocaleString('en-IN')}
                         </span>
                         {opening === 0 && suggestedOpening > 0 && isToday && (
@@ -444,28 +444,28 @@ export const DailyCashWidget: React.FC = () => {
                     </div>
 
                     {/* Total Expenses */}
-                    <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/30 rounded-xl p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 mb-1">
+                    <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/30 rounded-xl p-2 flex flex-col justify-between min-w-0">
+                        <span className="text-[9.5px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 mb-1 truncate">
                             Spent Today
                         </span>
-                        <span className="text-base sm:text-lg font-black text-rose-600 dark:text-rose-400 tracking-tight">
+                        <span className="text-sm xl:text-base font-black text-rose-600 dark:text-rose-400 tracking-tight truncate">
                             -₹{totalExp.toLocaleString('en-IN')}
                         </span>
-                        <span className="text-[10px] font-bold text-rose-700/70 dark:text-rose-400/70 mt-1">
-                            {transactions.filter(t => t.type === 'EXPENSE').length} items in diary
+                        <span className="text-[10px] font-bold text-rose-700/70 dark:text-rose-400/70 mt-1 truncate">
+                            {transactions.filter(t => t.type === 'EXPENSE').length} items
                         </span>
                     </div>
 
                     {/* Remaining in Bag */}
-                    <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/30 rounded-xl p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mb-1">
+                    <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/30 rounded-xl p-2 flex flex-col justify-between min-w-0">
+                        <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mb-1 truncate">
                             In Bag Now
                         </span>
-                        <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+                        <span className="text-sm xl:text-base font-black text-emerald-600 dark:text-emerald-400 tracking-tight truncate">
                             ₹{expected.toLocaleString('en-IN')}
                         </span>
-                        <span className="text-[10px] font-bold text-emerald-700/70 dark:text-emerald-400/70 mt-1">
-                            Expected cash
+                        <span className="text-[10px] font-bold text-emerald-700/70 dark:text-emerald-400/70 mt-1 truncate">
+                            Expected
                         </span>
                     </div>
                 </div>
@@ -545,7 +545,7 @@ export const DailyCashWidget: React.FC = () => {
                             </div>
 
                             {/* Main Input Row */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                                 <input
                                     type="text"
                                     value={quickTitle}
@@ -555,12 +555,12 @@ export const DailyCashWidget: React.FC = () => {
                                             ? 'Source of cash?'
                                             : 'Expense description...'
                                     }
-                                    className="flex-1 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+                                    className="flex-1 min-w-[110px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                     disabled={submitting}
                                 />
 
-                                <div className="relative w-28 shrink-0">
-                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
+                                <div className="relative w-24 shrink-0">
+                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
                                         ₹
                                     </span>
                                     <input
@@ -570,12 +570,12 @@ export const DailyCashWidget: React.FC = () => {
                                         value={quickAmount}
                                         onChange={e => setQuickAmount(e.target.value)}
                                         placeholder="Amount"
-                                        className="w-full pl-6 pr-2 py-2 text-xs font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+                                        className="w-full pl-5 pr-1.5 py-2 text-xs font-black bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
                                         disabled={submitting}
                                     />
                                 </div>
 
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="flex items-center gap-1 shrink-0">
                                     {editingTxId && (
                                         <button
                                             type="button"
@@ -589,7 +589,7 @@ export const DailyCashWidget: React.FC = () => {
                                     <button
                                         type="submit"
                                         disabled={submitting || !quickTitle.trim() || !quickAmount}
-                                        className={`px-3 py-2 rounded-lg text-xs font-black text-white shadow-2xs transition-colors disabled:opacity-30 inline-flex items-center gap-1 ${editingTxId ? 'bg-amber-600 hover:bg-amber-500' : 'bg-emerald-600 hover:bg-emerald-500'}`}
+                                        className={`px-2.5 py-2 rounded-lg text-xs font-black text-white shadow-2xs transition-colors disabled:opacity-30 inline-flex items-center gap-1 ${editingTxId ? 'bg-amber-600 hover:bg-amber-500' : 'bg-emerald-600 hover:bg-emerald-500'}`}
                                     >
                                         <span>{editingTxId ? 'Save' : 'Add'}</span>
                                         {!editingTxId && <CornerDownLeft className="w-3 h-3 stroke-[2.5]" />}
