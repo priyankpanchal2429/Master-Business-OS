@@ -24,7 +24,7 @@ const MADHI_COORDS = {
 } as const;
 
 const WEATHER_CACHE_KEY = 'masteros_weather_madhi_v1';
-const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
+const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 const WEATHER_TIMEOUT_MS = 6000;
 
 interface WeatherDescriptor {

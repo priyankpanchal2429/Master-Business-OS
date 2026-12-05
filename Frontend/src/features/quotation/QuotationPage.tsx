@@ -278,53 +278,44 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                 >
                     <div className="flex items-center justify-between gap-1.5">
                         <div className="min-w-0 flex items-center gap-2">
-                            <img
-                                src="/pwa-icon-192.png"
-                                alt="RE Quote"
-                                className="w-8 h-8 rounded-xl object-cover shrink-0 shadow-2xs"
-                            />
-                            <div className="min-w-0">
-                                <h1 className="text-sm font-extrabold tracking-tight truncate leading-tight">
-                                    RE Quote
-                                </h1>
-                                <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
-                                    #{draft.quote_no}
-                                </p>
-                            </div>
+                            <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate">
+                                RE Quote
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-bg text-[11px] font-mono font-bold text-slate-500 dark:text-dark-muted shrink-0">
+                                #{draft.quote_no}
+                            </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-0.5 gap-0.5">
-                                {(
-                                    [
-                                        { id: 'builder', label: 'Build' },
-                                        { id: 'history', label: `Saved (${quotations.length})` },
-                                        { id: 'catalog', label: 'Catalog' },
-                                    ] as const
-                                ).map(tab => {
-                                    const active = activeTab === tab.id;
-                                    return (
-                                        <button
-                                            key={tab.id}
-                                            type="button"
-                                            onClick={() => setActiveTab(tab.id)}
-                                            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                                                active
-                                                    ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-2xs'
-                                                    : 'text-slate-500 dark:text-dark-muted'
-                                            }`}
-                                        >
-                                            {tab.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                            {(
+                                [
+                                    { id: 'builder', label: 'Build' },
+                                    { id: 'history', label: `Saved (${quotations.length})` },
+                                    { id: 'catalog', label: 'Catalog' },
+                                ] as const
+                            ).map(tab => {
+                                const active = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                                            active
+                                                ? 'bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-500/15 dark:text-blue-400'
+                                                : 'text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
 
                             {installPrompt && (
                                 <button
                                     type="button"
                                     onClick={handleInstallApp}
-                                    className="px-2 py-1.5 rounded-xl bg-[#1C47C5] text-white text-[11px] font-bold shadow-xs active:scale-95 transition-transform"
+                                    className="px-2 py-1 rounded-lg bg-[#1C47C5] text-white text-[11px] font-bold shadow-xs active:scale-95 transition-transform"
                                 >
                                     Install
                                 </button>
@@ -336,7 +327,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                                     applyThemePreference(next);
                                     setIsDarkMode(next);
                                 }}
-                                className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0"
+                                className="w-7 h-7 rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center shrink-0"
                                 title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                                 aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                             >

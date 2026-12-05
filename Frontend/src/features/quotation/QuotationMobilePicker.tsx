@@ -124,19 +124,19 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
     }
 
     return (
-        <div className="space-y-3">
-            {/* Grinder-first Category Filter Pills for Machines */}
-            {mode === 'machines' && categories.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
+        <div className="space-y-2.5">
+            {/* Grinder-first Category Filter Pills (shown only when multiple categories exist) */}
+            {mode === 'machines' && categories.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 hide-scrollbar">
                     {categories.map(cat => (
                         <button
                             key={cat}
                             type="button"
                             onClick={() => setSelectedCategory(cat)}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition-all shrink-0 ${
+                            className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                                 selectedCategory === cat
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                                    : 'bg-white dark:bg-dark-card text-slate-700 dark:text-slate-300 border-slate-200 dark:border-dark-border'
+                                    ? 'bg-[#1C47C5] text-white border-[#1C47C5] shadow-2xs'
+                                    : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border'
                             }`}
                         >
                             {cat}
@@ -145,10 +145,10 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                     <button
                         type="button"
                         onClick={() => setSelectedCategory('ALL')}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition-all shrink-0 ${
+                        className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                             selectedCategory === 'ALL'
-                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
-                                : 'bg-white dark:bg-dark-card text-slate-700 dark:text-slate-300 border-slate-200 dark:border-dark-border'
+                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-2xs'
+                                : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border'
                         }`}
                     >
                         All ({machines.length})
@@ -156,26 +156,26 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                 </div>
             )}
 
-            {/* Search & Custom Row */}
-            <div className="flex items-center gap-2">
+            {/* Minimal Search & Custom Row */}
+            <div className="flex items-center gap-1.5">
                 <div className="relative flex-1">
-                    <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
-                        type="text"
+                        type="search"
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
                         placeholder={
                             mode === 'machines'
-                                ? 'Search machine or model...'
+                                ? 'Search model (REG1012, 20 HP...)'
                                 : 'Search accessories...'
                         }
-                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        className="w-full h-9 bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border rounded-xl pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
                     />
                 </div>
                 <button
                     type="button"
                     onClick={() => onAddCustomLine(mode === 'machines' ? 'machine' : 'accessory')}
-                    className="px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0 flex items-center gap-1"
+                    className="h-9 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border text-xs font-bold text-[#1C47C5] dark:text-blue-400 shrink-0 flex items-center gap-1"
                 >
                     <Icons.Plus className="w-3.5 h-3.5" /> Custom
                 </button>

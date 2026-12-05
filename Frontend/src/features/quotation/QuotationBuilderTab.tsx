@@ -302,74 +302,63 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
         <div className={standaloneMobile ? 'space-y-3.5 pb-28' : 'space-y-4'}>
             {/* Customer & Quote Metadata (Desktop full card vs Phone compact chip + tabs) */}
             {standaloneMobile ? (
-                <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1.5">
+                    <div className="inline-flex p-0.5 rounded-xl bg-slate-200/75 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border gap-0.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setMobileSection('machines')}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                                mobileSection === 'machines'
+                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
+                                    : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                        >
+                            Machines
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMobileSection('accessories')}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                                mobileSection === 'accessories'
+                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
+                                    : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                        >
+                            Access.
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMobileSection('quote')}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                                mobileSection === 'quote'
+                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
+                                    : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                        >
+                            Quote ({draft.items.length})
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-1 min-w-0">
                         <button
                             type="button"
                             onClick={() => {
                                 setPendingAction(null);
                                 setCustomerModalOpen(true);
                             }}
-                            className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-left flex items-center justify-between gap-2 shadow-2xs"
+                            className="h-8 px-2.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-800 dark:text-white truncate max-w-[115px] shadow-2xs"
+                            title={draft.customer_name || 'Set party details'}
                         >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <Icons.Users className="w-4 h-4 text-blue-600 shrink-0" />
-                                <span className="text-xs font-extrabold text-slate-800 dark:text-white truncate">
-                                    {draft.customer_name.trim()
-                                        ? `${draft.customer_name}${
-                                              draft.customer_phone
-                                                  ? ` • ${draft.customer_phone}`
-                                                  : ''
-                                          }`
-                                        : '+ Add Customer Details (Optional)'}
-                                </span>
-                            </div>
-                            <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 shrink-0">
-                                {draft.customer_name.trim() ? 'Edit' : 'Add'}
-                            </span>
+                            {draft.customer_name.trim() || '+ Party'}
                         </button>
                         <button
                             type="button"
                             onClick={onResetNew}
-                            className="px-3 py-2 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0"
+                            title="Reset new quotation"
+                            aria-label="Reset quotation"
+                            className="w-8 h-8 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0"
                         >
-                            Reset
-                        </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1 bg-slate-200/70 dark:bg-dark-card p-1 rounded-xl border border-slate-200 dark:border-dark-border">
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('machines')}
-                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                mobileSection === 'machines'
-                                    ? 'bg-[#1C47C5] text-white shadow-xs'
-                                    : 'text-slate-700 dark:text-slate-300'
-                            }`}
-                        >
-                            Machines ({machines.length})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('accessories')}
-                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                mobileSection === 'accessories'
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'text-slate-700 dark:text-slate-300'
-                            }`}
-                        >
-                            Access. ({accessories.length})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('quote')}
-                            className={`py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                mobileSection === 'quote'
-                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                                    : 'text-slate-700 dark:text-slate-300'
-                            }`}
-                        >
-                            Quote ({draft.items.length})
+                            <Icons.Refresh className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
