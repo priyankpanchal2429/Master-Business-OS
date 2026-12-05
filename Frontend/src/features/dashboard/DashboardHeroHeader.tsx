@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Icons } from '../../components/Icons';
+import { WeatherAnimatedIcon } from './WeatherAnimatedIcon';
+import { WeatherSnapshot, fetchLocalWeather, readCachedWeather } from './weather.service';
 
 interface DashboardHeroHeaderProps {
     firstName?: string;
@@ -43,7 +45,8 @@ function resolveTimeGreetingContent(hour: number): GreetingContent {
 }
 
 /**
- * Transparent editorial greeting header for the Dashboard with high-impact display typography.
+ * Transparent editorial greeting header with large display typography,
+ * larger "Sat, 05 Dec 2026" date chip, and animated live local weather.
  */
 export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
     firstName,
@@ -51,6 +54,19 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
 }) => {
     const { headline, message } = resolveTimeGreetingContent(today.getHours());
     const displayName = resolveGreetingName(firstName);
+    const [weather, setWeather] = useState<WeatherSnapshot | null>(() => readCachedWeather());
+
+    useEffect(() => {
+        let mounted = true;
+        fetchLocalWeather().then((snapshot) => {
+            if (mounted && snapshot) {
+                setWeather(snapshot);
+            }
+        });
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     const formattedDate = today.toLocaleDateString('en-IN', {
         weekday: 'short',
@@ -60,22 +76,42 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
     });
 
     return (
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 px-1 sm:px-2 pt-2 pb-7">
+        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 px-1 sm:px-2 pt-2 pb-7">
             <div className="min-w-0">
-                <h1 className="font-['Plus_Jakarta_Sans','Outfit',sans-serif] text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-slate-900 dark:text-white">
+                <h1 className="font-['Plus_Jakarta_Sans','Outfit',sans-serif] text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.04] text-slate-900 dark:text-white">
                     {headline}
                     {displayName ? `, ${displayName}` : ''}
                     <span className="text-[#1C47C5] dark:text-blue-400">.</span>
                 </h1>
 
-                <p className="mt-2 text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl">
+                <p className="mt-2.5 text-base sm:text-lg font-medium text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                     {message}
                 </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs text-xs font-bold text-slate-700 dark:text-slate-200 self-start sm:self-end shrink-0">
-                <Icons.Calendar className="w-4 h-4 text-[#1C47C5] dark:text-blue-400 shrink-0" />
-                <span className="tabular-nums">{formattedDate}</span>
+            {/* Larger Date Chip + Animated Live Weather */}
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end shrink-0">
+                {weather && (
+                    <div
+                        className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs"
+                        title={`${weather.conditionLabel} in ${weather.locationLabel}`}
+                    >
+                        <WeatherAnimatedIcon kind={weather.iconKind} className="w-6 h-6 shrink-0" />
+                        <div className="flex items-baseline gap-1.5 leading-none">
+                            <span className="font-['Outfit',sans-serif] text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
+                                {weather.temperatureC}°C
+                            </span>
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                                {weather.conditionLabel}
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border shadow-2xs text-sm font-bold text-slate-800 dark:text-slate-100">
+                    <Icons.Calendar className="w-4 h-4 text-[#1C47C5] dark:text-blue-400 shrink-0" />
+                    <span className="tabular-nums">{formattedDate}</span>
+                </div>
             </div>
         </header>
     );

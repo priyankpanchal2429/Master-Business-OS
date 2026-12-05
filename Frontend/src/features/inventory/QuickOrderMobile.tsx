@@ -124,6 +124,28 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const detailDialogRef = useRef<HTMLDivElement>(null);
+    const detailOpenerRef = useRef<HTMLElement | null>(null);
+
+    useEffect(() => {
+        if (!selectedDetailItem) return;
+        detailOpenerRef.current = document.activeElement as HTMLElement | null;
+        detailDialogRef.current?.focus();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            if (zoomedImage) {
+                setZoomedImage(null);
+            } else {
+                setSelectedDetailItem(null);
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            detailOpenerRef.current?.focus?.();
+        };
+    }, [selectedDetailItem, zoomedImage]);
 
     useEffect(() => {
         const handler = (e: Event) => {
@@ -1037,143 +1059,167 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             .map(s => s.trim())
             .filter(Boolean);
 
+        const hasDescription =
+            Boolean(selectedDetailItem.description?.trim()) &&
+            selectedDetailItem.description!.trim().toLowerCase() !==
+                selectedDetailItem.name.trim().toLowerCase();
+
         return (
             <div
                 onClick={() => setSelectedDetailItem(null)}
-                className="fixed inset-0 z-[105] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+                className="fixed inset-0 z-[105] bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4"
             >
                 <div
+                    ref={detailDialogRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="quick-order-detail-title"
+                    tabIndex={-1}
                     onClick={e => e.stopPropagation()}
-                    className="relative w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border shadow-2xl p-4 sm:p-5 space-y-4 animate-scale-in"
+                    className="relative w-full max-w-md max-h-[88dvh] overflow-y-auto bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border shadow-2xl p-5 sm:p-6 flex flex-col gap-4 animate-scale-in focus:outline-none"
                 >
-                    {/* Small Top-Right Close X Button */}
+                    {/* Accessible Close Button (44px touch target) */}
                     <button
                         type="button"
                         onClick={() => setSelectedDetailItem(null)}
-                        className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors"
+                        className="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         aria-label="Close item details"
                     >
                         <Icons.X className="w-4 h-4" />
                     </button>
 
-                    {/* Image & Title Header */}
-                    <div className="flex flex-col items-center text-center pt-1 space-y-3">
-                        <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2.5 overflow-hidden shadow-xs">
+                    {/* Balanced Horizontal Product Header */}
+                    <div className="flex items-center gap-3.5 pr-10">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2 overflow-hidden shadow-2xs shrink-0">
                             {selectedDetailItem.image_url && !failedImageUrls.has(selectedDetailItem.image_url) ? (
-                                <img
-                                    src={selectedDetailItem.image_url}
-                                    alt={selectedDetailItem.name}
-                                    onError={() => markImageFailed(selectedDetailItem.image_url)}
+                                <button
+                                    type="button"
                                     onClick={() =>
                                         setZoomedImage({
                                             url: selectedDetailItem.image_url!,
                                             name: selectedDetailItem.name
                                         })
                                     }
-                                    className="w-full h-full object-contain cursor-zoom-in"
-                                />
+                                    aria-label={`Zoom image for ${selectedDetailItem.name}`}
+                                    className="w-full h-full flex items-center justify-center cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                >
+                                    <img
+                                        src={selectedDetailItem.image_url}
+                                        alt={selectedDetailItem.name}
+                                        onError={() => markImageFailed(selectedDetailItem.image_url)}
+                                        className="w-full h-full object-contain"
+                                    />
+                                </button>
                             ) : (
-                                <Icons.Inventory className="w-10 h-10 text-slate-300" />
+                                <Icons.Inventory className="w-8 h-8 text-slate-300" />
                             )}
                         </div>
 
-                        <div className="space-y-1.5 px-2">
+                        <div className="min-w-0 flex-1 space-y-1.5">
                             {selectedDetailItem.category && (
-                                <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[11px] font-bold">
+                                <span className="inline-flex px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/35 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/50 text-[11px] font-bold tracking-wide">
                                     {selectedDetailItem.category}
                                 </span>
                             )}
-                            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-dark-text leading-snug break-words">
+                            <h3
+                                id="quick-order-detail-title"
+                                className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug break-words"
+                            >
                                 {selectedDetailItem.name}
                             </h3>
                         </div>
                     </div>
 
-                    {/* All Item Details (without SKU code or stock count) */}
-                    <div className="space-y-2.5 text-sm">
-                        {selectedDetailItem.description && (
-                            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1">
-                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                    Description
-                                </div>
-                                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words">
-                                    {selectedDetailItem.description}
-                                </p>
-                            </div>
-                        )}
-
-                        {spec !== '-' && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {selectedDetailItem.model_number && selectedDetailItem.model_number !== '-' && (
-                                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
-                                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                            Model Number
-                                        </div>
-                                        <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 break-words">
-                                            {selectedDetailItem.model_number}
-                                        </div>
+                    {/* Details Grid (Description, Specs, Where Used) */}
+                    {(hasDescription || spec !== '-' || whereUsedTags.length > 0) && (
+                        <div className="space-y-2.5 text-sm">
+                            {hasDescription && (
+                                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        Description
                                     </div>
-                                )}
-                                {selectedDetailItem.size && selectedDetailItem.size !== '-' && (
-                                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
-                                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                            Size / Spec
+                                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words">
+                                        {selectedDetailItem.description}
+                                    </p>
+                                </div>
+                            )}
+
+                            {spec !== '-' && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {selectedDetailItem.model_number && selectedDetailItem.model_number !== '-' && (
+                                        <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
+                                            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Model Number
+                                            </div>
+                                            <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5 break-words">
+                                                {selectedDetailItem.model_number}
+                                            </div>
                                         </div>
-                                        <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 break-words">
-                                            {selectedDetailItem.size}
+                                    )}
+                                    {selectedDetailItem.size && selectedDetailItem.size !== '-' && (
+                                        <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border">
+                                            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Size / Spec
+                                            </div>
+                                            <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5 break-words">
+                                                {selectedDetailItem.size}
+                                            </div>
                                         </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {whereUsedTags.length > 0 && (
+                                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1.5">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        Where Used
                                     </div>
-                                )}
-                            </div>
-                        )}
-
-                        {whereUsedTags.length > 0 && (
-                            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border space-y-1.5">
-                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
-                                    Where Used
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {whereUsedTags.map(tag => (
+                                            <span
+                                                key={tag}
+                                                className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-700 dark:text-slate-200"
+                                            >
+                                                {tag}
+                                            </span>
+                                        ))}
+                                    </div>
                                 </div>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {whereUsedTags.map(tag => (
-                                        <span
-                                            key={tag}
-                                            className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-700 dark:text-slate-200"
-                                        >
-                                            {tag}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                            )}
+                        </div>
+                    )}
 
-                    {/* QTY Picker & Add Option */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-dark-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <div className="flex items-center justify-between sm:justify-start gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted">
-                                QTY
+                    {/* Quantity Selector + Full-Height Action Footer */}
+                    <div className="pt-3 border-t border-slate-100 dark:border-dark-border flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                Quantity
                             </span>
-                            <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-1">
+                            <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-2xl p-1">
                                 <button
                                     type="button"
+                                    disabled={detailQty <= 1}
                                     onClick={() => setDetailQty(q => Math.max(1, q - 1))}
-                                    className="w-9 h-9 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                    className="w-11 h-11 rounded-xl bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-lg flex items-center justify-center shadow-2xs active:scale-95 transition-transform disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-label="Decrease modal quantity"
                                 >
                                     −
                                 </button>
                                 <input
                                     type="number"
+                                    inputMode="numeric"
                                     min={1}
                                     value={detailQty}
                                     onChange={e =>
                                         setDetailQty(Math.max(1, parseInt(e.target.value, 10) || 1))
                                     }
-                                    className="w-14 text-center font-black text-base text-slate-900 dark:text-dark-text bg-transparent focus:outline-none appearance-none"
+                                    aria-label="Order quantity"
+                                    className="w-14 h-11 text-center font-black text-lg text-slate-900 dark:text-dark-text bg-transparent tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl appearance-none"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setDetailQty(q => q + 1)}
-                                    className="w-9 h-9 rounded-lg bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
+                                    className="w-11 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-lg flex items-center justify-center shadow-2xs active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-label="Increase modal quantity"
                                 >
                                     +
@@ -1184,9 +1230,9 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         <button
                             type="button"
                             onClick={handleSaveDetailItem}
-                            className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all flex-1 sm:flex-initial"
+                            className="w-full min-h-[48px] px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                         >
-                            <Icons.Check className="w-4 h-4" />
+                            <Icons.Check className="w-4 h-4 shrink-0" />
                             <span>{isInCart ? `Update QTY (${detailQty})` : `Add to Order (${detailQty})`}</span>
                         </button>
                     </div>
