@@ -167,49 +167,48 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
                 </p>
             </div>
 
-            {/* Inline Action Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            {/* Inline Single-Row Action Footer */}
+            <div className="flex items-center gap-1.5 pt-1">
                 <button
                     type="button"
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="px-3 py-1.5 text-xs font-bold rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-200 dark:border-red-900 transition-colors inline-flex items-center gap-1.5"
+                    title="Delete production order"
+                    aria-label="Delete production order"
+                    className="p-2 rounded-xl text-red-600 dark:text-red-400 bg-white dark:bg-dark-card hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-200 dark:border-red-900 transition-colors shrink-0"
                 >
-                    <Icons.Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
+                    <Icons.Trash2 className="w-4 h-4" />
                 </button>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => onEdit(order)}
-                        className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors inline-flex items-center gap-1.5"
-                    >
-                        <Icons.Edit className="w-3.5 h-3.5" />
-                        <span>Edit</span>
-                    </button>
+                <button
+                    type="button"
+                    onClick={() => onEdit(order)}
+                    className="px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors inline-flex items-center gap-1.5 shrink-0"
+                >
+                    <Icons.Edit className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                </button>
 
-                    <button
-                        type="button"
-                        onClick={handleToggleCompleted}
-                        disabled={toggling}
-                        className={`px-3.5 py-1.5 text-xs font-bold rounded-xl shadow-sm transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 ${
-                            order.status === 'COMPLETED'
-                                ? 'bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        }`}
-                    >
-                        {toggling ? (
-                            <Icons.Loader className="w-3.5 h-3.5 animate-spin" />
-                        ) : order.status === 'COMPLETED' ? (
-                            <Icons.RotateCcw className="w-3.5 h-3.5" />
-                        ) : (
-                            <Icons.Check className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                            {order.status === 'COMPLETED' ? 'Reopen Order' : 'Mark Completed'}
-                        </span>
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    onClick={handleToggleCompleted}
+                    disabled={toggling}
+                    className={`flex-1 min-w-0 px-3 py-2 text-xs font-bold rounded-xl shadow-sm transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+                        order.status === 'COMPLETED'
+                            ? 'bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    }`}
+                >
+                    {toggling ? (
+                        <Icons.Loader className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : order.status === 'COMPLETED' ? (
+                        <Icons.RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                        <Icons.Check className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                        {order.status === 'COMPLETED' ? 'Reopen Order' : 'Mark Completed'}
+                    </span>
+                </button>
             </div>
 
             <ConfirmDialog

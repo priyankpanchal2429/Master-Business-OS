@@ -550,7 +550,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 isSelected
                                                     ? 'border-[#1C47C5] ring-2 ring-[#1C47C5]/35 z-10'
                                                     : isToday
-                                                    ? 'border-[#1C47C5]'
+                                                    ? 'border-slate-900 dark:border-white ring-1 ring-slate-900/20 dark:ring-white/25'
                                                     : 'hover:border-gray-300 dark:hover:border-gray-500'
                                             }`}
                                         >
@@ -558,7 +558,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 <span
                                                     className={`font-['Outfit',sans-serif] tabular-nums text-xl sm:text-[22px] font-bold leading-none tracking-tight ${
                                                         isToday
-                                                            ? 'w-8 h-8 rounded-xl bg-[#1C47C5] text-white inline-flex items-center justify-center shadow-xs'
+                                                            ? 'w-8 h-8 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 inline-flex items-center justify-center shadow-xs'
                                                             : holidayInfo.isSunday
                                                             ? 'text-rose-600 dark:text-rose-400'
                                                             : 'text-slate-900 dark:text-white'
@@ -618,6 +618,10 @@ export const ProductionCalendarWidget: React.FC = () => {
 
                         {/* Color Legend */}
                         <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded bg-slate-900 dark:bg-white" />
+                                Today
+                            </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <span className="w-3.5 h-[3px] rounded-full bg-[#1C47C5]" />
                                 Schedule
