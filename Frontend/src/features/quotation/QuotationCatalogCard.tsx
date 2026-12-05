@@ -24,6 +24,9 @@ interface QuotationCatalogCardProps {
  * Shared visual catalog card for Quotation items (used in both RE Quote Picker and Catalog Tab).
  * Supports 2-column compact mobile layout and flush-left desktop layout with cutout machinery rendering.
  */
+const formatCompactCap = (cap: { numberPart: string; unitPart: string }): string =>
+    cap.unitPart ? `${cap.numberPart} ${cap.unitPart}` : cap.numberPart;
+
 export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     item,
     isSelected = false,
@@ -38,23 +41,13 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     const poultryCap = splitCapacityMetric(item.capacity_poultry);
     const extraDescription = filterNonDuplicateDescription(item.description);
     const modelBadge = (item.model_number || '').trim();
-    const displayTitle = modelBadge ? `${item.name} - ${modelBadge}` : item.name;
+    const displayTitle =
+        modelBadge && modelBadge.toLowerCase() !== item.name.trim().toLowerCase()
+            ? `${item.name} - ${modelBadge}`
+            : item.name;
     const showcaseImageUrl = useTransparentShowcaseImage(item.image_url);
 
     if (compactCard) {
-        const capacitySummary = cattleCap.numberPart
-            ? `${cattleCap.numberPart}${cattleCap.unitPart ? ` ${cattleCap.unitPart}` : ''}`
-            : poultryCap.numberPart
-            ? `${poultryCap.numberPart}${poultryCap.unitPart ? ` ${poultryCap.unitPart}` : ''}`
-            : '';
-        const conciseSpecLine = [
-            item.item_type === 'machine' ? motorSpec.primary : '',
-            item.item_type === 'machine' ? capacitySummary : '',
-            item.item_type !== 'machine' ? extraDescription : '',
-        ]
-            .filter(Boolean)
-            .join(' · ');
-
         return (
             <div
                 className={`w-full sm:w-[240px] bg-white dark:bg-dark-card rounded-2xl p-2 border flex flex-col justify-between gap-2 transition-all shadow-2xs ${
@@ -107,14 +100,42 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                         )}
                     </div>
 
-                    <div className="px-0.5 space-y-0.5">
+                    <div className="px-0.5 space-y-1">
                         <h3 className="text-xs font-black text-slate-900 dark:text-white tracking-tight leading-snug line-clamp-2 break-words">
                             {displayTitle}
                         </h3>
-                        {conciseSpecLine && (
-                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
-                                {conciseSpecLine}
-                            </p>
+                        {item.item_type === 'machine' ? (
+                            <div className="space-y-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                                <div className="flex items-center gap-1 min-w-0 text-slate-600 dark:text-slate-300">
+                                    <Icons.ElectricMotor className="w-3 h-3 text-[#1C47C5] dark:text-blue-400 shrink-0" />
+                                    <span className="truncate">
+                                        {motorSpec.primary}
+                                        {motorSpec.secondary ? ` · ${motorSpec.secondary}` : ''}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                    <span
+                                        className="inline-flex items-center gap-1"
+                                        title="Cattle Feed Capacity"
+                                    >
+                                        <Icons.Cow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                                        <span>{formatCompactCap(cattleCap)}</span>
+                                    </span>
+                                    <span
+                                        className="inline-flex items-center gap-1"
+                                        title="Poultry Feed Capacity"
+                                    >
+                                        <Icons.Chicken className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                                        <span>{formatCompactCap(poultryCap)}</span>
+                                    </span>
+                                </div>
+                            </div>
+                        ) : (
+                            extraDescription && (
+                                <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                                    {extraDescription}
+                                </p>
+                            )
                         )}
                     </div>
                 </div>
