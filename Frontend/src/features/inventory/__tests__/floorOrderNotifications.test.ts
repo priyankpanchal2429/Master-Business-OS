@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { FloorOrder } from '../floorOrder.service';
 import {
+    buildFloorOrderSnapshotMap,
+    buildSeenVersionsForOrders,
     detectNewFloorOrders,
-    formatFloorOrderAlertMessage
+    formatFloorOrderAlertMessage,
+    getUnreadFloorOrders
 } from '../useFloorOrderNotifications';
 
 const makeOrder = (overrides: Partial<FloorOrder>): FloorOrder => ({
@@ -43,10 +46,49 @@ describe('detectNewFloorOrders', () => {
         expect(detected.map(order => order._id)).toEqual(['ord-3', 'ord-4']);
     });
 
+    it('detects quantity increases on existing consolidated pending orders', () => {
+        const initial = [
+            makeOrder({ _id: 'ord-1', quantity: 2 }),
+            makeOrder({ _id: 'ord-2', quantity: 4 })
+        ];
+        const snapshot = buildFloorOrderSnapshotMap(initial);
+
+        const afterReorder = [
+            makeOrder({ _id: 'ord-1', quantity: 5, updatedAt: '2026-12-05T10:00:00.000Z' }),
+            makeOrder({ _id: 'ord-2', quantity: 4 })
+        ];
+
+        const detected = detectNewFloorOrders(snapshot, afterReorder);
+        expect(detected.map(order => order._id)).toEqual(['ord-1']);
+    });
+
     it('ignores malformed orders without an _id', () => {
         const latest = [makeOrder({ _id: '' }), makeOrder({ _id: 'ord-5' })];
         const detected = detectNewFloorOrders(new Set(), latest);
         expect(detected.map(order => order._id)).toEqual(['ord-5']);
+    });
+});
+
+describe('seen / unread tracking', () => {
+    it('marks viewed pending orders as read and re-flags them only if quantity changes', () => {
+        const orders = [
+            makeOrder({ _id: 'ord-1', quantity: 2 }),
+            makeOrder({ _id: 'ord-2', quantity: 3 })
+        ];
+
+        // Initially unseen
+        expect(getUnreadFloorOrders(orders, {}).map(o => o._id)).toEqual(['ord-1', 'ord-2']);
+
+        // User views notifications -> badge clears to 0
+        const seenMap = buildSeenVersionsForOrders(orders);
+        expect(getUnreadFloorOrders(orders, seenMap)).toEqual([]);
+
+        // Another order quantity is bumped on an already-pending order -> becomes unread again
+        const updatedOrders = [
+            makeOrder({ _id: 'ord-1', quantity: 6, updatedAt: '2026-12-05T11:00:00.000Z' }),
+            makeOrder({ _id: 'ord-2', quantity: 3 })
+        ];
+        expect(getUnreadFloorOrders(updatedOrders, seenMap).map(o => o._id)).toEqual(['ord-1']);
     });
 });
 

@@ -221,6 +221,31 @@ export const getFloorOrders = async (status?: FloorOrderStatus | 'ALL'): Promise
     return response.data?.data || [];
 };
 
+export const FLOOR_ORDER_BROADCAST_CHANNEL = 'masteros_floor_orders';
+export const FLOOR_ORDER_UPDATED_EVENT = 'masteros:floor-orders-updated';
+
+/**
+ * Notifies open browser tabs and same-tab notification listeners immediately
+ * whenever floor orders are submitted or mutated.
+ */
+export function broadcastFloorOrdersChanged(): void {
+    if (typeof window === 'undefined') return;
+    try {
+        window.dispatchEvent(new CustomEvent(FLOOR_ORDER_UPDATED_EVENT));
+    } catch {
+        // Ignore CustomEvent errors in restricted environments
+    }
+    try {
+        if (typeof BroadcastChannel !== 'undefined') {
+            const channel = new BroadcastChannel(FLOOR_ORDER_BROADCAST_CHANNEL);
+            channel.postMessage({ type: 'FLOOR_ORDERS_UPDATED', at: Date.now() });
+            channel.close();
+        }
+    } catch {
+        // Ignore BroadcastChannel errors when unavailable
+    }
+}
+
 export const submitFloorOrderBatch = async (
     items: FloorOrderCreateInput[],
     requestedBy?: string
@@ -229,7 +254,9 @@ export const submitFloorOrderBatch = async (
         items,
         requested_by: requestedBy
     });
-    return response.data?.data || [];
+    const created = response.data?.data || [];
+    broadcastFloorOrdersChanged();
+    return created;
 };
 
 export const updateFloorOrder = async (
@@ -237,21 +264,28 @@ export const updateFloorOrder = async (
     updates: FloorOrderUpdateInput
 ): Promise<FloorOrder> => {
     const response = await api.patch(`/floor-orders/${id}`, updates);
-    return response.data?.data;
+    const updated = response.data?.data;
+    broadcastFloorOrdersChanged();
+    return updated;
 };
 
 export const markVendorOrdersOrdered = async (vendorName: string): Promise<{ modifiedCount: number }> => {
     const response = await api.patch('/floor-orders/vendor-ordered', {
         vendor_name: normalizeVendorName(vendorName)
     });
-    return response.data?.data || { modifiedCount: 0 };
+    const result = response.data?.data || { modifiedCount: 0 };
+    broadcastFloorOrdersChanged();
+    return result;
 };
 
 export const deleteFloorOrder = async (id: string): Promise<void> => {
     await api.delete(`/floor-orders/${id}`);
+    broadcastFloorOrdersChanged();
 };
 
 export const bulkDeleteFloorOrders = async (ids: string[]): Promise<{ deletedCount: number }> => {
     const response = await api.post('/floor-orders/bulk-delete', { ids });
-    return response.data?.data || { deletedCount: 0 };
+    const result = response.data?.data || { deletedCount: 0 };
+    broadcastFloorOrdersChanged();
+    return result;
 };

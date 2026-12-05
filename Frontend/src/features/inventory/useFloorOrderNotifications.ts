@@ -1,26 +1,132 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FloorOrder, getFloorOrders, normalizeVendorName } from './floorOrder.service';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    FLOOR_ORDER_BROADCAST_CHANNEL,
+    FLOOR_ORDER_UPDATED_EVENT,
+    FloorOrder,
+    getFloorOrders,
+    normalizeVendorName
+} from './floorOrder.service';
 
 export interface FloorOrderAlertMessage {
     title: string;
     body: string;
 }
 
+export interface FloorOrderSnapshotEntry {
+    quantity: number;
+    version: string;
+}
+
 export type BrowserNotificationSupportState = NotificationPermission | 'unsupported';
 
-const DEFAULT_POLL_INTERVAL_MS = 15000;
+export const FLOOR_ORDER_SEEN_STORAGE_KEY = 'floor_order_seen_versions_v1';
+const DEFAULT_POLL_INTERVAL_MS = 10000;
 
 /**
- * Returns newly added pending floor orders whose IDs were not present in the previous snapshot.
+ * Generates a deterministic version token per floor order capturing quantity, notes,
+ * and last update timestamp so consolidated quantity increases are also detected.
+ */
+export function getFloorOrderVersionKey(
+    order: Pick<FloorOrder, '_id' | 'quantity' | 'notes' | 'updatedAt' | 'createdAt'>
+): string {
+    const qty = Number(order.quantity) || 0;
+    const notes = (order.notes || '').trim();
+    const ts = order.updatedAt || order.createdAt || '';
+    return `${qty}|${notes}|${ts}`;
+}
+
+/**
+ * Builds an in-memory snapshot map for poll-to-poll new activity detection.
+ */
+export function buildFloorOrderSnapshotMap(orders: FloorOrder[]): Map<string, FloorOrderSnapshotEntry> {
+    const map = new Map<string, FloorOrderSnapshotEntry>();
+    for (const order of orders) {
+        if (!order?._id) continue;
+        map.set(order._id, {
+            quantity: Number(order.quantity) || 0,
+            version: getFloorOrderVersionKey(order)
+        });
+    }
+    return map;
+}
+
+/**
+ * Returns newly added pending floor orders OR existing pending orders whose quantity increased
+ * since the previous snapshot (handling backend duplicate consolidation).
  */
 export function detectNewFloorOrders(
-    previousIds: ReadonlySet<string>,
+    previousSnapshot: ReadonlySet<string> | ReadonlyMap<string, FloorOrderSnapshotEntry>,
     latestOrders: FloorOrder[]
 ): FloorOrder[] {
     if (!Array.isArray(latestOrders) || latestOrders.length === 0) {
         return [];
     }
-    return latestOrders.filter(order => Boolean(order?._id) && !previousIds.has(order._id));
+
+    if (previousSnapshot instanceof Set) {
+        return latestOrders.filter(order => Boolean(order?._id) && !previousSnapshot.has(order._id));
+    }
+
+    const snapshotMap = previousSnapshot as ReadonlyMap<string, FloorOrderSnapshotEntry>;
+    return latestOrders.filter(order => {
+        if (!order?._id) return false;
+        const prev = snapshotMap.get(order._id);
+        if (!prev) return true;
+        const nextQty = Number(order.quantity) || 0;
+        if (nextQty > prev.quantity) return true;
+        return false;
+    });
+}
+
+/**
+ * Returns pending floor orders whose current version has not yet been marked as seen by the user.
+ */
+export function getUnreadFloorOrders(
+    orders: FloorOrder[],
+    seenVersions: Readonly<Record<string, string>>
+): FloorOrder[] {
+    if (!Array.isArray(orders) || orders.length === 0) {
+        return [];
+    }
+    return orders.filter(order => {
+        if (!order?._id) return false;
+        return seenVersions[order._id] !== getFloorOrderVersionKey(order);
+    });
+}
+
+/**
+ * Builds a pruned map recording the current versions of all visible pending orders as seen.
+ */
+export function buildSeenVersionsForOrders(orders: FloorOrder[]): Record<string, string> {
+    const next: Record<string, string> = {};
+    for (const order of orders) {
+        if (!order?._id) continue;
+        next[order._id] = getFloorOrderVersionKey(order);
+    }
+    return next;
+}
+
+function readSeenFloorOrderVersions(): Record<string, string> {
+    if (typeof window === 'undefined') return {};
+    try {
+        const raw = window.localStorage.getItem(FLOOR_ORDER_SEEN_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return parsed as Record<string, string>;
+        }
+    } catch {
+        // Ignore storage errors
+    }
+    return {};
+}
+
+function writeSeenFloorOrderVersions(seenMap: Record<string, string>): void {
+    if (typeof window === 'undefined') return;
+    try {
+        window.localStorage.setItem(FLOOR_ORDER_SEEN_STORAGE_KEY, JSON.stringify(seenMap));
+    } catch {
+        // Ignore quota / private browsing errors
+    }
 }
 
 /**
@@ -90,6 +196,7 @@ export async function requestFloorOrderNotificationPermission(): Promise<Browser
 
 /**
  * Fires a browser desktop notification when permission has already been granted.
+ * Omits ServiceWorker-only options (e.g. renotify) so desktop browsers do not reject it.
  */
 export function triggerBrowserFloorOrderNotification(
     title: string,
@@ -106,9 +213,8 @@ export function triggerBrowserFloorOrderNotification(
     try {
         const notification = new Notification(title, {
             body,
-            tag: 'floor-order-alert',
-            renotify: true
-        } as NotificationOptions);
+            tag: `floor-order-alert-${Date.now()}`
+        });
 
         notification.onclick = () => {
             try {
@@ -128,37 +234,62 @@ export function triggerBrowserFloorOrderNotification(
 export interface UseFloorOrderNotificationsOptions {
     pollIntervalMs?: number;
     enabled?: boolean;
+    autoMarkSeen?: boolean;
     onNewOrders?: (newOrders: FloorOrder[]) => void;
 }
 
 export interface UseFloorOrderNotificationsResult {
     pendingOrders: FloorOrder[];
+    unreadOrders: FloorOrder[];
+    unreadCount: number;
     loading: boolean;
     error: string | null;
     refreshNow: () => Promise<void>;
+    markAllSeen: (ordersOverride?: FloorOrder[]) => void;
 }
 
 /**
- * Polls pending Floor Orders globally, seeding baseline IDs silently on first load
- * and notifying subscribers whenever unseen pending floor orders arrive.
+ * Polls pending Floor Orders globally (including background tabs and cross-tab broadcasts),
+ * detects both brand-new orders and quantity increases on existing pending orders,
+ * and persists read/seen versions cleanly so viewing clears the badge.
  */
 export function useFloorOrderNotifications({
     pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
     enabled = true,
+    autoMarkSeen = false,
     onNewOrders
 }: UseFloorOrderNotificationsOptions = {}): UseFloorOrderNotificationsResult {
     const [pendingOrders, setPendingOrders] = useState<FloorOrder[]>([]);
+    const [seenVersions, setSeenVersions] = useState<Record<string, string>>(() =>
+        readSeenFloorOrderVersions()
+    );
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
     const hasSeededBaselineRef = useRef<boolean>(false);
-    const knownPendingIdsRef = useRef<Set<string>>(new Set());
+    const previousSnapshotRef = useRef<Map<string, FloorOrderSnapshotEntry>>(new Map());
     const inFlightRef = useRef<boolean>(false);
     const onNewOrdersRef = useRef(onNewOrders);
+    const autoMarkSeenRef = useRef(autoMarkSeen);
+    const baseTitleRef = useRef<string | null>(null);
 
     useEffect(() => {
         onNewOrdersRef.current = onNewOrders;
     }, [onNewOrders]);
+
+    useEffect(() => {
+        autoMarkSeenRef.current = autoMarkSeen;
+    }, [autoMarkSeen]);
+
+    const markAllSeen = useCallback(
+        (ordersOverride?: FloorOrder[]) => {
+            const targetOrders = ordersOverride ?? pendingOrders;
+            const nextSeen = buildSeenVersionsForOrders(targetOrders);
+            setSeenVersions(nextSeen);
+            writeSeenFloorOrderVersions(nextSeen);
+        },
+        [pendingOrders]
+    );
 
     const fetchPendingOrders = useCallback(async () => {
         if (!enabled || inFlightRef.current) {
@@ -167,17 +298,42 @@ export function useFloorOrderNotifications({
         inFlightRef.current = true;
         try {
             const orders = await getFloorOrders('PENDING');
-            const latestIds = new Set(orders.map(order => order._id).filter(Boolean));
+            const latestSnapshot = buildFloorOrderSnapshotMap(orders);
 
             if (!hasSeededBaselineRef.current) {
                 hasSeededBaselineRef.current = true;
-                knownPendingIdsRef.current = latestIds;
+                previousSnapshotRef.current = latestSnapshot;
             } else {
-                const newlyArrived = detectNewFloorOrders(knownPendingIdsRef.current, orders);
-                knownPendingIdsRef.current = latestIds;
-                if (newlyArrived.length > 0) {
+                const newlyArrived = detectNewFloorOrders(previousSnapshotRef.current, orders);
+                previousSnapshotRef.current = latestSnapshot;
+                if (newlyArrived.length > 0 && !autoMarkSeenRef.current) {
                     onNewOrdersRef.current?.(newlyArrived);
                 }
+            }
+
+            if (autoMarkSeenRef.current) {
+                const nextSeen = buildSeenVersionsForOrders(orders);
+                setSeenVersions(nextSeen);
+                writeSeenFloorOrderVersions(nextSeen);
+            } else {
+                // Prune resolved orders from seen storage so storage never grows indefinitely
+                setSeenVersions(prev => {
+                    const pruned: Record<string, string> = {};
+                    let changed = false;
+                    for (const order of orders) {
+                        if (order?._id && prev[order._id]) {
+                            pruned[order._id] = prev[order._id];
+                        }
+                    }
+                    if (Object.keys(pruned).length !== Object.keys(prev).length) {
+                        changed = true;
+                    }
+                    if (changed) {
+                        writeSeenFloorOrderVersions(pruned);
+                        return pruned;
+                    }
+                    return prev;
+                });
             }
 
             setPendingOrders(orders);
@@ -191,6 +347,13 @@ export function useFloorOrderNotifications({
         }
     }, [enabled]);
 
+    // Immediately mark pending orders as seen when the user navigates onto Floor Orders tab
+    useEffect(() => {
+        if (autoMarkSeen && pendingOrders.length > 0) {
+            markAllSeen(pendingOrders);
+        }
+    }, [autoMarkSeen, pendingOrders, markAllSeen]);
+
     useEffect(() => {
         if (!enabled) {
             setLoading(false);
@@ -199,10 +362,9 @@ export function useFloorOrderNotifications({
 
         void fetchPendingOrders();
 
+        // Poll even when tab is hidden so desktop notifications trigger reliably in background tabs
         const intervalId = window.setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                void fetchPendingOrders();
-            }
+            void fetchPendingOrders();
         }, pollIntervalMs);
 
         const handleFocus = () => {
@@ -215,20 +377,75 @@ export function useFloorOrderNotifications({
             }
         };
 
+        const handleStorageSync = (event: StorageEvent) => {
+            if (event.key === FLOOR_ORDER_SEEN_STORAGE_KEY) {
+                setSeenVersions(readSeenFloorOrderVersions());
+            }
+        };
+
+        const handleLocalOrderEvent = () => {
+            void fetchPendingOrders();
+        };
+
+        let broadcastChannel: BroadcastChannel | null = null;
+        try {
+            if (typeof BroadcastChannel !== 'undefined') {
+                broadcastChannel = new BroadcastChannel(FLOOR_ORDER_BROADCAST_CHANNEL);
+                broadcastChannel.onmessage = () => {
+                    void fetchPendingOrders();
+                };
+            }
+        } catch {
+            broadcastChannel = null;
+        }
+
         window.addEventListener('focus', handleFocus);
+        window.addEventListener('storage', handleStorageSync);
+        window.addEventListener(FLOOR_ORDER_UPDATED_EVENT, handleLocalOrderEvent);
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
             window.clearInterval(intervalId);
             window.removeEventListener('focus', handleFocus);
+            window.removeEventListener('storage', handleStorageSync);
+            window.removeEventListener(FLOOR_ORDER_UPDATED_EVENT, handleLocalOrderEvent);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
+            if (broadcastChannel) {
+                broadcastChannel.close();
+            }
         };
     }, [enabled, pollIntervalMs, fetchPendingOrders]);
 
+    const unreadOrders = useMemo(
+        () => getUnreadFloorOrders(pendingOrders, seenVersions),
+        [pendingOrders, seenVersions]
+    );
+
+    const unreadCount = unreadOrders.length;
+
+    // Reflect unread count in browser tab title cleanly while preserving the clean base title
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        if (baseTitleRef.current === null) {
+            baseTitleRef.current = document.title.replace(/^\(\d+\)\s+/, '');
+        }
+        const cleanTitle = baseTitleRef.current;
+        document.title = unreadCount > 0 ? `(${unreadCount}) ${cleanTitle}` : cleanTitle;
+
+        return () => {
+            if (baseTitleRef.current !== null) {
+                document.title = baseTitleRef.current;
+            }
+        };
+    }, [unreadCount]);
+
     return {
         pendingOrders,
+        unreadOrders,
+        unreadCount,
         loading,
         error,
-        refreshNow: fetchPendingOrders
+        refreshNow: fetchPendingOrders,
+        markAllSeen
     };
 }

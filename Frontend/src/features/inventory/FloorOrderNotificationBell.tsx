@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
 import { FloorOrder, normalizeVendorName } from './floorOrder.service';
@@ -31,19 +31,20 @@ function formatRelativeOrderTime(dateInput?: string): string {
 
 export const FloorOrderNotificationBell: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
     const { showToast } = useToast();
     const containerRef = useRef<HTMLDivElement | null>(null);
 
     const [isOpen, setIsOpen] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [highlightedOrderIds, setHighlightedOrderIds] = useState<Set<string>>(() => new Set());
     const [permissionState, setPermissionState] = useState<BrowserNotificationSupportState>(() =>
         getBrowserNotificationPermission()
     );
 
-    const openFloorOrdersTab = useCallback(() => {
-        setIsOpen(false);
-        navigate('/inventory?tab=floor_orders');
-    }, [navigate]);
+    const isViewingFloorOrdersTab =
+        location.pathname === '/inventory' && searchParams.get('tab') === 'floor_orders';
 
     const handleNewOrders = useCallback(
         (newOrders: FloorOrder[]) => {
@@ -56,9 +57,17 @@ export const FloorOrderNotificationBell: React.FC = () => {
         [navigate, showToast]
     );
 
-    const { pendingOrders, loading, refreshNow } = useFloorOrderNotifications({
-        onNewOrders: handleNewOrders
-    });
+    const { pendingOrders, unreadOrders, unreadCount, loading, refreshNow, markAllSeen } =
+        useFloorOrderNotifications({
+            autoMarkSeen: isViewingFloorOrdersTab,
+            onNewOrders: handleNewOrders
+        });
+
+    const openFloorOrdersTab = useCallback(() => {
+        markAllSeen();
+        setIsOpen(false);
+        navigate('/inventory?tab=floor_orders');
+    }, [markAllSeen, navigate]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -85,7 +94,17 @@ export const FloorOrderNotificationBell: React.FC = () => {
 
     const handleToggleOpen = () => {
         setPermissionState(getBrowserNotificationPermission());
-        setIsOpen(prev => !prev);
+        setIsOpen(prev => {
+            const nextOpen = !prev;
+            if (nextOpen) {
+                // Preserve NEW indicator for this open session, then immediately clear unread badge
+                setHighlightedOrderIds(new Set(unreadOrders.map(o => o._id)));
+                markAllSeen();
+            } else {
+                setHighlightedOrderIds(new Set());
+            }
+            return nextOpen;
+        });
     };
 
     const handleRefreshClick = async () => {
@@ -108,24 +127,30 @@ export const FloorOrderNotificationBell: React.FC = () => {
     };
 
     const pendingCount = pendingOrders.length;
-    const badgeLabel = pendingCount > 9 ? '9+' : String(pendingCount);
+    const badgeLabel = unreadCount > 9 ? '9+' : String(unreadCount);
 
     return (
         <div ref={containerRef} className="relative">
             <button
                 type="button"
                 onClick={handleToggleOpen}
-                aria-label={`Floor Order Notifications (${pendingCount} pending)`}
+                aria-label={
+                    unreadCount > 0
+                        ? `Floor Order Notifications (${unreadCount} unread)`
+                        : `Floor Order Notifications (${pendingCount} pending)`
+                }
                 aria-expanded={isOpen}
                 title={
-                    pendingCount > 0
-                        ? `${pendingCount} pending floor order${pendingCount === 1 ? '' : 's'}`
-                        : 'Floor Order Notifications'
+                    unreadCount > 0
+                        ? `${unreadCount} unread floor order alert${unreadCount === 1 ? '' : 's'}`
+                        : pendingCount > 0
+                          ? `${pendingCount} pending floor order${pendingCount === 1 ? '' : 's'} (seen)`
+                          : 'Floor Order Notifications'
                 }
                 className="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-dark-hover text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all border border-slate-100 dark:border-dark-border shrink-0"
             >
                 <Icons.Bell className="w-4 h-4" />
-                {pendingCount > 0 && (
+                {unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-dark-card">
                         {badgeLabel}
                     </span>
@@ -150,15 +175,26 @@ export const FloorOrderNotificationBell: React.FC = () => {
                                 {pendingCount} pending
                             </span>
                         </div>
-                        <button
-                            type="button"
-                            onClick={handleRefreshClick}
-                            disabled={refreshing}
-                            title="Check for new floor orders"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 dark:text-dark-muted dark:hover:text-white dark:hover:bg-dark-hover transition-colors disabled:opacity-50"
-                        >
-                            <Icons.RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                        </button>
+                        <div className="flex items-center gap-1">
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => markAllSeen()}
+                                    className="px-2 py-1 rounded-lg text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                                >
+                                    Mark read
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={handleRefreshClick}
+                                disabled={refreshing}
+                                title="Check for new floor orders"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 dark:text-dark-muted dark:hover:text-white dark:hover:bg-dark-hover transition-colors disabled:opacity-50"
+                            >
+                                <Icons.RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                            </button>
+                        </div>
                     </div>
 
                     {/* Browser Desktop Notification Opt-in Banner */}
@@ -195,18 +231,26 @@ export const FloorOrderNotificationBell: React.FC = () => {
                         ) : (
                             pendingOrders.slice(0, 8).map(order => {
                                 const vendor = normalizeVendorName(order.vendor_name);
-                                const timeLabel = formatRelativeOrderTime(order.createdAt);
+                                const timeLabel = formatRelativeOrderTime(order.updatedAt || order.createdAt);
+                                const isNewlySeen = highlightedOrderIds.has(order._id);
                                 return (
                                     <button
                                         key={order._id}
                                         type="button"
                                         onClick={openFloorOrdersTab}
-                                        className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors flex items-start justify-between gap-3"
+                                        className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors flex items-start justify-between gap-3 ${
+                                            isNewlySeen ? 'bg-blue-50/40 dark:bg-blue-500/5' : ''
+                                        }`}
                                     >
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-xs font-bold text-slate-800 dark:text-white truncate">
-                                                {order.item_name}
-                                            </p>
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                {isNewlySeen && (
+                                                    <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
+                                                )}
+                                                <p className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                                                    {order.item_name}
+                                                </p>
+                                            </div>
                                             <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate mt-0.5">
                                                 {vendor}
                                                 {order.requested_by ? ` · By ${order.requested_by}` : ''}
