@@ -425,13 +425,13 @@ export const ProductionCalendarWidget: React.FC = () => {
                     </button>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-                    {/* Left (8 cols): Wide Readable Monthly Calendar ONLY (no duplicate bottom list) */}
-                    <div className="xl:col-span-8 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-surface p-3 sm:p-3.5 flex flex-col justify-between">
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-stretch">
+                    {/* Left: Spacious Wide Monthly Calendar ONLY */}
+                    <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-surface p-3.5 sm:p-4 flex flex-col justify-between">
                         <div>
-                            {/* Calendar Navigation + Color Legend inline on wide screens */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                <div className="flex items-center gap-1.5">
+                            {/* Calendar Navigation */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={handlePrevMonth}
@@ -440,7 +440,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     >
                                         <Icons.ChevronLeft className="w-4 h-4" />
                                     </button>
-                                    <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-dark-text min-w-[148px] text-center">
+                                    <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text min-w-[156px] text-center">
                                         {monthTitle}
                                     </h3>
                                     <button
@@ -456,18 +456,18 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={handleJumpToToday}
-                                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-dark-card dark:hover:bg-dark-border text-gray-700 dark:text-gray-200 transition-colors"
+                                    className="px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-dark-card dark:hover:bg-dark-border text-gray-700 dark:text-gray-200 transition-colors"
                                 >
                                     Today
                                 </button>
                             </div>
 
                             {/* Weekday Headers */}
-                            <div className="grid grid-cols-7 gap-1 mb-1">
+                            <div className="grid grid-cols-7 gap-2 mb-1.5">
                                 {WEEKDAY_HEADERS.map((day, idx) => (
                                     <div
                                         key={day}
-                                        className={`text-center text-xs font-bold py-0.5 ${
+                                        className={`text-center text-xs font-bold py-1 ${
                                             idx === 0
                                                 ? 'text-rose-500 dark:text-rose-400'
                                                 : 'text-gray-500 dark:text-gray-400'
@@ -478,8 +478,8 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 ))}
                             </div>
 
-                            {/* Monthly Calendar Grid (Larger Easy-to-Read Date Numbers) */}
-                            <div className="grid grid-cols-7 gap-1">
+                            {/* Monthly Calendar Grid (Spacious Tiles + Large Readable Date Text) */}
+                            <div className="grid grid-cols-7 gap-2">
                                 {calendarCells.map((cell) => {
                                     const holidayInfo = resolveDayHolidays(
                                         cell.dateStr,
@@ -509,17 +509,19 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     const isSelected =
                                         rightPanelMode === 'DAY' && cell.dateStr === selectedDateStr;
 
-                                    let cellBg = 'bg-white dark:bg-dark-card';
+                                    let cellBg = 'bg-white dark:bg-dark-card border-gray-200/75 dark:border-dark-border';
                                     if (!cell.inCurrentMonth) {
-                                        cellBg = 'bg-gray-50/70 dark:bg-dark-surface/40 opacity-45';
+                                        cellBg = 'bg-gray-50/60 dark:bg-dark-surface/40 border-gray-100 dark:border-dark-border opacity-45';
                                     } else if (holidayInfo.customHoliday) {
-                                        cellBg = 'bg-teal-50/70 dark:bg-teal-950/30';
+                                        cellBg = 'bg-teal-50/80 dark:bg-teal-950/30 border-teal-200/70 dark:border-teal-900/50';
                                     } else if (holidayInfo.nationalHoliday) {
-                                        cellBg = 'bg-emerald-50/70 dark:bg-emerald-950/30';
+                                        cellBg = 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200/70 dark:border-emerald-900/50';
                                     } else if (holidayInfo.gujaratHoliday) {
-                                        cellBg = 'bg-violet-50/70 dark:bg-violet-950/30';
+                                        cellBg = 'bg-violet-50/80 dark:bg-violet-950/30 border-violet-200/70 dark:border-violet-900/50';
                                     } else if (holidayInfo.isSunday) {
-                                        cellBg = 'bg-rose-50/60 dark:bg-rose-950/20';
+                                        cellBg = 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/60 dark:border-rose-900/40';
+                                    } else if (activeSpanOrders.length > 0) {
+                                        cellBg = 'bg-blue-50/55 dark:bg-blue-950/25 border-blue-200/70 dark:border-blue-900/50';
                                     }
 
                                     const tooltipParts: string[] = [];
@@ -540,19 +542,19 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             type="button"
                                             title={tooltipParts.join(' · ')}
                                             onClick={() => handleSelectCalendarDate(cell.dateStr)}
-                                            className={`relative min-h-[48px] sm:min-h-[52px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition-all ${cellBg} ${
+                                            className={`relative min-h-[68px] sm:min-h-[76px] p-2 sm:p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all ${cellBg} ${
                                                 isSelected
                                                     ? 'border-[#1C47C5] ring-2 ring-[#1C47C5]/35 z-10'
                                                     : isToday
-                                                    ? 'border-[#1C47C5]/80'
-                                                    : 'border-gray-100 dark:border-dark-border hover:border-gray-300 dark:hover:border-gray-600'
+                                                    ? 'border-[#1C47C5]'
+                                                    : 'hover:border-gray-300 dark:hover:border-gray-500'
                                             }`}
                                         >
                                             <div className="flex items-start justify-between gap-1 w-full">
                                                 <span
-                                                    className={`text-sm sm:text-base font-extrabold leading-none ${
+                                                    className={`text-base sm:text-lg font-extrabold leading-none tracking-tight ${
                                                         isToday
-                                                            ? 'px-1.5 py-0.5 rounded-md bg-[#1C47C5] text-white'
+                                                            ? 'w-7 h-7 rounded-lg bg-[#1C47C5] text-white inline-flex items-center justify-center shadow-xs'
                                                             : holidayInfo.isSunday
                                                             ? 'text-rose-600 dark:text-rose-400'
                                                             : 'text-slate-900 dark:text-white'
@@ -563,26 +565,28 @@ export const ProductionCalendarWidget: React.FC = () => {
 
                                                 {dueHereOrders.length > 0 && (
                                                     <span
-                                                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none shrink-0 ${
                                                             hasOverdueDueHere
-                                                                ? 'bg-red-500'
+                                                                ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
                                                                 : hasActiveDueHere
-                                                                ? 'bg-amber-500'
-                                                                : 'bg-emerald-500'
+                                                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                                                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
                                                         }`}
-                                                    />
+                                                    >
+                                                        Due
+                                                    </span>
                                                 )}
                                             </div>
 
-                                            <div className="space-y-0.5 w-full">
+                                            <div className="mt-auto pt-1.5 space-y-1 w-full">
                                                 {holidayInfo.labels.length > 0 && (
                                                     <div
-                                                        className={`truncate text-[10px] font-semibold px-1 rounded leading-tight ${
+                                                        className={`truncate text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-tight ${
                                                             holidayInfo.customHoliday
-                                                                ? 'text-teal-700 dark:text-teal-300 bg-teal-100/80 dark:bg-teal-900/50'
+                                                                ? 'text-teal-800 dark:text-teal-200 bg-teal-100/90 dark:bg-teal-900/60'
                                                                 : holidayInfo.nationalHoliday
-                                                                ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/50'
-                                                                : 'text-violet-700 dark:text-violet-300 bg-violet-100/80 dark:bg-violet-900/50'
+                                                                ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-100/90 dark:bg-emerald-900/60'
+                                                                : 'text-violet-800 dark:text-violet-200 bg-violet-100/90 dark:bg-violet-900/60'
                                                         }`}
                                                     >
                                                         {holidayInfo.labels[0]}
@@ -590,9 +594,9 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 )}
 
                                                 {activeSpanOrders.length > 0 && (
-                                                    <div className="flex items-center gap-1">
-                                                        <span className="h-1.5 flex-1 rounded-full bg-[#1C47C5]/80 dark:bg-blue-400/80" />
-                                                        <span className="text-[10px] font-bold text-[#1C47C5] dark:text-blue-300 leading-none">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="h-[3px] flex-1 rounded-full bg-[#1C47C5]/70 dark:bg-blue-400/75" />
+                                                        <span className="text-[10px] font-extrabold text-[#1C47C5] dark:text-blue-300 leading-none">
                                                             {activeSpanOrders.length}
                                                         </span>
                                                     </div>
@@ -604,18 +608,22 @@ export const ProductionCalendarWidget: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* Compact Color Legend */}
-                        <div className="mt-2.5 pt-2 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                        {/* Color Legend */}
+                        <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="w-3 h-1.5 rounded-full bg-[#1C47C5]" />
+                                <span className="w-3.5 h-[3px] rounded-full bg-[#1C47C5]" />
                                 Schedule
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                                Due
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">
+                                    Due
+                                </span>
+                                Due Date
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-red-500" />
+                                <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-bold">
+                                    Due
+                                </span>
                                 Overdue
                             </span>
                             <span className="inline-flex items-center gap-1.5">
@@ -637,10 +645,10 @@ export const ProductionCalendarWidget: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Right (4 cols): Single Unified Workspace (Deadlines | Clicked Day | Detail | Form | Holidays) */}
+                    {/* Right (Narrow 320-340px Sidebar): Unified Workspace */}
                     <div
                         ref={rightPanelRef}
-                        className="xl:col-span-4 rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3.5 flex flex-col"
+                        className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-surface p-3.5 flex flex-col"
                     >
                         {rightPanelMode === 'FORM' ? (
                             <ProductionOrderFormPanel
@@ -742,7 +750,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                                    <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
                                         {selectedDateOrders.map(({ order, countdown }) => {
                                             const isDueOnSelected =
                                                 order.expected_completion_date === selectedDateStr;
@@ -837,7 +845,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                                    <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
                                         {filteredListOrders.map(({ order, countdown }) => (
                                             <button
                                                 key={order._id}
