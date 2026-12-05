@@ -556,9 +556,9 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         >
                                             <div className="flex items-start justify-between gap-1 w-full">
                                                 <span
-                                                    className={`text-base sm:text-lg font-extrabold leading-none tracking-tight ${
+                                                    className={`font-['Outfit',sans-serif] tabular-nums text-xl sm:text-[22px] font-bold leading-none tracking-tight ${
                                                         isToday
-                                                            ? 'w-7 h-7 rounded-lg bg-[#1C47C5] text-white inline-flex items-center justify-center shadow-xs'
+                                                            ? 'w-8 h-8 rounded-xl bg-[#1C47C5] text-white inline-flex items-center justify-center shadow-xs'
                                                             : holidayInfo.isSunday
                                                             ? 'text-rose-600 dark:text-rose-400'
                                                             : 'text-slate-900 dark:text-white'

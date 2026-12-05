@@ -29,6 +29,7 @@ import {
 } from './inventory.service';
 import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { CartEntry, QuickOrderCartList } from './QuickOrderCartList';
+import { PendingFloorOrdersDrawer } from './PendingFloorOrdersDrawer';
 
 const QUICK_NOTE_CHIPS = ['Urgent', 'Lathe', 'Welding', 'Store'] as const;
 const INITIAL_VISIBLE_COUNT = 30;
@@ -574,86 +575,37 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         </div>
     );
 
+    const handlePendingOrderUpdated = useCallback(
+        (updated: FloorOrder) => {
+            setRecentOrders(prev => {
+                if (updated.status !== 'PENDING') {
+                    return prev.filter(o => o._id !== updated._id);
+                }
+                return prev.map(o => (o._id === updated._id ? updated : o));
+            });
+            onSubmitted?.();
+        },
+        [onSubmitted]
+    );
+
+    const handlePendingOrderDeleted = useCallback(
+        (orderId: string) => {
+            setRecentOrders(prev => prev.filter(o => o._id !== orderId));
+            onSubmitted?.();
+        },
+        [onSubmitted]
+    );
+
     const renderPendingDrawer = () =>
         showSyncedDrawer ? (
-            <section className="bg-amber-50/60 dark:bg-dark-bg rounded-2xl border border-amber-200 dark:border-amber-800/50 p-3 sm:p-3.5 shadow-sm space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                        <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-dark-text">
-                            Pending Orders ({recentOrders.length})
-                        </h2>
-                        <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
-                            Grouped by supplier — share A4 PDF directly or edit in Floor Orders
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setShowSyncedDrawer(false)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:bg-white dark:hover:bg-dark-hover shrink-0"
-                        aria-label="Close pending section"
-                    >
-                        <Icons.X className="w-4 h-4" />
-                    </button>
-                </div>
-
-                {pendingVendorGroups.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-dark-muted py-1">
-                        No pending floor orders right now.
-                    </p>
-                ) : (
-                    <div className="space-y-2.5 max-h-[38dvh] overflow-y-auto pr-0.5">
-                        {pendingVendorGroups.map(group => (
-                            <div
-                                key={group.vendorName}
-                                className="rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-2.5 space-y-2"
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <div className="text-xs font-black text-slate-900 dark:text-dark-text truncate">
-                                            {group.vendorName}
-                                        </div>
-                                        <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
-                                            {group.orders.length} items · Qty: {group.totalQty}
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleSharePendingVendorPdf(group.vendorName, group.orders)
-                                        }
-                                        className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
-                                    >
-                                        <Icons.Download className="w-3.5 h-3.5" />
-                                        <span>Share PDF</span>
-                                    </button>
-                                </div>
-                                <div className="divide-y divide-slate-100 dark:divide-dark-border">
-                                    {group.orders.map(ord => (
-                                        <div
-                                            key={ord._id}
-                                            className="py-1.5 flex items-center justify-between gap-2 text-xs"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                                    {ord.item_name}
-                                                </div>
-                                                {formatModelAndSize(ord) !== '-' && (
-                                                    <div className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
-                                                        {formatModelAndSize(ord)}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-hover font-black text-slate-800 dark:text-slate-200 shrink-0">
-                                                Qty: {ord.quantity}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </section>
+            <PendingFloorOrdersDrawer
+                totalPendingCount={recentOrders.length}
+                vendorGroups={pendingVendorGroups}
+                onClose={() => setShowSyncedDrawer(false)}
+                onShareVendorPdf={handleSharePendingVendorPdf}
+                onOrderUpdated={handlePendingOrderUpdated}
+                onOrderDeleted={handlePendingOrderDeleted}
+            />
         ) : null;
 
     const renderCatalogFeed = () => (
