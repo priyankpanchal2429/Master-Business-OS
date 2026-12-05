@@ -53,6 +53,12 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
             modelBadge && modelBadge.toLowerCase() !== item.name.trim().toLowerCase()
                 ? item.name
                 : extraDescription;
+        const cattleText = formatCompactCap(cattleCap);
+        const poultryText = formatCompactCap(poultryCap);
+        const isSharedDescriptiveCapacity =
+            cattleText !== '-' &&
+            cattleText.toLowerCase() === poultryText.toLowerCase() &&
+            !/^\d/.test(cattleText);
 
         return (
             <div
@@ -130,29 +136,40 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
 
                         {item.item_type === 'machine' ? (
                             <div className="rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/75 dark:border-dark-border px-2 py-1.5 space-y-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                                <div className="flex items-center gap-1 min-w-0">
-                                    <Icons.ElectricMotor className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400 shrink-0" />
-                                    <span className="truncate">
+                                <div className="flex items-start gap-1 min-w-0">
+                                    <Icons.ElectricMotor className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400 shrink-0 mt-0.5" />
+                                    <span className="min-w-0 leading-tight break-words">
                                         {motorSpec.primary}
                                         {motorSpec.secondary ? ` · ${motorSpec.secondary}` : ''}
                                     </span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-1">
-                                    <span
+                                {isSharedDescriptiveCapacity ? (
+                                    <div
                                         className="flex items-center gap-1 min-w-0"
-                                        title="Cattle Feed Capacity"
+                                        title="Cattle & Poultry Feed Capacity"
                                     >
                                         <Icons.Cow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                                        <span className="truncate">{formatCompactCap(cattleCap)}</span>
-                                    </span>
-                                    <span
-                                        className="flex items-center gap-1 min-w-0"
-                                        title="Poultry Feed Capacity"
-                                    >
                                         <Icons.Chicken className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                                        <span className="truncate">{formatCompactCap(poultryCap)}</span>
-                                    </span>
-                                </div>
+                                        <span className="truncate">{cattleText}</span>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-2 gap-1">
+                                        <span
+                                            className="flex items-center gap-1 min-w-0"
+                                            title="Cattle Feed Capacity"
+                                        >
+                                            <Icons.Cow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                                            <span className="truncate">{cattleText}</span>
+                                        </span>
+                                        <span
+                                            className="flex items-center gap-1 min-w-0"
+                                            title="Poultry Feed Capacity"
+                                        >
+                                            <Icons.Chicken className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                                            <span className="truncate">{poultryText}</span>
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             extraDescription && (
