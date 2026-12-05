@@ -105,8 +105,8 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ 
                     {renderTimeEntries(day, 'end')}
                 </td>
                 {/* BRK */}
-                <td className="px-1.5 py-1 text-center font-mono text-xs text-slate-500 dark:text-dark-muted border-r border-slate-200 dark:border-dark-border align-top">
-                    {day.breakMinutes > 0 ? `${day.breakMinutes}m` : '–'}
+                <td className="px-1.5 py-1 text-center font-mono text-sm font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top">
+                    {day.breakMinutes > 0 ? `${day.breakMinutes}m` : <span className="text-slate-400">–</span>}
                 </td>
                 {/* HRS */}
                 <td className="px-1.5 py-1 text-center font-mono text-[13px] font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top">
