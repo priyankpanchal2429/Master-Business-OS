@@ -10,11 +10,9 @@ import {
     FloorOrder,
     FloorOrderCreateInput,
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
-    QUICK_ORDER_FREQUENT_SNAPSHOT_KEY,
     extractApiErrorMessage,
     formatModelAndSize,
     getFloorOrders,
-    getFrequentCatalogItems,
     groupFloorOrdersByVendor,
     matchesNormalizedQuery,
     normalizeVendorName,
@@ -37,10 +35,10 @@ const INITIAL_VISIBLE_COUNT = 30;
 const VISIBLE_BATCH_SIZE = 30;
 const PWA_IMAGE_HYDRATION_BATCH_SIZE = 20;
 
-const extractSortedCategories = (items: CatalogSearchItem[]): string[] =>
-    Array.from(new Set(items.map(i => (i.category || '').trim()).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b)
-    );
+const resolveCatalogModelTitle = (item: CatalogSearchItem): string => {
+    const spec = formatModelAndSize(item);
+    return spec !== '-' ? spec : item.name;
+};
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -72,15 +70,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [catalog, setCatalog] = useState<CatalogSearchItem[]>(
         () => readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_CATALOG_SNAPSHOT_KEY) || []
     );
-    const [frequentItems, setFrequentItems] = useState<CatalogSearchItem[]>(
-        () => readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_FREQUENT_SNAPSHOT_KEY) || []
-    );
-    const [availableCategories, setAvailableCategories] = useState<string[]>(() =>
-        extractSortedCategories(
-            readInventorySnapshot<CatalogSearchItem>(QUICK_ORDER_CATALOG_SNAPSHOT_KEY) || []
-        )
-    );
-    const [selectedCategory, setSelectedCategory] = useState<string>('');
     const [loadingCatalog, setLoadingCatalog] = useState(() => catalog.length === 0);
     const catalogCountRef = useRef(catalog.length);
     catalogCountRef.current = catalog.length;
@@ -90,7 +79,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const [cart, setCart] = useState<CartEntry[]>([]);
     const [cartOpen, setCartOpen] = useState(false);
-    const [expandedNoteKey, setExpandedNoteKey] = useState<string | null>(null);
+    const [noteTargetKey, setNoteTargetKey] = useState<string | null>(null);
+    const [mobileTab, setMobileTab] = useState<'catalog' | 'pending' | 'custom'>('catalog');
     const [submitting, setSubmitting] = useState(false);
     const [showSendConfirm, setShowSendConfirm] = useState(false);
     const [pendingCartDelete, setPendingCartDelete] = useState<
@@ -192,13 +182,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const loadRecentPending = useCallback(async (throwOnError = false) => {
         try {
-            const [pending, frequent] = await Promise.all([
-                getFloorOrders('PENDING'),
-                getFrequentCatalogItems(10, { compact: true })
-            ]);
+            const pending = await getFloorOrders('PENDING');
             setRecentOrders(pending);
-            writeInventorySnapshot(frequent, QUICK_ORDER_FREQUENT_SNAPSHOT_KEY);
-            setFrequentItems(prev => mergeCompactWithHydratedImages(frequent, prev));
         } catch (err) {
             if (throwOnError) throw err;
             // Non-blocking badge refresh
@@ -212,7 +197,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             const items = await searchFloorCatalog('', 1000, { compact: true });
             writeInventorySnapshot(items, QUICK_ORDER_CATALOG_SNAPSHOT_KEY);
             setCatalog(prev => mergeCompactWithHydratedImages(items, prev));
-            setAvailableCategories(extractSortedCategories(items));
         } catch (err) {
             if (catalogCountRef.current === 0) {
                 setCatalogError(extractApiErrorMessage(err, 'Unable to load inventory catalog'));
@@ -241,7 +225,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         touchHandlers: pullTouchHandlers
     } = usePullToRefresh({
         onRefresh: handleManualRefresh,
-        enabled: !embedded && !zoomedImage && !selectedDetailItem && !cartOpen && !showCustomForm
+        enabled:
+            !embedded &&
+            !zoomedImage &&
+            !selectedDetailItem &&
+            !cartOpen &&
+            mobileTab !== 'custom' &&
+            !noteTargetKey
     });
 
     useEffect(() => {
@@ -279,16 +269,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const displayedCatalog = useMemo(() => {
         const hasQuery = query.trim().length > 0;
-        return catalog.filter(item => {
-            if (selectedCategory && (item.category || '').trim() !== selectedCategory) return false;
-            if (!hasQuery) return true;
-            return matchesNormalizedQuery(item, query);
-        });
-    }, [catalog, selectedCategory, query]);
+        if (!hasQuery) return catalog;
+        return catalog.filter(item => matchesNormalizedQuery(item, query));
+    }, [catalog, query]);
 
     useEffect(() => {
         setVisibleCount(INITIAL_VISIBLE_COUNT);
-    }, [query, selectedCategory]);
+    }, [query]);
 
     const visibleCatalog = useMemo(
         () => displayedCatalog.slice(0, visibleCount),
@@ -315,25 +302,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return () => observer.disconnect();
     }, [hasMoreCatalog, visibleCatalog.length]);
 
-    const prioritizedHydrationItems = useMemo(
-        () => [...frequentItems, ...visibleCatalog],
-        [frequentItems, visibleCatalog]
-    );
-
-    const allHydrationItems = useMemo(
-        () => [...frequentItems, ...catalog],
-        [frequentItems, catalog]
-    );
-
     const handleBatchImagesHydrated = useCallback((imageMap: Record<string, string>) => {
         setCatalog(prev => applyHydratedImageMap(prev, imageMap));
-        setFrequentItems(prev => applyHydratedImageMap(prev, imageMap));
     }, []);
 
     useProgressiveImageHydration({
         enabled: true,
-        prioritizedItems: prioritizedHydrationItems,
-        allItems: allHydrationItems,
+        prioritizedItems: visibleCatalog,
+        allItems: catalog,
         onBatchHydrated: handleBatchImagesHydrated,
         batchSize: PWA_IMAGE_HYDRATION_BATCH_SIZE
     });
@@ -464,12 +440,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         if (!pendingCartDelete) return;
         if (pendingCartDelete.mode === 'clear') {
             setCart([]);
-            setExpandedNoteKey(null);
+            setNoteTargetKey(null);
             setCartOpen(false);
         } else {
             const targetKey = pendingCartDelete.entry.localKey;
             setCart(prev => prev.filter(c => c.localKey !== targetKey));
-            setExpandedNoteKey(prev => (prev === targetKey ? null : prev));
+            setNoteTargetKey(prev => (prev === targetKey ? null : prev));
         }
         setPendingCartDelete(null);
     };
@@ -491,9 +467,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const handleAddCustomItem = (e: React.FormEvent) => {
         e.preventDefault();
+        const trimmedSpec = customSpec.trim();
         const trimmedName = customName.trim();
-        if (!trimmedName) {
-            showToast('Enter item name first', 'warning');
+        const primaryItemName = trimmedName || trimmedSpec;
+        if (!primaryItemName) {
+            showToast('Enter model or part number first', 'warning');
             return;
         }
         const qty = Math.max(1, parseInt(customQty, 10) || 1);
@@ -502,8 +480,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {
                 localKey: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 inventory_item_id: null,
-                item_name: trimmedName,
-                model_number: customSpec.trim(),
+                item_name: primaryItemName,
+                model_number: trimmedSpec,
                 vendor_name: normalizeVendorName(customVendor),
                 quantity: qty,
                 notes: customNotes.trim()
@@ -515,7 +493,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         setCustomQty('1');
         setCustomNotes('');
         setShowCustomForm(false);
-        showToast(`Added "${trimmedName}" to order list`, 'success');
+        setMobileTab('catalog');
+        showToast(`Added "${trimmedSpec || primaryItemName}" to order list`, 'success');
     };
 
     useEffect(() => {
@@ -542,7 +521,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             const created = await submitFloorOrderBatch(payload, user?.email || 'Workshop Manager');
             setCart([]);
             setCartOpen(false);
-            setExpandedNoteKey(null);
+            setNoteTargetKey(null);
             setRecentOrders(prev => {
                 const byId = new Map(prev.map(o => [o._id, o]));
                 for (const item of created) {
@@ -554,9 +533,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             });
             setOrderSuccessPopup({ itemCount: created.length, totalQty: submittedQty });
             onSubmitted?.();
-            getFrequentCatalogItems(10)
-                .then(setFrequentItems)
-                .catch(() => {});
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to submit floor orders'), 'error');
         } finally {
@@ -571,42 +547,42 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         setInstallPrompt(null);
     };
 
+    const renderSearchInput = () => (
+        <div className="relative flex-1 min-w-0">
+            <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+                ref={searchInputRef}
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search model no, part..."
+                className="w-full min-w-0 h-10 pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+            />
+            {query && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        setQuery('');
+                        searchInputRef.current?.focus();
+                    }}
+                    className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
+                    aria-label="Clear search"
+                >
+                    <Icons.X className="w-3.5 h-3.5" />
+                </button>
+            )}
+        </div>
+    );
+
     const renderSearchToolbar = () => (
         <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-                <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={query}
-                    onChange={e => setQuery(e.target.value)}
-                    placeholder="Search bearing, model..."
-                    className={`w-full min-w-0 ${
-                        embedded ? 'h-10 text-sm' : 'h-11 sm:h-12 text-base'
-                    } pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500`}
-                />
-                {query && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setQuery('');
-                            searchInputRef.current?.focus();
-                        }}
-                        className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-dark-hover flex items-center justify-center text-slate-600 dark:text-slate-300"
-                        aria-label="Clear search"
-                    >
-                        <Icons.X className="w-3.5 h-3.5" />
-                    </button>
-                )}
-            </div>
+            {renderSearchInput()}
             <button
                 type="button"
                 onClick={() => setShowCustomForm(prev => !prev)}
-                className={`${
-                    embedded ? 'h-10 px-3' : 'h-11 sm:h-12 px-3 sm:px-3.5'
-                } rounded-2xl font-bold text-xs flex items-center gap-1 sm:gap-1.5 border transition-colors shrink-0 ${
+                className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors shrink-0 ${
                     showCustomForm
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-[#1C47C5] text-white border-[#1C47C5]'
                         : 'bg-white dark:bg-dark-bg text-slate-700 dark:text-slate-200 border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover'
                 }`}
             >
@@ -617,10 +593,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 <button
                     type="button"
                     onClick={handleTogglePending}
-                    className={`h-10 px-3 rounded-2xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors ${
+                    className={`h-10 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors ${
                         showSyncedDrawer
-                            ? 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
+                            ? 'bg-[#1C47C5] text-white border-[#1C47C5]'
+                            : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-200'
                     }`}
                 >
                     <Icons.Clock className="w-3.5 h-3.5" />
@@ -663,153 +639,142 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             />
         ) : null;
 
-    const renderCatalogFeed = () => (
-        <div className="space-y-4">
-            {/* Collapsible Custom / Non-Catalog Part Form */}
-            {showCustomForm && (
-                <form
-                    onSubmit={handleAddCustomItem}
-                    className="bg-white dark:bg-dark-card rounded-2xl border border-blue-200 dark:border-blue-800/60 p-4 shadow-sm space-y-3"
-                >
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-black text-blue-700 dark:text-blue-400">
-                            Add Custom / Non-Catalog Part
-                        </h2>
-                        <button
-                            type="button"
-                            onClick={() => setShowCustomForm(false)}
-                            className="text-slate-400 p-1"
-                        >
-                            <Icons.X className="w-4 h-4" />
-                        </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <input
-                            type="text"
-                            required
-                            placeholder="Item Name *"
-                            value={customName}
-                            onChange={e => setCustomName(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
-                        />
-                        <input
-                            type="text"
-                            placeholder="Model / Size / Bearing No."
-                            value={customSpec}
-                            onChange={e => setCustomSpec(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-base sm:text-sm font-semibold"
-                        />
-                        <input
-                            type="text"
-                            placeholder="Vendor / Supplier Name"
-                            value={customVendor}
-                            onChange={e => setCustomVendor(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
-                        />
-                        <input
-                            type="number"
-                            min={1}
-                            placeholder="Qty *"
-                            value={customQty}
-                            onChange={e => setCustomQty(e.target.value)}
-                            className="h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
-                        />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Worker / Machine Note (optional)"
-                        value={customNotes}
-                        onChange={e => setCustomNotes(e.target.value)}
-                        className="w-full h-11 sm:h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-sm font-semibold"
-                    />
-                    <button
-                        type="submit"
-                        className="w-full h-10 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-transform"
-                    >
-                        + Add Custom Item to Order List
-                    </button>
-                </form>
-            )}
-
-            {/* Category Filter Pills (Scrollable inside content to save sticky viewport space on mobile) */}
-            {availableCategories.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
+    const renderCustomPartForm = (isTabView = false) => (
+        <form
+            onSubmit={handleAddCustomItem}
+            className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-border p-4 shadow-sm space-y-3"
+        >
+            <div className="flex items-center justify-between">
+                <div>
+                    <h2 className="text-sm font-extrabold text-slate-900 dark:text-dark-text">
+                        Add Custom Part
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-dark-muted mt-0.5">
+                        Add unlisted model directly to your draft.
+                    </p>
+                </div>
+                {!isTabView && (
                     <button
                         type="button"
-                        onClick={() => setSelectedCategory('')}
-                        className={`h-8 px-3.5 rounded-full text-xs font-bold shrink-0 transition-colors ${
-                            selectedCategory === ''
-                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs'
-                                : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover'
-                        }`}
+                        onClick={() => setShowCustomForm(false)}
+                        className="text-slate-400 p-1"
+                        aria-label="Close custom part form"
                     >
-                        All
+                        <Icons.X className="w-4 h-4" />
                     </button>
-                    {availableCategories.map(cat => (
-                        <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setSelectedCategory(prev => (prev === cat ? '' : cat))}
-                            className={`h-8 px-3.5 rounded-full text-xs font-bold shrink-0 transition-colors ${
-                                selectedCategory === cat
-                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs'
-                                    : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-hover'
-                            }`}
-                        >
-                            {cat}
-                        </button>
-                    ))}
-                </div>
-            )}
+                )}
+            </div>
 
-            {/* Frequent 1-Tap Shelf */}
-            {!query.trim() && !selectedCategory && frequentItems.length > 0 && (
-                <section className="space-y-2">
-                    <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-muted px-0.5">
-                        Frequently Ordered · Tap to Add
-                    </h2>
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                        {frequentItems.map(item => {
-                            const inCart = cartByCatalogId.get(item._id);
-                            return (
-                                <button
-                                    key={`freq_${item._id}`}
-                                    type="button"
-                                    onClick={() => addOrIncrementCatalogItem(item)}
-                                    className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all active:scale-95 ${
-                                        inCart
-                                            ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-800 dark:text-blue-200'
-                                            : 'bg-white dark:bg-dark-card border-slate-200 dark:border-dark-border text-slate-800 dark:text-dark-text hover:border-slate-300 dark:hover:border-slate-600'
-                                    }`}
-                                >
-                                    {item.image_url && !failedImageUrls.has(item.image_url) && (
-                                        <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center p-0.5 shrink-0">
-                                            <img
-                                                src={item.image_url}
-                                                alt={item.name}
-                                                onError={() => markImageFailed(item.image_url)}
-                                                className="w-full h-full object-contain"
-                                            />
-                                        </div>
-                                    )}
-                                    <div className="max-w-[140px]">
-                                        <div className="text-xs font-bold truncate">{item.name}</div>
-                                        {(item.description?.trim() || formatModelAndSize(item) !== '-') && (
-                                            <div className="text-[10px] text-slate-500 dark:text-dark-muted truncate">
-                                                {item.description?.trim() || formatModelAndSize(item)}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
-                                        {inCart ? inCart.quantity : 'Add'}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </section>
-            )}
+            <div className="space-y-2.5">
+                <input
+                    type="text"
+                    required
+                    placeholder="Model / Part No. * (e.g. UCP 208)"
+                    value={customSpec}
+                    onChange={e => setCustomSpec(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold text-slate-900 dark:text-dark-text"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                    <input
+                        type="text"
+                        placeholder="Vendor"
+                        value={customVendor}
+                        onChange={e => setCustomVendor(e.target.value)}
+                        className="col-span-2 h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-semibold"
+                    />
+                    <input
+                        type="number"
+                        min={1}
+                        placeholder="Qty *"
+                        value={customQty}
+                        onChange={e => setCustomQty(e.target.value)}
+                        className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-bold text-center"
+                    />
+                </div>
+                <input
+                    type="text"
+                    placeholder="Worker / Machine Note (optional)"
+                    value={customNotes}
+                    onChange={e => setCustomNotes(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-semibold"
+                />
+            </div>
+            <button
+                type="submit"
+                className="w-full h-10 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white font-bold text-xs shadow-sm active:scale-[0.98] transition-all"
+            >
+                + Add to Draft Order
+            </button>
+        </form>
+    );
+
+    const renderQuickNotePopover = () => {
+        if (!noteTargetKey) return null;
+        const target = cart.find(c => c.localKey === noteTargetKey);
+        if (!target) return null;
+        const title = formatModelAndSize(target) !== '-' ? formatModelAndSize(target) : target.item_name;
+
+        return (
+            <div className="fixed inset-x-3 bottom-[84px] max-w-md mx-auto z-50 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-2xl p-3.5 space-y-2.5 animate-scale-in">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-slate-900 dark:text-dark-text truncate">
+                        Note · {title}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setNoteTargetKey(null)}
+                        className="text-xs font-bold text-[#1C47C5] dark:text-blue-400 px-2 py-0.5 rounded-lg"
+                    >
+                        Done
+                    </button>
+                </div>
+                <input
+                    type="text"
+                    placeholder="Machine or urgent note..."
+                    value={target.notes || ''}
+                    onChange={e => updateCartField(target.localKey, 'notes', e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {QUICK_NOTE_CHIPS.map(chip => {
+                        const isSelected = (target.notes || '')
+                            .toLowerCase()
+                            .split(';')
+                            .map(s => s.trim())
+                            .includes(chip.toLowerCase());
+                        return (
+                            <button
+                                key={chip}
+                                type="button"
+                                onClick={() => toggleQuickNote(target.localKey, target.notes, chip)}
+                                className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                                    isSelected
+                                        ? 'bg-[#1C47C5] text-white'
+                                        : 'bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200'
+                                }`}
+                            >
+                                {isSelected ? `✓ ${chip}` : `+ ${chip}`}
+                            </button>
+                        );
+                    })}
+                    {target.notes && (
+                        <button
+                            type="button"
+                            onClick={() => updateCartField(target.localKey, 'notes', '')}
+                            className="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-500"
+                        >
+                            Clear
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    const renderCatalogFeed = () => (
+        <div className="space-y-3">
+            {/* Collapsible Custom / Non-Catalog Part Form (embedded desktop toggle) */}
+            {embedded && showCustomForm && renderCustomPartForm(false)}
 
             {/* Product Results */}
             {catalogError ? (
@@ -824,11 +789,17 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </button>
                 </div>
             ) : loadingCatalog && catalog.length === 0 ? (
-                <div className={embedded ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-2.5'}>
+                <div
+                    className={
+                        embedded
+                            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
+                            : 'grid grid-cols-2 gap-2.5'
+                    }
+                >
                     {[1, 2, 3, 4].map(n => (
                         <div
                             key={n}
-                            className="h-24 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
+                            className="h-44 rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
                         />
                     ))}
                 </div>
@@ -837,30 +808,38 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     <Icons.Search className="w-8 h-8 text-slate-300 mx-auto" />
                     <div>
                         <p className="text-sm font-bold text-slate-800 dark:text-dark-text">
-                            No catalog match for &ldquo;{query || selectedCategory}&rdquo;
+                            No catalog match for &ldquo;{query}&rdquo;
                         </p>
                         <p className="text-xs text-slate-500 dark:text-dark-muted mt-1">
-                            Try another bearing number, vendor, or add it as a custom part.
+                            Try another model number or add it as a custom part.
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={() => {
-                            setCustomName(query);
-                            setShowCustomForm(true);
+                            setCustomSpec(query);
+                            if (embedded) {
+                                setShowCustomForm(true);
+                            } else {
+                                setMobileTab('custom');
+                            }
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
+                        className="px-4 py-2.5 rounded-xl bg-[#1C47C5] text-white text-xs font-bold"
                     >
-                        + Add &ldquo;{query || 'New Part'}&rdquo; as Custom Item
+                        + Add &ldquo;{query || 'New Part'}&rdquo; as Custom Part
                     </button>
                 </div>
             ) : (
-                <div className={embedded ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-2.5'}>
+                <div
+                    className={
+                        embedded
+                            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
+                            : 'grid grid-cols-2 gap-2.5'
+                    }
+                >
                     {visibleCatalog.map(item => {
                         const inCart = cartByCatalogId.get(item._id);
-                        const spec = formatModelAndSize(item);
-                        const subtitleText = item.description?.trim() || (spec !== '-' ? spec : '');
-                        const isNoteExpanded = Boolean(inCart && expandedNoteKey === inCart.localKey);
+                        const modelTitle = resolveCatalogModelTitle(item);
 
                         return (
                             <div
@@ -874,159 +853,114 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         openItemDetails(item);
                                     }
                                 }}
-                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card rounded-2xl border p-3 sm:p-3.5 transition-all shadow-2xs ${
+                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card rounded-2xl border p-2 flex flex-col justify-between gap-2 transition-all shadow-2xs ${
                                     inCart
-                                        ? 'border-blue-500 ring-2 ring-blue-500/15'
-                                        : 'border-slate-200 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
+                                        ? 'border-[#1C47C5] ring-2 ring-blue-500/15'
+                                        : 'border-slate-200/80 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
                                 }`}
                             >
-                                <div className="flex items-start gap-2.5 sm:gap-3">
-                                    {/* Neutral-Framed Thumbnail */}
-                                    <div
-                                        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 p-1 sm:p-1.5 ${
-                                            item.image_url && !failedImageUrls.has(item.image_url)
-                                                ? 'bg-white border-slate-200/90 dark:border-slate-700/80 shadow-inner'
-                                                : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border'
-                                        }`}
-                                    >
-                                        {item.image_url && !failedImageUrls.has(item.image_url) ? (
-                                            <img
-                                                src={item.image_url}
-                                                alt={item.name}
-                                                loading="lazy"
-                                                decoding="async"
-                                                onError={() => markImageFailed(item.image_url)}
-                                                className="w-full h-full object-contain"
-                                            />
-                                        ) : (
-                                            <Icons.Inventory
-                                                className={`w-5 h-5 sm:w-6 sm:h-6 text-slate-300 dark:text-slate-600 ${
-                                                    item.has_inline_image && !item.image_url ? 'animate-pulse' : ''
-                                                }`}
-                                            />
-                                        )}
-                                    </div>
-
-                                    {/* Item Name & Description Underneath (no Vendor Name) */}
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                        <div className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-dark-text leading-snug line-clamp-2 break-words">
-                                            {item.name}
-                                        </div>
-                                        {subtitleText && (
-                                            <p className="text-xs text-slate-500 dark:text-dark-muted leading-relaxed line-clamp-2 break-words">
-                                                {subtitleText}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {!inCart && (
-                                        <button
-                                            type="button"
-                                            onClick={e => {
-                                                e.stopPropagation();
-                                                addOrIncrementCatalogItem(item);
-                                            }}
-                                            className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all"
-                                        >
-                                            Add
-                                        </button>
+                                {/* Proportion-matched 16:10 uncropped white studio tile */}
+                                <div className="aspect-[16/10] w-full rounded-xl bg-white border border-slate-200/70 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5">
+                                    {item.image_url && !failedImageUrls.has(item.image_url) ? (
+                                        <img
+                                            src={item.image_url}
+                                            alt={modelTitle}
+                                            loading="lazy"
+                                            decoding="async"
+                                            onError={() => markImageFailed(item.image_url)}
+                                            className="w-full h-full object-contain"
+                                        />
+                                    ) : (
+                                        <Icons.Inventory
+                                            className={`w-7 h-7 text-slate-300 dark:text-slate-600 ${
+                                                item.has_inline_image && !item.image_url
+                                                    ? 'animate-pulse'
+                                                    : ''
+                                            }`}
+                                        />
                                     )}
                                 </div>
 
-                                {/* Action Row: +Note on Left, QTY Box on Right */}
-                                {inCart && (
+                                {/* Model Number Only */}
+                                <div className="px-0.5 text-xs sm:text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
+                                    {modelTitle}
+                                </div>
+
+                                {/* Compact Action Row */}
+                                {inCart ? (
                                     <div
                                         onClick={e => e.stopPropagation()}
-                                        className="mt-3 pt-2.5 border-t border-slate-100 dark:border-dark-border space-y-2.5"
+                                        className="flex items-center gap-1"
                                     >
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex-1 h-8 rounded-xl bg-[#1C47C5] text-white flex items-center justify-between px-0.5 shadow-xs">
                                             <button
                                                 type="button"
                                                 onClick={() =>
-                                                    setExpandedNoteKey(prev =>
-                                                        prev === inCart.localKey ? null : inCart.localKey
+                                                    updateCartQty(
+                                                        inCart.localKey,
+                                                        inCart.quantity - 1
                                                     )
                                                 }
-                                                className={`h-10 px-3.5 rounded-xl text-xs font-bold transition-colors ${
-                                                    isNoteExpanded || inCart.notes
-                                                        ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
-                                                        : 'bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200'
-                                                }`}
+                                                className="w-7 h-7 rounded-lg hover:bg-white/15 font-black text-sm flex items-center justify-center active:scale-90"
+                                                aria-label={`Decrease quantity for ${modelTitle}`}
                                             >
-                                                {inCart.notes ? 'Note ✓' : '+ Note'}
+                                                −
                                             </button>
-
-                                            <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateCartQty(inCart.localKey, inCart.quantity - 1)}
-                                                    className="w-9 h-9 rounded-lg bg-white dark:bg-dark-card text-slate-800 dark:text-dark-text font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
-                                                    aria-label="Decrease quantity"
-                                                >
-                                                    −
-                                                </button>
-                                                <input
-                                                    type="number"
-                                                    min={1}
-                                                    value={inCart.quantity}
-                                                    onChange={e =>
-                                                        updateCartQty(
-                                                            inCart.localKey,
-                                                            Math.max(1, parseInt(e.target.value, 10) || 1)
-                                                        )
-                                                    }
-                                                    className="w-12 text-center font-black text-base text-slate-900 dark:text-dark-text bg-transparent focus:outline-none appearance-none"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateCartQty(inCart.localKey, inCart.quantity + 1)}
-                                                    className="w-9 h-9 rounded-lg bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-2xs active:scale-95"
-                                                    aria-label="Increase quantity"
-                                                >
-                                                    +
-                                                </button>
-                                            </div>
+                                            <span className="text-xs font-black tabular-nums">
+                                                {inCart.quantity}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    updateCartQty(
+                                                        inCart.localKey,
+                                                        inCart.quantity + 1
+                                                    )
+                                                }
+                                                className="w-7 h-7 rounded-lg hover:bg-white/15 font-black text-sm flex items-center justify-center active:scale-90"
+                                                aria-label={`Increase quantity for ${modelTitle}`}
+                                            >
+                                                +
+                                            </button>
                                         </div>
-
-                                        {isNoteExpanded && (
-                                            <div className="space-y-2 pt-0.5">
-                                                <input
-                                                    type="text"
-                                                    placeholder="Worker / machine note..."
-                                                    value={inCart.notes || ''}
-                                                    onChange={e =>
-                                                        updateCartField(inCart.localKey, 'notes', e.target.value)
-                                                    }
-                                                    className="w-full h-10 sm:h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-base sm:text-xs font-medium"
-                                                />
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    {QUICK_NOTE_CHIPS.map(chip => {
-                                                        const isSelected = (inCart.notes || '')
-                                                            .toLowerCase()
-                                                            .split(';')
-                                                            .map(s => s.trim())
-                                                            .includes(chip.toLowerCase());
-                                                        return (
-                                                            <button
-                                                                key={chip}
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    toggleQuickNote(inCart.localKey, inCart.notes, chip)
-                                                                }
-                                                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                                                                    isSelected
-                                                                        ? 'bg-blue-600 text-white'
-                                                                        : 'bg-slate-100 dark:bg-dark-hover text-slate-600 dark:text-slate-300'
-                                                                }`}
-                                                            >
-                                                                {isSelected ? `✓ ${chip}` : `+ ${chip}`}
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setNoteTargetKey(prev =>
+                                                    prev === inCart.localKey
+                                                        ? null
+                                                        : inCart.localKey
+                                                )
+                                            }
+                                            title={
+                                                inCart.notes
+                                                    ? `Note: ${inCart.notes}`
+                                                    : 'Add quick note'
+                                            }
+                                            aria-label={`Note for ${modelTitle}`}
+                                            className={`relative w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                                                inCart.notes
+                                                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+                                                    : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300'
+                                            }`}
+                                        >
+                                            <Icons.Edit className="w-3.5 h-3.5" />
+                                            {inCart.notes && (
+                                                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                            )}
+                                        </button>
                                     </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            addOrIncrementCatalogItem(item);
+                                        }}
+                                        className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-[#1C47C5] hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95"
+                                    >
+                                        + Add
+                                    </button>
                                 )}
                             </div>
                         );
@@ -1034,14 +968,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     {hasMoreCatalog && (
                         <div
                             ref={loadMoreSentinelRef}
-                            className={`pt-2 flex justify-center ${embedded ? 'sm:col-span-2' : ''}`}
+                            className="col-span-full pt-2 flex justify-center"
                         >
                             <button
                                 type="button"
                                 onClick={() => setVisibleCount(prev => prev + VISIBLE_BATCH_SIZE)}
                                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors"
                             >
-                                Show More ({displayedCatalog.length - visibleCatalog.length} remaining)
+                                Show More ({displayedCatalog.length - visibleCatalog.length}{' '}
+                                remaining)
                             </button>
                         </div>
                     )}
@@ -1413,6 +1348,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </div>
                 )}
 
+                {renderQuickNotePopover()}
                 {renderItemDetailPopup()}
                 {renderLightbox()}
                 {renderOrderSuccessPopup()}
@@ -1425,36 +1361,36 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     return (
         <div
             {...pullTouchHandlers}
-            className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-32 overflow-x-clip touch-pan-y"
+            className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-28 overflow-x-clip touch-pan-y"
         >
-            {/* Compact Sticky Mobile Top Bar + Search + Pending (safe-area aware) */}
+            {/* Slim Sticky Mobile Header + Segmented Navigation */}
             <header
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-                className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200 dark:border-dark-border px-3 sm:px-4 pt-3 pb-3 space-y-2.5 shadow-2xs"
+                className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3.5 pt-3 pb-3 space-y-2.5 shadow-2xs"
             >
                 <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 flex items-center gap-2.5">
                         <img
                             src="/quick-order-icon-192.png"
                             alt="Quick Order — Rajesh Engineering"
-                            className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-2xs"
+                            className="w-8 h-8 rounded-xl object-cover shrink-0 shadow-2xs"
                         />
                         <div className="min-w-0">
-                            <h1 className="text-[15px] sm:text-base font-black tracking-tight truncate">
+                            <h1 className="text-sm font-extrabold tracking-tight truncate">
                                 Floor Quick Order
                             </h1>
-                            <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                            <p className="text-[11px] font-medium text-slate-500 dark:text-dark-muted truncate">
                                 Rajesh Engineering
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                         {installPrompt && (
                             <button
                                 type="button"
                                 onClick={handleInstallApp}
-                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                                className="px-2.5 py-1.5 rounded-xl bg-[#1C47C5] text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
                             >
                                 Install
                             </button>
@@ -1463,11 +1399,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             type="button"
                             disabled={isRefreshing}
                             onClick={() => void triggerRefresh()}
-                            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-60"
+                            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-60"
                             title="Refresh catalog & pending orders"
                             aria-label="Refresh catalog & pending orders"
                         >
-                            <Icons.RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600 dark:text-blue-400' : ''}`} />
+                            <Icons.RefreshCw
+                                className={`w-4 h-4 ${
+                                    isRefreshing ? 'animate-spin text-blue-600 dark:text-blue-400' : ''
+                                }`}
+                            />
                         </button>
                         <button
                             type="button"
@@ -1476,29 +1416,69 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 applyThemePreference(next);
                                 setIsDarkMode(next);
                             }}
-                            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
+                            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
                             title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                             aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                         >
-                            {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleTogglePending}
-                            className={`px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 sm:gap-1.5 transition-colors ${
-                                showSyncedDrawer
-                                    ? 'bg-amber-500 text-white border-amber-500'
-                                    : 'bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
-                            }`}
-                        >
-                            <Icons.Clock className="w-3.5 h-3.5" />
-                            <span>Pending: {recentOrders.length}</span>
+                            {isDarkMode ? (
+                                <Icons.Sun className="w-4 h-4" />
+                            ) : (
+                                <Icons.Moon className="w-4 h-4" />
+                            )}
                         </button>
                     </div>
                 </div>
 
-                {renderSearchToolbar()}
-                {renderPendingDrawer()}
+                {/* Clean 3-Tab Segmented Switcher */}
+                <div className="grid grid-cols-3 p-1 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border gap-1">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileTab('catalog');
+                            setCartOpen(false);
+                            setNoteTargetKey(null);
+                        }}
+                        className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            mobileTab === 'catalog'
+                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                : 'text-slate-500 dark:text-dark-muted'
+                        }`}
+                    >
+                        Catalog
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileTab('pending');
+                            setCartOpen(false);
+                            setNoteTargetKey(null);
+                        }}
+                        className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            mobileTab === 'pending'
+                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                : 'text-slate-500 dark:text-dark-muted'
+                        }`}
+                    >
+                        Pending ({recentOrders.length})
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileTab('custom');
+                            setCartOpen(false);
+                            setNoteTargetKey(null);
+                        }}
+                        className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            mobileTab === 'custom'
+                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                : 'text-slate-500 dark:text-dark-muted'
+                        }`}
+                    >
+                        + Custom
+                    </button>
+                </div>
+
+                {mobileTab === 'catalog' && renderSearchInput()}
             </header>
 
             {/* Pull-to-Refresh Feedback Banner */}
@@ -1526,23 +1506,49 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
             )}
 
-            <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4">{renderCatalogFeed()}</main>
+            <main className="max-w-2xl mx-auto px-3 pt-3">
+                {mobileTab === 'catalog' ? (
+                    renderCatalogFeed()
+                ) : mobileTab === 'pending' ? (
+                    <PendingFloorOrdersDrawer
+                        standalone
+                        totalPendingCount={recentOrders.length}
+                        vendorGroups={pendingVendorGroups}
+                        onShareVendorPdf={handleSharePendingVendorPdf}
+                        onOrderUpdated={handlePendingOrderUpdated}
+                        onOrderDeleted={handlePendingOrderDeleted}
+                    />
+                ) : (
+                    renderCustomPartForm(true)
+                )}
+            </main>
 
-            {/* Mobile Floating Draft Review Sheet + Sticky Bottom Submit Bar */}
-            {cart.length > 0 && (
-                <div className="fixed bottom-0 inset-x-0 z-40">
+            {/* Floating Draft Review Sheet Backdrop */}
+            {cartOpen && cart.length > 0 && mobileTab !== 'pending' && (
+                <div
+                    onClick={() => setCartOpen(false)}
+                    className="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-30"
+                />
+            )}
+
+            {/* Floating Glass Bottom Dock + Slide-Up Draft Summary Sheet */}
+            {cart.length > 0 && mobileTab !== 'pending' && (
+                <div
+                    style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
+                    className="fixed inset-x-3 max-w-md mx-auto z-40 space-y-2.5"
+                >
                     {cartOpen && (
-                        <div className="bg-white dark:bg-dark-card border-t border-slate-200 dark:border-dark-border shadow-2xl max-w-2xl mx-auto rounded-t-3xl p-4 space-y-3">
+                        <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-2xl rounded-3xl p-4 space-y-3">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-black">
+                                <h2 className="text-sm font-extrabold text-slate-900 dark:text-dark-text">
                                     Draft Order ({cart.length} · Qty {totalCartQty})
                                 </h2>
                                 <button
                                     type="button"
                                     onClick={() => setCartOpen(false)}
-                                    className="text-xs font-bold text-slate-500 px-2 py-1"
+                                    className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-dark-hover text-xs font-bold text-slate-500 dark:text-slate-300"
                                 >
-                                    Minimize
+                                    Hide
                                 </button>
                             </div>
                             <QuickOrderCartList
@@ -1557,38 +1563,38 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         </div>
                     )}
 
-                    <div
-                        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
-                        className="bg-slate-900 dark:bg-slate-950 text-white border-t border-slate-800 px-4 py-3 shadow-2xl"
-                    >
-                        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setCartOpen(prev => !prev)}
-                                className="text-left min-w-0"
-                            >
-                                <div className="text-xs font-semibold text-slate-300">
-                                    {cartOpen ? 'Tap to hide draft' : 'Tap to review by vendor'}
-                                </div>
-                                <div className="text-base font-black">
-                                    {cart.length} {cart.length === 1 ? 'Item' : 'Items'} · Qty {totalCartQty}
-                                </div>
-                            </button>
+                    <div className="rounded-2xl bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white p-2 pl-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setNoteTargetKey(null);
+                                setCartOpen(prev => !prev);
+                            }}
+                            className="text-left min-w-0 flex-1"
+                        >
+                            <div className="text-xs font-semibold text-slate-300 flex items-center gap-1">
+                                <span>{cartOpen ? 'Tap to hide draft' : 'Tap to review draft'}</span>
+                                <span>{cartOpen ? '▾' : '▴'}</span>
+                            </div>
+                            <div className="text-sm font-black tabular-nums truncate">
+                                {cart.length} {cart.length === 1 ? 'Item' : 'Items'} · Qty {totalCartQty}
+                            </div>
+                        </button>
 
-                            <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={requestSubmitOrder}
-                                className="h-12 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-black text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all shrink-0"
-                            >
-                                <Icons.Check className="w-4 h-4" />
-                                <span>{submitting ? 'Sending...' : 'Send to Office'}</span>
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={requestSubmitOrder}
+                            className="h-10 px-4 rounded-xl bg-[#1C47C5] hover:bg-blue-600 disabled:opacity-60 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all shrink-0"
+                        >
+                            <Icons.Check className="w-4 h-4" />
+                            <span>{submitting ? 'Sending...' : 'Send Order'}</span>
+                        </button>
                     </div>
                 </div>
             )}
 
+            {renderQuickNotePopover()}
             {renderItemDetailPopup()}
             {renderLightbox()}
             {renderOrderSuccessPopup()}

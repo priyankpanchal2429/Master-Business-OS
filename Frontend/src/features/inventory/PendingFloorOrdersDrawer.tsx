@@ -14,15 +14,26 @@ import {
 interface PendingFloorOrdersDrawerProps {
     totalPendingCount: number;
     vendorGroups: VendorOrderGroup[];
-    onClose: () => void;
+    standalone?: boolean;
+    onClose?: () => void;
     onShareVendorPdf: (vendorName: string, orders: FloorOrder[]) => void;
     onOrderUpdated: (updated: FloorOrder) => void;
     onOrderDeleted: (orderId: string) => void;
 }
 
+/**
+ * Resolves the clean Model / Part No. display label for pending rows,
+ * falling back to item_name only when no model/size metadata exists.
+ */
+const resolvePendingModelLabel = (order: FloorOrder): string => {
+    const modelAndSize = formatModelAndSize(order);
+    return modelAndSize !== '-' ? modelAndSize : order.item_name;
+};
+
 export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> = ({
     totalPendingCount,
     vendorGroups,
+    standalone = false,
     onClose,
     onShareVendorPdf,
     onOrderUpdated,
@@ -52,8 +63,7 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
     };
 
     /**
-     * Save only quantity edits with immediate optimistic state reflection (0ms UI feedback)
-     * and automatic rollback if the server request fails.
+     * Save quantity edits optimistically with rollback on error.
      */
     const saveQtyEdit = async (e: React.FormEvent, order: FloorOrder) => {
         e.preventDefault();
@@ -70,8 +80,8 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
 
         const previousOrder = order;
         const optimisticOrder: FloorOrder = { ...order, quantity: parsedQty };
+        const label = resolvePendingModelLabel(order);
 
-        // Reflect the updated QTY immediately before the network call completes.
         onOrderUpdated(optimisticOrder);
         cancelEditing();
 
@@ -80,7 +90,7 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
             if (saved) {
                 onOrderUpdated(saved);
             }
-            showToast(`Updated "${order.item_name}" qty to ${parsedQty}`, 'success');
+            showToast(`Updated "${label}" qty to ${parsedQty}`, 'success');
         } catch (err) {
             onOrderUpdated(previousOrder);
             showToast(extractApiErrorMessage(err, 'Failed to update pending quantity'), 'error');
@@ -90,11 +100,12 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
     const handleConfirmDelete = async () => {
         if (!deletingOrder) return;
         const target = deletingOrder;
+        const label = resolvePendingModelLabel(target);
         try {
             setBusyOrderId(target._id);
             await deleteFloorOrder(target._id);
             onOrderDeleted(target._id);
-            showToast(`Removed "${target.item_name}" from pending orders`, 'success');
+            showToast(`Removed "${label}" from pending orders`, 'success');
             if (editingOrderId === target._id) {
                 cancelEditing();
             }
@@ -106,179 +117,200 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
         }
     };
 
-    return (
-        <>
-            <section className="bg-amber-50/60 dark:bg-dark-bg rounded-2xl border border-amber-200 dark:border-amber-800/50 p-3 sm:p-3.5 shadow-sm space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                        <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-dark-text">
-                            Pending Orders ({totalPendingCount})
-                        </h2>
-                        <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
-                            Click Edit to adjust Qty, remove items, or Share vendor PDF
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="p-1.5 rounded-lg text-slate-400 hover:bg-white dark:hover:bg-dark-hover shrink-0"
-                        aria-label="Close pending section"
+    const listBody =
+        vendorGroups.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-8 text-center">
+                <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted">
+                    No pending floor requests right now.
+                </p>
+            </div>
+        ) : (
+            <div
+                className={
+                    standalone
+                        ? 'space-y-3'
+                        : 'space-y-2.5 max-h-[42dvh] overflow-y-auto pr-0.5'
+                }
+            >
+                {vendorGroups.map(group => (
+                    <section
+                        key={group.vendorName}
+                        className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card overflow-hidden shadow-2xs"
                     >
-                        <Icons.X className="w-4 h-4" />
-                    </button>
-                </div>
-
-                {vendorGroups.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-dark-muted py-1">
-                        No pending floor orders right now.
-                    </p>
-                ) : (
-                    <div className="space-y-2.5 max-h-[42dvh] overflow-y-auto pr-0.5">
-                        {vendorGroups.map(group => (
-                            <div
-                                key={group.vendorName}
-                                className="rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-2.5 space-y-2"
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <div className="text-xs font-black text-slate-900 dark:text-dark-text truncate">
-                                            {group.vendorName}
-                                        </div>
-                                        <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
-                                            {group.orders.length} items · Qty: {group.totalQty}
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => onShareVendorPdf(group.vendorName, group.orders)}
-                                        className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
-                                    >
-                                        <Icons.Download className="w-3.5 h-3.5" />
-                                        <span>Share PDF</span>
-                                    </button>
+                        {/* Clean Vendor Header */}
+                        <div className="px-3.5 py-2.5 bg-slate-50/90 dark:bg-dark-bg/70 border-b border-slate-200/70 dark:border-dark-border flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-7 h-7 rounded-lg bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center font-black text-xs shrink-0">
+                                    {group.vendorName.charAt(0).toUpperCase()}
                                 </div>
-
-                                <div className="divide-y divide-slate-100 dark:divide-dark-border">
-                                    {group.orders.map(ord => {
-                                        const isEditing = editingOrderId === ord._id;
-                                        const isBusy = busyOrderId === ord._id;
-                                        const draftQtyNumber = Math.max(1, parseInt(editQty, 10) || 1);
-
-                                        return (
-                                            <div
-                                                key={ord._id}
-                                                className="py-2 flex items-center justify-between gap-2 text-xs"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                                        {ord.item_name}
-                                                    </div>
-                                                    {formatModelAndSize(ord) !== '-' && (
-                                                        <div className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
-                                                            {formatModelAndSize(ord)}
-                                                        </div>
-                                                    )}
-                                                    {ord.notes && (
-                                                        <div className="text-[11px] text-amber-700 dark:text-amber-300 truncate">
-                                                            Note: {ord.notes}
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                {isEditing ? (
-                                                    <form
-                                                        onSubmit={e => saveQtyEdit(e, ord)}
-                                                        className="flex items-center gap-1.5 shrink-0"
-                                                    >
-                                                        <div className="inline-flex items-center rounded-lg border border-blue-300 dark:border-blue-700 bg-slate-50 dark:bg-dark-bg overflow-hidden">
-                                                            <button
-                                                                type="button"
-                                                                disabled={draftQtyNumber <= 1}
-                                                                onClick={() => adjustDraftQty(-1)}
-                                                                aria-label={`Decrease quantity for ${ord.item_name}`}
-                                                                className="w-7 h-7 flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-dark-hover disabled:opacity-35"
-                                                            >
-                                                                −
-                                                            </button>
-                                                            <input
-                                                                type="number"
-                                                                min={1}
-                                                                required
-                                                                autoFocus
-                                                                value={editQty}
-                                                                onChange={e => setEditQty(e.target.value)}
-                                                                aria-label={`Edit quantity for ${ord.item_name}`}
-                                                                className="w-11 h-7 text-center font-black text-slate-900 dark:text-dark-text bg-transparent focus:outline-none tabular-nums appearance-none"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => adjustDraftQty(1)}
-                                                                aria-label={`Increase quantity for ${ord.item_name}`}
-                                                                className="w-7 h-7 flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-dark-hover"
-                                                            >
-                                                                +
-                                                            </button>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={cancelEditing}
-                                                            className="h-7 px-2 rounded-lg border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover"
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                        <button
-                                                            type="submit"
-                                                            className="h-7 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold"
-                                                        >
-                                                            Save
-                                                        </button>
-                                                    </form>
-                                                ) : (
-                                                    <div className="flex items-center gap-1.5 shrink-0">
-                                                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border font-black text-slate-800 dark:text-dark-text tabular-nums">
-                                                            Qty: {ord.quantity}
-                                                        </span>
-
-                                                        <button
-                                                            type="button"
-                                                            disabled={isBusy}
-                                                            onClick={() => startEditingQty(ord)}
-                                                            title="Edit quantity"
-                                                            aria-label={`Edit quantity for ${ord.item_name}`}
-                                                            className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 inline-flex items-center gap-1 transition-colors disabled:opacity-50"
-                                                        >
-                                                            <Icons.Edit className="w-3 h-3" />
-                                                            <span>Edit</span>
-                                                        </button>
-
-                                                        <button
-                                                            type="button"
-                                                            disabled={isBusy}
-                                                            onClick={() => setDeletingOrder(ord)}
-                                                            title="Remove pending order"
-                                                            aria-label={`Delete ${ord.item_name}`}
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50"
-                                                        >
-                                                            <Icons.Trash2 className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
+                                <div className="min-w-0">
+                                    <div className="text-xs font-extrabold text-slate-900 dark:text-dark-text truncate">
+                                        {group.vendorName}
+                                    </div>
+                                    <div className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted tabular-nums">
+                                        {group.orders.length}{' '}
+                                        {group.orders.length === 1 ? 'item' : 'items'} · Qty{' '}
+                                        {group.totalQty}
+                                    </div>
                                 </div>
                             </div>
-                        ))}
+
+                            <button
+                                type="button"
+                                onClick={() => onShareVendorPdf(group.vendorName, group.orders)}
+                                className="px-3 py-1.5 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+                            >
+                                <Icons.Download className="w-3.5 h-3.5" />
+                                <span>Share PDF</span>
+                            </button>
+                        </div>
+
+                        {/* Model-Only Pending Item Rows */}
+                        <div className="divide-y divide-slate-100 dark:divide-dark-border">
+                            {group.orders.map(ord => {
+                                const isEditing = editingOrderId === ord._id;
+                                const isBusy = busyOrderId === ord._id;
+                                const draftQtyNumber = Math.max(1, parseInt(editQty, 10) || 1);
+                                const modelLabel = resolvePendingModelLabel(ord);
+
+                                return (
+                                    <div
+                                        key={ord._id}
+                                        className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <div className="text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
+                                                {modelLabel}
+                                            </div>
+                                            {ord.notes && (
+                                                <div className="text-xs font-semibold text-amber-600 dark:text-amber-300 truncate mt-0.5">
+                                                    {ord.notes}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {isEditing ? (
+                                            <form
+                                                onSubmit={e => saveQtyEdit(e, ord)}
+                                                className="flex items-center gap-1 shrink-0"
+                                            >
+                                                <div className="inline-flex items-center rounded-xl border border-blue-400/70 dark:border-blue-600 bg-slate-50 dark:bg-dark-bg p-0.5">
+                                                    <button
+                                                        type="button"
+                                                        disabled={draftQtyNumber <= 1}
+                                                        onClick={() => adjustDraftQty(-1)}
+                                                        aria-label={`Decrease quantity for ${modelLabel}`}
+                                                        className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card disabled:opacity-35"
+                                                    >
+                                                        −
+                                                    </button>
+                                                    <input
+                                                        type="number"
+                                                        min={1}
+                                                        required
+                                                        autoFocus
+                                                        value={editQty}
+                                                        onChange={e => setEditQty(e.target.value)}
+                                                        aria-label={`Edit quantity for ${modelLabel}`}
+                                                        className="w-10 h-7 text-center font-black text-xs text-slate-900 dark:text-dark-text bg-transparent focus:outline-none tabular-nums appearance-none"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => adjustDraftQty(1)}
+                                                        aria-label={`Increase quantity for ${modelLabel}`}
+                                                        className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-card"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
+
+                                                <button
+                                                    type="submit"
+                                                    aria-label={`Save quantity for ${modelLabel}`}
+                                                    className="w-8 h-8 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white flex items-center justify-center active:scale-95"
+                                                >
+                                                    <Icons.Check className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={cancelEditing}
+                                                    aria-label="Cancel edit"
+                                                    className="w-8 h-8 rounded-xl border border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center"
+                                                >
+                                                    <Icons.X className="w-3.5 h-3.5" />
+                                                </button>
+                                            </form>
+                                        ) : (
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() => startEditingQty(ord)}
+                                                    title="Edit quantity"
+                                                    aria-label={`Edit quantity for ${modelLabel}`}
+                                                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-dark-border text-xs font-extrabold tabular-nums text-slate-900 dark:text-dark-text inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                                >
+                                                    <span>Qty {ord.quantity}</span>
+                                                    <Icons.Edit className="w-3 h-3 text-[#1C47C5] dark:text-blue-400" />
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() => setDeletingOrder(ord)}
+                                                    title="Remove pending order"
+                                                    aria-label={`Delete ${modelLabel}`}
+                                                    className="w-8 h-8 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors disabled:opacity-50"
+                                                >
+                                                    <Icons.Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                ))}
+            </div>
+        );
+
+    return (
+        <>
+            {standalone ? (
+                listBody
+            ) : (
+                <section className="bg-slate-50/90 dark:bg-dark-bg rounded-2xl border border-slate-200 dark:border-dark-border p-3 sm:p-3.5 shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-dark-text">
+                                Pending Orders ({totalPendingCount})
+                            </h2>
+                            <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate">
+                                Tap Qty to adjust, remove items, or Share vendor PDF
+                            </p>
+                        </div>
+                        {onClose && (
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-white dark:hover:bg-dark-hover shrink-0"
+                                aria-label="Close pending section"
+                            >
+                                <Icons.X className="w-4 h-4" />
+                            </button>
+                        )}
                     </div>
-                )}
-            </section>
+                    {listBody}
+                </section>
+            )}
 
             <ConfirmDialog
                 isOpen={Boolean(deletingOrder)}
                 title="Remove Pending Order"
                 message={
                     deletingOrder
-                        ? `Remove "${deletingOrder.item_name}" (Qty ${deletingOrder.quantity}) from pending floor orders?`
+                        ? `Remove "${resolvePendingModelLabel(deletingOrder)}" (Qty ${deletingOrder.quantity}) from pending floor orders?`
                         : ''
                 }
                 confirmLabel="Remove"
