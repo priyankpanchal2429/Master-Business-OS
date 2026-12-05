@@ -41,7 +41,6 @@ export const Dashboard: React.FC = () => {
         };
     }, [showProfileDropdown]);
 
-    // Dashboard Data State
     // Dashboard Data State (Instant Load via Cache)
     const [isRefreshing, setIsRefreshing] = React.useState(false);
     const [totalSalary, setTotalSalary] = React.useState<number | null>(() => {
@@ -184,17 +183,10 @@ export const Dashboard: React.FC = () => {
     return (
         <div className="font-['DM_Sans',sans-serif]">
             
-            {/* Executive Operations Command Header */}
+            {/* Greeting Header */}
             <DashboardHeroHeader
                 firstName={user?.first_name}
                 today={today}
-                presentCount={attendanceStats.present}
-                totalEmployees={attendanceStats.total}
-                daysUntilPayday={daysUntilPayday}
-                nextHolidayName={nextHoliday?.name}
-                daysUntilHoliday={daysUntilHoliday}
-                isRefreshing={isRefreshing}
-                onRefresh={fetchStats}
             />
 
             {/* Birthday Banners */}
