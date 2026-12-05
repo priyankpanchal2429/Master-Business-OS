@@ -334,7 +334,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                     </div>
                     
-                    <div className="grid grid-flow-col auto-cols-[minmax(128px,1fr)] gap-2.5 overflow-x-auto pb-2 pt-1 px-2">
+                    <div className="grid grid-flow-col auto-cols-[minmax(112px,1fr)] gap-3 lg:gap-[2%] overflow-x-auto pb-2 pt-1 px-2">
                         {(() => {
                             return [...attendanceStats.details].sort((a, b) => {
                                 const aPres = a.status === 'Present' ? 1 : 0;
@@ -378,7 +378,7 @@ export const Dashboard: React.FC = () => {
                                             size={50} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`!w-full !h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
+                                            className={`absolute inset-0 !w-full !h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
                                         />
                                         
                                         {/* Main Photo */}
@@ -389,7 +389,7 @@ export const Dashboard: React.FC = () => {
                                             size={220} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`!w-full !h-full relative object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
+                                            className={`absolute inset-0 !w-full !h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
                                         />
                                         
                                         {/* Gradient to ensure text readability */}
