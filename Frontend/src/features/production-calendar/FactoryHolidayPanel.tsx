@@ -109,27 +109,27 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                 <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                     Add Custom Factory Holiday
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-2">
                     <IndianDateInput
                         value={date}
                         required
                         containerClassName="w-full"
                         onDateChange={setDate}
-                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5]"
+                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 w-full">
                         <input
                             type="text"
                             required
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Holiday name..."
-                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5]"
+                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
                         />
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="px-3 py-2 text-xs font-bold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white transition-colors disabled:opacity-50 shrink-0"
+                            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white transition-colors disabled:opacity-50 shrink-0"
                         >
                             Add
                         </button>

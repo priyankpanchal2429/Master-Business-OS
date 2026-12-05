@@ -103,53 +103,56 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
                 </span>
             </div>
 
-            {/* Metadata Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
-                        Phone Number
-                    </p>
-                    {order.phone_number ? (
-                        <a
-                            href={`tel:${order.phone_number}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C47C5] dark:text-blue-400 hover:underline"
-                        >
-                            <Icons.Phone className="w-3.5 h-3.5" />
-                            <span>{order.phone_number}</span>
-                        </a>
-                    ) : (
-                        <p className="text-xs text-slate-400">Not specified</p>
-                    )}
+            {/* Metadata Stack */}
+            <div className="space-y-2">
+                <div className="grid grid-cols-1 gap-2">
+                    <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                            Phone
+                        </span>
+                        {order.phone_number ? (
+                            <a
+                                href={`tel:${order.phone_number}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C47C5] dark:text-blue-400 hover:underline truncate"
+                            >
+                                <Icons.Phone className="w-3.5 h-3.5 shrink-0" />
+                                <span>{order.phone_number}</span>
+                            </a>
+                        ) : (
+                            <span className="text-xs text-slate-400">Not specified</span>
+                        )}
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                            Location
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text truncate">
+                            <Icons.MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate">{order.location || 'Not specified'}</span>
+                        </span>
+                    </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
-                        Location
-                    </p>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text truncate max-w-full">
-                        <Icons.MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{order.location || 'Not specified'}</span>
-                    </p>
-                </div>
-
-                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
-                        Start Date
-                    </p>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text">
-                        <Icons.Calendar className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400" />
-                        <span>{formatDisplayDate(order.start_date)}</span>
-                    </p>
-                </div>
-
-                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
-                        Expected Completion
-                    </p>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-dark-text">
-                        <Icons.Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                        <span>{formatDisplayDate(order.expected_completion_date)}</span>
-                    </p>
+                <div className="p-2.5 rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Start Date
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-dark-text">
+                            <Icons.Calendar className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400 shrink-0" />
+                            <span>{formatDisplayDate(order.start_date)}</span>
+                        </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs pt-1.5 border-t border-slate-100 dark:border-dark-border">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Expected Due
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-dark-text">
+                            <Icons.Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span>{formatDisplayDate(order.expected_completion_date)}</span>
+                        </span>
+                    </div>
                 </div>
             </div>
 

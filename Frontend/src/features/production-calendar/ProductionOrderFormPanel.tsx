@@ -136,21 +136,21 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
     };
 
     const inputClass =
-        'w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors';
+        'w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors';
     const dateInputClass =
-        'w-full pl-3 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors';
+        'w-full pl-3 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors';
     const labelClass = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1';
 
     return (
         <div className="flex flex-col">
             {/* Inline Panel Header */}
-            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100 dark:border-dark-border">
+            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                 <div className="flex items-center gap-2 min-w-0">
                     <button
                         type="button"
                         onClick={onCancel}
                         disabled={submitting}
-                        className="p-1.5 rounded-lg border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors"
+                        className="p-1.5 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors shrink-0"
                         title="Back to deadlines"
                     >
                         <Icons.ArrowLeft className="w-3.5 h-3.5" />
@@ -161,12 +161,13 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
                 </div>
                 {scheduleInsights && (
                     <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-[#1C47C5] dark:text-blue-300 text-[11px] font-bold font-mono shrink-0">
-                        {String(scheduleInsights.workingDays).padStart(2, '0')} working d
+                        {String(scheduleInsights.workingDays).padStart(2, '0')}{' '}
+                        {scheduleInsights.workingDays === 1 ? 'day' : 'days'}
                     </span>
                 )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-2.5">
                 {errorMsg && (
                     <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-medium">
                         <Icons.AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -192,80 +193,78 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
                     />
                 </div>
 
-                {/* 2. Phone Number & 3. Location */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label htmlFor="prod-phone" className={labelClass}>
-                            Phone Number
-                        </label>
-                        <input
-                            id="prod-phone"
-                            type="tel"
-                            value={form.phone_number}
-                            onChange={(e) =>
-                                setForm((prev) => ({ ...prev, phone_number: e.target.value }))
-                            }
-                            placeholder="e.g. 98250 12345"
-                            className={inputClass}
-                        />
-                    </div>
-
-                    <div>
-                        <label htmlFor="prod-location" className={labelClass}>
-                            Location
-                        </label>
-                        <input
-                            id="prod-location"
-                            type="text"
-                            value={form.location}
-                            onChange={(e) =>
-                                setForm((prev) => ({ ...prev, location: e.target.value }))
-                            }
-                            placeholder="e.g. Rajkot, Gujarat"
-                            className={inputClass}
-                        />
-                    </div>
+                {/* 2. Phone Number */}
+                <div>
+                    <label htmlFor="prod-phone" className={labelClass}>
+                        Phone Number
+                    </label>
+                    <input
+                        id="prod-phone"
+                        type="tel"
+                        value={form.phone_number}
+                        onChange={(e) =>
+                            setForm((prev) => ({ ...prev, phone_number: e.target.value }))
+                        }
+                        placeholder="e.g. 98250 12345"
+                        className={inputClass}
+                    />
                 </div>
 
-                {/* 4. Start Date & 5. Expected Completion Date */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label className={labelClass}>
-                            Start Date <span className="text-red-500">*</span>
-                        </label>
-                        <IndianDateInput
-                            value={form.start_date}
-                            required
-                            containerClassName="w-full"
-                            onDateChange={(iso) =>
-                                setForm((prev) => ({
-                                    ...prev,
-                                    start_date: iso,
-                                    expected_completion_date:
-                                        prev.expected_completion_date < iso
-                                            ? iso
-                                            : prev.expected_completion_date
-                                }))
-                            }
-                            className={dateInputClass}
-                        />
-                    </div>
+                {/* 3. Location */}
+                <div>
+                    <label htmlFor="prod-location" className={labelClass}>
+                        Location
+                    </label>
+                    <input
+                        id="prod-location"
+                        type="text"
+                        value={form.location}
+                        onChange={(e) =>
+                            setForm((prev) => ({ ...prev, location: e.target.value }))
+                        }
+                        placeholder="e.g. Rajkot, Gujarat"
+                        className={inputClass}
+                    />
+                </div>
 
-                    <div>
-                        <label className={labelClass}>
-                            Expected Completion Date <span className="text-red-500">*</span>
-                        </label>
-                        <IndianDateInput
-                            value={form.expected_completion_date}
-                            min={form.start_date}
-                            required
-                            containerClassName="w-full"
-                            onDateChange={(iso) =>
-                                setForm((prev) => ({ ...prev, expected_completion_date: iso }))
-                            }
-                            className={dateInputClass}
-                        />
-                    </div>
+                {/* 4. Start Date */}
+                <div>
+                    <label className={labelClass}>
+                        Start Date <span className="text-red-500">*</span>
+                    </label>
+                    <IndianDateInput
+                        value={form.start_date}
+                        required
+                        containerClassName="w-full"
+                        onDateChange={(iso) =>
+                            setForm((prev) => ({
+                                ...prev,
+                                start_date: iso,
+                                expected_completion_date:
+                                    prev.expected_completion_date < iso
+                                        ? iso
+                                        : prev.expected_completion_date
+                            }))
+                        }
+                        className={dateInputClass}
+                    />
+                </div>
+
+                {/* 5. Expected Completion Date */}
+                <div>
+                    <label className={labelClass}>
+                        Expected Completion Date <span className="text-red-500">*</span>
+                    </label>
+                    <IndianDateInput
+                        value={form.expected_completion_date}
+                        min={form.start_date}
+                        required
+                        containerClassName="w-full"
+                        onDateChange={(iso) =>
+                            setForm((prev) => ({ ...prev, expected_completion_date: iso }))
+                        }
+                        className={dateInputClass}
+                    />
                 </div>
 
                 {scheduleInsights && scheduleInsights.warnings.length > 0 && (
@@ -282,13 +281,13 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
                     </label>
                     <textarea
                         id="prod-notes"
-                        rows={4}
+                        rows={3}
                         value={form.notes}
                         onChange={(e) =>
                             setForm((prev) => ({ ...prev, notes: e.target.value }))
                         }
                         placeholder="Machine specs, motor HP, capacity, delivery terms, additional info..."
-                        className={`${inputClass} resize-y min-h-[104px] leading-relaxed`}
+                        className={`${inputClass} resize-y min-h-[82px] leading-relaxed`}
                     />
                 </div>
 
@@ -297,7 +296,7 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
                         type="button"
                         onClick={onCancel}
                         disabled={submitting}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors disabled:opacity-50"
+                        className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors disabled:opacity-50"
                     >
                         Cancel
                     </button>
