@@ -81,7 +81,7 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
             <h1 className="font-['Plus_Jakarta_Sans','Outfit',sans-serif] text-3xl lg:text-[44px] xl:text-[50px] font-extrabold tracking-tight leading-none text-slate-900 dark:text-white min-w-0">
                 {headline}
                 {displayName ? `, ${displayName}` : ''}
-                <span className="text-[#1C47C5] dark:text-blue-400">.</span>
+                <span className="text-primary dark:text-blue-400">.</span>
             </h1>
 
             {/* Unified Horizontal Right Capsule: Date | Live Weather */}
@@ -91,7 +91,7 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
                         {dayNumber}
                     </span>
                     <div className="leading-tight">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#1C47C5] dark:text-blue-400">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-blue-400">
                             {weekdayLabel}
                         </div>
                         <div className="text-xs font-semibold text-slate-500 dark:text-dark-muted mt-0.5 tabular-nums whitespace-nowrap">

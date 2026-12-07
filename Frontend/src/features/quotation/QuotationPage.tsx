@@ -272,10 +272,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
     if (standaloneMobile) {
         return (
             <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-24 overflow-x-clip">
-                <header
-                    style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.65rem)' }}
-                    className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3 sm:px-4 pb-2.5 shadow-2xs"
-                >
+                <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3 sm:px-4 safe-pt-header-sm pb-2.5 shadow-2xs">
                     <div className="flex items-center justify-between gap-1.5">
                         <div className="min-w-0 flex items-center gap-2">
                             <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate">
@@ -302,7 +299,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                                         onClick={() => setActiveTab(tab.id)}
                                         className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                                             active
-                                                ? 'bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-500/15 dark:text-blue-400'
+                                                ? 'bg-primary/10 text-primary dark:bg-blue-500/15 dark:text-blue-400'
                                                 : 'text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                     >
@@ -315,7 +312,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                                 <button
                                     type="button"
                                     onClick={handleInstallApp}
-                                    className="px-2 py-1 rounded-lg bg-[#1C47C5] text-white text-[11px] font-bold shadow-xs active:scale-95 transition-transform"
+                                    className="px-2 py-1 rounded-lg bg-primary text-white text-[11px] font-bold shadow-xs active:scale-95 transition-transform"
                                 >
                                     Install
                                 </button>

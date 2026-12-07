@@ -601,7 +601,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 onClick={() => setShowCustomForm(prev => !prev)}
                 className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors shrink-0 ${
                     showCustomForm
-                        ? 'bg-[#1C47C5] text-white border-[#1C47C5]'
+                        ? 'bg-primary text-white border-primary'
                         : 'bg-white dark:bg-dark-bg text-slate-700 dark:text-slate-200 border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-hover'
                 }`}
             >
@@ -614,7 +614,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     onClick={handleTogglePending}
                     className={`h-10 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors ${
                         showSyncedDrawer
-                            ? 'bg-[#1C47C5] text-white border-[#1C47C5]'
+                            ? 'bg-primary text-white border-primary'
                             : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-200'
                     }`}
                 >
@@ -721,7 +721,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             </div>
             <button
                 type="submit"
-                className="w-full h-10 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white font-bold text-xs shadow-sm active:scale-[0.98] transition-all"
+                className="w-full h-10 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-sm active:scale-[0.98] transition-all"
             >
                 + Add to Draft Order
             </button>
@@ -743,7 +743,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     <button
                         type="button"
                         onClick={() => setNoteTargetKey(null)}
-                        className="text-xs font-bold text-[#1C47C5] dark:text-blue-400 px-2 py-0.5 rounded-lg"
+                        className="text-xs font-bold text-primary dark:text-blue-400 px-2 py-0.5 rounded-lg"
                     >
                         Done
                     </button>
@@ -769,7 +769,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 onClick={() => toggleQuickNote(target.localKey, target.notes, chip)}
                                 className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                                     isSelected
-                                        ? 'bg-[#1C47C5] text-white'
+                                        ? 'bg-primary text-white'
                                         : 'bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200'
                                 }`}
                             >
@@ -844,7 +844,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 setMobileTab('custom');
                             }
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-[#1C47C5] text-white text-xs font-bold"
+                        className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold"
                     >
                         + Add &ldquo;{query || 'New Part'}&rdquo; as Custom Part
                     </button>
@@ -880,7 +880,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         : 'rounded-2xl p-2 gap-2'
                                 } ${
                                     inCart
-                                        ? 'border-[#1C47C5] ring-2 ring-blue-500/15'
+                                        ? 'border-primary ring-2 ring-blue-500/15'
                                         : 'border-slate-200/80 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
                                 }`}
                             >
@@ -957,7 +957,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         className="flex items-center gap-1"
                                     >
                                         <div
-                                            className={`flex-1 bg-[#1C47C5] text-white flex items-center justify-between px-0.5 shadow-xs ${
+                                            className={`flex-1 bg-primary text-white flex items-center justify-between px-0.5 shadow-xs ${
                                                 isThreeCol
                                                     ? 'h-7 rounded-lg'
                                                     : 'h-8 rounded-xl'
@@ -1037,7 +1037,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                             e.stopPropagation();
                                             addOrIncrementCatalogItem(item);
                                         }}
-                                        className={`w-full bg-slate-100 dark:bg-dark-bg hover:bg-[#1C47C5] hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95 ${
+                                        className={`w-full bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95 ${
                                             isThreeCol ? 'h-7 rounded-lg' : 'h-8 rounded-xl'
                                         }`}
                                     >
@@ -1446,10 +1446,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-28 overflow-x-clip touch-pan-y"
         >
             {/* Slim Sticky Mobile Header + Segmented Navigation */}
-            <header
-                style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-                className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3.5 pt-3 pb-3 space-y-2.5 shadow-2xs"
-            >
+            <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3.5 safe-pt-header pb-3 space-y-2.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 flex items-center gap-2.5">
                         <img
@@ -1472,7 +1469,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             <button
                                 type="button"
                                 onClick={handleInstallApp}
-                                className="px-2.5 py-1.5 rounded-xl bg-[#1C47C5] text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+                                className="px-2.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
                             >
                                 Install
                             </button>
@@ -1522,7 +1519,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         }}
                         className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
                             mobileTab === 'catalog'
-                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                ? 'bg-white dark:bg-dark-card text-primary dark:text-blue-400 shadow-xs'
                                 : 'text-slate-500 dark:text-dark-muted'
                         }`}
                     >
@@ -1537,7 +1534,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         }}
                         className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
                             mobileTab === 'pending'
-                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                ? 'bg-white dark:bg-dark-card text-primary dark:text-blue-400 shadow-xs'
                                 : 'text-slate-500 dark:text-dark-muted'
                         }`}
                     >
@@ -1552,7 +1549,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         }}
                         className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
                             mobileTab === 'custom'
-                                ? 'bg-white dark:bg-dark-card text-[#1C47C5] dark:text-blue-400 shadow-xs'
+                                ? 'bg-white dark:bg-dark-card text-primary dark:text-blue-400 shadow-xs'
                                 : 'text-slate-500 dark:text-dark-muted'
                         }`}
                     >
@@ -1616,10 +1613,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
             {/* Floating Glass Bottom Dock + Slide-Up Draft Summary Sheet */}
             {cart.length > 0 && mobileTab !== 'pending' && (
-                <div
-                    style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
-                    className="fixed inset-x-3 max-w-md mx-auto z-40 space-y-2.5"
-                >
+                <div className="fixed safe-bottom-dock inset-x-3 max-w-md mx-auto z-40 space-y-2.5">
                     {cartOpen && (
                         <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-2xl rounded-3xl p-4 space-y-3">
                             <div className="flex items-center justify-between">
@@ -1668,7 +1662,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             type="button"
                             disabled={submitting}
                             onClick={requestSubmitOrder}
-                            className="h-10 px-4 rounded-xl bg-[#1C47C5] hover:bg-blue-600 disabled:opacity-60 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all shrink-0"
+                            className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-60 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all shrink-0"
                         >
                             <Icons.Check className="w-4 h-4" />
                             <span>{submitting ? 'Sending...' : 'Send Order'}</span>

@@ -64,13 +64,13 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
             <div
                 className={`w-full sm:w-[240px] bg-white dark:bg-dark-card rounded-2xl border overflow-hidden flex flex-col justify-between transition-all shadow-2xs ${
                     isSelected
-                        ? 'border-[#1C47C5] ring-2 ring-blue-500/15'
+                        ? 'border-primary ring-2 ring-blue-500/15'
                         : 'border-slate-200/80 dark:border-dark-border'
                 }`}
             >
                 <div>
                     {/* Spacious 4:3 Showcase Box adjusted to full machine photo */}
-                    <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-white via-[#f3f7fe] to-[#e9f0fb] dark:from-[#262b36] dark:via-[#22252d] dark:to-[#1d2028] border-b border-slate-200/60 dark:border-dark-border p-2 flex items-center justify-center overflow-hidden">
+                    <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to border-b border-slate-200/60 dark:border-dark-border p-2 flex items-center justify-center overflow-hidden">
                         {extraTopLeftBadges && (
                             <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
                                 {extraTopLeftBadges}
@@ -128,7 +128,7 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                                 <span className="text-[11px] font-medium text-slate-500 dark:text-dark-muted truncate">
                                     {cardSubtitle || (item.item_type === 'machine' ? 'Machine' : 'Accessory')}
                                 </span>
-                                <span className="text-[11px] font-bold text-[#1C47C5] dark:text-blue-400 shrink-0">
+                                <span className="text-[11px] font-bold text-primary dark:text-blue-400 shrink-0">
                                     +{item.gst_rate}%
                                 </span>
                             </div>
@@ -137,7 +137,7 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                         {item.item_type === 'machine' ? (
                             <div className="rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/75 dark:border-dark-border px-2 py-1.5 space-y-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                                 <div className="flex items-start gap-1 min-w-0">
-                                    <Icons.ElectricMotor className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400 shrink-0 mt-0.5" />
+                                    <Icons.ElectricMotor className="w-3.5 h-3.5 text-primary dark:text-blue-400 shrink-0 mt-0.5" />
                                     <span className="min-w-0 leading-tight break-words">
                                         {motorSpec.primary}
                                         {motorSpec.secondary ? ` · ${motorSpec.secondary}` : ''}
@@ -196,7 +196,7 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
         >
             <div className="space-y-2.5 sm:space-y-3">
                 {/* Top Studio Showcase Box — machine cutout fills frame edge-to-edge */}
-                <div className="relative rounded-[14px] sm:rounded-[18px] h-[144px] sm:h-[188px] bg-gradient-to-b from-white via-[#eff4fc] to-[#e6eefb] dark:from-[#262b36] dark:via-[#22252d] dark:to-[#1d2028] border border-slate-200/60 dark:border-dark-border p-1.5 sm:p-2 flex items-center justify-center overflow-hidden">
+                <div className="relative rounded-[14px] sm:rounded-[18px] h-[144px] sm:h-[188px] bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to border border-slate-200/60 dark:border-dark-border p-1.5 sm:p-2 flex items-center justify-center overflow-hidden">
                     {extraTopLeftBadges && (
                         <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
                             {extraTopLeftBadges}
@@ -255,7 +255,7 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                     {item.item_type === 'machine' && (
                         <div className="grid grid-cols-1 sm:grid-cols-[0.88fr_1.12fr] gap-1.5 sm:gap-2">
                             {/* Separate Motor Box */}
-                            <div className="rounded-xl bg-slate-50 dark:bg-[#1f222a] border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
+                            <div className="rounded-xl bg-showcase-tile border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
                                 <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                                     <Icons.ElectricMotor className="w-3 h-3 shrink-0" />
                                     <span className="truncate">Motor</span>
@@ -273,7 +273,7 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                             </div>
 
                             {/* Separate Capacity Box */}
-                            <div className="rounded-xl bg-slate-50 dark:bg-[#1f222a] border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
+                            <div className="rounded-xl bg-showcase-tile border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
                                 <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                                     <Icons.Grinder className="w-3 h-3 shrink-0" />
                                     <span className="truncate">Capacity</span>

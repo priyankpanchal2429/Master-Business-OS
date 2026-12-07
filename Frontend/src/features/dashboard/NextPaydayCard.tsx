@@ -23,7 +23,7 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
     'bg-slate-100 dark:bg-dark-border text-slate-600 dark:text-dark-muted border border-slate-200/70 dark:border-dark-border';
   let subtext = 'Scheduled cycle';
   let subtextClass = 'text-[11px] text-slate-400 dark:text-dark-muted font-medium';
-  let barHeights = ['30%', '40%', '65%', '50%', '25%', '40%'];
+  let barHeightClasses = ['h-[30%]', 'h-[40%]', 'h-[65%]', 'h-[50%]', 'h-[25%]', 'h-[40%]'];
   let inactiveBarClass = 'bg-slate-200/70 dark:bg-dark-border shadow-sm';
   let activeBarClass = 'bg-blue-600 dark:bg-sky-400 shadow-[0_0_10px_rgba(2,132,199,0.5)]';
 
@@ -36,7 +36,7 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
       'bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800';
     subtext = 'Payroll calculation in progress';
     subtextClass = 'text-[11px] text-sky-600 dark:text-sky-400 font-semibold';
-    barHeights = ['30%', '45%', '78%', '50%', '30%', '45%'];
+    barHeightClasses = ['h-[30%]', 'h-[45%]', 'h-[78%]', 'h-[50%]', 'h-[30%]', 'h-[45%]'];
     activeBarClass = 'bg-sky-500 dark:bg-sky-400 shadow-[0_0_12px_rgba(14,165,233,0.6)]';
   } else if (tier === PaydayTier.IMMINENT) {
     cardClasses =
@@ -46,7 +46,7 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
     badgeClass = 'bg-indigo-600 text-white border border-indigo-600 shadow-xs';
     subtext = 'Disbursement queue armed';
     subtextClass = 'text-[11px] text-indigo-600 dark:text-indigo-300 font-semibold';
-    barHeights = ['35%', '50%', '92%', '60%', '40%', '55%'];
+    barHeightClasses = ['h-[35%]', 'h-[50%]', 'h-[92%]', 'h-[60%]', 'h-[40%]', 'h-[55%]'];
     inactiveBarClass = 'bg-indigo-100 dark:bg-indigo-950/60 shadow-sm';
     activeBarClass = 'bg-indigo-600 dark:bg-indigo-400 shadow-[0_0_14px_rgba(99,102,241,0.7)]';
   } else if (tier === PaydayTier.PAYDAY) {
@@ -58,7 +58,7 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
     badgeClass = 'bg-white/20 text-white border border-white/35 backdrop-blur-sm';
     subtext = 'Salaries ready for release';
     subtextClass = 'text-[11px] text-emerald-100 font-medium';
-    barHeights = ['45%', '65%', '100%', '75%', '55%', '70%'];
+    barHeightClasses = ['h-[45%]', 'h-[65%]', 'h-full', 'h-[75%]', 'h-[55%]', 'h-[70%]'];
     inactiveBarClass = 'bg-white/30';
     activeBarClass = 'bg-white shadow-[0_0_12px_rgba(255,255,255,0.85)]';
   }
@@ -106,13 +106,12 @@ export const NextPaydayCard: React.FC<NextPaydayCardProps> = ({ daysUntilPayday 
 
         {/* 6-Bar Micro Equalizer */}
         <div className="flex items-end gap-[3px] h-12 pb-0.5 shrink-0" aria-hidden="true">
-          {barHeights.map((h, i) => {
+          {barHeightClasses.map((heightClass, i) => {
             const isActive = i === 2;
             return (
               <div
                 key={i}
-                style={{ height: h }}
-                className={`w-[5px] rounded-full transition-all duration-300 ${
+                className={`w-[5px] rounded-full transition-all duration-300 ${heightClass} ${
                   isActive ? activeBarClass : inactiveBarClass
                 }`}
               />

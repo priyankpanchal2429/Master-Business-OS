@@ -359,7 +359,7 @@ export const Dashboard: React.FC = () => {
                                     type="button"
                                     onClick={() => setClockInTarget(emp)}
                                     title={`Click to set today's clock-in time for ${emp.name}`}
-                                    className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-[#1C47C5]/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] transition-all"
+                                    className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-primary/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                                 >
                                     
                                     {isBirthday && (

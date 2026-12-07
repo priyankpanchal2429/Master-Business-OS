@@ -135,7 +135,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                             onClick={() => setSelectedCategory(cat)}
                             className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                                 selectedCategory === cat
-                                    ? 'bg-[#1C47C5] text-white border-[#1C47C5] shadow-2xs'
+                                    ? 'bg-primary text-white border-primary shadow-2xs'
                                     : 'bg-white dark:bg-dark-card text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border'
                             }`}
                         >
@@ -175,7 +175,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                 <button
                     type="button"
                     onClick={() => onAddCustomLine(mode === 'machines' ? 'machine' : 'accessory')}
-                    className="h-9 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border text-xs font-bold text-[#1C47C5] dark:text-blue-400 shrink-0 flex items-center gap-1"
+                    className="h-9 px-3 rounded-xl bg-white dark:bg-dark-card border border-slate-200/90 dark:border-dark-border text-xs font-bold text-primary dark:text-blue-400 shrink-0 flex items-center gap-1"
                 >
                     <Icons.Plus className="w-3.5 h-3.5" /> Custom
                 </button>
@@ -245,7 +245,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                 }
                                 bottomRightAction={
                                     qtyInQuote > 0 ? (
-                                        <div className="h-8 w-full rounded-xl bg-[#1C47C5] text-white flex items-center justify-between px-1 shadow-xs">
+                                        <div className="h-8 w-full rounded-xl bg-primary text-white flex items-center justify-between px-1 shadow-xs">
                                             <button
                                                 type="button"
                                                 onClick={() => onAdjustItemQty(item._id, -1)}
@@ -271,7 +271,7 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                                             type="button"
                                             onClick={() => onAddFromCatalog(item)}
                                             aria-label={`Add ${item.name} to Quote`}
-                                            className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-[#1C47C5] hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text inline-flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
+                                            className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text inline-flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
                                         >
                                             <Icons.Plus className="w-3.5 h-3.5" />
                                             <span>Add</span>

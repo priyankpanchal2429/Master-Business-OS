@@ -116,7 +116,7 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                         required
                         containerClassName="w-full"
                         onDateChange={setDate}
-                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
+                        className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     />
                     <div className="flex gap-2 w-full">
                         <input
@@ -125,12 +125,12 @@ export const FactoryHolidayPanel: React.FC<FactoryHolidayPanelProps> = ({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Holiday name..."
-                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-colors"
+                            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text focus:bg-white dark:focus:bg-dark-card focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                         />
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white transition-colors disabled:opacity-50 shrink-0"
+                            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-primary hover:bg-primary-hover text-white transition-colors disabled:opacity-50 shrink-0"
                         >
                             Add
                         </button>

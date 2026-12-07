@@ -1067,10 +1067,7 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
 
             {/* Floating Glass Phone Bottom Action Dock */}
             {standaloneMobile && draft.items.length > 0 && (
-                <div
-                    style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
-                    className="fixed inset-x-3 max-w-md mx-auto z-40 rounded-2xl bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white border border-white/10 p-2 pl-3.5 shadow-2xl"
-                >
+                <div className="fixed safe-bottom-dock inset-x-3 max-w-md mx-auto z-40 rounded-2xl bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white border border-white/10 p-2 pl-3.5 shadow-2xl">
                     <div className="flex items-center justify-between gap-2">
                         <button
                             type="button"
@@ -1094,7 +1091,7 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                 type="button"
                                 disabled={saving}
                                 onClick={handleDownloadPdf}
-                                className="h-9 px-3 rounded-xl bg-[#1C47C5] hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95 transition-all"
+                                className="h-9 px-3 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95 transition-all"
                             >
                                 <Icons.Download className="w-3.5 h-3.5" />
                                 <span>PDF</span>

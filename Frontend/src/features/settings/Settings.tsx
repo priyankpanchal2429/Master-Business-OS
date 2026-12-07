@@ -370,12 +370,12 @@ export const Settings: React.FC = () => {
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" className="sr-only peer" checked={twoFactor} onChange={(e) => setTwoFactor(e.target.checked)} />
-                                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#1C47C5]/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1C47C5]"></div>
+                                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                                 </label>
                             </div>
 
                             <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
-                                <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-[#1C47C5] text-white hover:bg-[#16389E] shadow-sm transition-all">Save Security Settings</button>
+                                <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary-hover shadow-sm transition-all">Save Security Settings</button>
                             </div>
                         </div>
                     )}

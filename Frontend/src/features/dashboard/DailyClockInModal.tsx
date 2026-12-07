@@ -195,7 +195,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                             autoFocus
                             value={clockInTime}
                             onChange={e => setClockInTime(e.target.value)}
-                            className="w-full h-12 px-4 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-lg font-extrabold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/30 focus:border-[#1C47C5]"
+                            className="w-full h-12 px-4 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-lg font-extrabold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         />
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -206,7 +206,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                                     onClick={() => setClockInTime(preset)}
                                     className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors tabular-nums ${
                                         clockInTime === preset
-                                            ? 'bg-[#1C47C5] text-white border-[#1C47C5]'
+                                            ? 'bg-primary text-white border-primary'
                                             : 'bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border hover:border-slate-300'
                                     }`}
                                 >
@@ -245,7 +245,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                         <button
                             type="submit"
                             disabled={saving}
-                            className="px-5 py-2.5 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white text-xs font-extrabold shadow-xs transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+                            className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-extrabold shadow-xs transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                             {saving && <Icons.Loader className="w-3.5 h-3.5 animate-spin" />}
                             <span>{isPresent && employee.punchIn !== '-' ? 'Update Time' : 'Save Clock-In'}</span>

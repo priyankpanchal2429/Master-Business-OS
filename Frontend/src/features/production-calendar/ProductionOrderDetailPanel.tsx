@@ -32,7 +32,7 @@ const URGENCY_BADGE_CLASSES: Record<OrderUrgencyLevel, string> = {
     APPROACHING:
         'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
     SCHEDULED:
-        'bg-blue-50 text-[#1C47C5] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+        'bg-blue-50 text-primary border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
 };
 
 export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProps> = ({
@@ -113,7 +113,7 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
                         {order.phone_number ? (
                             <a
                                 href={`tel:${order.phone_number}`}
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C47C5] dark:text-blue-400 hover:underline truncate"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary dark:text-blue-400 hover:underline truncate"
                             >
                                 <Icons.Phone className="w-3.5 h-3.5 shrink-0" />
                                 <span>{order.phone_number}</span>
@@ -140,7 +140,7 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
                             Start Date
                         </span>
                         <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-dark-text">
-                            <Icons.Calendar className="w-3.5 h-3.5 text-[#1C47C5] dark:text-blue-400 shrink-0" />
+                            <Icons.Calendar className="w-3.5 h-3.5 text-primary dark:text-blue-400 shrink-0" />
                             <span>{formatDisplayDate(order.start_date)}</span>
                         </span>
                     </div>

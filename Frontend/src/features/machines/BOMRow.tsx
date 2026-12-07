@@ -63,7 +63,7 @@ export const BOMRow: React.FC<BOMRowProps> = ({
         <button
             type="button"
             onClick={() => item.image_url && onPreviewImage(item.image_url)}
-            className="w-10 h-10 rounded-xl bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center p-1 hover:border-[#1C47C5] dark:hover:border-[#4f77f5] transition-colors cursor-zoom-in"
+            className="w-10 h-10 rounded-xl bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center p-1 hover:border-primary transition-colors cursor-zoom-in"
             title="Preview part image"
         >
             <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain" />
@@ -75,7 +75,7 @@ export const BOMRow: React.FC<BOMRowProps> = ({
     );
 
     const sizeInputCls =
-        'w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200/90 dark:border-dark-border text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/25 focus:border-[#1C47C5] dark:focus:border-[#4f77f5] transition-all';
+        'w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200/90 dark:border-dark-border text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all';
 
     const qtyControl = (
         <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-bg overflow-hidden shrink-0">
@@ -191,7 +191,7 @@ export const BOMRow: React.FC<BOMRowProps> = ({
                 <div className="flex items-center gap-3 min-w-0">
                     {thumbnail}
                     <div className="min-w-0">
-                        <div className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 transition-colors truncate">
+                        <div className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-primary dark:group-hover:text-blue-400 transition-colors truncate">
                             {item.name}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 text-[11px] font-medium text-slate-500 dark:text-dark-muted">

@@ -157,7 +157,7 @@ const getCountdownBannerTheme = (
                 'border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300',
             fillClass: 'bg-emerald-500',
             ctaText: 'Renew Policy',
-            ctaClass: 'bg-[#1C47C5] hover:bg-[#16389E] text-white'
+            ctaClass: 'bg-primary hover:bg-primary-hover text-white'
         };
     }
 
@@ -169,7 +169,7 @@ const getCountdownBannerTheme = (
             'border-slate-300/80 dark:border-dark-border bg-slate-100/80 dark:bg-dark-bg/70 text-slate-700 dark:text-slate-300',
         fillClass: 'bg-slate-400',
         ctaText: 'Add Policy',
-        ctaClass: 'bg-[#1C47C5] hover:bg-[#16389E] text-white'
+        ctaClass: 'bg-primary hover:bg-primary-hover text-white'
     };
 };
 
@@ -230,8 +230,7 @@ const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
                 <img
                     src={asset.imageUrl}
                     alt={displayTitle || asset.modelLabel}
-                    style={{ objectPosition: asset.objectPosition || 'center center' }}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full object-cover ${asset.objectPositionClass || 'object-center'}`}
                 />
             ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-400">
@@ -447,7 +446,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     type="button"
                     onClick={() => setHistoryVehicle(v)}
                     aria-label={`View payment history for ${labelPrefix}`}
-                    className="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                    className="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                     title="View all past payments"
                 >
                     <History className="w-4 h-4" />
@@ -456,7 +455,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     type="button"
                     onClick={() => setEditingVehicle(v)}
                     aria-label={`Edit details for ${labelPrefix}`}
-                    className="p-2 text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/60"
+                    className="p-2 text-slate-400 hover:text-primary dark:hover:text-blue-400 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                     title="Edit vehicle details"
                 >
                     <Edit2 className="w-4 h-4" />
@@ -474,7 +473,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     type="button"
                     onClick={() => setRenewingVehicle(v)}
                     aria-label={`${ctaText} for ${labelPrefix}`}
-                    className={`min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]/70 ${ctaClass}`}
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${ctaClass}`}
                     title="Log new policy renewal"
                 >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -498,7 +497,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                     <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-950/50 text-[#1C47C5] dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-blue-950/50 text-primary dark:text-blue-400 flex items-center justify-center shrink-0">
                             <Shield className="w-4 h-4" />
                         </div>
                         <h3 className="text-gray-900 dark:text-white font-bold text-sm sm:text-base tracking-tight leading-none">
@@ -678,7 +677,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                         <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
                             <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                                 <div className="flex items-center gap-2">
-                                    <Car className="w-4 h-4 text-[#1C47C5] dark:text-blue-400" />
+                                    <Car className="w-4 h-4 text-primary dark:text-blue-400" />
                                     <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
                                         Fleet Insurance ({vehicles.length})
                                     </h4>
@@ -686,7 +685,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setIsAddModalOpen(true)}
-                                    className="px-2.5 py-1 bg-[#1C47C5] hover:bg-[#16389E] text-white rounded-lg text-xs font-bold shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
+                                    className="px-2.5 py-1 bg-primary hover:bg-primary-hover text-white rounded-lg text-xs font-bold shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
                                 >
                                     <Plus className="w-3.5 h-3.5" />
                                     Add Vehicle
@@ -701,7 +700,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => setIsAddModalOpen(true)}
-                                        className="px-3 py-1 bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-950/40 dark:text-blue-300 rounded-lg text-xs font-bold"
+                                        className="px-3 py-1 bg-primary/10 text-primary dark:bg-blue-950/40 dark:text-blue-300 rounded-lg text-xs font-bold"
                                     >
                                         + Add Vehicle
                                     </button>

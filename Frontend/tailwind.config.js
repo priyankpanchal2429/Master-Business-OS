@@ -8,10 +8,16 @@ export default {
     theme: {
         extend: {
             colors: {
-                primary: 'var(--primary)',
-                'primary-hover': 'var(--primary-hover)',
+                primary: 'rgb(var(--primary-rgb) / <alpha-value>)',
+                'primary-hover': 'rgb(var(--primary-hover-rgb) / <alpha-value>)',
                 'bg-app': 'var(--bg-app)',
                 'bg-card': 'var(--bg-card)',
+                showcase: {
+                    from: 'var(--showcase-from)',
+                    via: 'var(--showcase-via)',
+                    to: 'var(--showcase-to)',
+                    tile: 'var(--showcase-tile)',
+                },
                 dark: {
                     bg: '#181818',
                     card: '#282828',

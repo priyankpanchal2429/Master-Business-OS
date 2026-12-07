@@ -353,9 +353,9 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                                       onClick={() => handleSelectIso(cell.iso)}
                                       className={`relative h-8 w-full rounded-lg text-xs font-semibold flex flex-col items-center justify-center transition-colors ${
                                           isSelected
-                                              ? 'bg-[#1C47C5] text-white shadow-sm'
+                                              ? 'bg-primary text-white shadow-sm'
                                               : isToday
-                                              ? 'border border-[#1C47C5]/60 text-[#1C47C5] dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
+                                              ? 'border border-primary/60 text-primary dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
                                               : !cell.inMonth
                                               ? 'text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-dark-border/30'
                                               : cell.holidays.length > 0
@@ -380,7 +380,7 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                               type="button"
                               disabled={(Boolean(min) && todayIso < min!) || (Boolean(max) && todayIso > max!)}
                               onClick={() => handleSelectIso(todayIso)}
-                              className="px-2 py-1 rounded-md font-semibold text-[#1C47C5] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
+                              className="px-2 py-1 rounded-md font-semibold text-primary dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                           >
                               Today
                           </button>
@@ -418,7 +418,7 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                 maxLength={10}
                 className={
                     className ||
-                    'w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/20 focus:border-[#1C47C5] transition-all'
+                    'w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-dark-text font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all'
                 }
             />
 
@@ -444,8 +444,8 @@ export const IndianDateInput: React.FC<IndianDateInputProps> = ({
                     aria-expanded={isOpen}
                     className={`absolute right-2.5 p-1 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         isOpen
-                            ? 'text-[#1C47C5] dark:text-blue-400'
-                            : 'text-slate-400 hover:text-[#1C47C5] dark:hover:text-blue-400'
+                            ? 'text-primary dark:text-blue-400'
+                            : 'text-slate-400 hover:text-primary dark:hover:text-blue-400'
                     }`}
                 >
                     <Calendar className="w-4 h-4" />

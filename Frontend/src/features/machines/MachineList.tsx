@@ -96,9 +96,9 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({
                     onSelectMachine(machine);
                 }
             }}
-            className={`group h-11 shrink-0 rounded-xl border transition-all duration-150 flex items-center gap-2 pl-2 pr-3.5 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] ${
+            className={`group h-11 shrink-0 rounded-xl border transition-all duration-150 flex items-center gap-2 pl-2 pr-3.5 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isActive
-                    ? 'bg-[#1C47C5] dark:bg-[#3b66ec] border-[#1C47C5] dark:border-[#3b66ec] text-white shadow-[0_6px_16px_rgba(28,71,197,0.22)] dark:shadow-none'
+                    ? 'bg-primary border-primary text-white shadow-[0_6px_16px_rgba(28,71,197,0.22)] dark:shadow-none'
                     : 'bg-white dark:bg-dark-card border-slate-200/90 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-dark-hover hover:border-slate-300 dark:hover:border-slate-600'
             }`}
         >
@@ -120,7 +120,7 @@ const SortableMachineItem: React.FC<SortableMachineItemProps> = ({
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     isActive
                         ? 'bg-white/15 text-white'
-                        : 'bg-slate-100 dark:bg-dark-bg text-slate-500 dark:text-dark-muted group-hover:text-[#1C47C5] dark:group-hover:text-blue-400'
+                        : 'bg-slate-100 dark:bg-dark-bg text-slate-500 dark:text-dark-muted group-hover:text-primary dark:group-hover:text-blue-400'
                 }`}
             >
                 <MachineCategoryIcon name={machine.name || ''} className="w-4 h-4" />

@@ -44,7 +44,7 @@ const COUNTDOWN_PILL_STYLE: Record<OrderUrgencyLevel, string> = {
     APPROACHING:
         'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
     SCHEDULED:
-        'bg-blue-50 text-[#1C47C5] border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
+        'bg-blue-50 text-primary border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
     COMPLETED:
         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
 };
@@ -284,7 +284,7 @@ export const ProductionCalendarWidget: React.FC = () => {
             {/* Compact Header + Slim KPI Summary Pills */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-950/60 text-[#1C47C5] dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-blue-950/60 text-primary dark:text-blue-400 flex items-center justify-center shrink-0">
                         <Icons.Calendar className="w-4 h-4" />
                     </div>
                     <div>
@@ -304,11 +304,11 @@ export const ProductionCalendarWidget: React.FC = () => {
                         onClick={() => handleSelectSummaryFilter('DUE_THIS_WEEK')}
                         className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-all ${
                             rightPanelMode === 'DEADLINES' && activeFilter === 'DUE_THIS_WEEK'
-                                ? 'border-[#1C47C5] bg-blue-50/70 dark:bg-blue-950/40 text-[#1C47C5] dark:text-blue-300'
+                                ? 'border-primary bg-blue-50/70 dark:bg-blue-950/40 text-primary dark:text-blue-300'
                                 : 'border-gray-200 dark:border-dark-border bg-gray-50/70 dark:bg-dark-bg/70 text-gray-700 dark:text-gray-200 hover:border-gray-300 dark:hover:border-slate-600'
                         }`}
                     >
-                        <span className="w-2 h-2 rounded-full bg-[#1C47C5]" />
+                        <span className="w-2 h-2 rounded-full bg-primary" />
                         <span>Due Week</span>
                         <span className="font-mono font-extrabold text-sm">
                             {String(summary.dueThisWeekCount).padStart(2, '0')}
@@ -375,7 +375,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleOpenAddOrder}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white shadow-xs transition-colors inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-primary hover:bg-primary-hover text-white shadow-xs transition-colors inline-flex items-center gap-1.5"
                     >
                         <Icons.Plus className="w-3.5 h-3.5" />
                         <span>Add Order</span>
@@ -521,7 +521,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     let cellBg = 'bg-white dark:bg-dark-bg/55 border-gray-200/75 dark:border-dark-border';
                                     if (isToday) {
                                         cellBg =
-                                            'bg-[#1C47C5] text-white border-[#1C47C5] dark:bg-blue-600 dark:text-white dark:border-blue-500 shadow-sm shadow-[#1C47C5]/25';
+                                            'bg-primary text-white border-primary dark:bg-blue-600 dark:text-white dark:border-blue-500 shadow-sm shadow-primary/25';
                                     } else if (!cell.inCurrentMonth) {
                                         cellBg = 'bg-gray-50/60 dark:bg-dark-bg/25 border-gray-100 dark:border-dark-border/60 opacity-45';
                                     } else if (holidayTheme) {
@@ -557,7 +557,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 isSelected
                                                     ? isToday
                                                         ? 'ring-2 ring-sky-400 dark:ring-sky-300 ring-offset-1 dark:ring-offset-dark-card z-10'
-                                                        : 'ring-2 ring-[#1C47C5] ring-offset-1 dark:ring-offset-dark-card z-10'
+                                                        : 'ring-2 ring-primary ring-offset-1 dark:ring-offset-dark-card z-10'
                                                     : isToday
                                                     ? ''
                                                     : 'hover:border-gray-300 dark:hover:border-gray-500'
@@ -644,7 +644,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                         {/* Color Legend */}
                         <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="w-2.5 h-2.5 rounded bg-[#1C47C5] dark:bg-blue-600" />
+                                <span className="w-2.5 h-2.5 rounded bg-primary dark:bg-blue-600" />
                                 Today
                             </span>
                             <span className="inline-flex items-center gap-1.5">
@@ -778,7 +778,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={handleOpenAddOrder}
-                                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1C47C5] hover:bg-[#16389E] text-white transition-colors shrink-0"
+                                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-hover text-white transition-colors shrink-0"
                                     >
                                         + Add
                                     </button>
@@ -807,7 +807,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     key={order._id}
                                                     type="button"
                                                     onClick={() => handleOpenOrderDetail(order, 'DAY')}
-                                                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border border-gray-200/80 dark:border-dark-border hover:border-[#1C47C5]/60 transition-colors flex items-center justify-between gap-3"
+                                                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border border-gray-200/80 dark:border-dark-border hover:border-primary/60 transition-colors flex items-center justify-between gap-3"
                                                 >
                                                     <div className="min-w-0">
                                                         <div className="flex items-center gap-2">
@@ -862,7 +862,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 onClick={() => setActiveFilter(tabKey)}
                                                 className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-colors ${
                                                     activeFilter === tabKey
-                                                        ? 'bg-[#1C47C5] text-white'
+                                                        ? 'bg-primary text-white'
                                                         : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-dark-card'
                                                 }`}
                                             >
@@ -886,7 +886,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={handleOpenAddOrder}
-                                                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-950/40 dark:text-blue-300 hover:bg-[#1C47C5]/20 transition-colors"
+                                                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary dark:bg-blue-950/40 dark:text-blue-300 hover:bg-primary/20 transition-colors"
                                             >
                                                 + Schedule First Order
                                             </button>
@@ -901,11 +901,11 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 onClick={() =>
                                                     handleOpenOrderDetail(order, 'DEADLINES')
                                                 }
-                                                className="w-full text-left p-2.5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-card hover:border-[#1C47C5]/60 transition-all group"
+                                                className="w-full text-left p-2.5 rounded-xl border border-gray-200/80 dark:border-dark-border bg-white dark:bg-dark-card hover:border-primary/60 transition-all group"
                                             >
                                                 <div className="flex items-start justify-between gap-2.5">
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 transition-colors">
+                                                        <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-primary dark:group-hover:text-blue-400 transition-colors">
                                                             {order.customer_name}
                                                         </p>
                                                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-xs text-gray-500 dark:text-gray-400">

@@ -66,9 +66,9 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({
                     onSelectModel(model);
                 }
             }}
-            className={`group shrink-0 lg:w-full rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] ${
+            className={`group shrink-0 lg:w-full rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isActive
-                    ? 'bg-[#1C47C5]/[0.08] dark:bg-[#4f77f5]/15 border-[#1C47C5] dark:border-[#4f77f5] text-slate-900 dark:text-white'
+                    ? 'bg-primary/[0.08] dark:bg-primary/15 border-primary text-slate-900 dark:text-white'
                     : 'bg-slate-50/75 dark:bg-dark-bg/75 border-slate-200/80 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-dark-hover hover:border-slate-300 dark:hover:border-slate-600'
             }`}
         >
@@ -85,7 +85,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({
                 <div className="min-w-0">
                     <div
                         className={`font-['Outfit',sans-serif] text-sm font-extrabold tracking-tight truncate ${
-                            isActive ? 'text-[#1C47C5] dark:text-blue-300' : ''
+                            isActive ? 'text-primary dark:text-blue-300' : ''
                         }`}
                     >
                         {model.model_number}
@@ -109,7 +109,7 @@ const SortableModelItem: React.FC<SortableModelItemProps> = ({
                     }}
                     aria-label={`Rename ${model.model_number}`}
                     title="Rename Model"
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-[#1C47C5] dark:hover:text-blue-300 hover:bg-white dark:hover:bg-dark-card transition-colors"
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-primary dark:hover:text-blue-300 hover:bg-white dark:hover:bg-dark-card transition-colors"
                 >
                     <Icons.Edit className="w-3.5 h-3.5" />
                 </button>
@@ -315,7 +315,7 @@ export const ModelList: React.FC<ModelListProps> = ({
                             onClick={onRequestRenameFleet}
                             aria-label="Rename fleet"
                             title="Rename Fleet"
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-[#1C47C5] dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-primary dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
                         >
                             <Icons.Edit className="w-3.5 h-3.5" />
                         </button>
@@ -341,7 +341,7 @@ export const ModelList: React.FC<ModelListProps> = ({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             aria-label="Filter machine models"
-                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/25 focus:border-[#1C47C5] dark:focus:border-[#4f77f5]"
+                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
                         />
                     </div>
                     <Button
@@ -356,7 +356,7 @@ export const ModelList: React.FC<ModelListProps> = ({
                 </div>
 
                 {isAdding && (
-                    <div className="flex items-center gap-1.5 rounded-xl border border-[#1C47C5] dark:border-[#4f77f5] bg-slate-50 dark:bg-dark-bg px-2.5 py-1.5">
+                    <div className="flex items-center gap-1.5 rounded-xl border border-primary bg-slate-50 dark:bg-dark-bg px-2.5 py-1.5">
                         <input
                             autoFocus
                             type="text"

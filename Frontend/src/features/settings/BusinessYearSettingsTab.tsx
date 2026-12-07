@@ -445,7 +445,7 @@ export const BusinessYearSettingsTab: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className="px-5 py-2 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white text-xs font-bold shadow-sm transition-all"
+                            className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-sm transition-all"
                         >
                             {isSaving ? 'Creating...' : 'Create Operating Year'}
                         </button>

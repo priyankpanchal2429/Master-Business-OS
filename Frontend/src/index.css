@@ -6,11 +6,17 @@
     color-scheme: only light;
 
     /* Rajesh Engineering Brand Colors (Light Mode Optimized) */
+    --primary-rgb: 28 71 197;
+    --primary-hover-rgb: 22 56 158;
     --primary: #1C47C5;
     --primary-hover: #16389E;
     --bg-app: #f4f7fe;
     --bg-card: #ffffff;
     --bg-glass: rgba(255, 255, 255, 0.8);
+    --showcase-from: #ffffff;
+    --showcase-via: #eff4fc;
+    --showcase-to: #e6eefb;
+    --showcase-tile: #f8fafc;
     --text-main: #0f172a;
     --text-muted: #64748b;
     --border: #e2e8f0;
@@ -42,11 +48,17 @@
 .dark {
     color-scheme: dark;
 
-    --primary: #4f77f5;           /* Dark mode accessible cobalt accent */
-    --primary-hover: #3b66ec;     /* Hover cobalt */
+    --primary-rgb: 59 102 236;    /* 5.2:1 contrast with white button text */
+    --primary-hover-rgb: 41 84 217;
+    --primary: #3b66ec;
+    --primary-hover: #2954d9;
     --bg-app: #181818;            /* dark.bg */
     --bg-card: #282828;           /* dark.card */
     --bg-glass: rgba(40, 40, 40, 0.8);
+    --showcase-from: #262b36;
+    --showcase-via: #22252d;
+    --showcase-to: #1d2028;
+    --showcase-tile: #1f222a;
     --text-main: #ffffff;         /* dark.text */
     --text-muted: #a1a1aa;        /* dark.muted */
     --border: #383838;            /* dark.border */
@@ -528,5 +540,23 @@ h2 {
     .weather-anim-twinkle-delay,
     .weather-anim-bolt {
         animation: none !important;
+    }
+}
+
+@layer utilities {
+    .safe-toast-top {
+        top: max(1.5rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
+    }
+
+    .safe-pt-header {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    }
+
+    .safe-pt-header-sm {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 0.65rem);
+    }
+
+    .safe-bottom-dock {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
     }
 }

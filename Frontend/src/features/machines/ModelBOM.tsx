@@ -187,14 +187,14 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
                             <span className="truncate">{machine?.name || 'Fleet'}</span>
                             <span>/</span>
-                            <span className="text-[#1C47C5] dark:text-blue-400 truncate">{model.model_number}</span>
+                            <span className="text-primary dark:text-blue-400 truncate">{model.model_number}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2.5 mt-1">
                             <h2 className="font-['Outfit',sans-serif] text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                                 Bill of Materials
                             </h2>
                             {saving && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-500/20 dark:text-blue-300">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-blue-500/20 dark:text-blue-300">
                                     <Icons.Refresh className="w-3 h-3 animate-spin" />
                                     Saving
                                 </span>
@@ -215,7 +215,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
                                 Total Pieces
                             </div>
-                            <div className="font-['Outfit',sans-serif] text-lg font-extrabold leading-tight text-[#1C47C5] dark:text-blue-400 tabular-nums">
+                            <div className="font-['Outfit',sans-serif] text-lg font-extrabold leading-tight text-primary dark:text-blue-400 tabular-nums">
                                 {totalPieces}
                             </div>
                         </div>
@@ -233,7 +233,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                 {/* Dual Action Bar: Add Part + Filter Current BOM */}
                 <div className="grid grid-cols-1 md:grid-cols-[1.3fr_0.9fr] gap-2.5 relative z-40">
                     <div className="relative">
-                        <Icons.Plus className="w-4 h-4 text-[#1C47C5] dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Icons.Plus className="w-4 h-4 text-primary dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
                             placeholder="Add inventory part by name or SKU..."
@@ -247,7 +247,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                                 if (e.key === 'Escape') setIsSearching(false);
                             }}
                             aria-label="Add inventory part to BOM"
-                            className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#1C47C5]/[0.04] dark:bg-[#4f77f5]/10 border border-[#1C47C5]/25 dark:border-[#4f77f5]/35 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/25 focus:border-[#1C47C5] dark:focus:border-[#4f77f5]"
+                            className="w-full h-10 pl-10 pr-4 rounded-xl bg-primary/[0.04] dark:bg-primary/10 border border-primary/25 dark:border-primary/35 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
                         />
 
                         {isSearching && (
@@ -274,7 +274,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                                                     </div>
                                                 )}
                                                 <div className="min-w-0">
-                                                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 truncate">
+                                                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary dark:group-hover:text-blue-400 truncate">
                                                         {item.name}
                                                     </div>
                                                     <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-dark-muted">
@@ -287,7 +287,7 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated
                                                     </div>
                                                 </div>
                                             </div>
-                                            <span className="px-2.5 py-1 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-500/20 text-[#1C47C5] dark:text-blue-300 text-xs font-bold shrink-0">
+                                            <span className="px-2.5 py-1 rounded-lg bg-primary/10 dark:bg-blue-500/20 text-primary dark:text-blue-300 text-xs font-bold shrink-0">
                                                 + Add
                                             </span>
                                         </button>

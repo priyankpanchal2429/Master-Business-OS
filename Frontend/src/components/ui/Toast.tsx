@@ -38,10 +38,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         <ToastContext.Provider value={{ showToast }}>
             {children}
             {/* Toast Container */}
-            <div
-                style={{ top: 'max(1.5rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))' }}
-                className="fixed left-4 right-4 sm:left-auto sm:right-6 z-[300] flex flex-col items-center sm:items-end gap-3 pointer-events-none"
-            >
+            <div className="fixed safe-toast-top left-4 right-4 sm:left-auto sm:right-6 z-[300] flex flex-col items-center sm:items-end gap-3 pointer-events-none">
                 {toasts.map(toast => (
                     <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
                 ))}

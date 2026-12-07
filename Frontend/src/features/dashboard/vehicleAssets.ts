@@ -3,7 +3,7 @@ import { IVehicle } from './vehicleInsurance.service';
 export interface ResolvedVehicleAsset {
     imageUrl: string | null;
     modelLabel: string;
-    objectPosition?: string;
+    objectPositionClass?: string;
 }
 
 export interface ResolvedInsurerAsset {
@@ -51,7 +51,7 @@ export const resolveVehicleAsset = (
         return {
             imageUrl: '/vehicles/kia-sonet.jpg',
             modelLabel: 'Kia Sonet',
-            objectPosition: 'center center'
+            objectPositionClass: 'object-center'
         };
     }
 
