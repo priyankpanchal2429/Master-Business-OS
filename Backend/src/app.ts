@@ -1,4 +1,5 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -32,11 +33,6 @@ import productionCalendarRoutes from './modules/productionCalendar/productionCal
 import { AppError } from './errors/AppError';
 
 const app: Application = express();
-
-app.use((req, res, next) => {
-        // console.log cleared
-    next();
-});
 
 // Security: Rate Limiting (DDoS Protection)
 const limiter = rateLimit({
@@ -93,11 +89,17 @@ app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
 
 // Health Check
 const healthHandler = (req: Request, res: Response) => {
+    const dbState = !config.db.validate
+        ? 'skipped'
+        : mongoose.connection.readyState === 1
+          ? 'connected'
+          : 'disconnected';
+
     res.status(200).json({
         status: 'UP',
         timestamp: new Date().toISOString(),
         environment: config.env,
-        db: config.db.validate ? 'connected' : 'skipped'
+        db: dbState
     });
 };
 app.get('/api/health', healthHandler);

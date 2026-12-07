@@ -1,250 +1,160 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import api from '../../services/api';
 import { Icons } from '../../components/Icons';
 import { useToast } from '../../components/ui/Toast';
-import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { IMachineModel, IBOMPart, IInventoryPartRef } from './types';
+import { IMachine, IMachineModel, IBOMPart, IInventoryPartRef } from './types';
+import { BOMRow } from './BOMRow';
+import { BOMPartPayload, MachinesService, extractMachinesError } from './machines.service';
 
 interface ModelBOMProps {
+    machine: IMachine | null;
     model: IMachineModel | null;
     onBOMUpdated?: (partsCount: number) => void;
 }
 
-interface BOMRowProps {
-    p: IBOMPart;
-    index: number;
-    item: IInventoryPartRef;
-    handleUpdatePart: (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: string | number) => void;
-    handleRemovePart: (index: number) => void;
-    onPreviewImage: (imageUrl: string) => void;
-}
+const getPartIdString = (partRef: string | IInventoryPartRef): string =>
+    typeof partRef === 'string' ? partRef : partRef._id;
 
-const BOMRow: React.FC<BOMRowProps> = ({ p, index, item, handleUpdatePart, handleRemovePart, onPreviewImage }) => {
-    const [qty, setQty] = useState<string | number>(p.quantity_required);
-    const [manualSize, setManualSize] = useState(p.manual_size || '');
+const toPayload = (items: IBOMPart[]): BOMPartPayload[] =>
+    items.map((p) => ({
+        part_id: getPartIdString(p.part_id),
+        quantity_required: p.quantity_required,
+        manual_price: p.manual_price,
+        manual_size: p.manual_size,
+        notes: p.notes,
+    }));
 
-    useEffect(() => {
-         
-        setQty(p.quantity_required);
-        setManualSize(p.manual_size || '');
-    }, [p.quantity_required, p.manual_size]);
-
-    return (
-        <tr className="hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors group border-b border-slate-100 dark:border-dark-card">
-            {/* Sr. No */}
-            <td className="px-6 py-4 text-center">
-                <span className="text-xs font-mono font-bold text-slate-500 dark:text-dark-muted bg-slate-100 dark:bg-dark-hover px-2 py-1 rounded-md">
-                    {index + 1}
-                </span>
-            </td>
-            {/* Part Name */}
-            <td className="px-6 py-4">
-                <div className="flex items-center gap-4">
-                    {item.image_url ? (
-                        <div 
-                            className="w-12 h-12 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-sm cursor-pointer hover:border-blue-300 transition-colors hover:shadow-md group/img"
-                            onClick={() => item.image_url && onPreviewImage(item.image_url)}
-                        >
-                            <img src={item.image_url} alt={item.name} className="max-w-full max-h-full object-contain drop-shadow-sm group-hover/img:scale-110 transition-transform duration-300" />
-                        </div>
-                    ) : (
-                        <div className="w-12 h-12 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 shadow-sm">
-                            <Icons.Inventory className="w-6 h-6 text-slate-300" />
-                        </div>
-                    )}
-                    <div>
-                        <div className="font-bold text-sm text-slate-900 dark:text-dark-text group-hover:text-blue-600 transition-colors">{item.name}</div>
-                        {item.description && (
-                            <div className="text-xs font-medium text-slate-500 dark:text-dark-muted mt-1 line-clamp-1 max-w-lg">{item.description}</div>
-                        )}
-                    </div>
-                </div>
-            </td>
-            {/* Size / Part No */}
-            <td className="px-6 py-4 text-center">
-                <input
-                    type="text"
-                    value={manualSize}
-                    onChange={(e) => setManualSize(e.target.value)}
-                    onBlur={() => {
-                        if (manualSize !== (p.manual_size || '')) {
-                            handleUpdatePart(index, 'manual_size', manualSize);
-                        }
-                    }}
-                    placeholder="—"
-                    className="w-40 bg-transparent border-transparent hover:border-slate-200 focus:border-blue-500 hover:bg-slate-50 dark:hover:bg-dark-hover focus:bg-white rounded-lg px-3 py-1.5 text-center text-sm font-medium text-slate-900 dark:text-dark-text placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all mx-auto block"
-                />
-            </td>
-            {/* QTY */}
-            <td className="px-6 py-4 text-center">
-                <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={qty}
-                    onChange={(e) => setQty(e.target.value)}
-                    onBlur={() => {
-                        const val = typeof qty === 'number' ? qty : parseInt(qty, 10);
-                        if (!isNaN(val) && val > 0) {
-                            handleUpdatePart(index, 'quantity_required', val);
-                        } else {
-                            setQty(p.quantity_required);
-                        }
-                    }}
-                    className="w-20 bg-transparent border-transparent hover:border-slate-200 focus:border-blue-500 hover:bg-slate-50 dark:hover:bg-dark-hover focus:bg-white rounded-lg px-3 py-1.5 text-center text-sm font-bold text-slate-900 dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all mx-auto block"
-                />
-            </td>
-            {/* Delete */}
-            <td className="px-6 py-4">
-                <div className="flex items-center justify-center">
-                    <button
-                        onClick={() => handleRemovePart(index)}
-                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted font-bold text-[12px] flex items-center gap-1.5 transition-all shadow-sm"
-                        title="Remove from BOM"
-                    >
-                        <Icons.Trash className="w-3.5 h-3.5" /> Remove
-                    </button>
-                </div>
-            </td>
-        </tr>
-    );
-};
-
-export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
+export const ModelBOM: React.FC<ModelBOMProps> = ({ machine, model, onBOMUpdated }) => {
     const { showToast } = useToast();
     const [parts, setParts] = useState<IBOMPart[]>([]);
     const [inventoryItems, setInventoryItems] = useState<IInventoryPartRef[]>([]);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [addQuery, setAddQuery] = useState('');
+    const [bomFilter, setBomFilter] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [partToDelete, setPartToDelete] = useState<number | null>(null);
+    const [partIdToDelete, setPartIdToDelete] = useState<string | null>(null);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
 
     useEffect(() => {
-        if (model) {
-            setParts(model.parts || []);
-        } else {
-            setParts([]);
-        }
+        setParts(model?.parts || []);
+        setBomFilter('');
     }, [model]);
 
     useEffect(() => {
-        const fetchInventory = async () => {
-            try {
-                const res = await api.get('/inventory/items');
-                setInventoryItems(res.data.data);
-            } catch (error) {
-                console.error('Error fetching inventory:', error);
-            }
-        };
-        fetchInventory();
-    }, []);
+        MachinesService.getCompactInventoryParts()
+            .then(setInventoryItems)
+            .catch((err) => showToast(extractMachinesError(err, 'Failed to load inventory catalog'), 'error'));
+    }, [showToast]);
 
-    const filteredInventory = useMemo(() => {
-        let available = inventoryItems.filter(item => !parts.some(p => {
-            const id = typeof p.part_id === 'string' ? p.part_id : p.part_id?._id;
-            return id === item._id;
-        }));
-        if (searchQuery) {
-            const lowerQ = searchQuery.toLowerCase();
-            available = available.filter(item =>
-                item.name.toLowerCase().includes(lowerQ) ||
-                (item.sku && item.sku.toLowerCase().includes(lowerQ)) ||
-                (item.in_use && item.in_use.toLowerCase().includes(lowerQ))
-            );
-        }
-        return available.slice(0, 15);
-    }, [searchQuery, inventoryItems, parts]);
+    const availableInventory = useMemo(() => {
+        const usedIds = new Set(parts.map((p) => getPartIdString(p.part_id)));
+        const q = addQuery.trim().toLowerCase();
+        return inventoryItems
+            .filter((item) => {
+                if (usedIds.has(item._id)) return false;
+                if (!q) return true;
+                return (
+                    item.name.toLowerCase().includes(q) ||
+                    (item.sku && item.sku.toLowerCase().includes(q)) ||
+                    (item.in_use && item.in_use.toLowerCase().includes(q))
+                );
+            })
+            .slice(0, 15);
+    }, [addQuery, inventoryItems, parts]);
+
+    const visibleParts = useMemo(() => {
+        const q = bomFilter.trim().toLowerCase();
+        return parts
+            .map((partEntry, originalIndex) => ({
+                partEntry,
+                originalIndex,
+                item: typeof partEntry.part_id === 'string' ? null : partEntry.part_id,
+            }))
+            .filter((row) => {
+                if (!row.item) return false;
+                if (!q) return true;
+                return (
+                    row.item.name.toLowerCase().includes(q) ||
+                    (row.item.sku && row.item.sku.toLowerCase().includes(q)) ||
+                    (row.partEntry.manual_size && row.partEntry.manual_size.toLowerCase().includes(q))
+                );
+            });
+    }, [parts, bomFilter]);
+
+    const totalPieces = useMemo(
+        () => parts.reduce((sum, p) => sum + (Number(p.quantity_required) || 0), 0),
+        [parts]
+    );
 
     const handleAddPart = async (inventoryItem: IInventoryPartRef) => {
         if (!model) return;
-        const newPart: IBOMPart = { part_id: inventoryItem, quantity_required: 1, manual_price: undefined, manual_size: undefined };
-        const updatedPartsPayload = [
-            ...parts.map(p => ({
-                part_id: typeof p.part_id === 'string' ? p.part_id : p.part_id._id,
-                quantity_required: p.quantity_required,
-                manual_price: p.manual_price,
-                manual_size: p.manual_size,
-                notes: p.notes
-            })),
-            { part_id: inventoryItem._id, quantity_required: 1, manual_price: undefined, manual_size: undefined }
-        ];
         const previousParts = [...parts];
-        setParts([...parts, newPart]);
-        setSearchQuery('');
+        const nextParts: IBOMPart[] = [
+            ...parts,
+            { part_id: inventoryItem, quantity_required: 1, manual_price: undefined, manual_size: undefined },
+        ];
+        setParts(nextParts);
+        setAddQuery('');
         setIsSearching(false);
+
         try {
             setSaving(true);
-            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
-            setParts(res.data.data.parts);
-            onBOMUpdated?.(updatedPartsPayload.length);
+            const updated = await MachinesService.updateModelParts(model._id, toPayload(nextParts));
+            setParts(updated.parts || nextParts);
+            onBOMUpdated?.(nextParts.length);
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to add part';
-            showToast(message, 'error');
             setParts(previousParts);
+            showToast(extractMachinesError(error, 'Failed to add part to BOM'), 'error');
         } finally {
             setSaving(false);
         }
-    };
-
-    const handleRemovePartClick = (index: number) => {
-        setPartToDelete(index);
     };
 
     const confirmRemovePart = async () => {
-        if (!model || partToDelete === null) return;
-        const index = partToDelete;
-        setPartToDelete(null);
+        if (!model || !partIdToDelete) return;
+        const targetId = partIdToDelete;
+        setPartIdToDelete(null);
+
         const previousParts = [...parts];
-        const newPartsUI = parts.filter((_, i) => i !== index);
-        const updatedPartsPayload = newPartsUI.map(p => ({
-            part_id: typeof p.part_id === 'string' ? p.part_id : p.part_id._id,
-            quantity_required: p.quantity_required,
-            manual_price: p.manual_price,
-            manual_size: p.manual_size,
-            notes: p.notes
-        }));
-        setParts(newPartsUI);
+        const nextParts = parts.filter((p) => getPartIdString(p.part_id) !== targetId);
+        setParts(nextParts);
+
         try {
             setSaving(true);
-            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedPartsPayload });
-            setParts(res.data.data.parts);
-            onBOMUpdated?.(updatedPartsPayload.length);
+            const updated = await MachinesService.updateModelParts(model._id, toPayload(nextParts));
+            setParts(updated.parts || nextParts);
+            onBOMUpdated?.(nextParts.length);
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to remove part';
-            showToast(message, 'error');
             setParts(previousParts);
+            showToast(extractMachinesError(error, 'Failed to remove part from BOM'), 'error');
         } finally {
             setSaving(false);
         }
     };
 
-    const handleUpdatePart = async (index: number, field: 'quantity_required' | 'manual_price' | 'manual_size', value: string | number) => {
+    const handleUpdatePart = async (
+        partId: string,
+        field: 'quantity_required' | 'manual_size',
+        value: string | number
+    ) => {
         if (!model) return;
-        if (parts[index][field] === value) return;
-        const updatedParts = parts.map((p, i) => {
-            const partRefId = typeof p.part_id === 'string' ? p.part_id : p.part_id._id;
-            const mapped: Record<string, unknown> = {
-                part_id: partRefId,
-                quantity_required: p.quantity_required,
-                manual_price: p.manual_price,
-                manual_size: p.manual_size,
-                notes: p.notes
-            };
-            if (i === index) mapped[field] = value;
-            return mapped;
-        });
+        const targetIdx = parts.findIndex((p) => getPartIdString(p.part_id) === partId);
+        if (targetIdx === -1 || parts[targetIdx][field] === value) return;
+
+        const previousParts = [...parts];
+        const nextParts = parts.map((p) =>
+            getPartIdString(p.part_id) === partId ? { ...p, [field]: value } : p
+        );
+        setParts(nextParts);
+
         try {
             setSaving(true);
-            setParts(parts.map((p, i) => i === index ? { ...p, [field]: value } : p));
-            const res = await api.put(`/machines/models/${model._id}`, { parts: updatedParts });
-            setParts(res.data.data.parts);
+            const updated = await MachinesService.updateModelParts(model._id, toPayload(nextParts));
+            setParts(updated.parts || nextParts);
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to update part';
-            showToast(message, 'error');
-            setParts(model.parts || []);
+            setParts(previousParts);
+            showToast(extractMachinesError(error, 'Failed to update BOM part'), 'error');
         } finally {
             setSaving(false);
         }
@@ -252,179 +162,265 @@ export const ModelBOM: React.FC<ModelBOMProps> = ({ model, onBOMUpdated }) => {
 
     if (!model) {
         return (
-            <div className="flex-1 flex min-h-[500px] items-center justify-center relative bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card">
-                <div className="flex flex-col items-center gap-6 z-10">
-                    <div className="w-24 h-24 rounded-[2rem] bg-slate-50 dark:bg-dark-bg border border-slate-100 dark:border-dark-card flex items-center justify-center shadow-sm">
-                        <Icons.Logo className="w-10 h-10 text-slate-300" />
+            <div className="min-h-[420px] flex items-center justify-center bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-border p-8 text-center">
+                <div className="space-y-3 max-w-sm">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border flex items-center justify-center text-slate-300 dark:text-dark-muted">
+                        <Icons.Inventory className="w-8 h-8" />
                     </div>
-                    <div className="text-center">
-                        <h3 className="text-xl font-bold text-slate-800 dark:text-white tracking-tight mb-2">Workspace Empty</h3>
-                        <p className="text-sm font-medium text-slate-500 dark:text-dark-muted max-w-sm mx-auto">
-                            Select a machine from the fleet above, then pick a specific model to begin editing its Bill of Materials.
-                        </p>
-                    </div>
+                    <h3 className="font-['Outfit',sans-serif] text-lg font-extrabold text-slate-900 dark:text-white">
+                        {machine ? `No Model Selected for ${machine.name}` : 'Select a Fleet & Model'}
+                    </h3>
+                    <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-dark-muted">
+                        Pick or create a model in the left rail to view and edit its Bill of Materials.
+                    </p>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col min-h-[500px] bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card relative z-10 overflow-hidden">
-            {/* Header Area */}
-            <div className="px-8 py-6 border-b border-slate-100 dark:border-dark-card flex items-center justify-between relative z-50 bg-white dark:bg-dark-card">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text tracking-tight flex items-center gap-3">
-                        <Icons.Inventory className="w-7 h-7 text-blue-600" />
-                        Bill of Materials
-                        {saving && (
-                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 uppercase tracking-widest shadow-sm ml-3">
-                                <Icons.Refresh className="w-3 h-3 animate-spin" /> Saving
-                            </span>
-                        )}
-                    </h2>
-                    <p className="text-slate-500 dark:text-dark-muted mt-1.5 flex items-center gap-2 font-medium">
-                        <span className="text-blue-600 font-semibold">Model {model.model_number}</span>
-                        <span className="w-1 h-1 rounded-full bg-slate-300" />
-                        {parts.length} parts
-                    </p>
+        <main className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-border shadow-[0_4px_20px_rgba(15,23,42,0.04)] dark:shadow-none overflow-hidden min-w-0">
+            {/* Studio Header + KPIs */}
+            <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-dark-border space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                            <span className="truncate">{machine?.name || 'Fleet'}</span>
+                            <span>/</span>
+                            <span className="text-[#1C47C5] dark:text-blue-400 truncate">{model.model_number}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                            <h2 className="font-['Outfit',sans-serif] text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                Bill of Materials
+                            </h2>
+                            {saving && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#1C47C5]/10 text-[#1C47C5] dark:bg-blue-500/20 dark:text-blue-300">
+                                    <Icons.Refresh className="w-3 h-3 animate-spin" />
+                                    Saving
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                        <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border text-right">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                Unique Parts
+                            </div>
+                            <div className="font-['Outfit',sans-serif] text-lg font-extrabold leading-tight text-slate-900 dark:text-white tabular-nums">
+                                {parts.length}
+                            </div>
+                        </div>
+                        <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border text-right">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-dark-muted">
+                                Total Pieces
+                            </div>
+                            <div className="font-['Outfit',sans-serif] text-lg font-extrabold leading-tight text-[#1C47C5] dark:text-blue-400 tabular-nums">
+                                {totalPieces}
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Click-away overlay for search */}
+                {/* Click-away backdrop for Part Combobox */}
                 {isSearching && (
                     <div
-                        className="fixed inset-0 z-40 bg-slate-900/5 backdrop-blur-[1px]"
+                        className="fixed inset-0 z-30"
                         onClick={() => setIsSearching(false)}
                     />
                 )}
 
-                {/* Floating Search */}
-                <div className="relative w-full sm:w-80 shrink-0 z-50">
-                    <div className="relative group">
-                        <Icons.Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                {/* Dual Action Bar: Add Part + Filter Current BOM */}
+                <div className="grid grid-cols-1 md:grid-cols-[1.3fr_0.9fr] gap-2.5 relative z-40">
+                    <div className="relative">
+                        <Icons.Plus className="w-4 h-4 text-[#1C47C5] dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
-                            placeholder="Add a part to this BOM..."
-                            value={searchQuery}
-                            onChange={(e) => { setSearchQuery(e.target.value); setIsSearching(true); }}
+                            placeholder="Add inventory part by name or SKU..."
+                            value={addQuery}
+                            onChange={(e) => {
+                                setAddQuery(e.target.value);
+                                setIsSearching(true);
+                            }}
                             onFocus={() => setIsSearching(true)}
-                            className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-full pl-11 pr-4 py-3 text-sm font-medium text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all shadow-sm"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') setIsSearching(false);
+                            }}
+                            aria-label="Add inventory part to BOM"
+                            className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#1C47C5]/[0.04] dark:bg-[#4f77f5]/10 border border-[#1C47C5]/25 dark:border-[#4f77f5]/35 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C47C5]/25 focus:border-[#1C47C5] dark:focus:border-[#4f77f5]"
                         />
+
+                        {isSearching && (
+                            <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl shadow-xl z-50 max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-dark-border">
+                                {availableInventory.length > 0 ? (
+                                    availableInventory.map((item) => (
+                                        <button
+                                            key={item._id}
+                                            type="button"
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                handleAddPart(item);
+                                            }}
+                                            className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors flex items-center justify-between gap-3 group"
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                {item.image_url ? (
+                                                    <div className="w-9 h-9 rounded-lg bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center p-0.5">
+                                                        <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0 text-slate-400">
+                                                        <Icons.Inventory className="w-4 h-4" />
+                                                    </div>
+                                                )}
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#1C47C5] dark:group-hover:text-blue-400 truncate">
+                                                        {item.name}
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-dark-muted">
+                                                        {item.sku && <span className="font-mono">{item.sku}</span>}
+                                                        {typeof item.current_stock === 'number' && (
+                                                            <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                                                                · {item.current_stock} {item.unit || 'pcs'} stock
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span className="px-2.5 py-1 rounded-lg bg-[#1C47C5]/10 dark:bg-blue-500/20 text-[#1C47C5] dark:text-blue-300 text-xs font-bold shrink-0">
+                                                + Add
+                                            </span>
+                                        </button>
+                                    ))
+                                ) : (
+                                    <div className="p-4 text-center text-xs font-medium text-slate-400 dark:text-dark-muted">
+                                        No unused inventory parts match your search.
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
-                    {isSearching && (
-                        <div className="absolute top-full left-0 right-0 mt-3 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] max-h-80 overflow-y-auto z-50 divide-y divide-slate-100">
-                            {filteredInventory.length > 0 ? (
-                                filteredInventory.map(item => (
-                                    <button
-                                        key={item._id}
-                                        onMouseDown={(e) => { e.preventDefault(); handleAddPart(item); }}
-                                        className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors flex items-center justify-between gap-4 group"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            {item.image_url ? (
-                                                <div className="w-10 h-10 rounded-lg bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border overflow-hidden shrink-0 flex items-center justify-center">
-                                                    <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
-                                                </div>
-                                            ) : (
-                                                <div className="w-10 h-10 rounded-lg bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center shrink-0">
-                                                    <Icons.Inventory className="w-5 h-5 text-slate-400" />
-                                                </div>
-                                            )}
-                                            <div className="flex flex-col">
-                                                <span className="text-sm font-semibold text-slate-800 dark:text-white group-hover:text-blue-600 transition-colors">{item.name}</span>
-                                                <span className="text-xs text-slate-500 dark:text-dark-muted font-mono mt-0.5">{item.sku}</span>
-                                            </div>
-                                        </div>
-                                        <Icons.Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
-                                    </button>
-                                ))
-                            ) : (
-                                <div className="p-5 text-center text-sm text-slate-500 dark:text-dark-muted">
-                                    No parts found.
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    <div className="relative">
+                        <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="Search inside this BOM..."
+                            value={bomFilter}
+                            onChange={(e) => setBomFilter(e.target.value)}
+                            aria-label="Filter parts in current BOM"
+                            className="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:focus:ring-slate-600"
+                        />
+                    </div>
                 </div>
             </div>
 
-            {/* Table Area */}
-            <div className="flex-1 overflow-auto bg-white dark:bg-dark-card z-20">
-                {parts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center py-20">
-                        <div className="w-16 h-16 rounded-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center mb-4">
-                            <Icons.Inventory className="w-8 h-8 text-slate-400" />
-                        </div>
-                        <p className="text-base font-bold text-slate-700 mb-1">This BOM is empty</p>
-                        <p className="text-sm font-medium text-slate-500 dark:text-dark-muted">Search for inventory parts above to begin.</p>
+            {/* Responsive BOM Rows */}
+            {visibleParts.length === 0 ? (
+                <div className="py-16 px-4 text-center space-y-2">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center text-slate-400">
+                        <Icons.Inventory className="w-6 h-6" />
                     </div>
-                ) : (
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-50 dark:bg-dark-bg border-b border-slate-200 dark:border-dark-border sticky top-0 z-10 shadow-sm">
-                            <tr className="text-slate-500 dark:text-dark-muted text-[11px] uppercase font-bold tracking-widest">
-                                <th className="px-6 py-4 w-16 text-center">#</th>
-                                <th className="px-6 py-4">Part Name</th>
-                                <th className="px-6 py-4 text-center w-48">Size / Spec</th>
-                                <th className="px-6 py-4 text-center w-28">Qty</th>
-                                <th className="px-6 py-4 w-16 text-center"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {parts.map((p, index) => {
-                                const item = p.part_id;
-                                if (!item || typeof item === 'string') return null;
-                                return (
-                                    <BOMRow
-                                        key={index}
-                                        p={p}
-                                        index={index}
-                                        item={item}
-                                        handleUpdatePart={handleUpdatePart}
-                                        handleRemovePart={handleRemovePartClick}
-                                        onPreviewImage={setPreviewImage}
-                                    />
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                )}
-            </div>
+                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                        {parts.length === 0 ? 'This BOM is empty' : 'No matching parts'}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-dark-muted">
+                        {parts.length === 0
+                            ? 'Search inventory parts in the blue bar above to add components.'
+                            : 'Try clearing the BOM search filter.'}
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {/* Mobile Card Stack (<md) */}
+                    <div className="md:hidden p-3 space-y-2.5">
+                        {visibleParts.map(({ partEntry, originalIndex, item }) =>
+                            item ? (
+                                <BOMRow
+                                    key={item._id}
+                                    partEntry={partEntry}
+                                    index={originalIndex}
+                                    item={item}
+                                    onUpdatePart={handleUpdatePart}
+                                    onRemovePart={setPartIdToDelete}
+                                    onPreviewImage={setPreviewImage}
+                                    variant="card"
+                                />
+                            ) : null
+                        )}
+                    </div>
 
-            {/* Delete Confirmation Modal */}
+                    {/* Desktop Table (>=md) */}
+                    <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50/90 dark:bg-dark-bg border-b border-slate-200/80 dark:border-dark-border text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted">
+                                    <th className="py-3 pl-5 pr-3 w-12 text-center">#</th>
+                                    <th className="py-3 px-4">Part &amp; SKU</th>
+                                    <th className="py-3 px-4 w-52">Size / Spec</th>
+                                    <th className="py-3 px-4 w-36 text-center">Qty Required</th>
+                                    <th className="py-3 pl-3 pr-5 w-20 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/80">
+                                {visibleParts.map(({ partEntry, originalIndex, item }) =>
+                                    item ? (
+                                        <BOMRow
+                                            key={item._id}
+                                            partEntry={partEntry}
+                                            index={originalIndex}
+                                            item={item}
+                                            onUpdatePart={handleUpdatePart}
+                                            onRemovePart={setPartIdToDelete}
+                                            onPreviewImage={setPreviewImage}
+                                            variant="table"
+                                        />
+                                    ) : null
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+
             <ConfirmDialog
-                isOpen={partToDelete !== null}
+                isOpen={partIdToDelete !== null}
                 title="Remove Part"
                 message="Are you sure you want to remove this part from the Bill of Materials?"
                 confirmLabel="Remove"
                 variant="danger"
                 onConfirm={confirmRemovePart}
-                onCancel={() => setPartToDelete(null)}
+                onCancel={() => setPartIdToDelete(null)}
             />
 
-            {/* Image Preview Modal */}
-            {previewImage && createPortal(
-                <div
-                    className="fixed inset-0 bg-slate-900/80 z-[9999] flex items-center justify-center p-8 backdrop-blur-sm animate-in fade-in duration-200 cursor-zoom-out"
-                    onClick={() => setPreviewImage(null)}
-                >
-                    <div className="relative inline-flex items-center justify-center animate-in zoom-in-95 duration-300">
-                        <img
-                            src={previewImage}
-                            alt="Preview"
-                            className="max-w-[60vw] max-h-[60vh] object-contain rounded-2xl shadow-2xl cursor-default bg-white dark:bg-dark-card p-2"
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setPreviewImage(null); }}
-                            className="absolute -top-5 -right-5 w-10 h-10 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-full flex items-center justify-center text-slate-500 dark:text-dark-muted hover:text-slate-900 shadow-xl hover:bg-slate-50 dark:hover:bg-dark-hover hover:scale-110 transition-all z-10"
-                        >
-                            <Icons.X className="w-5 h-5" />
-                        </button>
-                    </div>
-                </div>,
-                document.body
-            )}
-
-        </div>
+            {previewImage &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 bg-slate-900/80 z-[9999] flex items-center justify-center p-6 backdrop-blur-sm cursor-zoom-out"
+                        onClick={() => setPreviewImage(null)}
+                    >
+                        <div className="relative inline-flex items-center justify-center">
+                            <img
+                                src={previewImage}
+                                alt="Part Preview"
+                                className="max-w-[75vw] max-h-[75vh] object-contain rounded-2xl shadow-2xl cursor-default bg-white dark:bg-dark-card p-2"
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPreviewImage(null);
+                                }}
+                                aria-label="Close image preview"
+                                className="absolute -top-4 -right-4 w-10 h-10 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-xl"
+                            >
+                                <Icons.X className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+        </main>
     );
 };

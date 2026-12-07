@@ -25,7 +25,7 @@ const baseStyles =
 
 const variantStyles: Record<string, string> = {
     primary:
-        'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 shadow-sm focus-visible:ring-slate-950',
+        'bg-[#1C47C5] hover:bg-[#16389E] dark:bg-[#3b66ec] dark:hover:bg-[#2954d9] text-white shadow-sm focus-visible:ring-[#1C47C5]',
     secondary:
         'bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-dark-border focus-visible:ring-slate-400',
     outline:

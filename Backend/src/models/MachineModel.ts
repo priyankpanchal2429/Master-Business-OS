@@ -40,5 +40,6 @@ const MachineModelSchema: Schema = new Schema({
 
 // Ensure a model_number is unique under the same machine
 MachineModelSchema.index({ machine_id: 1, model_number: 1 }, { unique: true });
+MachineModelSchema.index({ machine_id: 1, isActive: 1, sort_order: 1, model_number: 1 });
 
 export const MachineModel = mongoose.model<IMachineModel>('MachineModel', MachineModelSchema);

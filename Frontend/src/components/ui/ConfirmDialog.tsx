@@ -77,7 +77,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     const confirmStyles =
         variant === 'danger'
             ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500 text-white'
-            : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500 text-white';
+            : 'bg-[#1C47C5] hover:bg-[#16389E] focus:ring-[#1C47C5] text-white';
 
     return (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">

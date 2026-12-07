@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import api from '../../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Icons } from '../../components/Icons';
 import { MachineList } from './MachineList';
 import { ModelList } from './ModelList';
@@ -10,6 +9,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 import { IMachine, IMachineModel, UpdatedModelInfo } from './types';
+import { MachinesService, extractMachinesError } from './machines.service';
 
 export const MachinesHub: React.FC = () => {
     const { showToast } = useToast();
@@ -18,116 +18,187 @@ export const MachinesHub: React.FC = () => {
     const [selectedModel, setSelectedModel] = useState<IMachineModel | null>(null);
     const [loading, setLoading] = useState(true);
     const [updatedModelInfo, setUpdatedModelInfo] = useState<UpdatedModelInfo | null>(null);
-    
-    // Modal State
+
+    // Inline Add Fleet state
+    const [isAddingFleet, setIsAddingFleet] = useState(false);
+    const [newFleetName, setNewFleetName] = useState('');
+    const [savingFleet, setSavingFleet] = useState(false);
+
+    // Modals for selected fleet
     const [isRenameFleetModalOpen, setIsRenameFleetModalOpen] = useState(false);
     const [isDeleteFleetModalOpen, setIsDeleteFleetModalOpen] = useState(false);
 
-    const fetchMachines = async (silent = false) => {
+    const fetchMachines = useCallback(async (silent = false) => {
         try {
             if (!silent) setLoading(true);
-            const res = await api.get('/machines');
-            setMachines(res.data.data);
+            const list = await MachinesService.getMachines();
+            setMachines(list);
+            setSelectedMachine((prev) => {
+                if (list.length === 0) return null;
+                if (prev) {
+                    const match = list.find((m) => m._id === prev._id);
+                    if (match) return match;
+                }
+                return list[0];
+            });
         } catch (error) {
-            console.error('Error fetching machines:', error);
+            showToast(extractMachinesError(error, 'Failed to load machine fleets'), 'error');
         } finally {
             if (!silent) setLoading(false);
         }
-    };
+    }, [showToast]);
 
     useEffect(() => {
         fetchMachines();
-    }, []);
+    }, [fetchMachines]);
+
+    const handleAddFleet = async () => {
+        const trimmed = newFleetName.trim();
+        if (!trimmed) return;
+        try {
+            setSavingFleet(true);
+            const created = await MachinesService.createMachine(trimmed);
+            setNewFleetName('');
+            setIsAddingFleet(false);
+            await fetchMachines(true);
+            if (created) {
+                setSelectedMachine(created);
+                setSelectedModel(null);
+            }
+            showToast(`Added fleet "${trimmed}"`, 'success');
+        } catch (error) {
+            showToast(extractMachinesError(error, 'Failed to add machine fleet'), 'error');
+        } finally {
+            setSavingFleet(false);
+        }
+    };
 
     const handleRenameMachine = async (newName: string) => {
         if (!selectedMachine) return;
         try {
-            await api.put(`/machines/${selectedMachine._id}`, { name: newName });
-            setSelectedMachine({ ...selectedMachine, name: newName });
-            fetchMachines(true);
+            const updated = await MachinesService.updateMachine(selectedMachine._id, newName);
+            setSelectedMachine(updated || { ...selectedMachine, name: newName });
+            await fetchMachines(true);
             setIsRenameFleetModalOpen(false);
+            showToast('Fleet renamed', 'success');
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to rename machine';
-            showToast(message, 'error');
+            showToast(extractMachinesError(error, 'Failed to rename fleet'), 'error');
         }
     };
 
     const handleDeleteMachine = async () => {
         if (!selectedMachine) return;
         try {
-            await api.delete(`/machines/${selectedMachine._id}`);
+            const deletedName = selectedMachine.name;
+            await MachinesService.deleteMachine(selectedMachine._id);
             setSelectedMachine(null);
             setSelectedModel(null);
-            fetchMachines();
             setIsDeleteFleetModalOpen(false);
+            await fetchMachines();
+            showToast(`Deleted fleet "${deletedName}"`, 'success');
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to delete machine';
-            showToast(message, 'error');
+            showToast(extractMachinesError(error, 'Failed to delete fleet'), 'error');
         }
     };
 
     return (
-        <div className="font-['DM_Sans',sans-serif]">
-            {/* Header Area */}
+        <div className="font-['DM_Sans',sans-serif] max-w-7xl mx-auto">
             <PageHeader
                 title="Machine Fleet"
+                subtitle="Configure machinery families, model lines, and manufacturing Bills of Materials."
+                className="mb-5 px-1"
                 actions={
-                    selectedMachine ? (
-                        <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border shadow-sm rounded-full px-4 py-1.5 ml-0 sm:ml-4 animate-scale-in">
-                            <span className="text-sm font-bold text-slate-800 dark:text-white mr-2 border-r border-slate-200 dark:border-dark-border pr-3">{selectedMachine.name}</span>
-                            <button onClick={() => setIsRenameFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-blue-600 transition-colors px-2 py-1 rounded-full hover:bg-blue-50" title="Rename Fleet">
-                                <Icons.Edit className="w-3.5 h-3.5" /> Rename
-                            </button>
-                            <button onClick={() => setIsDeleteFleetModalOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-dark-muted hover:text-red-600 transition-colors px-2 py-1 rounded-full hover:bg-red-50" title="Delete Fleet">
-                                <Icons.Trash className="w-3.5 h-3.5" /> Delete
-                            </button>
+                    isAddingFleet ? (
+                        <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-[#1C47C5] dark:border-[#4f77f5] rounded-xl px-2.5 py-1.5 shadow-sm">
+                            <input
+                                autoFocus
+                                type="text"
+                                placeholder="Fleet name..."
+                                value={newFleetName}
+                                onChange={(e) => setNewFleetName(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleAddFleet();
+                                    if (e.key === 'Escape') {
+                                        setIsAddingFleet(false);
+                                        setNewFleetName('');
+                                    }
+                                }}
+                                className="w-40 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                            />
+                            <Button
+                                size="sm"
+                                onClick={handleAddFleet}
+                                disabled={savingFleet || !newFleetName.trim()}
+                                loading={savingFleet}
+                            >
+                                Add
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                    setIsAddingFleet(false);
+                                    setNewFleetName('');
+                                }}
+                                aria-label="Cancel add fleet"
+                            >
+                                <Icons.X className="w-3.5 h-3.5" />
+                            </Button>
                         </div>
-                    ) : null
+                    ) : (
+                        <Button
+                            onClick={() => setIsAddingFleet(true)}
+                            icon={<Icons.Plus className="w-4 h-4" />}
+                        >
+                            Add Fleet
+                        </Button>
+                    )
                 }
             />
 
-            {/* Main Content Area */}
-            <div className="w-full flex flex-col gap-8">
-                {/* Top: Machines Row */}
-                <div className="w-full shrink-0">
-                    <MachineList 
-                        machines={machines} 
-                        selectedMachine={selectedMachine} 
-                        onSelectMachine={(m) => {
+            <div className="w-full flex flex-col gap-5">
+                {/* Tier 1: Fleet Tabs Strip */}
+                <MachineList
+                    machines={machines}
+                    selectedMachine={selectedMachine}
+                    onSelectMachine={(m) => {
+                        if (selectedMachine?._id !== m._id) {
                             setSelectedMachine(m);
                             setSelectedModel(null);
-                        }} 
-                        refreshMachines={fetchMachines} 
-                        loading={loading}
-                    />
-                </div>
+                        }
+                    }}
+                    onMachinesReordered={(next) => setMachines(next)}
+                    onRequestAddFleet={() => setIsAddingFleet(true)}
+                    loading={loading}
+                />
 
-                {/* Middle: Models Row */}
-                {selectedMachine && (
-                    <div className="w-full shrink-0 animate-slide-up">
-                        <ModelList 
-                            machine={selectedMachine} 
+                {/* Tier 2: Master-Detail Workspace */}
+                <div className="grid grid-cols-1 lg:grid-cols-[296px_1fr] gap-5 items-start">
+                    <div className="min-w-0 lg:sticky lg:top-4">
+                        <ModelList
+                            machine={selectedMachine}
                             selectedModel={selectedModel}
                             onSelectModel={setSelectedModel}
                             updatedModelInfo={updatedModelInfo}
+                            onRequestRenameFleet={() => setIsRenameFleetModalOpen(true)}
+                            onRequestDeleteFleet={() => setIsDeleteFleetModalOpen(true)}
                         />
                     </div>
-                )}
 
-                {/* Bottom: BOM Workspace */}
-                <div className="w-full flex flex-col relative z-10">
-                    <ModelBOM 
-                        model={selectedModel} 
-                        onBOMUpdated={(count) => {
-                            if (selectedModel) {
-                                setUpdatedModelInfo({ id: selectedModel._id, count });
-                            }
-                        }}
-                    />
+                    <div className="min-w-0">
+                        <ModelBOM
+                            machine={selectedMachine}
+                            model={selectedModel}
+                            onBOMUpdated={(count) => {
+                                if (selectedModel) {
+                                    setUpdatedModelInfo({ id: selectedModel._id, count });
+                                }
+                            }}
+                        />
+                    </div>
                 </div>
             </div>
 
-            {/* Modals */}
             {selectedMachine && (
                 <RenameModal
                     isOpen={isRenameFleetModalOpen}
@@ -142,7 +213,7 @@ export const MachinesHub: React.FC = () => {
                     isOpen={isDeleteFleetModalOpen}
                     title="Delete Machine Fleet"
                     message={`Are you sure you want to delete the fleet "${selectedMachine.name}"? This will remove all associated models and BOMs.`}
-                    confirmLabel="Delete"
+                    confirmLabel="Delete Fleet"
                     variant="danger"
                     onConfirm={handleDeleteMachine}
                     onCancel={() => setIsDeleteFleetModalOpen(false)}

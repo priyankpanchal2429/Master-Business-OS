@@ -36,7 +36,16 @@ export const createMeter = async (req: Request, res: Response): Promise<void> =>
 
 export const updateMeter = async (req: Request, res: Response): Promise<void> => {
     try {
-        const meter = await ElectricityService.updateMeter(req.params.id, req.body);
+        const { meter_name, provider, consumer_number, connection_type, current_bill, bill_history } = req.body || {};
+        const payload = {
+            ...(meter_name !== undefined && { meter_name }),
+            ...(provider !== undefined && { provider }),
+            ...(consumer_number !== undefined && { consumer_number }),
+            ...(connection_type !== undefined && { connection_type }),
+            ...(current_bill !== undefined && { current_bill }),
+            ...(bill_history !== undefined && { bill_history }),
+        };
+        const meter = await ElectricityService.updateMeter(req.params.id, payload);
         if (!meter) {
             res.status(404).json({ success: false, message: 'Electricity meter not found' });
             return;

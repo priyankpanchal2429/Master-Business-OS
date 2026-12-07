@@ -393,7 +393,11 @@ export class AiAuditorService {
         }
 
         try {
-            const absolutePath = path.join(workspaceRoot, issue.filePath);
+            const resolvedRoot = path.resolve(workspaceRoot);
+            const absolutePath = path.resolve(resolvedRoot, issue.filePath);
+            if (!absolutePath.startsWith(resolvedRoot + path.sep)) {
+                return false;
+            }
             let content = fs.readFileSync(absolutePath, 'utf-8');
             
             if (content.includes(issue.autoFixData.targetText)) {
@@ -430,7 +434,11 @@ export class AiAuditorService {
         if (!issue.autoFixData) return false;
 
         try {
-            const absolutePath = path.join(workspaceRoot, issue.filePath);
+            const resolvedRoot = path.resolve(workspaceRoot);
+            const absolutePath = path.resolve(resolvedRoot, issue.filePath);
+            if (!absolutePath.startsWith(resolvedRoot + path.sep)) {
+                return false;
+            }
             let content = fs.readFileSync(absolutePath, 'utf-8');
             
             if (content.includes(issue.autoFixData.targetText)) {

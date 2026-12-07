@@ -1,15 +1,43 @@
 import { Machine } from '../../models/Machine';
 import { MachineModel } from '../../models/MachineModel';
 import { InventoryItem } from '../../models/Inventory';
+import { runInTransaction } from '../../db/transaction';
 
 export class MachineService {
     // --- Machines ---
     static async getAllMachines() {
-        return Machine.find({ isActive: true }).sort({ sort_order: 1, name: 1 });
+        return Machine.find({ isActive: true }).sort({ sort_order: 1, name: 1 }).lean();
+    }
+
+    /**
+     * Returns all active fleets paired with their lightweight model metadata (without heavy BOM parts/images)
+     * in a single query batch to eliminate N+1 requests in pickers.
+     */
+    static async getMachinesWithModels() {
+        const [machines, models] = await Promise.all([
+            Machine.find({ isActive: true }).sort({ sort_order: 1, name: 1 }).lean(),
+            MachineModel.find({ isActive: true })
+                .select('_id machine_id model_number description sort_order')
+                .sort({ sort_order: 1, model_number: 1 })
+                .lean(),
+        ]);
+
+        const modelsByMachine = new Map<string, typeof models>();
+        for (const model of models) {
+            const key = String(model.machine_id);
+            const list = modelsByMachine.get(key) || [];
+            list.push(model);
+            modelsByMachine.set(key, list);
+        }
+
+        return machines.map((m) => ({
+            ...m,
+            models: modelsByMachine.get(String(m._id)) || [],
+        }));
     }
 
     static async getMachineById(id: string) {
-        return Machine.findById(id);
+        return Machine.findById(id).lean();
     }
 
     static async createMachine(data: { name: string; description?: string }) {
@@ -30,9 +58,14 @@ export class MachineService {
     }
 
     static async deleteMachine(id: string) {
-        // Soft delete the machine and its models
-        await MachineModel.updateMany({ machine_id: id }, { isActive: false });
-        return Machine.findByIdAndUpdate(id, { isActive: false }, { new: true });
+        return runInTransaction(async (session) => {
+            await MachineModel.updateMany({ machine_id: id }, { isActive: false }, { session: session ?? undefined });
+            return Machine.findByIdAndUpdate(
+                id,
+                { isActive: false },
+                { new: true, session: session ?? undefined }
+            );
+        });
     }
 
     static async reorderMachines(items: { id: string; sort_order: number }[]) {
@@ -52,11 +85,14 @@ export class MachineService {
     static async getMachineModels(machineId: string) {
         return MachineModel.find({ machine_id: machineId, isActive: true })
             .populate('parts.part_id', 'sku name description current_stock unit_price image_url')
-            .sort({ sort_order: 1, model_number: 1 });
+            .sort({ sort_order: 1, model_number: 1 })
+            .lean();
     }
 
     static async getMachineModelById(modelId: string) {
-        return MachineModel.findById(modelId).populate('parts.part_id', 'sku name description current_stock unit_price image_url');
+        return MachineModel.findById(modelId)
+            .populate('parts.part_id', 'sku name description current_stock unit_price image_url')
+            .lean();
     }
 
     static async createMachineModel(machineId: string, data: { model_number: string; description?: string; parts?: any[] }) {

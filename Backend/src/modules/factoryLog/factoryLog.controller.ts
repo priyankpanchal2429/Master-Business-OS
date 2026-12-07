@@ -185,11 +185,43 @@ export const getEntryById = async (req: Request, res: Response) => {
     }
 };
 
+const ALLOWED_FACTORY_LOG_FIELDS = [
+    'category',
+    'title',
+    'description',
+    'date',
+    'dueDate',
+    'status',
+    'priority',
+    'visitorName',
+    'visitorPhone',
+    'visitorCompany',
+    'visitPurpose',
+    'labourName',
+    'labourPhone',
+    'workDescription',
+    'labourCount',
+    'amount',
+    'paymentStatus',
+    'paymentDate',
+    'tags',
+] as const;
+
+const pickFactoryLogPayload = (body: Record<string, any> = {}): Record<string, any> => {
+    const clean: Record<string, any> = {};
+    for (const key of ALLOWED_FACTORY_LOG_FIELDS) {
+        if (body[key] !== undefined) {
+            clean[key] = body[key];
+        }
+    }
+    return clean;
+};
+
 // --- POST /  —  Create new entry ---
 export const createEntry = async (req: Request, res: Response) => {
     try {
         const entry = await FactoryLog.create({
-            ...req.body,
+            ...pickFactoryLogPayload(req.body),
             createdBy: req.user!.id,
         });
 
@@ -210,9 +242,10 @@ export const createEntry = async (req: Request, res: Response) => {
 // --- PUT /:id  —  Update entry ---
 export const updateEntry = async (req: Request, res: Response) => {
     try {
+        const updatePayload = pickFactoryLogPayload(req.body);
         const entry = await FactoryLog.findByIdAndUpdate(
             req.params.id,
-            req.body,
+            updatePayload,
             { new: true, runValidators: true }
         );
 

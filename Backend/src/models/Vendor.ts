@@ -26,4 +26,6 @@ const VendorSchema: Schema = new Schema({
     timestamps: true
 });
 
+VendorSchema.index({ name: 1 });
+
 export default mongoose.model<IVendor>('Vendor', VendorSchema);

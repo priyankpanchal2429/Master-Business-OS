@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
@@ -34,13 +34,6 @@ export const Vendors: React.FC = () => {
     // Delete Confirmation State
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [deletingVendor, setDeletingVendor] = useState<Vendor | null>(null);
-
-    // Close any open popovers on outside click
-    useEffect(() => {
-        const handleClickOutside = () => { };
-        document.addEventListener('click', handleClickOutside);
-        return () => document.removeEventListener('click', handleClickOutside);
-    }, []);
 
     const filteredVendors = vendorList.filter(vendor => {
         const query = searchQuery.toLowerCase();

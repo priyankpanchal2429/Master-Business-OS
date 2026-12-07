@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AiAuditorService } from './aiAuditor.service';
+import { config } from '../../config/env';
 import path from 'path';
 import fs from 'fs';
 
@@ -67,6 +68,12 @@ export const getIssues = async (req: Request, res: Response, next: NextFunction)
 
 export const autoFixIssue = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        if (config.env === 'production') {
+            return res.status(403).json({
+                success: false,
+                error: 'Runtime source modification is disabled in production.',
+            });
+        }
         const { id } = req.params;
         const root = getWorkspaceRoot();
         const success = auditorService.autoFix(id, root);
@@ -82,6 +89,12 @@ export const autoFixIssue = async (req: Request, res: Response, next: NextFuncti
 
 export const approveChange = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        if (config.env === 'production') {
+            return res.status(403).json({
+                success: false,
+                error: 'Runtime source modification is disabled in production.',
+            });
+        }
         const { id } = req.params;
         const root = getWorkspaceRoot();
         const success = auditorService.approveChange(id, root);

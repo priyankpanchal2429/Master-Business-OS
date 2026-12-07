@@ -11,8 +11,11 @@ import {
  * Produces a clean safe .pdf filename for an individual employee payslip.
  */
 export function buildPayslipPdfFilename(printFileName: string): string {
-    const cleaned = (printFileName || 'Payslip')
-        .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+    const sanitized = Array.from(printFileName || 'Payslip')
+        .map((ch) => (ch.charCodeAt(0) < 32 ? '_' : ch))
+        .join('');
+    const cleaned = sanitized
+        .replace(/[<>:"/\\|?*]+/g, '_')
         .replace(/\s+/g, ' ')
         .trim();
     const base = cleaned || 'Payslip';

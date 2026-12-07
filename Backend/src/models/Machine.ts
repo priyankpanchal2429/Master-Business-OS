@@ -18,4 +18,6 @@ const MachineSchema: Schema = new Schema({
     timestamps: true
 });
 
+MachineSchema.index({ isActive: 1, sort_order: 1, name: 1 });
+
 export const Machine = mongoose.model<IMachine>('Machine', MachineSchema);

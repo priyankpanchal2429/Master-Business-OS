@@ -69,26 +69,46 @@ export const Payroll: React.FC = () => {
     const [periodOffset, setPeriodOffset] = useState(0);
     const period = useMemo(() => getBiWeeklyPeriod(periodOffset), [periodOffset]);
 
-    // Fast Cache Restoration
-    const cachedEmps = useMemo(() => {
+    // Pure initial cache read (side-effect cache busting handled in effect below)
+    const isCacheVersionStale = () => {
+        const currentVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION) || '0';
+        const storedVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION_STORED) || '0';
+        return Number(currentVersion) > Number(storedVersion);
+    };
+
+    const [cachedEmps] = useState<UIEmployee[]>(() => {
+        try {
+            if (isCacheVersionStale()) return [];
+            return JSON.parse(localStorage.getItem(CACHE_KEY_EMP) || '[]');
+        } catch {
+            return [];
+        }
+    });
+    const [cachedPeriod] = useState(() => localStorage.getItem(CACHE_KEY_PERIOD) || '');
+    const [cachedData] = useState<Record<string, PayrollEmployeeData>>(() => {
+        try {
+            if (isCacheVersionStale()) return {};
+            return JSON.parse(localStorage.getItem(CACHE_KEY_DATA) || '{}');
+        } catch {
+            return {};
+        }
+    });
+
+    useEffect(() => {
         try {
             const currentVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION) || '0';
             const storedVersion = localStorage.getItem(CACHE_KEY_EMP_VERSION_STORED) || '0';
-            // If salary was updated after cache was written, bust the cache
             if (Number(currentVersion) > Number(storedVersion)) {
                 localStorage.removeItem(CACHE_KEY_EMP);
                 localStorage.setItem(CACHE_KEY_EMP_VERSION_STORED, currentVersion);
-                // Clear all period-specific payroll caches too (they have stale hourlyRate baked in)
-                Object.keys(localStorage).filter(k => k.startsWith('payroll_data_')).forEach(k => localStorage.removeItem(k));
+                Object.keys(localStorage)
+                    .filter(k => k.startsWith('payroll_data_'))
+                    .forEach(k => localStorage.removeItem(k));
                 localStorage.removeItem(CACHE_KEY_DATA);
-                return [];
             }
-            return JSON.parse(localStorage.getItem(CACHE_KEY_EMP) || '[]');
-        } catch { return []; }
-    }, []);
-    const cachedPeriod = useMemo(() => localStorage.getItem(CACHE_KEY_PERIOD) || '', []);
-    const cachedData = useMemo(() => {
-        try { return JSON.parse(localStorage.getItem(CACHE_KEY_DATA) || '{}'); } catch { return {}; }
+        } catch {
+            // ignore storage errors
+        }
     }, []);
 
     const [backendPeriodId, setBackendPeriodId] = useState<string | null>(null);

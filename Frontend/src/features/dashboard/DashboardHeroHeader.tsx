@@ -39,13 +39,33 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
 
     useEffect(() => {
         let mounted = true;
-        fetchLocalWeather().then((snapshot) => {
-            if (mounted && snapshot) {
-                setWeather(snapshot);
+        const refreshWeather = () => {
+            fetchLocalWeather().then((snapshot) => {
+                if (mounted && snapshot) {
+                    setWeather(snapshot);
+                }
+            });
+        };
+
+        refreshWeather();
+
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                refreshWeather();
             }
-        });
+        }, 5 * 60 * 1000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                refreshWeather();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
         return () => {
             mounted = false;
+            window.clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, []);
 

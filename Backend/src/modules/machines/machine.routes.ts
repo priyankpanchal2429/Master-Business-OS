@@ -9,6 +9,7 @@ router.use(protect);
 
 // --- Machines ---
 router.put('/reorder', MachineController.reorderMachines);
+router.get('/with-models', MachineController.getMachinesWithModels);
 router.get('/', MachineController.getMachines);
 router.get('/:id', MachineController.getMachine);
 router.post('/', MachineController.createMachine);

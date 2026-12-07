@@ -5,9 +5,9 @@
 :root {
     color-scheme: only light;
 
-    /* Brand Colors (Light Mode Optimized) */
-    --primary: #000000;
-    --primary-hover: #333333;
+    /* Rajesh Engineering Brand Colors (Light Mode Optimized) */
+    --primary: #1C47C5;
+    --primary-hover: #16389E;
     --bg-app: #f4f7fe;
     --bg-card: #ffffff;
     --bg-glass: rgba(255, 255, 255, 0.8);
@@ -21,8 +21,8 @@
     /* Chart-specific tokens for Recharts props that require hex color strings */
     --chart-grid: #e2e8f0;        /* slate-200 / border color */
     --chart-label: #94a3b8;       /* slate-400 */
-    --chart-primary: #4f46e5;     /* indigo-600 */
-    --chart-secondary: #818cf8;   /* indigo-400 */
+    --chart-primary: #1C47C5;     /* Rajesh Engineering primary cobalt */
+    --chart-secondary: #4f77f5;   /* Lighter cobalt tint */
     --chart-tooltip-bg: #1e293b;  /* slate-800 */
     --chart-white: #ffffff;
 
@@ -42,8 +42,8 @@
 .dark {
     color-scheme: dark;
 
-    --primary: #818cf8;           /* indigo-400: dark mode primary accent */
-    --primary-hover: #6366f1;     /* indigo-500 */
+    --primary: #4f77f5;           /* Dark mode accessible cobalt accent */
+    --primary-hover: #3b66ec;     /* Hover cobalt */
     --bg-app: #181818;            /* dark.bg */
     --bg-card: #282828;           /* dark.card */
     --bg-glass: rgba(40, 40, 40, 0.8);
@@ -54,8 +54,8 @@
     /* Chart-specific tokens for Recharts props that require hex color strings */
     --chart-grid: #383838;        /* dark.border / dark.hover */
     --chart-label: #a1a1aa;       /* dark.muted */
-    --chart-primary: #818cf8;     /* indigo-400 */
-    --chart-secondary: #818cf8;   /* indigo-400 */
+    --chart-primary: #4f77f5;     /* Dark mode cobalt */
+    --chart-secondary: #7597ff;   /* Secondary tint */
     --chart-tooltip-bg: #282828;  /* dark.card */
     --chart-white: #ffffff;
 }

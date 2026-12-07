@@ -12,7 +12,7 @@ import { getEmployeePayslipsHistory } from '../payroll/payroll.service';
 import { isDayPresent, DAILY_BONUS_RATE, calculatePeriodBonus } from '../payroll/salary-utils';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { IndianDateRangePicker } from '../../components/ui/IndianDateRangePicker';
-import { useBusinessYear } from '../../contexts/BusinessYearContext';
+import { useBusinessYear } from '../../contexts/useBusinessYear';
 import { formatIndianDate } from '../../utils/dateUtils';
 
 // --- Types ---
@@ -431,6 +431,7 @@ export const Reports: React.FC = () => {
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
+        setTimeout(() => URL.revokeObjectURL(svgUrl), 1000);
     };
 
     // --- DATA TABLE TO EXCEL / CSV EXPORT TRIGGER ---

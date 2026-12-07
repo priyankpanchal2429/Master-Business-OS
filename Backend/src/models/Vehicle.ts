@@ -49,8 +49,7 @@ const VehicleSchema: Schema = new Schema({
         required: true, 
         unique: true, 
         uppercase: true, 
-        trim: true,
-        index: true 
+        trim: true
     },
     nickname: { type: String, required: true, trim: true },
     vehicle_type: { 
@@ -65,5 +64,7 @@ const VehicleSchema: Schema = new Schema({
 }, {
     timestamps: true
 });
+
+VehicleSchema.index({ 'current_insurance.expiry_date': 1 });
 
 export default mongoose.model<IVehicle>('Vehicle', VehicleSchema);

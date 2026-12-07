@@ -1,10 +1,24 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 import { FloorOrderNotificationBell } from '../../features/inventory/FloorOrderNotificationBell';
+
+const NAV_ITEMS = [
+    { to: '/dashboard', label: 'Dashboard', icon: Icons.Dashboard },
+    { to: '/employees', label: 'Employees', icon: Icons.Users },
+    { to: '/payroll', label: 'Payroll', icon: Icons.Payroll },
+    { to: '/inventory', label: 'Inventory', icon: Icons.Inventory },
+    { to: '/machines', label: 'Machines', icon: Icons.Zap },
+    { to: '/quotation', label: 'Quotation', icon: Icons.FileText },
+    { to: '/customer-parts', label: 'Job Card', icon: Icons.Grid },
+    { to: '/vendors', label: 'Vendors', icon: Icons.Briefcase },
+    { to: '/reports', label: 'Reports', icon: Icons.Reports },
+    { to: '/utility-hub', label: 'Tools', icon: Icons.Tools },
+    { to: '/ai-auditor', label: 'AI Auditor', icon: Shield },
+] as const;
 
 // Non-collapsing content loader fallback for route transitions that maintains layout stability
 const ContentFallback: React.FC = () => (
@@ -21,16 +35,16 @@ const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: 
     <NavLink
         to={to}
         className={({ isActive, isPending }) =>
-            `flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap transition-all ${
+            `flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5] ${
                 isActive
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    ? 'bg-[#1C47C5] dark:bg-[#3b66ec] text-white shadow-sm'
                     : isPending
-                    ? 'bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-100 animate-pulse ring-1 ring-slate-300 dark:ring-slate-600'
-                    : 'text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white hover:text-slate-900'
+                    ? 'bg-blue-50 dark:bg-dark-hover text-[#1C47C5] dark:text-blue-300 animate-pulse ring-1 ring-[#1C47C5]/30'
+                    : 'text-slate-600 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white hover:text-slate-900'
             }`
         }
     >
-        {Icon && <Icon className="w-3.5 h-3.5" />}
+        {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
         {label}
     </NavLink>
 );
@@ -41,9 +55,11 @@ import { YearStatusBanner } from '../../components/YearStatusBanner';
 export const MainLayout: React.FC = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
     
-    // Profile dropdown state
+    // Profile dropdown & Mobile Menu State
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+    const [showMobileNav, setShowMobileNav] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     // Dark Mode State (defaults to Light Mode)
@@ -52,6 +68,11 @@ export const MainLayout: React.FC = () => {
     useEffect(() => {
         applyThemePreference(isDarkMode);
     }, [isDarkMode]);
+
+    // Auto-close mobile nav drawer on route navigation
+    useEffect(() => {
+        setShowMobileNav(false);
+    }, [location.pathname]);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -71,33 +92,36 @@ export const MainLayout: React.FC = () => {
     }, [showProfileDropdown]);
 
     return (
-        <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col overflow-hidden transition-colors duration-300">
+        <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col transition-colors duration-300">
             
             {/* Floating Top Navigation Bar */}
-            <div className="px-4 lg:px-8 pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
-                <nav className="flex items-center justify-between bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2.5 px-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-100 dark:border-dark-border transition-colors duration-300 w-full">
+            <div className="px-3 sm:px-4 lg:px-8 pt-3 sm:pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
+                <nav className="flex items-center justify-between bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2 sm:py-2.5 px-3 sm:px-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-200/70 dark:border-dark-border transition-colors duration-300 w-full">
                     
-                    {/* Zone 1: Left Logo */}
-                    <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-extrabold text-base cursor-pointer shrink-0 mr-2" onClick={() => navigate('/dashboard')}>
-                        <div className="w-8 h-8 bg-slate-900 dark:bg-white rounded-full flex items-center justify-center text-white dark:text-slate-900 transition-colors">
-                            <Icons.Briefcase className="w-4 h-4" />
+                    {/* Zone 1: Left Logo + Mobile Menu Toggle */}
+                    <div className="flex items-center gap-2 shrink-0 mr-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowMobileNav((v) => !v)}
+                            className="md:hidden w-9 h-9 rounded-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border flex items-center justify-center text-slate-700 dark:text-slate-200"
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={showMobileNav}
+                        >
+                            {showMobileNav ? <Icons.X className="w-4 h-4" /> : <Icons.Menu className="w-4 h-4" />}
+                        </button>
+                        <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-extrabold text-base cursor-pointer shrink-0" onClick={() => navigate('/dashboard')}>
+                            <div className="w-8 h-8 bg-[#1C47C5] dark:bg-[#3b66ec] rounded-full flex items-center justify-center text-white shadow-xs transition-colors">
+                                <Icons.Briefcase className="w-4 h-4" />
+                            </div>
+                            <span className="hidden xs:inline sm:inline">MasterOS</span>
                         </div>
-                        MasterOS
                     </div>
                     
-                    {/* Zone 2: Centered Nav Pills */}
-                    <div className="flex-1 flex items-center justify-center gap-1 overflow-x-auto hide-scrollbar px-2 min-w-0">
-                        <NavPill to="/dashboard" label="Dashboard" icon={Icons.Dashboard} />
-                        <NavPill to="/employees" label="Employees" icon={Icons.Users} />
-                        <NavPill to="/payroll" label="Payroll" icon={Icons.Payroll} />
-                        <NavPill to="/inventory" label="Inventory" icon={Icons.Inventory} />
-                        <NavPill to="/machines" label="Machines" icon={Icons.Zap} />
-                        <NavPill to="/quotation" label="Quotation" icon={Icons.FileText} />
-                        <NavPill to="/customer-parts" label="Job Card" icon={Icons.Grid} />
-                        <NavPill to="/vendors" label="Vendors" icon={Icons.Briefcase} />
-                        <NavPill to="/reports" label="Reports" icon={Icons.Reports} />
-                        <NavPill to="/utility-hub" label="Tools" icon={Icons.Tools} />
-                        <NavPill to="/ai-auditor" label="AI Auditor" icon={Shield} />
+                    {/* Zone 2: Centered Nav Pills (Tablet/Desktop) */}
+                    <div className="hidden md:flex flex-1 items-center justify-center gap-1 overflow-x-auto hide-scrollbar px-2 min-w-0">
+                        {NAV_ITEMS.map((item) => (
+                            <NavPill key={item.to} to={item.to} label={item.label} icon={item.icon} />
+                        ))}
                     </div>
 
                     {/* Zone 3: Right Controls */}
@@ -135,6 +159,28 @@ export const MainLayout: React.FC = () => {
                         </div>
                     </div>
                 </nav>
+
+                {/* Mobile Navigation Drawer */}
+                {showMobileNav && (
+                    <div className="md:hidden mt-2 bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-3 shadow-lg grid grid-cols-2 gap-1.5 animate-in fade-in duration-150">
+                        {NAV_ITEMS.map((item) => (
+                            <NavLink
+                                key={item.to}
+                                to={item.to}
+                                className={({ isActive }) =>
+                                    `flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                                        isActive
+                                            ? 'bg-[#1C47C5] dark:bg-[#3b66ec] text-white'
+                                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-hover'
+                                    }`
+                                }
+                            >
+                                <item.icon className="w-4 h-4 shrink-0" />
+                                <span className="truncate">{item.label}</span>
+                            </NavLink>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Global Year Status & Annual Freeze Notice */}

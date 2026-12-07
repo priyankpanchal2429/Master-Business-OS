@@ -81,25 +81,18 @@ export const PriceListStudio: React.FC = () => {
     const fetchFleetData = async () => {
         if (fleetMachines.length > 0 && Object.keys(fleetModelsMap).length > 0) return;
         try {
-            const res = await api.get('/machines');
+            const res = await api.get('/machines/with-models');
             const machinesData = res.data.data || [];
             setFleetMachines(machinesData);
 
             const modelsMap: Record<string, any[]> = {};
-            await Promise.all(
-                machinesData.map(async (m: any) => {
-                    try {
-                        const modRes = await api.get(`/machines/${m._id}/models`);
-                        const mods = modRes.data.data || [];
-                        modelsMap[m.name] = mods;
-                        modelsMap[m.name.trim()] = mods;
-                        modelsMap[m.name.trim().toLowerCase()] = mods;
-                        modelsMap[m._id] = mods;
-                    } catch (err) {
-                        console.error(err);
-                    }
-                })
-            );
+            for (const m of machinesData) {
+                const mods = m.models || [];
+                modelsMap[m.name] = mods;
+                modelsMap[m.name.trim()] = mods;
+                modelsMap[m.name.trim().toLowerCase()] = mods;
+                modelsMap[m._id] = mods;
+            }
             setFleetModelsMap(modelsMap);
         } catch (err) {
             console.error('Error loading machines from Machines page:', err);

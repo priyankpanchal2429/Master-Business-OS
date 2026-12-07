@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Clock, ArrowRight, Palmtree } from 'lucide-react';
-import { useBusinessYear } from '../contexts/BusinessYearContext';
+import { useBusinessYear } from '../contexts/useBusinessYear';
 import { formatIndianDate } from '../utils/dateUtils';
 
 export const YearStatusBanner: React.FC = () => {

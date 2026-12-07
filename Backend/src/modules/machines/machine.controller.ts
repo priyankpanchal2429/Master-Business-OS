@@ -12,6 +12,15 @@ export class MachineController {
         }
     }
 
+    static async getMachinesWithModels(req: Request, res: Response, next: NextFunction) {
+        try {
+            const machines = await MachineService.getMachinesWithModels();
+            res.status(200).json({ success: true, data: machines });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async getMachine(req: Request, res: Response, next: NextFunction) {
         try {
             const machine = await MachineService.getMachineById(req.params.id);
@@ -24,7 +33,8 @@ export class MachineController {
 
     static async createMachine(req: Request, res: Response, next: NextFunction) {
         try {
-            const machine = await MachineService.createMachine(req.body);
+            const { name, description } = req.body || {};
+            const machine = await MachineService.createMachine({ name, description });
             res.status(201).json({ success: true, data: machine });
         } catch (error) {
             next(error);
@@ -33,7 +43,13 @@ export class MachineController {
 
     static async updateMachine(req: Request, res: Response, next: NextFunction) {
         try {
-            const machine = await MachineService.updateMachine(req.params.id, req.body);
+            const { name, description, isActive } = req.body || {};
+            const payload = {
+                ...(name !== undefined && { name }),
+                ...(description !== undefined && { description }),
+                ...(isActive !== undefined && { isActive }),
+            };
+            const machine = await MachineService.updateMachine(req.params.id, payload);
             if (!machine) return res.status(404).json({ success: false, error: 'Machine not found' });
             res.status(200).json({ success: true, data: machine });
         } catch (error) {
@@ -82,7 +98,12 @@ export class MachineController {
 
     static async createModel(req: Request, res: Response, next: NextFunction) {
         try {
-            const model = await MachineService.createMachineModel(req.params.machineId, req.body);
+            const { model_number, description, parts } = req.body || {};
+            const model = await MachineService.createMachineModel(req.params.machineId, {
+                model_number,
+                description,
+                parts,
+            });
             res.status(201).json({ success: true, data: model });
         } catch (error) {
             next(error);
@@ -91,7 +112,14 @@ export class MachineController {
 
     static async updateModel(req: Request, res: Response, next: NextFunction) {
         try {
-            const model = await MachineService.updateMachineModel(req.params.modelId, req.body);
+            const { model_number, description, parts, isActive } = req.body || {};
+            const payload = {
+                ...(model_number !== undefined && { model_number }),
+                ...(description !== undefined && { description }),
+                ...(parts !== undefined && { parts }),
+                ...(isActive !== undefined && { isActive }),
+            };
+            const model = await MachineService.updateMachineModel(req.params.modelId, payload);
             if (!model) return res.status(404).json({ success: false, error: 'Model not found' });
             res.status(200).json({ success: true, data: model });
         } catch (error) {

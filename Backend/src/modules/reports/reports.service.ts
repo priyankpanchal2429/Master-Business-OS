@@ -38,7 +38,8 @@ export class ReportService {
             .populate('user_id', 'email status')
             .sort({ last_name: 1 })
             .skip(skip)
-            .limit(limit);
+            .limit(limit)
+            .lean();
 
         const data = employees.map((e: any) => ({
             id: e._id,
@@ -68,7 +69,7 @@ export class ReportService {
         if (params.startDate) periodQuery.start_date = { $gte: new Date(params.startDate) };
         if (params.endDate) periodQuery.end_date = { $lte: new Date(params.endDate) };
 
-        const periods = await PayrollPeriod.find(periodQuery).sort({ start_date: -1 });
+        const periods = await PayrollPeriod.find(periodQuery).sort({ start_date: -1 }).lean();
         const periodIds = periods.map(p => p._id);
 
         // Aggregate Records
@@ -116,7 +117,7 @@ export class ReportService {
         const records = await PayrollRecord.find({
             employee_id: employeeId,
             status: 'PAID'
-        }).populate('payroll_period_id'); // to get dates
+        }).populate('payroll_period_id').lean(); // to get dates
 
         // Sort by period date desc manually or via aggregation
         // Mongoose populate sorting is tricky, better to fetch and sort in js for small lists
@@ -138,7 +139,10 @@ export class ReportService {
      * Snapshot of current value + Reorder alerts
      */
     static async getInventoryStatus(): Promise<any> {
-        const items = await InventoryItem.find({ deleted_at: null }).sort({ name: 1 });
+        const items = await InventoryItem.find({ deleted_at: null })
+            .select('sku name current_stock unit_price reorder_level')
+            .sort({ name: 1 })
+            .lean();
 
         const details = items.map(item => ({
             id: item._id,
@@ -183,7 +187,8 @@ export class ReportService {
             .populate('actor_user_id', 'email')
             .sort({ createdAt: -1 })
             .skip(skip)
-            .limit(limit);
+            .limit(limit)
+            .lean();
 
         const data = logs.map((l: any) => ({
             id: l._id,

@@ -1,6 +1,9 @@
 import { CourierSetting, CourierPincode, ICourierSlab } from '../../models/Courier';
 import { CourierOffice, ICourierOffice } from '../../models/CourierOffice';
 
+const escapeRegex = (value: string): string =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const DEFAULT_SLABS: ICourierSlab[] = [
     { minKg: 0.0, maxKg: 0.5, rate: 50 },
     { minKg: 0.5, maxKg: 1.0, rate: 80 },
@@ -255,7 +258,7 @@ export class CourierService {
             query.zone = zone;
         }
         if (search && search.trim()) {
-            const regex = new RegExp(search.trim(), 'i');
+            const regex = new RegExp(escapeRegex(search.trim()), 'i');
             query.$or = [
                 { officeName: regex },
                 { officePincode: regex },
@@ -411,7 +414,7 @@ export class CourierService {
         await this.ensureDefaultPincodes();
         const query: Record<string, any> = {};
         if (search && search.trim()) {
-            const regex = new RegExp(search.trim(), 'i');
+            const regex = new RegExp(escapeRegex(search.trim()), 'i');
             query.$or = [{ pincode: regex }, { nearestOffice: regex }, { city: regex }];
         }
         return CourierPincode.find(query).sort({ pincode: 1 }).limit(100).lean();

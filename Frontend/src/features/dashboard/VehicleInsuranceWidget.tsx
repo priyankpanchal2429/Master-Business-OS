@@ -173,15 +173,13 @@ const getCountdownBannerTheme = (
     };
 };
 
-const getVehicleIcon = (type: string) => {
-    switch (type) {
-        case 'TEMPO':
-            return Truck;
-        case 'BIKE':
-            return Bike;
-        default:
-            return Car;
-    }
+const VehicleFallbackIcon: React.FC<{ type: string; className?: string }> = ({
+    type,
+    className,
+}) => {
+    if (type === 'TEMPO') return <Truck className={className} />;
+    if (type === 'BIKE') return <Bike className={className} />;
+    return <Car className={className} />;
 };
 
 // Insurer logo badge with resilient monogram fallback
@@ -223,7 +221,6 @@ const IndianLicensePlate: React.FC<{ registrationNumber: string }> = ({ registra
 
 // Compact vehicle preview thumbnail
 const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
-    const Icon = getVehicleIcon(vehicle.vehicle_type);
     const asset = resolveVehicleAsset(vehicle.nickname, vehicle.vehicle_type);
     const displayTitle = cleanVehicleDisplayName(vehicle.nickname);
 
@@ -238,7 +235,7 @@ const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
                 />
             ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-400">
-                    <Icon className="w-5 h-5 opacity-60" />
+                    <VehicleFallbackIcon type={vehicle.vehicle_type} className="w-5 h-5 opacity-60" />
                 </div>
             )}
         </div>

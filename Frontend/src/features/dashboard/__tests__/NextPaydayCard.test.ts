@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
-import { NextPaydayCard, getPaydayTier, PaydayTier } from '../NextPaydayCard';
+import { NextPaydayCard } from '../NextPaydayCard';
+import { getPaydayTier, PaydayTier } from '../paydayTier';
 
 describe('NextPaydayCard logic and rendering', () => {
   describe('getPaydayTier', () => {

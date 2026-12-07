@@ -62,7 +62,7 @@ export const RenameModal: React.FC<RenameModalProps> = ({ isOpen, title, initial
                         <button 
                             onClick={handleSave} 
                             disabled={!value.trim() || value.trim() === initialValue}
-                            className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1C47C5] hover:bg-[#16389E] dark:bg-[#3b66ec] dark:hover:bg-[#2954d9] rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C47C5]"
                         >
                             Save
                         </button>

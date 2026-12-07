@@ -1,29 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     businessYearService,
     BusinessYearItem,
     FreezeStatus,
 } from '../services/businessYear.service';
 import useAuth from '../features/auth/useAuth';
-
-interface BusinessYearContextValue {
-    years: BusinessYearItem[];
-    activeYear: BusinessYearItem | null;
-    selectedYear: BusinessYearItem | null;
-    freezeStatus: FreezeStatus;
-    isLoading: boolean;
-    isHistorical: boolean;
-    isFrozen: boolean;
-    switchYear: (yearId: string) => void;
-    activateLiveYear: (yearId: string) => Promise<void>;
-    refreshYears: () => Promise<void>;
-    updateYearDetails: (
-        id: string,
-        data: Partial<BusinessYearItem>
-    ) => Promise<BusinessYearItem>;
-}
-
-const BusinessYearContext = createContext<BusinessYearContextValue | null>(null);
+import { BusinessYearContext, BusinessYearContextValue } from './useBusinessYear';
 
 const STORAGE_SELECTED_YEAR_KEY = 'masteros_selected_business_year_id';
 
@@ -152,12 +134,4 @@ export const BusinessYearProvider: React.FC<{ children: React.ReactNode }> = ({ 
             {children}
         </BusinessYearContext.Provider>
     );
-};
-
-export const useBusinessYear = (): BusinessYearContextValue => {
-    const context = useContext(BusinessYearContext);
-    if (!context) {
-        throw new Error('useBusinessYear must be used within a BusinessYearProvider');
-    }
-    return context;
 };

@@ -151,12 +151,7 @@ export function calculateQuotationTotals(
     };
 }
 
-export function formatInr(amount: number): string {
-    return (Number(amount) || 0).toLocaleString('en-IN', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-    });
-}
+export { formatInr } from '../../utils/formatCurrency';
 
 /**
  * Formats machine technical specs (Motor Need, Cattle/Poultry capacity, Grinder nets)

@@ -21,4 +21,7 @@ const AuditLogSchema: Schema = new Schema({
     timestamps: { createdAt: true, updatedAt: false }
 });
 
+AuditLogSchema.index({ createdAt: -1 });
+AuditLogSchema.index({ target_collection: 1, action_type: 1, createdAt: -1 });
+
 export default mongoose.model<IAuditLog>('AuditLog', AuditLogSchema);

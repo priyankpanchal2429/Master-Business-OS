@@ -62,7 +62,16 @@ export const createYear = async (req: Request, res: Response, next: NextFunction
 export const updateYear = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
-        const updated = await BusinessYearService.updateYear(id, req.body);
+        const { name, startDate, endDate, freezeStartDate, freezeEndDate, notes } = req.body || {};
+        const payload = {
+            ...(name !== undefined && { name }),
+            ...(startDate !== undefined && { startDate }),
+            ...(endDate !== undefined && { endDate }),
+            ...(freezeStartDate !== undefined && { freezeStartDate }),
+            ...(freezeEndDate !== undefined && { freezeEndDate }),
+            ...(notes !== undefined && { notes }),
+        };
+        const updated = await BusinessYearService.updateYear(id, payload);
         if (!updated) {
             return res.status(404).json({ success: false, message: 'Business year not found.' });
         }

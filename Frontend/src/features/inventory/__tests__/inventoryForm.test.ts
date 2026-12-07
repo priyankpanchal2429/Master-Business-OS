@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSubmitPayload, mergeSizeIntoDescription, parseNumericField } from '../InventoryForm';
+import { buildSubmitPayload, mergeSizeIntoDescription, parseNumericField } from '../inventoryForm.utils';
 import {
     INVENTORY_SNAPSHOT_KEY,
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,

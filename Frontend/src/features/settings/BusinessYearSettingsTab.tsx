@@ -9,10 +9,11 @@ import {
     Clock,
     Check,
 } from 'lucide-react';
-import { useBusinessYear } from '../../contexts/BusinessYearContext';
+import { useBusinessYear } from '../../contexts/useBusinessYear';
 import { formatIndianDate } from '../../utils/dateUtils';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
 import { BusinessYearItem } from '../../services/businessYear.service';
 
@@ -32,6 +33,7 @@ export const BusinessYearSettingsTab: React.FC = () => {
     const [editFreezeStart, setEditFreezeStart] = useState('');
     const [editFreezeEnd, setEditFreezeEnd] = useState('');
     const [editNotes, setEditNotes] = useState('');
+    const [pendingActivateYear, setPendingActivateYear] = useState<BusinessYearItem | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
     // Modal state for creating year
@@ -106,16 +108,18 @@ export const BusinessYearSettingsTab: React.FC = () => {
         }
     };
 
-    const handleActivateYear = async (year: BusinessYearItem) => {
+    const handleActivateYear = (year: BusinessYearItem) => {
         if (year._id === activeYear?._id) return;
-        const confirmSwitch = window.confirm(
-            `Are you sure you want to activate "${year.name}" as the live operating financial year?`
-        );
-        if (!confirmSwitch) return;
+        setPendingActivateYear(year);
+    };
 
+    const confirmActivateYear = async () => {
+        if (!pendingActivateYear) return;
+        const targetYear = pendingActivateYear;
+        setPendingActivateYear(null);
         try {
-            await activateLiveYear(year._id);
-            showToast(`Switched active operational year to ${year.name}`, 'success');
+            await activateLiveYear(targetYear._id);
+            showToast(`Switched active operational year to ${targetYear.name}`, 'success');
         } catch (err: any) {
             showToast(err.message || 'Failed to activate year', 'error');
         }
@@ -441,13 +445,26 @@ export const BusinessYearSettingsTab: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all"
+                            className="px-5 py-2 rounded-xl bg-[#1C47C5] hover:bg-[#16389E] text-white text-xs font-bold shadow-sm transition-all"
                         >
                             {isSaving ? 'Creating...' : 'Create Operating Year'}
                         </button>
                     </Modal.Footer>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={pendingActivateYear !== null}
+                title="Activate Financial Year"
+                message={
+                    pendingActivateYear
+                        ? `Are you sure you want to activate "${pendingActivateYear.name}" as the live operating financial year?`
+                        : ''
+                }
+                confirmLabel="Activate Year"
+                onConfirm={confirmActivateYear}
+                onCancel={() => setPendingActivateYear(null)}
+            />
         </div>
     );
 };
