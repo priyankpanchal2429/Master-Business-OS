@@ -66,12 +66,14 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({
                                       : 'text-slate-700 dark:text-slate-200'
                             }
                         >
-                            <div>{formatTo12Hr(t[field])}</div>
-                            {graceMins > 0 && (
-                                <div className="text-[8.5px] font-bold text-emerald-700 dark:text-emerald-400 leading-none mt-0.5 tabular-nums">
-                                    {graceMins}m grace
-                                </div>
-                            )}
+                            <span className="inline-flex items-baseline whitespace-nowrap">
+                                <span>{formatTo12Hr(t[field])}</span>
+                                {graceMins > 0 && (
+                                    <span className="relative -top-1.5 ml-0.5 text-[9px] font-extrabold leading-none text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                        +{graceMins}
+                                    </span>
+                                )}
+                            </span>
                         </div>
                     );
                 })}

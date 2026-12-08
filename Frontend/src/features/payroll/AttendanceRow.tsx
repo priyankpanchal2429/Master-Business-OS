@@ -142,7 +142,7 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                 {/* In Times Container */}
                 <div className="flex flex-col gap-1">
                     {/* Regular In */}
-                    <div className="w-[94px] mx-auto pt-0.5">
+                    <div className="relative w-[94px] mx-auto pt-0.5">
                         <TimeInput
                             value={rec.startTime}
                             onChange={(val) => updateRecord(idx, 'startTime', val)}
@@ -150,14 +150,15 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                             placeholder="In"
                             className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:light]"
                         />
-                    </div>
-                    {graceMinutes > 0 && (
-                        <div className="w-[94px] mx-auto flex justify-center">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 text-[10px] font-bold leading-none tabular-nums">
-                                {graceMinutes}m grace
+                        {graceMinutes > 0 && (
+                            <span
+                                title={`${graceMinutes} min morning grace applied`}
+                                className="pointer-events-none absolute -top-1 -right-2 px-1 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold leading-none shadow-xs tabular-nums z-10"
+                            >
+                                +{graceMinutes}
                             </span>
-                        </div>
-                    )}
+                        )}
+                    </div>
                     {/* Travel In */}
                     {hasTravel && (
                         <div className="w-[94px] mx-auto">
