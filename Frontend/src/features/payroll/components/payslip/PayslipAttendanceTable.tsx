@@ -110,8 +110,8 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({
         return (
             <tr key={i} className={`border-b border-slate-200 dark:border-dark-border last:border-0 ${bg}`}>
                 {/* DATE */}
-                <td className="px-2 py-1 text-left border-r border-slate-200 dark:border-dark-border align-top">
-                    <span className={`font-bold font-mono text-xs ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-700 dark:text-slate-200'}`}>
+                <td className="px-2 py-1 text-left whitespace-nowrap border-r border-slate-200 dark:border-dark-border align-top">
+                    <span className={`font-bold font-mono text-sm ${isSunday || isHolidayDate ? 'text-red-600' : 'text-slate-700 dark:text-slate-200'}`}>
                         {new Date(day.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, {day.dayName?.slice(0, 3)}
                     </span>
                 </td>
@@ -128,15 +128,15 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({
                     {day.breakMinutes > 0 ? `${day.breakMinutes}m` : <span className="text-slate-400">–</span>}
                 </td>
                 {/* HRS */}
-                <td className="px-1.5 py-1 text-center font-mono text-[13px] font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top">
+                <td className="px-1.5 py-1 text-center font-mono text-sm font-bold whitespace-nowrap text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-dark-border align-top">
                     {(hasTime || day.travelStartTime || day.otStartTime) ? formatDecimalAsTime(day.normalHours + day.otHours) : '–'}
                 </td>
                 {/* OT */}
-                <td className="px-1.5 py-1 text-center font-mono text-[13px] font-bold text-amber-600 border-r border-slate-200 dark:border-dark-border align-top">
+                <td className="px-1.5 py-1 text-center font-mono text-sm font-bold whitespace-nowrap text-amber-600 border-r border-slate-200 dark:border-dark-border align-top">
                     {hasOT ? formatDecimalAsTime(day.otHours) : <span className="text-amber-400">–</span>}
                 </td>
                 {/* PAY */}
-                <td className="px-2 py-1 text-right font-mono text-xs font-bold text-slate-700 dark:text-slate-200 align-top">
+                <td className="px-2 py-1 text-right font-mono text-sm font-bold whitespace-nowrap text-slate-700 dark:text-slate-200 align-top">
                     {(hasTime || day.travelStartTime || day.otStartTime) ? `₹${Math.round(day.dailyEarnings).toLocaleString()}` : '–'}
                 </td>
             </tr>
