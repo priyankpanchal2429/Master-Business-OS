@@ -17,6 +17,7 @@ export interface DailyWorkRecord {
     normalHours: number;
     otHours: number;
     dailyEarnings: number;
+    graceMinutes?: number;
     hasLightNightBreak: boolean; // Deprecated
 }
 
@@ -176,6 +177,29 @@ export const resolveEffectiveRegularStart = (
 };
 
 /**
+ * Returns applied morning grace minutes (1-10) when an 8:15 AM - 6:00 PM worker clocks in
+ * strictly within the grace window (8:16 AM - 8:25 AM). Returns 0 outside that window
+ * (<= 8:15 AM, > 8:25 AM, or non-eligible shifts).
+ */
+export const calculateMorningGraceMinutes = (
+    startTime?: string,
+    shiftStartTime?: string,
+    shiftEndTime?: string
+): number => {
+    if (!startTime || !isMorningGraceShift(shiftStartTime, shiftEndTime)) {
+        return 0;
+    }
+
+    const startMin = Math.round(timeToDecimal(startTime) * 60);
+    const graceCutoffMin = GRACE_ELIGIBLE_SHIFT_START_MINUTES + MORNING_GRACE_MINUTES;
+    if (startMin > GRACE_ELIGIBLE_SHIFT_START_MINUTES && startMin <= graceCutoffMin) {
+        return startMin - GRACE_ELIGIBLE_SHIFT_START_MINUTES;
+    }
+
+    return 0;
+};
+
+/**
  * Calculates net automatic overtime hours for a post-shift interval [startDec, endDec],
  * deducting overlap with the fixed 8:00 PM – 9:00 PM dinner break.
  */
@@ -213,6 +237,7 @@ export const calculateDailyStats = (
 
     let regularHours = 0;
     let autoOTHours = 0;
+    let graceMinutes = 0;
 
     if (startTime && endTime) {
         const rStart = timeToDecimal(startTime);
@@ -224,6 +249,7 @@ export const calculateDailyStats = (
         const shiftEndDec = timeToDecimal(shiftEndTime) || 18;
 
         if (rEnd > rStart) {
+            graceMinutes = calculateMorningGraceMinutes(startTime, shiftStartTime, shiftEndTime);
             const effectiveRegStart = resolveEffectiveRegularStart(rStart, shiftStartTime, shiftEndTime);
 
             // Regular Interval: [effectiveRegStart, min(WorkEnd, ShiftEnd)]
@@ -293,6 +319,7 @@ export const calculateDailyStats = (
         normalHours: Number(normalHours.toFixed(2)),
         otHours: Number(finalOTHours.toFixed(2)),
         dailyEarnings,
+        graceMinutes,
         hasLightNightBreak: false
     };
 };

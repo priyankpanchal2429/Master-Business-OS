@@ -1,9 +1,11 @@
 import React from 'react';
-import { DailyWorkRecord, formatDecimalAsTime } from '../../salary-utils';
+import { DailyWorkRecord, calculateMorningGraceMinutes, formatDecimalAsTime } from '../../salary-utils';
 import { getHolidayName } from '../../holiday-utils';
 
 interface PayslipAttendanceTableProps {
     dailyRecords: DailyWorkRecord[];
+    shiftStartTime?: string;
+    shiftEndTime?: string;
 }
 
 // Compute ISO week number from a date string
@@ -25,7 +27,11 @@ const formatTo12Hr = (time: string): string => {
     return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
 };
 
-export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ dailyRecords }) => {
+export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({
+    dailyRecords,
+    shiftStartTime,
+    shiftEndTime
+}) => {
     const week1 = dailyRecords.slice(0, 7);
     const week2 = dailyRecords.slice(7, 14);
 
@@ -42,20 +48,33 @@ export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({ 
 
         return (
             <div className="flex flex-col gap-0.5 leading-tight">
-                {times.map((t, idx) => (
-                    <div
-                        key={idx}
-                        className={
-                            t.type === 'travel'
-                                ? 'text-blue-600 dark:text-blue-400'
-                                : t.type === 'ot'
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-slate-700 dark:text-slate-200'
-                        }
-                    >
-                        {formatTo12Hr(t[field])}
-                    </div>
-                ))}
+                {times.map((t, idx) => {
+                    const graceMins =
+                        t.type === 'reg' && field === 'start' && day.startTime !== day.endTime
+                            ? (day.graceMinutes !== undefined
+                                  ? day.graceMinutes
+                                  : calculateMorningGraceMinutes(day.startTime, shiftStartTime, shiftEndTime))
+                            : 0;
+                    return (
+                        <div
+                            key={idx}
+                            className={
+                                t.type === 'travel'
+                                    ? 'text-blue-600 dark:text-blue-400'
+                                    : t.type === 'ot'
+                                      ? 'text-amber-600 dark:text-amber-400'
+                                      : 'text-slate-700 dark:text-slate-200'
+                            }
+                        >
+                            <div>{formatTo12Hr(t[field])}</div>
+                            {graceMins > 0 && (
+                                <div className="text-[8.5px] font-bold text-emerald-700 dark:text-emerald-400 leading-none mt-0.5 tabular-nums">
+                                    {graceMins}m grace
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
         );
     };

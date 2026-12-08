@@ -37,6 +37,8 @@ export interface PayslipModalProps {
     manualAdditions?: number;
     manualDeductions?: number;
     manualReason?: string;
+    shiftStartTime?: string;
+    shiftEndTime?: string;
 }
 
 const calculatePossibleWorkingDays = (startDateStr: string, endDateStr: string): number => {
@@ -77,6 +79,8 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     manualAdditions = 0,
     manualDeductions = 0,
     manualReason = '',
+    shiftStartTime,
+    shiftEndTime,
 }) => {
     const { selectedYear } = useBusinessYear();
     const [history, setHistory] = useState<any[]>([]);
@@ -253,7 +257,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
                             otHours={otHours}
                         />
 
-                        <PayslipAttendanceTable dailyRecords={dailyRecords} />
+                        <PayslipAttendanceTable
+                            dailyRecords={dailyRecords}
+                            shiftStartTime={shiftStartTime}
+                            shiftEndTime={shiftEndTime}
+                        />
 
                         <PayslipFinancialHighlights
                             otHours={otHours}

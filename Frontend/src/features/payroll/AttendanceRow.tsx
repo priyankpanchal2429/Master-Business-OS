@@ -1,5 +1,5 @@
 import React from 'react';
-import { DailyWorkRecord, formatDecimalAsTime } from './salary-utils';
+import { DailyWorkRecord, calculateMorningGraceMinutes, formatDecimalAsTime } from './salary-utils';
 import { Icons } from '../../components/Icons';
 import { getHolidayName } from './holiday-utils';
 import { TimeInput } from '../../components/ui/TimeInput';
@@ -30,6 +30,10 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
     const isSunday = rec.dayName.toUpperCase() === 'SUN';
     const holidayName = getHolidayName(rec.date);
     const isHolidayDate = !!holidayName;
+    const graceMinutes =
+        rec.startTime && rec.startTime !== rec.endTime
+            ? calculateMorningGraceMinutes(rec.startTime, defaultStartTime, defaultEndTime)
+            : 0;
 
     // --- Local State for Visibility ---
     // We need local state to allow opening the inputs even if they are empty (value='').
@@ -147,6 +151,13 @@ export const AttendanceRow: React.FC<AttendanceRowProps> = ({
                             className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg pl-2 pr-6 h-8 py-0 leading-8 text-xs text-slate-900 dark:text-dark-text text-center focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 [color-scheme:light]"
                         />
                     </div>
+                    {graceMinutes > 0 && (
+                        <div className="w-[94px] mx-auto flex justify-center">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 text-[10px] font-bold leading-none tabular-nums">
+                                {graceMinutes}m grace
+                            </span>
+                        </div>
+                    )}
                     {/* Travel In */}
                     {hasTravel && (
                         <div className="w-[94px] mx-auto">

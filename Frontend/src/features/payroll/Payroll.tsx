@@ -935,6 +935,8 @@ export const Payroll: React.FC = () => {
                         manualAdditions={data.manualAdditions}
                         manualDeductions={data.manualDeductions}
                         manualReason={data.manualReason}
+                        shiftStartTime={emp.shift_start_time}
+                        shiftEndTime={emp.shift_end_time}
                     />
                 );
             })()}

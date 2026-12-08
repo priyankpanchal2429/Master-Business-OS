@@ -5,6 +5,7 @@ import {
     calculateSplitBonus,
     calculateAutoOTWithDinnerBreak,
     calculateDailyStats,
+    calculateMorningGraceMinutes,
     isDayPresent,
     formatDecimalAsTime,
     formatTimeEquation,
@@ -268,6 +269,28 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
 
             const shift900 = calculateDailyStats('2026-12-08', '09:05', '18:00', 60, false, 100, '18:00', '', '', '', '', '09:00');
             expect(shift900.normalHours).toBe(7.92);
+        });
+
+        it('returns graceMinutes strictly inside the 8:16 - 8:25 AM buffer window (Option B)', () => {
+            expect(calculateMorningGraceMinutes('08:00', '08:15', '18:00')).toBe(0);
+            expect(calculateMorningGraceMinutes('08:15', '08:15', '18:00')).toBe(0);
+            expect(calculateMorningGraceMinutes('08:16', '08:15', '18:00')).toBe(1);
+            expect(calculateMorningGraceMinutes('08:20', '08:15', '18:00')).toBe(5);
+            expect(calculateMorningGraceMinutes('08:25', '8:15am', '6:00pm')).toBe(10);
+            expect(calculateMorningGraceMinutes('08:26', '08:15', '18:00')).toBe(0);
+            expect(calculateMorningGraceMinutes('08:30', '08:15', '18:00')).toBe(0);
+            expect(calculateMorningGraceMinutes('18:05', '08:15', '18:00')).toBe(0);
+            expect(calculateMorningGraceMinutes('09:05', '09:00', '18:00')).toBe(0);
+
+            expect(
+                calculateDailyStats('2026-12-08', '08:20', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15').graceMinutes
+            ).toBe(5);
+            expect(
+                calculateDailyStats('2026-12-08', '08:30', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15').graceMinutes
+            ).toBe(0);
+            expect(
+                calculateDailyStats('2026-12-08', '08:20', '08:20', 0, false, rate, '18:00', '', '', '', '', '08:15').graceMinutes
+            ).toBe(0);
         });
     });
 });

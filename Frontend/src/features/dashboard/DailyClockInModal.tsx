@@ -199,6 +199,13 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                         />
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                            <button
+                                type="button"
+                                onClick={setNowTime}
+                                className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
+                            >
+                                Now
+                            </button>
                             {PRESET_TIMES.map(preset => (
                                 <button
                                     key={preset}
@@ -213,13 +220,6 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                                     {preset}
                                 </button>
                             ))}
-                            <button
-                                type="button"
-                                onClick={setNowTime}
-                                className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
-                            >
-                                Now
-                            </button>
                         </div>
                     </div>
 
