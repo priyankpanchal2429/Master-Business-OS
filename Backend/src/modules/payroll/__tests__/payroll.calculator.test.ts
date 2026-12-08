@@ -346,4 +346,123 @@ describe('PayrollCalculator (Pure Domain Math Engine)', () => {
             expect(totals.processedTimesheet[1].dailyEarnings).toBe(1100);
         });
     });
+
+    describe('Morning Grace & Early Departure Rules (08:15 AM - 06:00 PM Shift Only)', () => {
+        const emp815 = {
+            per_day_salary: 1050, // 1050 / 8.75h = 120/hr (2/min)
+            shift_start_time: '08:15',
+            shift_end_time: '18:00',
+            break_time: 60
+        };
+        const hourlyRate = PayrollCalculator.getHourlyRate(emp815); // 120
+
+        const makeDay = (
+            startTime: string,
+            endTime: string,
+            breakMinutes = 60,
+            otStartTime = '',
+            otEndTime = ''
+        ): ITimesheetEntry => ({
+            date: '2026-12-08',
+            startTime,
+            endTime,
+            breakMinutes,
+            isTravel: false,
+            travelStartTime: '',
+            travelEndTime: '',
+            otStartTime,
+            otEndTime,
+            normalHours: 0,
+            otHours: 0,
+            dailyEarnings: 0
+        });
+
+        it('computes full 8.75h shift cleanly for 08:15 - 18:00 (24h and 12h formats)', () => {
+            expect(hourlyRate).toBe(120);
+            const full = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:15', '18:00'), hourlyRate);
+            expect(full.normalHours).toBe(8.75);
+            expect(full.earnings).toBe(1050);
+
+            const emp12h = { ...emp815, shift_start_time: '8:15am', shift_end_time: '6:00pm' };
+            const full12h = PayrollCalculator.calculateDailyEarnings(emp12h, makeDay('08:25', '18:00'), hourlyRate);
+            expect(full12h.normalHours).toBe(8.75);
+            expect(full12h.earnings).toBe(1050);
+        });
+
+        it('clamps early arrival before 8:15 AM to 8:15 AM so no extra regular pay is generated', () => {
+            const early = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:00', '18:00'), hourlyRate);
+            expect(early.normalHours).toBe(8.75);
+            expect(early.otHours).toBe(0);
+            expect(early.earnings).toBe(1050);
+        });
+
+        it('applies zero deduction for arrivals within 10-minute grace up to and including 8:25 AM', () => {
+            const at820 = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:20', '18:00'), hourlyRate);
+            expect(at820.normalHours).toBe(8.75);
+            expect(at820.earnings).toBe(1050);
+
+            const at825 = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:25', '18:00'), hourlyRate);
+            expect(at825.normalHours).toBe(8.75);
+            expect(at825.earnings).toBe(1050);
+        });
+
+        it('deducts only minutes beyond 8:25 AM when arriving after 8:25 AM', () => {
+            const at826 = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:26', '18:00'), hourlyRate);
+            expect(at826.normalHours).toBe(8.73);
+            expect(at826.earnings).toBe(1048); // 1 min deducted @ 2/min
+
+            const at830 = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:30', '18:00'), hourlyRate);
+            expect(at830.normalHours).toBe(8.67);
+            expect(at830.earnings).toBe(1040); // 5 min deducted @ 2/min
+        });
+
+        it('calculates early departure before 6:00 PM independently without morning grace cancellation', () => {
+            // 8:24 arrival (0m late due to grace) + 17:45 departure (15m early) => 15m deducted
+            const gracePlusEarlyOut = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:24', '17:45'), hourlyRate);
+            expect(gracePlusEarlyOut.normalHours).toBe(8.5);
+            expect(gracePlusEarlyOut.earnings).toBe(1020);
+
+            // 8:00 early arrival (clamped to 8:15) + 17:45 departure (15m early) => 15m deducted
+            const earlyInPlusEarlyOut = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:00', '17:45'), hourlyRate);
+            expect(earlyInPlusEarlyOut.normalHours).toBe(8.5);
+            expect(earlyInPlusEarlyOut.earnings).toBe(1020);
+
+            // 8:30 arrival (5m late beyond 8:25) + 17:45 departure (15m early) => 20m deducted
+            const latePlusEarlyOut = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:30', '17:45'), hourlyRate);
+            expect(latePlusEarlyOut.normalHours).toBe(8.42);
+            expect(latePlusEarlyOut.earnings).toBe(1010);
+        });
+
+        it('preserves dinner-break auto-OT, explicit OT, and guards zero/post-shift edges', () => {
+            const withAutoOT = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:22', '21:30'), hourlyRate);
+            expect(withAutoOT.normalHours).toBe(8.75);
+            expect(withAutoOT.otHours).toBe(2.5); // 18:00-20:00 (2h) + 21:00-21:30 (0.5h)
+
+            const withExplicitOT = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:22', '18:00', 60, '18:00', '20:00'), hourlyRate);
+            expect(withExplicitOT.normalHours).toBe(8.75);
+            expect(withExplicitOT.otHours).toBe(2);
+
+            const zeroSpan = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('08:20', '08:20', 0), hourlyRate);
+            expect(zeroSpan.normalHours).toBe(0);
+            expect(zeroSpan.earnings).toBe(0);
+
+            // Post-6pm punch must yield 0 regular hours and compute OT from raw 18:05
+            const postShiftOnly = PayrollCalculator.calculateDailyEarnings(emp815, makeDay('18:05', '21:30', 0), hourlyRate);
+            expect(postShiftOnly.normalHours).toBe(0);
+            expect(postShiftOnly.otHours).toBe(2.42); // 1h55m + 0h30m = 2h25m
+        });
+
+        it('does NOT affect employees on other shift schedules', () => {
+            const emp900 = { shift_start_time: '09:00', shift_end_time: '18:00', break_time: 60 };
+            const lateAt905 = PayrollCalculator.calculateDailyEarnings(emp900, makeDay('09:05', '18:00'), 100);
+            expect(lateAt905.normalHours).toBe(7.92);
+
+            const earlyAt845 = PayrollCalculator.calculateDailyEarnings(emp900, makeDay('08:45', '18:00'), 100);
+            expect(earlyAt845.normalHours).toBe(8.25);
+
+            const empDiffEnd = { shift_start_time: '08:15', shift_end_time: '17:00', break_time: 60 };
+            const diffEndAt820 = PayrollCalculator.calculateDailyEarnings(empDiffEnd, makeDay('08:20', '17:00'), 100);
+            expect(diffEndAt820.normalHours).toBe(7.67); // 7h40m unadjusted
+        });
+    });
 });

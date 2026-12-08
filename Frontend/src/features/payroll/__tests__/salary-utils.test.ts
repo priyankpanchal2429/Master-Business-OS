@@ -211,4 +211,63 @@ describe('salary-utils - Mathematical Precision & Strategy Tests', () => {
             expect(explicitOT.dailyEarnings).toBe(1700);
         });
     });
+
+    describe('Morning Grace & Early Departure Rules (08:15 AM - 06:00 PM Shift Only)', () => {
+        const rate = 120; // 2/min for clean verification
+
+        it('clamps <= 8:15 AM arrivals and forgives 8:16 - 8:25 AM arrivals', () => {
+            const early = calculateDailyStats('2026-12-08', '08:00', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(early.normalHours).toBe(8.75);
+            expect(early.dailyEarnings).toBe(1050);
+
+            const exact = calculateDailyStats('2026-12-08', '08:15', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(exact.normalHours).toBe(8.75);
+            expect(exact.dailyEarnings).toBe(1050);
+
+            const grace825 = calculateDailyStats('2026-12-08', '08:25', '18:00', 60, false, rate, '6:00pm', '', '', '', '', '8:15am');
+            expect(grace825.normalHours).toBe(8.75);
+            expect(grace825.dailyEarnings).toBe(1050);
+        });
+
+        it('deducts only minutes beyond 8:25 AM after grace expires', () => {
+            const at826 = calculateDailyStats('2026-12-08', '08:26', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(at826.normalHours).toBe(8.73);
+            expect(at826.dailyEarnings).toBe(1048);
+
+            const at830 = calculateDailyStats('2026-12-08', '08:30', '18:00', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(at830.normalHours).toBe(8.67);
+            expect(at830.dailyEarnings).toBe(1040);
+        });
+
+        it('keeps early departure deductions separate from morning grace and early check-in', () => {
+            const graceEarlyOut = calculateDailyStats('2026-12-08', '08:24', '17:45', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(graceEarlyOut.normalHours).toBe(8.5);
+            expect(graceEarlyOut.dailyEarnings).toBe(1020);
+
+            const earlyInEarlyOut = calculateDailyStats('2026-12-08', '08:00', '17:45', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(earlyInEarlyOut.normalHours).toBe(8.5);
+            expect(earlyInEarlyOut.dailyEarnings).toBe(1020);
+
+            const lateEarlyOut = calculateDailyStats('2026-12-08', '08:30', '17:45', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(lateEarlyOut.normalHours).toBe(8.42);
+            expect(lateEarlyOut.dailyEarnings).toBe(1010);
+        });
+
+        it('preserves auto-OT dinner break and ignores post-6pm or non-8:15 shifts', () => {
+            const withOT = calculateDailyStats('2026-12-08', '08:22', '21:30', 60, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(withOT.normalHours).toBe(8.75);
+            expect(withOT.otHours).toBe(2.5);
+
+            const postShiftOnly = calculateDailyStats('2026-12-08', '18:05', '21:30', 0, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(postShiftOnly.normalHours).toBe(0);
+            expect(postShiftOnly.otHours).toBe(2.42);
+
+            const zeroSpan = calculateDailyStats('2026-12-08', '08:20', '08:20', 0, false, rate, '18:00', '', '', '', '', '08:15');
+            expect(zeroSpan.normalHours).toBe(0);
+            expect(zeroSpan.dailyEarnings).toBe(0);
+
+            const shift900 = calculateDailyStats('2026-12-08', '09:05', '18:00', 60, false, 100, '18:00', '', '', '', '', '09:00');
+            expect(shift900.normalHours).toBe(7.92);
+        });
+    });
 });

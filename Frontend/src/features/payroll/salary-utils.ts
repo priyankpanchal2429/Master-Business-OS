@@ -127,6 +127,53 @@ export const timeToDecimal = (time: string): number => {
 
 export const DINNER_BREAK_START_HOUR = 20; // 8:00 PM
 export const DINNER_BREAK_END_HOUR = 21; // 9:00 PM
+export const GRACE_ELIGIBLE_SHIFT_START_MINUTES = 8 * 60 + 15; // 8:15 AM
+export const GRACE_ELIGIBLE_SHIFT_END_MINUTES = 18 * 60; // 6:00 PM
+export const MORNING_GRACE_MINUTES = 10; // Until 8:25 AM
+
+/**
+ * Checks whether an employee shift matches the official 8:15 AM – 6:00 PM window
+ * eligible for the 10-minute morning grace and arrival clamping rule.
+ */
+export const isMorningGraceShift = (shiftStartTime?: string, shiftEndTime?: string): boolean => {
+    if (!shiftStartTime || !shiftEndTime) return false;
+    const shiftStartMin = Math.round(timeToDecimal(shiftStartTime) * 60);
+    const shiftEndMin = Math.round(timeToDecimal(shiftEndTime) * 60);
+    return (
+        shiftStartMin === GRACE_ELIGIBLE_SHIFT_START_MINUTES &&
+        shiftEndMin === GRACE_ELIGIBLE_SHIFT_END_MINUTES
+    );
+};
+
+/**
+ * Resolves payable regular start hour (decimal) for an employee shift.
+ * Applies only to 8:15 AM – 6:00 PM shifts:
+ * - Early arrivals (< 8:15 AM) clamp to 8:15 AM (no extra regular pay).
+ * - Arrivals within grace (8:15 AM – 8:25 AM) snap to 8:15 AM (no deduction).
+ * - Arrivals after 8:25 AM deduct only minutes beyond 8:25 AM (actualStart - 10 min).
+ * - Arrivals at/after 6:00 PM remain unshifted so post-shift OT yields zero regular hours.
+ */
+export const resolveEffectiveRegularStart = (
+    rawStartDec: number,
+    shiftStartTime?: string,
+    shiftEndTime?: string
+): number => {
+    if (!isMorningGraceShift(shiftStartTime, shiftEndTime)) {
+        return rawStartDec;
+    }
+
+    const startMin = Math.round(rawStartDec * 60);
+    if (startMin >= GRACE_ELIGIBLE_SHIFT_END_MINUTES) {
+        return rawStartDec;
+    }
+
+    const graceCutoffMin = GRACE_ELIGIBLE_SHIFT_START_MINUTES + MORNING_GRACE_MINUTES;
+    if (startMin <= graceCutoffMin) {
+        return GRACE_ELIGIBLE_SHIFT_START_MINUTES / 60;
+    }
+
+    return (startMin - MORNING_GRACE_MINUTES) / 60;
+};
 
 /**
  * Calculates net automatic overtime hours for a post-shift interval [startDec, endDec],
@@ -149,12 +196,12 @@ export const calculateDailyStats = (
     breakMinutes: number,
     isTravel: boolean,
     hourlyRate: number,
-    // shiftStartTime removed (unused)
     shiftEndTime: string = '18:00',
     travelStartTime?: string,
     travelEndTime?: string,
     otStartTime?: string,
-    otEndTime?: string
+    otEndTime?: string,
+    shiftStartTime?: string
 ): DailyWorkRecord => {
     const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
 
@@ -174,24 +221,26 @@ export const calculateDailyStats = (
 
         // Auto-OT Logic: Split work into Regular (before shiftEnd) and OT (after shiftEnd)
         // Default shift end is 18:00 (6 PM)
-        const shiftEndDec = timeToDecimal(shiftEndTime);
+        const shiftEndDec = timeToDecimal(shiftEndTime) || 18;
 
-        // Regular Interval: [Start, End] intersect [Start, ShiftEnd]
-        // Effectively: End of Regular = min(WorkEnd, ShiftEnd)
-        // If WorkStart > ShiftEnd, then Regular Duration is 0.
-        const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
-        const grossRegular = Math.max(0, effectiveRegEnd - rStart);
+        if (rEnd > rStart) {
+            const effectiveRegStart = resolveEffectiveRegularStart(rStart, shiftStartTime, shiftEndTime);
 
-        // OT Interval: [Start, End] intersect [ShiftEnd, WorkEnd]
-        // Effectively: Start of OT = max(WorkStart, ShiftEnd)
-        const effectiveOTStart = Math.max(rStart, shiftEndDec);
+            // Regular Interval: [effectiveRegStart, min(WorkEnd, ShiftEnd)]
+            // Early departure before shiftEnd is computed independently of morning grace.
+            const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
+            const grossRegular = Math.max(0, effectiveRegEnd - effectiveRegStart);
 
-        // Break Logic: Deduct from Regular Hours first
-        const breakHours = (breakMinutes || 0) / 60;
-        regularHours = Math.max(0, grossRegular - breakHours);
+            // OT Interval: [max(rawWorkStart, ShiftEnd), WorkEnd]
+            const effectiveOTStart = Math.max(rStart, shiftEndDec);
 
-        // Auto OT: deduct fixed 8:00 PM - 9:00 PM dinner break for all employees
-        autoOTHours = calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
+            // Break Logic: Deduct from Regular Hours first
+            const breakHours = (breakMinutes || 0) / 60;
+            regularHours = Math.max(0, grossRegular - breakHours);
+
+            // Auto OT: deduct fixed 8:00 PM - 9:00 PM dinner break for all employees
+            autoOTHours = calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
+        }
     }
 
     // --- 2. Calculate TRAVEL Hours (1x Rate) ---

@@ -170,6 +170,53 @@ export class PayrollCalculator {
      */
     private static readonly DINNER_BREAK_START_HOUR = 20; // 8:00 PM
     private static readonly DINNER_BREAK_END_HOUR = 21; // 9:00 PM
+    private static readonly GRACE_ELIGIBLE_SHIFT_START_MINUTES = 8 * 60 + 15; // 8:15 AM
+    private static readonly GRACE_ELIGIBLE_SHIFT_END_MINUTES = 18 * 60; // 6:00 PM
+    private static readonly MORNING_GRACE_MINUTES = 10; // Until 8:25 AM
+
+    /**
+     * Checks whether the employee's assigned shift matches the official 8:15 AM – 6:00 PM window
+     * eligible for the 10-minute morning grace and arrival clamping rule.
+     */
+    public static isMorningGraceShift(shiftStartTime?: string, shiftEndTime?: string): boolean {
+        if (!shiftStartTime || !shiftEndTime) return false;
+        const shiftStartMin = Math.round(this.timeToDecimal(shiftStartTime) * 60);
+        const shiftEndMin = Math.round(this.timeToDecimal(shiftEndTime) * 60);
+        return (
+            shiftStartMin === this.GRACE_ELIGIBLE_SHIFT_START_MINUTES &&
+            shiftEndMin === this.GRACE_ELIGIBLE_SHIFT_END_MINUTES
+        );
+    }
+
+    /**
+     * Resolves payable regular start hour (decimal) for an employee shift.
+     * Applies only to 8:15 AM – 6:00 PM shifts:
+     * - Early check-ins (< 8:15 AM) clamp to 8:15 AM (no extra regular pay).
+     * - Check-ins within grace (8:15 AM – 8:25 AM) snap to 8:15 AM (no deduction).
+     * - Check-ins after 8:25 AM deduct only minutes beyond 8:25 AM (actualStart - 10 min).
+     * - Check-ins at/after 6:00 PM remain unshifted so post-shift OT yields zero regular hours.
+     */
+    public static resolveEffectiveRegularStart(
+        rawStartDec: number,
+        shiftStartTime?: string,
+        shiftEndTime?: string
+    ): number {
+        if (!this.isMorningGraceShift(shiftStartTime, shiftEndTime)) {
+            return rawStartDec;
+        }
+
+        const startMin = Math.round(rawStartDec * 60);
+        if (startMin >= this.GRACE_ELIGIBLE_SHIFT_END_MINUTES) {
+            return rawStartDec;
+        }
+
+        const graceCutoffMin = this.GRACE_ELIGIBLE_SHIFT_START_MINUTES + this.MORNING_GRACE_MINUTES;
+        if (startMin <= graceCutoffMin) {
+            return this.GRACE_ELIGIBLE_SHIFT_START_MINUTES / 60;
+        }
+
+        return (startMin - this.MORNING_GRACE_MINUTES) / 60;
+    }
 
     /**
      * Calculates net automatic overtime hours for a post-shift interval [startDec, endDec],
@@ -204,6 +251,7 @@ export class PayrollCalculator {
         const breakMinutes = (dayRecord.breakMinutes !== undefined && dayRecord.breakMinutes !== null)
             ? dayRecord.breakMinutes
             : (emp.break_time || 60);
+        const shiftStartStr = (emp as { shift_start_time?: string }).shift_start_time;
         const shiftEndStr = (emp as { shift_end_time?: string }).shift_end_time || '18:00';
         const shiftEndDec = this.timeToDecimal(shiftEndStr) || 18;
 
@@ -215,13 +263,17 @@ export class PayrollCalculator {
             let rEnd = this.timeToDecimal(regularEnd);
             if (rEnd < rStart) rEnd += 24;
 
-            const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
-            const grossRegular = Math.max(0, effectiveRegEnd - rStart);
-            const breakHours = breakMinutes / 60;
-            regularHours = Math.max(0, grossRegular - breakHours);
+            if (rEnd > rStart) {
+                const effectiveRegStart = this.resolveEffectiveRegularStart(rStart, shiftStartStr, shiftEndStr);
+                const effectiveRegEnd = Math.min(rEnd, shiftEndDec);
+                const grossRegular = Math.max(0, effectiveRegEnd - effectiveRegStart);
+                const breakHours = breakMinutes / 60;
+                regularHours = Math.max(0, grossRegular - breakHours);
 
-            const effectiveOTStart = Math.max(rStart, shiftEndDec);
-            autoOTHours = this.calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
+                // Post-shift auto-OT always uses raw punch start, never grace-adjusted start
+                const effectiveOTStart = Math.max(rStart, shiftEndDec);
+                autoOTHours = this.calculateAutoOTWithDinnerBreak(effectiveOTStart, rEnd);
+            }
         }
 
         // 2. Travel Hours (1x Rate)

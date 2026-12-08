@@ -314,7 +314,7 @@ export const Payroll: React.FC = () => {
                 const nextData: Record<string, PayrollEmployeeData> = {};
                 employees.forEach((emp: UIEmployee) => {
                     const rate = getHourlyRate(emp);
-                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
+                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time, undefined, undefined, undefined, undefined, emp.shift_start_time));
                     nextData[emp.id] = { records, advanceEntries: [] };
                 });
                 setBackendPeriodId(null);
@@ -421,10 +421,11 @@ export const Payroll: React.FC = () => {
                                     saved.travelStartTime,
                                     saved.travelEndTime,
                                     saved.otStartTime,
-                                    saved.otEndTime
+                                    saved.otEndTime,
+                                    emp.shift_start_time
                                 );
                             }
-                            return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time);
+                            return calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time, undefined, undefined, undefined, undefined, emp.shift_start_time);
                         });
 
                         nextData[emp.id] = {
@@ -442,7 +443,7 @@ export const Payroll: React.FC = () => {
                         };
                     } else {
                         const rate = getHourlyRate(emp);
-                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
+                        const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time, undefined, undefined, undefined, undefined, emp.shift_start_time));
                         nextData[emp.id] = { records, advanceEntries: [] };
                     }
                 });
@@ -470,7 +471,7 @@ export const Payroll: React.FC = () => {
                 setEmpRecordMap({});
                 mapped.forEach((emp: UIEmployee) => {
                     const rate = getHourlyRate(emp);
-                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time));
+                    const records = dates.map(date => calculateDailyStats(date, '', '', 0, false, rate, emp.shift_end_time, undefined, undefined, undefined, undefined, emp.shift_start_time));
                     nextData[emp.id] = { records, advanceEntries: [] };
                 });
                 setPayrollData(nextData);
@@ -558,7 +559,8 @@ export const Payroll: React.FC = () => {
                 newRec.travelStartTime,
                 newRec.travelEndTime,
                 newRec.otStartTime,
-                newRec.otEndTime
+                newRec.otEndTime,
+                emp?.shift_start_time
             );
             updatedRecords[index] = stats;
 
