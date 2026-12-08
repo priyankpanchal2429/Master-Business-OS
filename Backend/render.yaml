@@ -14,5 +14,9 @@ services:
         value: 5001
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
       - key: MONGODB_URI
         sync: false
