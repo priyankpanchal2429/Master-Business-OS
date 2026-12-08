@@ -500,3 +500,108 @@ export function resolveHolidayVisualStyle(
     }
     return isCustomFactory ? CUSTOM_FACTORY_HOLIDAY_STYLE : DEFAULT_STATUTORY_HOLIDAY_STYLE;
 }
+
+export interface OrderColorTheme {
+    key: string;
+    dotClass: string;
+    pillClass: string;
+    onTodayPillClass: string;
+    chipBarClass: string;
+}
+
+export const ORDER_COLOR_PALETTE: readonly OrderColorTheme[] = [
+    {
+        key: 'indigo',
+        dotClass: 'bg-indigo-600 dark:bg-indigo-400',
+        pillClass:
+            'bg-indigo-50 text-indigo-800 border-indigo-200/90 dark:bg-indigo-950/65 dark:text-indigo-200 dark:border-indigo-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-indigo-500 dark:bg-indigo-400'
+    },
+    {
+        key: 'emerald',
+        dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+        pillClass:
+            'bg-emerald-50 text-emerald-800 border-emerald-200/90 dark:bg-emerald-950/65 dark:text-emerald-200 dark:border-emerald-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-emerald-500 dark:bg-emerald-400'
+    },
+    {
+        key: 'violet',
+        dotClass: 'bg-violet-600 dark:bg-violet-400',
+        pillClass:
+            'bg-violet-50 text-violet-800 border-violet-200/90 dark:bg-violet-950/65 dark:text-violet-200 dark:border-violet-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-violet-500 dark:bg-violet-400'
+    },
+    {
+        key: 'amber',
+        dotClass: 'bg-amber-500 dark:bg-amber-400',
+        pillClass:
+            'bg-amber-50 text-amber-900 border-amber-200/90 dark:bg-amber-950/65 dark:text-amber-200 dark:border-amber-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-amber-500 dark:bg-amber-400'
+    },
+    {
+        key: 'pink',
+        dotClass: 'bg-pink-600 dark:bg-pink-400',
+        pillClass:
+            'bg-pink-50 text-pink-800 border-pink-200/90 dark:bg-pink-950/65 dark:text-pink-200 dark:border-pink-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-pink-500 dark:bg-pink-400'
+    },
+    {
+        key: 'cyan',
+        dotClass: 'bg-cyan-600 dark:bg-cyan-400',
+        pillClass:
+            'bg-cyan-50 text-cyan-800 border-cyan-200/90 dark:bg-cyan-950/65 dark:text-cyan-200 dark:border-cyan-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-cyan-500 dark:bg-cyan-400'
+    },
+    {
+        key: 'orange',
+        dotClass: 'bg-orange-600 dark:bg-orange-400',
+        pillClass:
+            'bg-orange-50 text-orange-800 border-orange-200/90 dark:bg-orange-950/65 dark:text-orange-200 dark:border-orange-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-orange-500 dark:bg-orange-400'
+    },
+    {
+        key: 'sky',
+        dotClass: 'bg-sky-600 dark:bg-sky-400',
+        pillClass:
+            'bg-sky-50 text-sky-800 border-sky-200/90 dark:bg-sky-950/65 dark:text-sky-200 dark:border-sky-800/70',
+        onTodayPillClass: 'bg-white/95 text-slate-900 border-white/80 shadow-2xs',
+        chipBarClass: 'bg-sky-500 dark:bg-sky-400'
+    }
+];
+
+/**
+ * Assigns a deterministic distinct color theme to each production order sorted stably
+ * by start_date -> expected_completion_date -> _id so concurrent orders stay visually distinct.
+ */
+export function buildOrderColorMap(orders: ProductionOrder[]): Map<string, OrderColorTheme> {
+    const sorted = [...orders].sort((a, b) => {
+        if (a.start_date !== b.start_date) return a.start_date.localeCompare(b.start_date);
+        if (a.expected_completion_date !== b.expected_completion_date) {
+            return a.expected_completion_date.localeCompare(b.expected_completion_date);
+        }
+        return a._id.localeCompare(b._id);
+    });
+
+    const map = new Map<string, OrderColorTheme>();
+    sorted.forEach((order, idx) => {
+        map.set(order._id, ORDER_COLOR_PALETTE[idx % ORDER_COLOR_PALETTE.length]);
+    });
+    return map;
+}
+
+/**
+ * Resolves a color theme for a production order ID with a safe palette fallback.
+ */
+export function getOrderColorTheme(
+    colorMap: Map<string, OrderColorTheme>,
+    orderId: string
+): OrderColorTheme {
+    return colorMap.get(orderId) || ORDER_COLOR_PALETTE[0];
+}

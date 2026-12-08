@@ -182,8 +182,8 @@ export function normalizeTimeToHHmm(raw?: string | null, fallback = '09:00'): st
 }
 
 /**
- * Logs or updates an employee's Clock-In (IN) punch for today's IST date.
- * Backend automatically syncs the timestamp to PayrollRecord timesheet & recalculates pay/bonus.
+ * Logs or updates an employee's Clock-In (IN) punch for today's IST date in a single request.
+ * Backend atomically creates or updates the earliest IN punch and syncs PayrollRecord.
  */
 export const upsertEmployeeClockIn = async (
     employeeId: string,
@@ -196,32 +196,14 @@ export const upsertEmployeeClockIn = async (
     }
 
     const timestampIso = new Date(`${dateIso}T${cleanTime}:00+05:30`).toISOString();
-
-    const logsRes = await api.get('/attendance/kiosk-logs', {
-        params: { employeeId, date: dateIso }
-    });
-    const todayLogs: Array<{ _id: string; type: string; timestamp: string }> = Array.isArray(logsRes.data)
-        ? logsRes.data
-        : [];
-
-    // Backend Dashboard uses the earliest IN punch of the day; edit it if one exists.
-    const earliestIn = todayLogs
-        .filter(log => log.type === 'IN' && log._id)
-        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())[0];
-
-    if (earliestIn) {
-        await api.put(`/attendance/punch/${earliestIn._id}`, {
-            timestamp: timestampIso,
-            source: 'WEB'
-        });
-        return { mode: 'updated', timestampIso };
-    }
-
-    await api.post('/attendance/punch', {
+    const res = await api.put<{ mode?: 'created' | 'updated' }>('/attendance/clock-in', {
         employeeId,
-        type: 'IN',
         timestamp: timestampIso,
         source: 'WEB'
     });
-    return { mode: 'created', timestampIso };
+
+    return {
+        mode: res.data?.mode === 'updated' ? 'updated' : 'created',
+        timestampIso
+    };
 };

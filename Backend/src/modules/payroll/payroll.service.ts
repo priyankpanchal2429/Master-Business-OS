@@ -60,9 +60,10 @@ export class PayrollService {
     public static async syncPunchToTimesheet(
         employeeId: string,
         punchType: 'IN' | 'OUT',
-        punchTimestamp: Date
+        punchTimestamp: Date,
+        options?: { replaceExisting?: boolean }
     ): Promise<void> {
-        return PayrollPunchService.syncPunchToTimesheet(employeeId, punchType, punchTimestamp);
+        return PayrollPunchService.syncPunchToTimesheet(employeeId, punchType, punchTimestamp, options);
     }
 
     public static async syncDeletePunchFromTimesheet(

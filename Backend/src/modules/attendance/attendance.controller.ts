@@ -95,6 +95,29 @@ export class AttendanceController {
     }
   }
 
+  async upsertClockIn(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { employeeId, timestamp, source } = req.body;
+      if (!employeeId || !timestamp) {
+        res.status(400).json({ message: 'Missing required fields: employeeId, timestamp' });
+        return;
+      }
+      const parsedTimestamp = new Date(timestamp);
+      if (isNaN(parsedTimestamp.getTime())) {
+        res.status(400).json({ message: 'Invalid timestamp format' });
+        return;
+      }
+      const result = await attendanceService.upsertClockIn(employeeId, parsedTimestamp, source || 'WEB');
+      res.status(result.mode === 'created' ? 201 : 200).json({
+        message: result.mode === 'created' ? 'Clock-in logged successfully' : 'Clock-in updated successfully',
+        mode: result.mode,
+        attendance: result.attendance
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async editPunch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;

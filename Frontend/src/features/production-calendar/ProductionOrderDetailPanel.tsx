@@ -4,7 +4,8 @@ import { Icons } from '../../components/Icons';
 import {
     countOrderScheduledWorkingDays,
     formatDisplayDate,
-    getOrderCountdown
+    getOrderCountdown,
+    type OrderColorTheme
 } from './productionCalendarUtils';
 import type {
     FactoryHoliday,
@@ -14,6 +15,7 @@ import type {
 
 interface ProductionOrderDetailPanelProps {
     order: ProductionOrder;
+    orderColorTheme?: OrderColorTheme;
     todayStr: string;
     customHolidayMap: Map<string, FactoryHoliday>;
     onBack: () => void;
@@ -37,6 +39,7 @@ const URGENCY_BADGE_CLASSES: Record<OrderUrgencyLevel, string> = {
 
 export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProps> = ({
     order,
+    orderColorTheme,
     todayStr,
     customHolidayMap,
     onBack,
@@ -85,9 +88,14 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
                         <Icons.ArrowLeft className="w-3.5 h-3.5" />
                     </button>
                     <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-dark-text truncate">
-                            {order.customer_name}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                            {orderColorTheme && (
+                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${orderColorTheme.dotClass}`} />
+                            )}
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-dark-text truncate">
+                                {order.customer_name}
+                            </h3>
+                        </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             {String(totalWorkingDays).padStart(2, '0')} working{' '}
                             {totalWorkingDays === 1 ? 'day' : 'days'} scheduled

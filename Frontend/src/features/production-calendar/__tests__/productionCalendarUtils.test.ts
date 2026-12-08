@@ -2,9 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
     buildCustomHolidayMap,
     buildMonthGridCells,
+    buildOrderColorMap,
     calculateWorkingDaysRemaining,
     computeProductionCalendarSummary,
+    getOrderColorTheme,
     getOrderCountdown,
+    ORDER_COLOR_PALETTE,
     resolveDayHolidays,
     resolveHolidayVisualStyle
 } from '../productionCalendarUtils';
@@ -149,5 +152,26 @@ describe('productionCalendarUtils', () => {
         expect(resolveHolidayVisualStyle('Diwali').iconKey).toBe('diya_lamp');
         expect(resolveHolidayVisualStyle('Republic Day').iconKey).toBe('tricolor_emblem');
         expect(resolveHolidayVisualStyle('Factory Shutdown', true).iconKey).toBe('factory');
+    });
+
+    it('assigns distinct deterministic colors per order and safely wraps when exceeding palette size', () => {
+        const orders = Array.from({ length: ORDER_COLOR_PALETTE.length + 2 }, (_, idx) =>
+            makeOrder({
+                _id: `ord-${String(idx + 1).padStart(2, '0')}`,
+                start_date: `2026-04-${String((idx % 20) + 1).padStart(2, '0')}`,
+                expected_completion_date: '2026-04-28'
+            })
+        );
+
+        const colorMap = buildOrderColorMap(orders);
+        const firstBatchKeys = orders
+            .slice(0, ORDER_COLOR_PALETTE.length)
+            .map((o) => getOrderColorTheme(colorMap, o._id).key);
+
+        // Every concurrent order within palette size gets a unique color key
+        expect(new Set(firstBatchKeys).size).toBe(ORDER_COLOR_PALETTE.length);
+
+        // Missing ID returns safe default theme
+        expect(getOrderColorTheme(colorMap, 'missing-id')).toEqual(ORDER_COLOR_PALETTE[0]);
     });
 });

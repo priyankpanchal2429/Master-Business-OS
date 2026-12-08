@@ -3,6 +3,20 @@ import Employee from '../../models/Employee';
 import { PayrollService } from '../payroll/payroll.service';
 
 export class AttendanceService {
+  /**
+   * Computes IST (+05:30) day boundaries [startOfDay, endOfDay] and YYYY-MM-DD key
+   * from either a Date instance or a YYYY-MM-DD string.
+   */
+  private getIstDayBounds(dateOrIso: Date | string): { dateStr: string; startOfDay: Date; endOfDay: Date } {
+    const dateStr = typeof dateOrIso === 'string'
+      ? dateOrIso
+      : new Date(dateOrIso.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - 5.5 * 3600 * 1000);
+    const endOfDay = new Date(startOfDay.getTime() + 24 * 3600 * 1000 - 1);
+    return { dateStr, startOfDay, endOfDay };
+  }
+
   async clockPunch(
     employeeId: string,
     type: 'IN' | 'OUT',
@@ -10,8 +24,8 @@ export class AttendanceService {
     photoUrl: string | null,
     source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'MOBILE'
   ): Promise<IAttendance> {
-    const employee = await Employee.findById(employeeId);
-    if (!employee) {
+    const employeeExists = await Employee.exists({ _id: employeeId });
+    if (!employeeExists) {
       throw new Error('Employee not found');
     }
 
@@ -33,6 +47,74 @@ export class AttendanceService {
     }
 
     return saved;
+  }
+
+  /**
+   * Atomically creates today's IN punch or updates the earliest existing IN punch for that IST day.
+   * Eliminates the extra pre-flight log lookup and double-sync payroll cascade.
+   */
+  async upsertClockIn(
+    employeeId: string,
+    timestamp: Date,
+    source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'WEB'
+  ): Promise<{ mode: 'created' | 'updated'; attendance: IAttendance }> {
+    const { startOfDay, endOfDay } = this.getIstDayBounds(timestamp);
+
+    const [employeeExists, earliestIn] = await Promise.all([
+      Employee.exists({ _id: employeeId }),
+      Attendance.findOne({
+        employeeId,
+        type: 'IN',
+        timestamp: { $gte: startOfDay, $lte: endOfDay }
+      }).sort({ timestamp: 1 })
+    ]);
+
+    if (!employeeExists) {
+      throw new Error('Employee not found');
+    }
+
+    let mode: 'created' | 'updated' = 'created';
+    let saved: IAttendance;
+
+    if (earliestIn) {
+      mode = 'updated';
+      earliestIn.timestamp = timestamp;
+      earliestIn.source = source;
+      saved = await earliestIn.save();
+    } else {
+      const attendance = new Attendance({
+        employeeId,
+        type: 'IN',
+        timestamp,
+        photoUrl: null,
+        source
+      });
+      saved = await attendance.save();
+    }
+
+    try {
+      let effectiveTimestamp = timestamp;
+      if (mode === 'updated') {
+        const earliestAfterEdit = await Attendance.findOne({
+          employeeId,
+          type: 'IN',
+          timestamp: { $gte: startOfDay, $lte: endOfDay }
+        })
+          .sort({ timestamp: 1 })
+          .select('timestamp')
+          .lean();
+        if (earliestAfterEdit?.timestamp) {
+          effectiveTimestamp = earliestAfterEdit.timestamp;
+        }
+      }
+      await PayrollService.syncPunchToTimesheet(employeeId, 'IN', effectiveTimestamp, {
+        replaceExisting: mode === 'updated'
+      });
+    } catch (e) {
+      console.error('[Attendance Sync] Failed to sync clock-in to PayrollRecord timesheet:', e);
+    }
+
+    return { mode, attendance: saved };
   }
 
   async getLogs(startDate?: string, endDate?: string): Promise<IAttendance[]> {
@@ -72,9 +154,7 @@ export class AttendanceService {
 
   async getKioskLogs(employeeId: string, date: string): Promise<IAttendance[]> {
     // Returns logs for a specific employee on a specific date using IST boundaries (+05:30)
-    const [y, m, d] = date.split('-').map(Number);
-    const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
-    const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
+    const { startOfDay, endOfDay } = this.getIstDayBounds(date);
 
     return await Attendance.find({
       employeeId,
@@ -184,10 +264,32 @@ export class AttendanceService {
     }
     const saved = await attendance.save();
 
-    // Sync edit with PayrollRecord timesheet and recalculate bonus
+    // Sync edit with PayrollRecord timesheet using a single pass when the day hasn't changed
     try {
-      await PayrollService.syncDeletePunchFromTimesheet(attendance.employeeId.toString(), attendance.type, oldTimestamp);
-      await PayrollService.syncPunchToTimesheet(attendance.employeeId.toString(), attendance.type, newTimestamp);
+      const oldDay = this.getIstDayBounds(oldTimestamp);
+      const newDay = this.getIstDayBounds(newTimestamp);
+      if (oldDay.dateStr === newDay.dateStr) {
+        const sortOrder = attendance.type === 'IN' ? 1 : -1;
+        const resolved = await Attendance.findOne({
+          employeeId: attendance.employeeId,
+          type: attendance.type,
+          timestamp: { $gte: newDay.startOfDay, $lte: newDay.endOfDay }
+        })
+          .sort({ timestamp: sortOrder })
+          .select('timestamp')
+          .lean();
+        if (resolved?.timestamp) {
+          await PayrollService.syncPunchToTimesheet(
+            attendance.employeeId.toString(),
+            attendance.type,
+            resolved.timestamp,
+            { replaceExisting: true }
+          );
+        }
+      } else {
+        await PayrollService.syncDeletePunchFromTimesheet(attendance.employeeId.toString(), attendance.type, oldTimestamp);
+        await PayrollService.syncPunchToTimesheet(attendance.employeeId.toString(), attendance.type, newTimestamp);
+      }
     } catch (e) {
       console.error('Failed to sync editPunch with PayrollRecord timesheet:', e);
     }

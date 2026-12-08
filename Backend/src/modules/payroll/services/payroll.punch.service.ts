@@ -1,33 +1,60 @@
 import { PayrollPeriod, PayrollRecord, IPayrollPeriod, IPayrollRecord, ITimesheetEntry } from '../../../models/Payroll';
 import Attendance from '../../../models/Attendance';
-import Employee, { IEmployee } from '../../../models/Employee';
+import Employee from '../../../models/Employee';
 import { BonusService } from '../bonus.service';
 import { LoanService } from '../../loans/loan.service';
-import { PayrollCalculator } from './payroll.calculator';
+import { EmployeeSalaryProfile, PayrollCalculator } from './payroll.calculator';
+
+const PUNCH_SYNC_EMPLOYEE_FIELDS =
+    '_id shift_start_time shift_end_time per_day_salary base_salary break_time salary_history';
 
 /**
  * Service dedicated to projecting physical/biometric punch events onto timesheets.
  * Recomputes period totals, loan EMI, bonus, and net pay so DB stays in sync.
  */
 export class PayrollPunchService {
+    private static formatIstDate(date: Date): string {
+        return new Date(date.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+    }
+
     /**
      * Recomputes timesheet earnings, net_pay, loan deductions, and bonus fields for a record
      * after biometric/kiosk punch mutations.
      */
     private static async recalculateAndPersistRecord(
         rec: IPayrollRecord,
-        employee: IEmployee,
+        employee: EmployeeSalaryProfile & { _id: { toString(): string } },
         period: IPayrollPeriod
     ): Promise<void> {
         const employeeId = employee._id.toString();
 
-        let loanEmiAmount = rec.loan_emi_amount || 0;
-        try {
-            const ledger = await LoanService.getOrInitLedger(employeeId, period.start_date, period.end_date);
-            loanEmiAmount = ledger ? ledger.deductionAmount : 0;
-        } catch (loanError) {
-            console.error('[PayrollPunchService.recalculateAndPersistRecord] Loan lookup failed, keeping existing EMI:', loanError);
-        }
+        // Compute pure timesheet earnings first so Loan EMI and Bonus lookups run in parallel
+        const preTotals = PayrollCalculator.calculateRecordTotals(
+            employee,
+            {
+                timesheet: rec.timesheet || [],
+                advance_entries: rec.advance_entries || [],
+                loan_emi_amount: 0,
+                manual_additions: rec.manual_additions || 0,
+                manual_deductions: rec.manual_deductions || 0
+            },
+            period.start_date
+        );
+
+        const [loanEmiAmount, bonusStats] = await Promise.all([
+            LoanService.getOrInitLedger(employeeId, period.start_date, period.end_date)
+                .then((ledger) => (ledger ? ledger.deductionAmount : 0))
+                .catch((loanError) => {
+                    console.error('[PayrollPunchService.recalculateAndPersistRecord] Loan lookup failed, keeping existing EMI:', loanError);
+                    return rec.loan_emi_amount || 0;
+                }),
+            BonusService.calculateBonusForRecord(
+                employeeId,
+                period.start_date,
+                preTotals.processedTimesheet,
+                preTotals.totalBasicPay || 0
+            )
+        ]);
 
         const totals = PayrollCalculator.calculateRecordTotals(
             employee,
@@ -50,13 +77,6 @@ export class PayrollPunchService {
         rec.total_additions = totals.totalAdditions;
         rec.total_deductions = totals.totalDeductions;
         rec.net_pay = totals.netPay;
-
-        const bonusStats = await BonusService.calculateBonusForRecord(
-            employeeId,
-            period.start_date,
-            totals.processedTimesheet,
-            rec.base_salary || 0
-        );
         rec.total_present_days_till_date = bonusStats.totalPresentDaysTillDate;
         rec.bonus_amount_till_date = bonusStats.bonusAmountTillDate;
 
@@ -101,62 +121,64 @@ export class PayrollPunchService {
     public static async syncPunchToTimesheet(
         employeeId: string,
         punchType: 'IN' | 'OUT',
-        punchTimestamp: Date
+        punchTimestamp: Date,
+        options?: { replaceExisting?: boolean }
     ): Promise<void> {
         try {
-            const employee = await Employee.findById(employeeId);
-            if (!employee) return;
-
-            const istTime = new Date(punchTimestamp.getTime() + (5.5 * 3600 * 1000));
+            const istTime = new Date(punchTimestamp.getTime() + 5.5 * 3600 * 1000);
             const dateStr = istTime.toISOString().split('T')[0];
             const hours = String(istTime.getUTCHours()).padStart(2, '0');
             const mins = String(istTime.getUTCMinutes()).padStart(2, '0');
             const timeStr = `${hours}:${mins}`;
 
-            // Find existing payroll records for this employee
-            const records = await PayrollRecord.find({ employee_id: employeeId })
-                .populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id');
-
-            const seenPeriodIds = new Set<string>();
-            const matchingTargets: Array<{ rec: IPayrollRecord; period: IPayrollPeriod }> = [];
-
-            for (const rec of records) {
-                const period = rec.payroll_period_id;
-                if (!period) continue;
-                seenPeriodIds.add(period._id.toString());
-
-                const pStartStr = new Date(period.start_date.getTime() + (5.5 * 3600 * 1000)).toISOString().split('T')[0];
-                const pEndStr = new Date(period.end_date.getTime() + (5.5 * 3600 * 1000)).toISOString().split('T')[0];
-
-                if (dateStr >= pStartStr && dateStr <= pEndStr && period.status !== 'PAID') {
-                    matchingTargets.push({ rec: rec as unknown as IPayrollRecord, period });
-                }
-            }
-
-            // Ensure any OPEN period covering this punch date has a PayrollRecord for the employee
+            // Query window ±1 day around UTC date to absorb IST midnight offset on stored boundaries
             const punchDateUtc = new Date(dateStr);
-            const openPeriodsCoveringPunch = await PayrollPeriod.find({
-                status: { $ne: 'PAID' },
-                start_date: { $lte: punchDateUtc },
-                end_date: { $gte: punchDateUtc }
+            const dayMinusOne = new Date(punchDateUtc.getTime() - 24 * 3600 * 1000);
+            const dayPlusOne = new Date(punchDateUtc.getTime() + 24 * 3600 * 1000);
+
+            const [employee, candidatePeriods] = await Promise.all([
+                Employee.findById(employeeId).select(PUNCH_SYNC_EMPLOYEE_FIELDS).lean(),
+                PayrollPeriod.find({
+                    status: { $ne: 'PAID' },
+                    start_date: { $lte: dayPlusOne },
+                    end_date: { $gte: dayMinusOne }
+                })
+            ]);
+
+            if (!employee) return;
+
+            const matchingPeriods = candidatePeriods.filter((period) => {
+                const pStartStr = this.formatIstDate(period.start_date);
+                const pEndStr = this.formatIstDate(period.end_date);
+                return dateStr >= pStartStr && dateStr <= pEndStr;
             });
 
-            for (const period of openPeriodsCoveringPunch) {
-                if (seenPeriodIds.has(period._id.toString())) continue;
-                const created = await PayrollRecord.create({
-                    payroll_period_id: period._id,
-                    employee_id: employeeId,
-                    base_salary: 0,
-                    total_additions: 0,
-                    total_deductions: 0,
-                    net_pay: 0,
-                    status: 'DRAFT',
-                    timesheet: this.buildEmptyTimesheet(period)
-                });
-                matchingTargets.push({ rec: created, period });
-            }
+            if (matchingPeriods.length === 0) return;
 
-            for (const { rec, period } of matchingTargets) {
+            const periodIds = matchingPeriods.map((p) => p._id);
+            const existingRecords = await PayrollRecord.find({
+                employee_id: employeeId,
+                payroll_period_id: { $in: periodIds }
+            });
+            const recordByPeriodId = new Map<string, IPayrollRecord>(
+                existingRecords.map((r) => [r.payroll_period_id.toString(), r])
+            );
+
+            for (const period of matchingPeriods) {
+                let rec = recordByPeriodId.get(period._id.toString());
+                if (!rec) {
+                    rec = await PayrollRecord.create({
+                        payroll_period_id: period._id,
+                        employee_id: employeeId,
+                        base_salary: 0,
+                        total_additions: 0,
+                        total_deductions: 0,
+                        net_pay: 0,
+                        status: 'DRAFT',
+                        timesheet: this.buildEmptyTimesheet(period)
+                    });
+                }
+
                 let timesheet = rec.timesheet || [];
                 if (timesheet.length === 0) {
                     timesheet = this.buildEmptyTimesheet(period);
@@ -184,12 +206,22 @@ export class PayrollPunchService {
                 }
 
                 if (punchType === 'IN') {
-                    if (!targetDay.startTime || timeStr < targetDay.startTime) {
+                    if (options?.replaceExisting) {
+                        if (targetDay.startTime !== timeStr) {
+                            targetDay.startTime = timeStr;
+                            updated = true;
+                        }
+                    } else if (!targetDay.startTime || timeStr < targetDay.startTime) {
                         targetDay.startTime = timeStr;
                         updated = true;
                     }
                 } else if (punchType === 'OUT') {
-                    if (!targetDay.endTime || timeStr > targetDay.endTime) {
+                    if (options?.replaceExisting) {
+                        if (targetDay.endTime !== timeStr) {
+                            targetDay.endTime = timeStr;
+                            updated = true;
+                        }
+                    } else if (!targetDay.endTime || timeStr > targetDay.endTime) {
                         targetDay.endTime = timeStr;
                         updated = true;
                     }
@@ -197,7 +229,11 @@ export class PayrollPunchService {
 
                 if (updated) {
                     rec.timesheet = timesheet;
-                    await this.recalculateAndPersistRecord(rec, employee, period);
+                    await this.recalculateAndPersistRecord(
+                        rec,
+                        employee as unknown as EmployeeSalaryProfile & { _id: { toString(): string } },
+                        period
+                    );
                 }
             }
         } catch (e) {
@@ -215,7 +251,7 @@ export class PayrollPunchService {
         punchTimestamp: Date
     ): Promise<void> {
         try {
-            const employee = await Employee.findById(employeeId);
+            const employee = await Employee.findById(employeeId).select(PUNCH_SYNC_EMPLOYEE_FIELDS).lean();
             if (!employee) return;
 
             const istTime = new Date(punchTimestamp.getTime() + (5.5 * 3600 * 1000));
@@ -225,10 +261,28 @@ export class PayrollPunchService {
             const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - (5.5 * 3600 * 1000));
             const endOfDay = new Date(startOfDay.getTime() + (24 * 3600 * 1000) - 1);
 
-            const remainingPunches = await Attendance.find({
-                employeeId,
-                timestamp: { $gte: startOfDay, $lte: endOfDay }
-            }).sort({ timestamp: 1 });
+            const punchDateUtc = new Date(dateStr);
+            const dayMinusOne = new Date(punchDateUtc.getTime() - 24 * 3600 * 1000);
+            const dayPlusOne = new Date(punchDateUtc.getTime() + 24 * 3600 * 1000);
+
+            const [remainingPunches, candidatePeriods] = await Promise.all([
+                Attendance.find({
+                    employeeId,
+                    timestamp: { $gte: startOfDay, $lte: endOfDay }
+                }).sort({ timestamp: 1 }).lean(),
+                PayrollPeriod.find({
+                    status: { $ne: 'PAID' },
+                    start_date: { $lte: dayPlusOne },
+                    end_date: { $gte: dayMinusOne }
+                })
+            ]);
+
+            const matchingPeriods = candidatePeriods.filter((period) => {
+                const pStartStr = this.formatIstDate(period.start_date);
+                const pEndStr = this.formatIstDate(period.end_date);
+                return dateStr >= pStartStr && dateStr <= pEndStr;
+            });
+            if (matchingPeriods.length === 0) return;
 
             let earliestIn = '';
             let latestOut = '';
@@ -245,11 +299,16 @@ export class PayrollPunchService {
                 }
             });
 
-            const records = await PayrollRecord.find({ employee_id: employeeId })
-                .populate<{ payroll_period_id: IPayrollPeriod }>('payroll_period_id');
+            const periodMap = new Map<string, IPayrollPeriod>(
+                matchingPeriods.map((p) => [p._id.toString(), p])
+            );
+            const records = await PayrollRecord.find({
+                employee_id: employeeId,
+                payroll_period_id: { $in: matchingPeriods.map((p) => p._id) }
+            });
 
             for (const rec of records) {
-                const period = rec.payroll_period_id;
+                const period = periodMap.get(rec.payroll_period_id.toString());
                 if (!period || !rec.timesheet || period.status === 'PAID') continue;
 
                 let updated = false;
@@ -266,7 +325,11 @@ export class PayrollPunchService {
                 });
 
                 if (updated) {
-                    await this.recalculateAndPersistRecord(rec as unknown as IPayrollRecord, employee, period);
+                    await this.recalculateAndPersistRecord(
+                        rec,
+                        employee as unknown as EmployeeSalaryProfile & { _id: { toString(): string } },
+                        period
+                    );
                 }
             }
         } catch (e) {

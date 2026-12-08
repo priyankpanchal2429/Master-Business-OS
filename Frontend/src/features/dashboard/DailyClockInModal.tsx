@@ -22,7 +22,7 @@ export interface AttendanceEmployeeSummary {
 interface DailyClockInModalProps {
     employee: AttendanceEmployeeSummary | null;
     onClose: () => void;
-    onSaved: () => void | Promise<void>;
+    onSaved: (employeeId: string, clockInTimeHHmm: string) => void;
 }
 
 const PRESET_TIMES = ['08:30', '09:00', '09:30'] as const;
@@ -95,7 +95,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
             setSaving(true);
             setErrorMsg(null);
             const result = await upsertEmployeeClockIn(employee.id, clean, todayIso);
-            await onSaved();
+            onSaved(employee.id, clean);
             showToast(
                 result.mode === 'updated'
                     ? `Updated ${employee.name}'s clock-in to ${clean} (synced to Payroll)`

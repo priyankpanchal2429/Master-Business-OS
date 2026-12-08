@@ -5,10 +5,13 @@ import {
     addDaysIso,
     buildCustomHolidayMap,
     buildMonthGridCells,
+    buildOrderColorMap,
     computeProductionCalendarSummary,
     formatDisplayDate,
     formatShortDate,
+    getOrderColorTheme,
     getOrderCountdown,
+    ORDER_COLOR_PALETTE,
     orderCoversDate,
     resolveDayHolidays,
     resolveHolidayVisualStyle,
@@ -101,6 +104,8 @@ export const ProductionCalendarWidget: React.FC = () => {
     );
 
     const customHolidayMap = useMemo(() => buildCustomHolidayMap(holidays), [holidays]);
+
+    const orderColorMap = useMemo(() => buildOrderColorMap(orders), [orders]);
 
     const summary = useMemo(
         () => computeProductionCalendarSummary(orders, todayStr, customHolidayMap),
@@ -490,9 +495,14 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     const dayOrders = orders.filter((order) =>
                                         orderCoversDate(order, cell.dateStr)
                                     );
-                                    const activeSpanOrders = dayOrders.filter(
-                                        (o) => o.status === 'ACTIVE'
-                                    );
+                                    const activeSpanOrders = dayOrders
+                                        .filter((o) => o.status === 'ACTIVE')
+                                        .sort((a, b) => {
+                                            if (a.start_date !== b.start_date) {
+                                                return a.start_date.localeCompare(b.start_date);
+                                            }
+                                            return a._id.localeCompare(b._id);
+                                        });
                                     const dueHereOrders = dayOrders.filter(
                                         (o) => o.expected_completion_date === cell.dateStr
                                     );
@@ -528,8 +538,6 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         cellBg = holidayTheme.cellBgClass;
                                     } else if (holidayInfo.isSunday) {
                                         cellBg = 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/60 dark:border-rose-900/40';
-                                    } else if (activeSpanOrders.length > 0) {
-                                        cellBg = 'bg-orange-50/50 dark:bg-orange-950/20 border-orange-200/70 dark:border-orange-900/45';
                                     }
 
                                     const tooltipParts: string[] = [];
@@ -615,24 +623,68 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 )}
 
                                                 {activeSpanOrders.length > 0 && (
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span
-                                                            className={`h-[3px] flex-1 rounded-full ${
-                                                                isToday
-                                                                    ? 'bg-orange-400 dark:bg-orange-300'
-                                                                    : 'bg-orange-500 dark:bg-orange-400'
-                                                            }`}
-                                                        />
-                                                        <span
-                                                            className={`text-[10px] font-extrabold leading-none ${
-                                                                isToday
-                                                                    ? 'text-orange-200 dark:text-orange-100'
-                                                                    : 'text-orange-600 dark:text-orange-300'
-                                                            }`}
-                                                        >
-                                                            {activeSpanOrders.length}
-                                                        </span>
-                                                    </div>
+                                                    <>
+                                                        {/* Desktop/Tablet: Named color-coded order pills */}
+                                                        <div className="hidden sm:flex flex-col gap-1">
+                                                            {activeSpanOrders.slice(0, 2).map((order) => {
+                                                                const theme = getOrderColorTheme(orderColorMap, order._id);
+                                                                const isDueThisDay = order.expected_completion_date === cell.dateStr;
+                                                                return (
+                                                                    <div
+                                                                        key={order._id}
+                                                                        className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold leading-tight ${
+                                                                            isToday ? theme.onTodayPillClass : theme.pillClass
+                                                                        }`}
+                                                                    >
+                                                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${theme.dotClass}`} />
+                                                                        <span className="truncate flex-1">{order.customer_name}</span>
+                                                                        {isDueThisDay && (
+                                                                            <span className="text-[8px] font-black uppercase tracking-tight opacity-80 shrink-0">
+                                                                                Due
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                            {activeSpanOrders.length > 2 && (
+                                                                <span
+                                                                    className={`text-[10px] font-bold px-1 leading-none ${
+                                                                        isToday
+                                                                            ? 'text-white/90'
+                                                                            : 'text-slate-500 dark:text-slate-400'
+                                                                    }`}
+                                                                >
+                                                                    +{activeSpanOrders.length - 2} more
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Mobile: Distinct thick per-order colored pill strips */}
+                                                        <div className="flex sm:hidden items-center gap-1">
+                                                            <div className="flex flex-col gap-0.5 flex-1">
+                                                                {activeSpanOrders.slice(0, 3).map((order) => {
+                                                                    const theme = getOrderColorTheme(orderColorMap, order._id);
+                                                                    return (
+                                                                        <span
+                                                                            key={order._id}
+                                                                            className={`h-1.5 w-full rounded-full ${theme.chipBarClass} ${
+                                                                                isToday ? 'ring-1 ring-white/90' : ''
+                                                                            }`}
+                                                                        />
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                            {activeSpanOrders.length > 3 && (
+                                                                <span
+                                                                    className={`text-[9px] font-extrabold leading-none ${
+                                                                        isToday ? 'text-white' : 'text-slate-600 dark:text-slate-300'
+                                                                    }`}
+                                                                >
+                                                                    +{activeSpanOrders.length - 3}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </>
                                                 )}
                                             </div>
                                         </button>
@@ -648,8 +700,15 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 Today
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="w-3.5 h-[3px] rounded-full bg-orange-500 dark:bg-orange-400" />
-                                Schedule
+                                <span className="inline-flex items-center -space-x-1">
+                                    {ORDER_COLOR_PALETTE.slice(0, 3).map((c) => (
+                                        <span
+                                            key={c.key}
+                                            className={`w-2.5 h-2.5 rounded-full ring-1 ring-white dark:ring-dark-card ${c.dotClass}`}
+                                        />
+                                    ))}
+                                </span>
+                                Orders (Color-coded)
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-black uppercase">
@@ -701,6 +760,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                         ) : rightPanelMode === 'DETAIL' && selectedOrder ? (
                             <ProductionOrderDetailPanel
                                 order={selectedOrder}
+                                orderColorTheme={getOrderColorTheme(orderColorMap, selectedOrder._id)}
                                 todayStr={todayStr}
                                 customHolidayMap={customHolidayMap}
                                 onBack={() => {
@@ -802,6 +862,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         {selectedDateOrders.map(({ order, countdown }) => {
                                             const isDueOnSelected =
                                                 order.expected_completion_date === selectedDateStr;
+                                            const orderColor = getOrderColorTheme(orderColorMap, order._id);
                                             return (
                                                 <button
                                                     key={order._id}
@@ -811,6 +872,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                 >
                                                     <div className="min-w-0">
                                                         <div className="flex items-center gap-2">
+                                                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${orderColor.dotClass}`} />
                                                             <span className="text-sm font-bold text-gray-900 dark:text-dark-text truncate">
                                                                 {order.customer_name}
                                                             </span>
@@ -894,7 +956,9 @@ export const ProductionCalendarWidget: React.FC = () => {
                                     </div>
                                 ) : (
                                     <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
-                                        {filteredListOrders.map(({ order, countdown }) => (
+                                        {filteredListOrders.map(({ order, countdown }) => {
+                                            const orderColor = getOrderColorTheme(orderColorMap, order._id);
+                                            return (
                                             <button
                                                 key={order._id}
                                                 type="button"
@@ -905,8 +969,9 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             >
                                                 <div className="flex items-start justify-between gap-2.5">
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-primary dark:group-hover:text-blue-400 transition-colors">
-                                                            {order.customer_name}
+                                                        <p className="text-sm font-bold text-gray-900 dark:text-dark-text truncate group-hover:text-primary dark:group-hover:text-blue-400 transition-colors flex items-center gap-2">
+                                                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${orderColor.dotClass}`} />
+                                                            <span className="truncate">{order.customer_name}</span>
                                                         </p>
                                                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                                                             {order.location && (
@@ -953,7 +1018,8 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     </div>
                                                 </div>
                                             </button>
-                                        ))}
+                                        );
+                                        })}
                                     </div>
                                 )}
                             </>

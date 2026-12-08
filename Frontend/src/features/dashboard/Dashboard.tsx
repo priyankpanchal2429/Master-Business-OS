@@ -468,7 +468,32 @@ export const Dashboard: React.FC = () => {
             <DailyClockInModal
                 employee={clockInTarget}
                 onClose={() => setClockInTarget(null)}
-                onSaved={fetchStats}
+                onSaved={(employeeId, savedTimeHHmm) => {
+                    // Apply immediate optimistic UI update so modal closes without waiting on full dashboard analytics
+                    setAttendanceStats(prev => {
+                        const updatedDetails = prev.details
+                            .map(emp =>
+                                emp.id === employeeId
+                                    ? { ...emp, status: 'Present', punchIn: savedTimeHHmm }
+                                    : emp
+                            )
+                            .sort((a, b) => Number(b.status === 'Present') - Number(a.status === 'Present'));
+                        const presentCount = updatedDetails.filter(emp => emp.status === 'Present').length;
+                        const nextStats = {
+                            ...prev,
+                            present: presentCount,
+                            absent: Math.max(0, updatedDetails.length - presentCount),
+                            details: updatedDetails
+                        };
+                        try {
+                            localStorage.setItem('dashboard_attendanceStats', JSON.stringify(nextStats));
+                        } catch {
+                            // storage quota safe
+                        }
+                        return nextStats;
+                    });
+                    void fetchStats();
+                }}
             />
         </div>
     );
