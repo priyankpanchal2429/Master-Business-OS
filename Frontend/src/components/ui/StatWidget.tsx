@@ -14,55 +14,55 @@ const THEME_STYLES = {
     emerald: {
         bg: 'bg-emerald-500',
         ring: 'ring-emerald-50',
-        iconBg: 'bg-emerald-500',
+        iconBg: 'bg-emerald-500/20 group-hover:bg-emerald-500/30',
         iconColor: 'text-emerald-600'
     },
     red: {
         bg: 'bg-red-500',
         ring: 'ring-red-50',
-        iconBg: 'bg-red-500',
+        iconBg: 'bg-red-500/20 group-hover:bg-red-500/30',
         iconColor: 'text-red-600'
     },
     pink: {
         bg: 'bg-pink-500',
         ring: 'ring-pink-50',
-        iconBg: 'bg-pink-500',
+        iconBg: 'bg-pink-500/20 group-hover:bg-pink-500/30',
         iconColor: 'text-pink-600'
     },
     indigo: {
         bg: 'bg-indigo-500',
         ring: 'ring-indigo-50',
-        iconBg: 'bg-indigo-500',
+        iconBg: 'bg-indigo-500/20 group-hover:bg-indigo-500/30',
         iconColor: 'text-indigo-600'
     },
     blue: {
         bg: 'bg-blue-500',
         ring: 'ring-blue-50',
-        iconBg: 'bg-blue-500',
+        iconBg: 'bg-blue-500/20 group-hover:bg-blue-500/30',
         iconColor: 'text-blue-600'
     },
     purple: {
         bg: 'bg-purple-500',
         ring: 'ring-purple-50',
-        iconBg: 'bg-purple-500',
+        iconBg: 'bg-purple-500/20 group-hover:bg-purple-500/30',
         iconColor: 'text-purple-600'
     },
     green: {
         bg: 'bg-green-500',
         ring: 'ring-green-50',
-        iconBg: 'bg-green-500',
+        iconBg: 'bg-green-500/20 group-hover:bg-green-500/30',
         iconColor: 'text-green-600'
     },
     yellow: {
         bg: 'bg-yellow-500',
         ring: 'ring-yellow-50',
-        iconBg: 'bg-yellow-500',
+        iconBg: 'bg-yellow-500/20 group-hover:bg-yellow-500/30',
         iconColor: 'text-yellow-600'
     },
     gray: {
         bg: 'bg-gray-400',
         ring: 'ring-gray-50',
-        iconBg: 'bg-gray-400',
+        iconBg: 'bg-gray-400/20 group-hover:bg-gray-400/30',
         iconColor: 'text-gray-600'
     },
 };
@@ -89,8 +89,8 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ label, value, icon: Icon
                         {label}
                     </span>
                     <div className={`
-                        p-3 rounded-2xl ${styles.iconBg} bg-opacity-20 ${styles.iconColor} 
-                        group-hover:scale-110 group-hover:bg-opacity-30 transition-all duration-300
+                        p-3 rounded-2xl ${styles.iconBg} ${styles.iconColor} 
+                        group-hover:scale-110 transition-all duration-300
                         shadow-sm
                     `}>
                         <Icon className="w-5 h-5 drop-shadow-lg" strokeWidth={2.5} />

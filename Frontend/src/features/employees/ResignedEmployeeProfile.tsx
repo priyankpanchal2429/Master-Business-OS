@@ -1,11 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { GlassCard } from '../../components/ui/GlassCard';
-import { Icons } from '../../components/Icons';
-import { LazyAvatar } from '../../components/ui/LazyAvatar';
-import { getSettlement, getArchiveStats, getEmployeeAttendanceHistory, getEmployeePayslipsHistory, getPayrollRecord } from '../payroll/payroll.service';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+    RiBankCardLine,
+    RiCalendarCheckLine,
+    RiDownload2Line,
+    RiErrorWarningLine,
+    RiEyeLine,
+    RiFileList3Line,
+    RiFileTextLine,
+    RiFolderLine,
+    RiLockLine,
+    RiMailLine,
+    RiMapPinLine,
+    RiMoneyRupeeCircleLine,
+    RiPhoneLine,
+    RiTimeLine,
+    RiWallet3Line,
+} from '@remixicon/react';
+import { StatCards, type Stat } from '@/components/application/dashboard/stat-cards';
+import { Chip } from '@/components/base/badges/chip';
+import { Button } from '@/components/base/buttons/button';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/base/modal/modal';
+import { ProgressBar } from '@/components/base/progress/progress';
+import { Skeleton } from '@/components/base/skeleton/skeleton';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableColumn,
+    TableHeader,
+    TableRow,
+} from '@/components/base/table/table';
+import { Tab, TabList, Tabs } from '@/components/base/tabs/tabs';
+import { LazyAvatar } from '@/components/ui/LazyAvatar';
+import { formatIndianDate } from '@/utils/dateUtils';
+import {
+    getArchiveStats,
+    getEmployeeAttendanceHistory,
+    getEmployeePayslipsHistory,
+    getPayrollRecord,
+    getSettlement,
+} from '../payroll/payroll.service';
 import { PayslipModal } from '../payroll/PayslipModal';
 import { isDayPresent } from '../payroll/salary-utils';
-import { formatIndianDate } from '../../utils/dateUtils';
 import { useArchiveGenerator } from './hooks/useArchiveGenerator';
 
 interface SettlementData {
@@ -46,87 +82,64 @@ interface ResignedEmployeeProfileProps {
     onClose: () => void;
 }
 
-export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = ({ employee, onClose }) => {
-    const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'payroll' | 'settlement' | 'documents'>('overview');
+type ArchiveTab = 'overview' | 'attendance' | 'payroll' | 'settlement' | 'documents';
+
+/** BoardUI Resigned Archive dialog supporting light/dark semantic tokens, tabs, stats, and PDF export. */
+export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = ({
+    employee,
+    onClose,
+}) => {
+    const [activeTab, setActiveTab] = useState<ArchiveTab>('overview');
     const [settlementData, setSettlementData] = useState<SettlementData | null>(null);
     const [archiveStats, setArchiveStats] = useState<ArchiveStats | null>(null);
     const [loadingSettlement, setLoadingSettlement] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // History Data
     const [attendanceHistory, setAttendanceHistory] = useState<any[]>([]);
     const [payslipHistory, setPayslipHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [viewingPayslipRecord, setViewingPayslipRecord] = useState<any | null>(null);
 
-    const handleViewPayslip = async (recordId: string) => {
-        try {
-            const res = await getPayrollRecord(recordId);
-            if (res.success) {
-                const raw = res.data;
-                // Backend populates employee_id and payroll_period_id as objects.
-                // PayslipModal expects flat fields — normalize here to avoid modal breakage.
-                const empObj: any = raw.employee_id || {};
-                const periodObj: any = raw.payroll_period_id || {};
-                const normalized = {
-                    ...raw,
-                    // Flatten employee fields
-                    employee_id: empObj._id || empObj.id || raw.employee_id,
-                    first_name: empObj.first_name || raw.first_name || '',
-                    last_name: empObj.last_name || raw.last_name || '',
-                    job_title: empObj.job_title || raw.job_title || '',
-                    department: empObj.department || raw.department || '',
-                    mobile_number: empObj.mobile_number || raw.mobile_number || '',
-                    // Flatten period fields
-                    period_start: periodObj.start_date || raw.period_start || '',
-                    period_end: periodObj.end_date || raw.period_end || '',
-                    // Keep the original period object for the periodLabel computation below
-                    payroll_period_id: periodObj,
-                };
-                setViewingPayslipRecord(normalized);
-            }
-        } catch (err) {
-            console.error("Failed to load payslip record", err);
-        }
-    };
-
-    // Archive Generator Hook
     const { generateArchive, isGenerating } = useArchiveGenerator();
     const [progress, setProgress] = useState<{ value: number; status: string } | null>(null);
 
     useEffect(() => {
-        // Fetch Archive Stats on mount
+        let mounted = true;
         const fetchStats = async () => {
             try {
                 const res = await getArchiveStats(employee.id);
-                if (res.success) {
+                if (mounted && res.success) {
                     setArchiveStats(res.data);
                 }
-            } catch (err: any) {
-                console.error("Failed to load archive stats", err);
-                // Don't block UI for stats failure
+            } catch (err) {
+                console.error('Failed to load archive stats', err);
             }
         };
         fetchStats();
+        return () => {
+            mounted = false;
+        };
     }, [employee.id]);
 
     useEffect(() => {
         let mounted = true;
         if (activeTab === 'settlement' && !settlementData) {
             const fetchSettlement = async () => {
-                if (mounted) {
-                    setLoadingSettlement(true);
-                    setError(null);
-                }
+                setLoadingSettlement(true);
+                setError(null);
                 try {
                     const res = await getSettlement(employee.id);
                     if (mounted && res.success) {
                         setSettlementData(res.data);
                     }
                 } catch (err: any) {
-                    console.error("Failed to load settlement", err);
+                    console.error('Failed to load settlement', err);
                     if (mounted) {
-                        setError(err.response?.data?.message || err.message || "Failed to load settlement data");
+                        setError(
+                            err.response?.data?.message ||
+                                err.message ||
+                                'Failed to load settlement data',
+                        );
                     }
                 } finally {
                     if (mounted) setLoadingSettlement(false);
@@ -134,10 +147,11 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
             };
             fetchSettlement();
         }
-        return () => { mounted = false; };
+        return () => {
+            mounted = false;
+        };
     }, [activeTab, employee.id, settlementData]);
 
-    // Fetch History Data
     useEffect(() => {
         let mounted = true;
         const fetchHistory = async () => {
@@ -146,413 +160,535 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                 try {
                     const res = await getEmployeeAttendanceHistory(employee.id);
                     if (mounted && res.success) setAttendanceHistory(res.data);
-                } catch (err) { console.error(err); }
-                finally { if (mounted) setLoadingHistory(false); }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    if (mounted) setLoadingHistory(false);
+                }
             }
             if (activeTab === 'payroll' && payslipHistory.length === 0) {
                 setLoadingHistory(true);
                 try {
                     const res = await getEmployeePayslipsHistory(employee.id);
                     if (mounted && res.success) setPayslipHistory(res.data);
-                } catch (err) { console.error(err); }
-                finally { if (mounted) setLoadingHistory(false); }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    if (mounted) setLoadingHistory(false);
+                }
             }
         };
         fetchHistory();
-        return () => { mounted = false; };
+        return () => {
+            mounted = false;
+        };
     }, [activeTab, employee.id, attendanceHistory.length, payslipHistory.length]);
+
+    const handleViewPayslip = async (recordId: string) => {
+        try {
+            const res = await getPayrollRecord(recordId);
+            if (res.success) {
+                const raw = res.data;
+                const empObj: any = raw.employee_id || {};
+                const periodObj: any = raw.payroll_period_id || {};
+                setViewingPayslipRecord({
+                    ...raw,
+                    employee_id: empObj._id || empObj.id || raw.employee_id,
+                    first_name: empObj.first_name || raw.first_name || '',
+                    last_name: empObj.last_name || raw.last_name || '',
+                    job_title: empObj.job_title || raw.job_title || '',
+                    department: empObj.department || raw.department || '',
+                    mobile_number: empObj.mobile_number || raw.mobile_number || '',
+                    period_start: periodObj.start_date || raw.period_start || '',
+                    period_end: periodObj.end_date || raw.period_end || '',
+                    payroll_period_id: periodObj,
+                });
+            }
+        } catch (err) {
+            console.error('Failed to load payslip record', err);
+        }
+    };
 
     const handleDownloadArchive = async () => {
         setProgress({ value: 0, status: 'Starting...' });
         await generateArchive({
             employeeId: employee.id,
-            employeeName: `${employee.first_name} ${employee.last_name}`,
-            onProgress: (val, status) => setProgress({ value: val, status })
+            employeeName: `${employee.first_name} ${employee.last_name}`.trim(),
+            onProgress: (val, status) => setProgress({ value: val, status }),
         });
         setTimeout(() => setProgress(null), 2000);
     };
 
-    // Derived Dates
-    const joinDate = new Date(employee.date_of_joining || employee.createdAt || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const resignDate = employee.resign_date ? new Date(employee.resign_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+    const fullName = `${employee.first_name} ${employee.last_name}`.trim();
+    const joinDate = formatIndianDate(employee.date_of_joining || employee.createdAt);
+    const resignDate = formatIndianDate(employee.resign_date);
+    const isLocked = Boolean(archiveStats?.archiveLocked);
 
-    const isLocked = archiveStats?.archiveLocked;
+    const summaryStats = useMemo<Stat[]>(
+        () => [
+            {
+                icon: RiFileTextLine,
+                label: 'Payslips',
+                value: String(archiveStats?.totalPayslips ?? 0),
+                delta: 'Records',
+                deltaColor: 'neutral',
+            },
+            {
+                icon: RiMoneyRupeeCircleLine,
+                label: 'Total earnings',
+                value: `₹${(archiveStats?.totalEarnings ?? 0).toLocaleString('en-IN')}`,
+                delta: 'Lifetime',
+                deltaColor: 'lime',
+            },
+            {
+                icon: RiTimeLine,
+                label: 'Overtime hours',
+                value: String(archiveStats?.totalOTHours ?? 0),
+                delta: 'Logged',
+                deltaColor: 'neutral',
+            },
+            {
+                icon: RiMapPinLine,
+                label: 'Site visits',
+                value: String(archiveStats?.totalSiteVisits ?? 0),
+                delta: 'Completed',
+                deltaColor: 'neutral',
+            },
+        ],
+        [archiveStats],
+    );
 
     return (
-        <div className="fixed inset-0 bg-black/95 backdrop-blur-xl flex items-center justify-center z-[100] p-4 lg:p-10 animate-in fade-in duration-300">
-            <div className="w-full max-w-7xl h-[95vh] flex flex-col bg-slate-900 rounded-3xl border border-white/10 shadow-2xl overflow-hidden relative">
-
-                {/* Visual Archive Tape */}
-                <div className="absolute top-0 left-0 right-0 h-2 bg-stripes-red z-50 opacity-50"></div>
-
-                {/* Header */}
-                <div className="relative p-8 pb-0 flex justify-between items-start z-10 shrink-0 bg-gradient-to-b from-red-950/30 to-transparent">
-                    <div className="flex items-center gap-8">
-                        <div className="relative group">
-                            <div className="absolute inset-0 bg-red-500 blur-2xl opacity-20 rounded-full group-hover:opacity-30 transition-opacity"></div>
-                            <LazyAvatar
-                                employeeId={employee.id}
-                                name={employee.first_name}
-                                className="w-28 h-28 rounded-2xl border-4 border-slate-900 shadow-2xl relative z-10 grayscale hover:grayscale-0 transition-all duration-500"
-                            />
-                            {isLocked && (
-                                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] font-black tracking-widest px-3 py-1 rounded-full border border-red-400 shadow-lg z-20 flex items-center gap-1 whitespace-nowrap">
-                                    <Icons.Lock className="w-3 h-3" /> LOCKED
+        <>
+            <Modal
+                isOpen={true}
+                onOpenChange={(open) => {
+                    if (!open && !viewingPayslipRecord) onClose();
+                }}
+                modalClassName="max-w-6xl"
+            >
+                {({ close }) => (
+                    <>
+                        <ModalHeader
+                            title={
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span>{fullName}</span>
+                                    <Chip variant="caption" color="rose">
+                                        Resigned archive
+                                    </Chip>
+                                    {isLocked && (
+                                        <Chip variant="caption" color="orange" className="gap-1">
+                                            <RiLockLine className="size-3" aria-hidden />
+                                            Locked
+                                        </Chip>
+                                    )}
                                 </div>
-                            )}
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-3 mb-2">
-                                <span className="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-bold uppercase tracking-wider">
-                                    Resigned Archive
-                                </span>
-                            </div>
-                            <h1 className="text-4xl font-black text-white tracking-tight">{employee.first_name} {employee.last_name}</h1>
-                            <p className="text-slate-400 font-medium mt-1 flex items-center gap-2">
-                                {employee.role || employee.job_title} <span className="w-1.5 h-1.5 rounded-full bg-slate-600"></span> {employee.department}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-4">
-                        <button
-                            onClick={onClose}
-                            className="w-10 h-10 rounded-xl bg-white dark:bg-dark-card/5 hover:bg-white/10 flex items-center justify-center transition-all hover:rotate-90 text-slate-400 hover:text-white"
+                            }
+                            description={`${employee.role || employee.job_title || 'Team member'} · ${employee.department || 'General'}`}
                         >
-                            <Icons.X className="w-6 h-6" />
-                        </button>
-
-                        {/* Download Archive Button */}
-                        <button
-                            onClick={handleDownloadArchive}
-                            disabled={isGenerating}
-                            className={`
-                                group relative overflow-hidden rounded-xl px-6 py-3 font-bold transition-all
-                                ${isGenerating ? 'bg-slate-700 cursor-wait' : 'bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text hover:bg-slate-200'}
-                            `}
-                        >
-                            {isGenerating ? (
-                                <div className="flex items-center gap-3">
-                                    <Icons.Loader className="w-4 h-4 animate-spin" />
-                                    <span>{progress?.status || 'Processing...'}</span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-3">
-                                    <Icons.Download className="w-4 h-4" />
-                                    <span>Download Full Archive</span>
-                                </div>
-                            )}
-                            {/* Progress Bar */}
-                            {isGenerating && (
-                                <div
-                                    className="absolute bottom-0 left-0 h-1 bg-red-500 transition-all duration-300"
-                                    style={{ width: `${progress?.value || 0}%` }}
-                                ></div>
-                            )}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Stats Grid */}
-                <div className="px-8 mt-8 grid grid-cols-4 gap-4 relative z-10 shrink-0">
-                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
-                                <Icons.FileText className="w-4 h-4" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-400 uppercase">Payslips</span>
-                        </div>
-                        <p className="text-2xl font-black text-white">{archiveStats?.totalPayslips || 0}</p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
-                                <Icons.DollarSign className="w-4 h-4" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-400 uppercase">Total Earnings</span>
-                        </div>
-                        <p className="text-2xl font-black text-white">₹ {(archiveStats?.totalEarnings || 0).toLocaleString()}</p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400">
-                                <Icons.Clock className="w-4 h-4" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-400 uppercase">Overtime Hours</span>
-                        </div>
-                        <p className="text-2xl font-black text-white">{archiveStats?.totalOTHours || 0}</p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white dark:bg-dark-card/5 border border-white/5">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 rounded-lg bg-purple-500/20 text-purple-400">
-                                <Icons.MapPin className="w-4 h-4" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-400 uppercase">Site Visits</span>
-                        </div>
-                        <p className="text-2xl font-black text-white">{archiveStats?.totalSiteVisits || 0}</p>
-                    </div>
-                </div>
-
-                {/* Tabs */}
-                <div className="px-8 mt-8 border-b border-white/5 flex gap-8 relative z-10 shrink-0">
-                    {[
-                        { id: 'overview', label: 'Overview', icon: Icons.Info },
-                        { id: 'attendance', label: 'Attendance Log', icon: Icons.Clock },
-                        { id: 'payroll', label: 'Payslip History', icon: Icons.FileCode },
-                        { id: 'settlement', label: 'Final Settlement', icon: Icons.Wallet },
-                        { id: 'documents', label: 'Documents', icon: Icons.File },
-                    ].map(tab => (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id as any)}
-                            className={`pb-4 text-sm font-bold flex items-center gap-2 transition-all relative ${activeTab === tab.id ? 'text-white' : 'text-slate-500 dark:text-dark-muted hover:text-slate-300'
-                                }`}
-                        >
-                            <tab.icon className={`w-4 h-4 ${activeTab === tab.id ? 'text-red-400' : ''}`} />
-                            {tab.label}
-                            {activeTab === tab.id && (
-                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-500 shadow-[0_-2px_8px_rgba(239,68,68,0.5)]"></div>
-                            )}
-                        </button>
-                    ))}
-                </div>
-
-                {/* Content Area */}
-                <div className="flex-1 overflow-y-auto p-8 relative z-0 scrollbar-hide">
-                    {activeTab === 'overview' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            {/* Resignation Details Card */}
-                            <GlassCard className="p-6 border-red-500/20 lg:col-span-2">
-                                <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                                    <Icons.List className="text-red-400" />
-                                    Resignation Details
-                                </h3>
-                                <div className="grid grid-cols-2 gap-8 mb-6">
-                                    <div>
-                                        <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Resignation Date</label>
-                                        <p className="text-lg font-medium text-white mt-1">{resignDate}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Joined</label>
-                                        <p className="text-lg font-medium text-white mt-1">{joinDate}</p>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase">Resignation Reason</label>
-                                    <div className="mt-2 p-4 rounded-xl bg-white dark:bg-dark-card/5 border border-white/5 text-slate-300 italic leading-relaxed">
-                                        "{employee.resignation_reason || 'No reason provided.'}"
-                                    </div>
-                                </div>
-                            </GlassCard>
-
-                            {/* Contact Info Card */}
-                            <GlassCard className="p-6 lg:col-span-1">
-                                <h3 className="text-lg font-bold text-white mb-6">Contact Information</h3>
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
-                                        <Icons.Mail className="text-blue-400 w-5 h-5" />
-                                        <div className="truncate">
-                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase">Email</p>
-                                            <p className="text-sm text-white truncate" title={employee.email}>{employee.email}</p>
+                            <div className="mt-3 flex flex-col gap-3">
+                                <div className="flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <LazyAvatar
+                                            employeeId={employee.id}
+                                            name={fullName}
+                                            size={48}
+                                            shape="circle"
+                                            className="rounded-full border border-border-button-default"
+                                        />
+                                        <div className="flex flex-col gap-0.5 text-caption-1-regular text-text-secondary">
+                                            <span>Joined: {joinDate}</span>
+                                            <span>Resigned: {resignDate}</span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
-                                        <Icons.Phone className="text-emerald-400 w-5 h-5" />
-                                        <div>
-                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase">Mobile</p>
-                                            <p className="text-sm text-white">{employee.mobile_number || '-'}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark-card/5">
-                                        <Icons.Landmark className="text-purple-400 w-5 h-5" />
-                                        <div className="break-words w-full">
-                                            <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase mb-1">Address</p>
-                                            <p className="text-xs text-white leading-relaxed">{employee.address || '-'}</p>
-                                        </div>
+
+                                    <div className="flex flex-col items-stretch gap-2 sm:items-end">
+                                        <Button
+                                            size="small"
+                                            leadingIcon={RiDownload2Line}
+                                            disabled={isGenerating}
+                                            onClick={handleDownloadArchive}
+                                        >
+                                            {isGenerating
+                                                ? progress?.status || 'Preparing archive...'
+                                                : 'Download full archive'}
+                                        </Button>
+                                        {isGenerating && (
+                                            <ProgressBar
+                                                aria-label="Archive export progress"
+                                                value={progress?.value ?? 0}
+                                                size="sm"
+                                                className="w-full sm:w-56"
+                                            />
+                                        )}
                                     </div>
                                 </div>
-                            </GlassCard>
-                        </div>
-                    )}
 
-                    {activeTab === 'attendance' && (
-                        <div className="max-w-4xl mx-auto">
-                            {loadingHistory ? (
-                                <div className="text-center py-20 text-slate-500 dark:text-dark-muted">Loading attendance records...</div>
-                            ) : attendanceHistory.length > 0 ? (
-                                <GlassCard className="overflow-hidden p-0 border-slate-700/50">
-                                    <table className="w-full text-left text-sm text-slate-400">
-                                        <thead className="bg-slate-900/50 text-slate-200 font-bold uppercase text-xs">
-                                            <tr>
-                                                <th className="p-4">Date</th>
-                                                <th className="p-4">Clock In</th>
-                                                <th className="p-4">Clock Out</th>
-                                                <th className="p-4">Duration</th>
-                                                <th className="p-4">OT</th>
-                                                <th className="p-4">Status</th>
-                                                <th className="p-4 text-right">Amt</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-800/50">
-                                            {attendanceHistory.map((row, idx) => (
-                                                <tr key={idx} className="hover:bg-white/5 transition-colors">
-                                                    <td className="p-4 text-white font-medium">{new Date(row.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                                                    <td className="p-4">{row.clockIn || '-'}</td>
-                                                    <td className="p-4">{row.clockOut || '-'}</td>
-                                                    <td className="p-4">{row.duration}</td>
-                                                    <td className="p-4 text-amber-400">{row.otHours}</td>
-                                                    <td className="p-4">
-                                                        <span className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase">{row.status}</span>
-                                                    </td>
-                                                    <td className="p-4 text-right font-mono text-slate-300">₹{row.dailyEarnings?.toLocaleString() || '0'}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </GlassCard>
-                            ) : (
-                                <div className="text-center py-20">
-                                    <Icons.Clock className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
-                                    <h3 className="text-xl font-bold text-slate-400">No Attendance Records Found</h3>
-                                    <p className="text-slate-500 dark:text-dark-muted mt-2">No digital attendance logs were found for this employee.</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                                <Tabs
+                                    selectedKey={activeTab}
+                                    onSelectionChange={(key) => setActiveTab(key as ArchiveTab)}
+                                >
+                                    <TabList aria-label="Resigned profile sections">
+                                        <Tab id="overview" icon={RiFileList3Line}>
+                                            Overview
+                                        </Tab>
+                                        <Tab id="attendance" icon={RiCalendarCheckLine}>
+                                            Attendance log
+                                        </Tab>
+                                        <Tab id="payroll" icon={RiFileTextLine}>
+                                            Payslip history
+                                        </Tab>
+                                        <Tab id="settlement" icon={RiWallet3Line}>
+                                            Final settlement
+                                        </Tab>
+                                        <Tab id="documents" icon={RiFolderLine}>
+                                            Documents
+                                        </Tab>
+                                    </TabList>
+                                </Tabs>
+                            </div>
+                        </ModalHeader>
 
-                    {activeTab === 'payroll' && (
-                        <div className="max-w-4xl mx-auto">
-                            {loadingHistory ? (
-                                <div className="text-center py-20 text-slate-500 dark:text-dark-muted">Loading payslips...</div>
-                            ) : payslipHistory.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {payslipHistory.map((slip) => (
-                                        <GlassCard key={slip.id} className="p-5 border-slate-700/50 hover:bg-white/5 transition-all group">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                                                    <Icons.FileText className="w-6 h-6" />
+                        <ModalBody>
+                            <div className="flex flex-col gap-5 py-2">
+                                <StatCards variant="plain" columns={4} stats={summaryStats} />
+
+                                {activeTab === 'overview' && (
+                                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                                        <section className="flex flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 lg:col-span-2">
+                                            <h3 className="text-headline-medium text-text-primary">
+                                                Resignation details
+                                            </h3>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-caption-1-medium text-text-tertiary">
+                                                        Resignation date
+                                                    </span>
+                                                    <span className="text-body-medium text-text-primary tabular-nums">
+                                                        {resignDate}
+                                                    </span>
                                                 </div>
-                                                <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${slip.status === 'PAID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                                                    {slip.status}
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-caption-1-medium text-text-tertiary">
+                                                        Joined date
+                                                    </span>
+                                                    <span className="text-body-medium text-text-primary tabular-nums">
+                                                        {joinDate}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col gap-1.5">
+                                                <span className="text-caption-1-medium text-text-tertiary">
+                                                    Resignation reason
                                                 </span>
+                                                <p className="rounded-2xl border border-separator-border bg-background-secondary-default p-4 text-body-regular text-text-secondary">
+                                                    {employee.resignation_reason || 'No reason provided.'}
+                                                </p>
                                             </div>
-                                            <h4 className="text-white font-bold text-lg mb-1">{slip.periodName}</h4>
-                                            <p className="text-slate-500 dark:text-dark-muted text-xs mb-4">Generated: {formatIndianDate(slip.generatedAt)}</p>
-                                            <div className="flex justify-between items-center pt-4 border-t border-white/5">
-                                                <span className="text-slate-400 font-medium text-sm">Net Pay</span>
-                                                <span className="text-white font-bold text-lg">₹ {slip.netPay.toLocaleString()}</span>
+                                        </section>
+
+                                        <section className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-5">
+                                            <h3 className="text-headline-medium text-text-primary">
+                                                Contact information
+                                            </h3>
+                                            <div className="flex items-center gap-3 rounded-2xl bg-background-secondary-default p-3">
+                                                <RiMailLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+                                                <div className="min-w-0">
+                                                    <p className="text-caption-1-medium text-text-tertiary">Email</p>
+                                                    <p className="truncate text-body-regular text-text-primary">
+                                                        {employee.email || '—'}
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); handleViewPayslip(slip.id); }}
-                                                className="w-full mt-4 py-2 rounded-lg bg-white dark:bg-dark-card/5 hover:bg-white/10 text-sm font-bold text-slate-300 hover:text-white transition-colors flex items-center justify-center gap-2 border border-white/5"
-                                            >
-                                                <Icons.Eye className="w-4 h-4" /> View Details
-                                            </button>
-                                        </GlassCard>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-20">
-                                    <Icons.FileText className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
-                                    <h3 className="text-xl font-bold text-slate-400">No Payslips Found</h3>
-                                    <p className="text-slate-500 dark:text-dark-muted mt-2">No generated payslips were found in the digital records.</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {activeTab === 'documents' && (
-                        <div className="text-center py-20">
-                            <Icons.Folder className="w-16 h-16 text-slate-600 dark:text-slate-300 mx-auto mb-4" />
-                            <h3 className="text-xl font-bold text-slate-400">No Documents Uploaded</h3>
-                            <p className="text-slate-500 dark:text-dark-muted mt-2">There are no digital documents stored for this employee.</p>
-                        </div>
-                    )}
-
-                    {activeTab === 'settlement' && (
-                        <div className="max-w-3xl mx-auto">
-                            {loadingSettlement ? (
-                                <div className="text-center py-20">
-                                    <Icons.Loader className="w-10 h-10 text-slate-500 dark:text-dark-muted animate-spin mx-auto mb-4" />
-                                    <p className="text-slate-400">Calculating final dues...</p>
-                                </div>
-                            ) : settlementData ? (
-                                <GlassCard className="p-8 border-amber-500/20 bg-gradient-to-br from-slate-900 to-amber-900/10">
-                                    <div className="flex items-center gap-4 mb-8">
-                                        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500">
-                                            <Icons.Wallet className="w-6 h-6" />
-                                        </div>
-                                        <div>
-                                            <h2 className="text-2xl font-black text-white">Final Settlement</h2>
-                                            <p className="text-amber-400 font-bold text-xs uppercase tracking-wider">Calculation & Dues</p>
-                                        </div>
+                                            <div className="flex items-center gap-3 rounded-2xl bg-background-secondary-default p-3">
+                                                <RiPhoneLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+                                                <div className="min-w-0">
+                                                    <p className="text-caption-1-medium text-text-tertiary">Mobile</p>
+                                                    <p className="text-body-regular text-text-primary tabular-nums">
+                                                        {employee.mobile_number || '—'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-start gap-3 rounded-2xl bg-background-secondary-default p-3">
+                                                <RiMapPinLine className="mt-0.5 size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+                                                <div className="min-w-0">
+                                                    <p className="text-caption-1-medium text-text-tertiary">Address</p>
+                                                    <p className="text-body-regular text-text-primary">
+                                                        {employee.address || '—'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </section>
                                     </div>
+                                )}
 
-                                    <div className="space-y-4 mb-8">
-                                        <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                            <span className="text-slate-400 font-medium">Last Salary (Pending)</span>
-                                            <span className="text-white font-bold text-lg">₹ {settlementData.currentMonthSalary?.toLocaleString() || '0.00'}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                            <span className="text-slate-400 font-medium">Unpaid Bonus</span>
-                                            <span className="text-white font-bold text-lg">₹ {settlementData.unpaidBonus?.toLocaleString() || '0.00'}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center py-3 border-b border-white/5">
-                                            <span className="text-slate-400 font-medium">Outstanding Loan</span>
-                                            <span className="text-red-400 font-bold text-lg">- ₹ {(settlementData.outstandingLoan || 0).toLocaleString()}</span>
-                                        </div>
+                                {activeTab === 'attendance' && (
+                                    <div className="overflow-hidden rounded-2xl border border-border-table bg-background-primary-default">
+                                        {loadingHistory ? (
+                                            <div className="flex flex-col gap-2 p-4" aria-busy="true">
+                                                {Array.from({ length: 5 }).map((_, i) => (
+                                                    <Skeleton key={i} className="h-10 w-full rounded-xl" />
+                                                ))}
+                                            </div>
+                                        ) : attendanceHistory.length > 0 ? (
+                                            <Table aria-label="Archived attendance history" size="sm" selectionMode="none">
+                                                <TableHeader>
+                                                    <TableColumn id="date" isRowHeader>
+                                                        Date
+                                                    </TableColumn>
+                                                    <TableColumn id="in">Clock in</TableColumn>
+                                                    <TableColumn id="out">Clock out</TableColumn>
+                                                    <TableColumn id="duration">Duration</TableColumn>
+                                                    <TableColumn id="ot">OT</TableColumn>
+                                                    <TableColumn id="status">Status</TableColumn>
+                                                    <TableColumn id="amount" className="text-end">
+                                                        Amount
+                                                    </TableColumn>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {attendanceHistory.map((row, idx) => (
+                                                        <TableRow key={idx} id={`att-${idx}`}>
+                                                            <TableCell>
+                                                                <span className="text-body-medium text-text-primary tabular-nums">
+                                                                    {formatIndianDate(row.date)}
+                                                                </span>
+                                                            </TableCell>
+                                                            <TableCell>{row.clockIn || '—'}</TableCell>
+                                                            <TableCell>{row.clockOut || '—'}</TableCell>
+                                                            <TableCell>{row.duration || '—'}</TableCell>
+                                                            <TableCell>{row.otHours ?? 0}</TableCell>
+                                                            <TableCell>
+                                                                <Chip variant="caption" color="lime">
+                                                                    {row.status}
+                                                                </Chip>
+                                                            </TableCell>
+                                                            <TableCell className="text-end">
+                                                                <span className="tabular-nums">
+                                                                    ₹{(row.dailyEarnings ?? 0).toLocaleString('en-IN')}
+                                                                </span>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        ) : (
+                                            <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+                                                <RiTimeLine className="size-8 text-foreground-icon-tertiary" aria-hidden />
+                                                <p className="text-headline-medium text-text-primary">
+                                                    No attendance records found
+                                                </p>
+                                                <p className="text-body-regular text-text-secondary">
+                                                    No digital attendance logs were recorded for this employee.
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
+                                )}
 
-                                    <div className="bg-amber-500/10 rounded-2xl p-6 border border-amber-500/20 flex justify-between items-center">
-                                        <div>
-                                            <p className="text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">Net Payable Amount</p>
-                                            <p className="text-xs text-amber-500/70">To be paid to employee</p>
-                                        </div>
-                                        <div className="text-4xl font-black text-white tracking-tighter">
-                                            ₹ <span className="text-amber-400">{(settlementData.netPayable || 0).toLocaleString()}</span>
-                                        </div>
+                                {activeTab === 'payroll' && (
+                                    <div>
+                                        {loadingHistory ? (
+                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-busy="true">
+                                                {Array.from({ length: 3 }).map((_, i) => (
+                                                    <Skeleton key={i} className="h-44 rounded-3xl" />
+                                                ))}
+                                            </div>
+                                        ) : payslipHistory.length > 0 ? (
+                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                                {payslipHistory.map((slip) => (
+                                                    <div
+                                                        key={slip.id}
+                                                        className="flex flex-col justify-between gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5"
+                                                    >
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <div className="flex size-10 items-center justify-center rounded-xl bg-background-secondary-default text-foreground-icon-secondary">
+                                                                <RiFileTextLine className="size-5" aria-hidden />
+                                                            </div>
+                                                            <Chip
+                                                                variant="caption"
+                                                                color={slip.status === 'PAID' ? 'lime' : 'yellow'}
+                                                            >
+                                                                {slip.status}
+                                                            </Chip>
+                                                        </div>
+
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <h4 className="text-headline-medium text-text-primary">
+                                                                {slip.periodName}
+                                                            </h4>
+                                                            <p className="text-caption-1-regular text-text-secondary tabular-nums">
+                                                                Generated: {formatIndianDate(slip.generatedAt)}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="flex items-center justify-between border-t border-separator-border pt-3">
+                                                            <span className="text-body-regular text-text-secondary">
+                                                                Net pay
+                                                            </span>
+                                                            <span className="text-headline-semibold text-text-primary tabular-nums">
+                                                                ₹{Number(slip.netPay || 0).toLocaleString('en-IN')}
+                                                            </span>
+                                                        </div>
+
+                                                        <Button
+                                                            variant="secondary"
+                                                            size="small"
+                                                            leadingIcon={RiEyeLine}
+                                                            onClick={() => handleViewPayslip(slip.id)}
+                                                        >
+                                                            View details
+                                                        </Button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-center gap-2 rounded-3xl border border-border-button-default bg-background-primary-default px-6 py-14 text-center">
+                                                <RiFileTextLine className="size-8 text-foreground-icon-tertiary" aria-hidden />
+                                                <p className="text-headline-medium text-text-primary">
+                                                    No payslips found
+                                                </p>
+                                                <p className="text-body-regular text-text-secondary">
+                                                    No generated payslips were found in the digital records.
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
-                                </GlassCard>
-                            ) : (
-                                <div className="text-center py-20 text-red-400">
-                                    <Icons.AlertTriangle className="w-10 h-10 mx-auto mb-4" />
-                                    <p className="font-bold">Failed to load settlement data</p>
-                                    {error && <p className="text-sm mt-2 opacity-80 max-w-md mx-auto">{error}</p>}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </div>
+                                )}
 
-            {/* Payslip Modal */}
+                                {activeTab === 'documents' && (
+                                    <div className="flex flex-col items-center gap-2 rounded-3xl border border-border-button-default bg-background-primary-default px-6 py-14 text-center">
+                                        <RiFolderLine className="size-8 text-foreground-icon-tertiary" aria-hidden />
+                                        <p className="text-headline-medium text-text-primary">
+                                            No documents uploaded
+                                        </p>
+                                        <p className="text-body-regular text-text-secondary">
+                                            There are no digital documents stored for this employee.
+                                        </p>
+                                    </div>
+                                )}
+
+                                {activeTab === 'settlement' && (
+                                    <div className="mx-auto w-full max-w-2xl">
+                                        {loadingSettlement ? (
+                                            <div className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-6" aria-busy="true">
+                                                <Skeleton className="h-6 w-48" />
+                                                <Skeleton className="h-12 w-full" />
+                                                <Skeleton className="h-12 w-full" />
+                                                <Skeleton className="h-20 w-full rounded-2xl" />
+                                            </div>
+                                        ) : settlementData ? (
+                                            <section className="flex flex-col gap-5 rounded-3xl border border-border-button-default bg-background-primary-default p-6">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="flex size-10 items-center justify-center rounded-xl bg-background-secondary-default text-foreground-icon-secondary">
+                                                        <RiBankCardLine className="size-5" aria-hidden />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-title-3-semibold text-text-primary">
+                                                            Final settlement
+                                                        </h3>
+                                                        <p className="text-caption-1-regular text-text-secondary">
+                                                            Calculation & dues summary
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex flex-col divide-y divide-separator-border">
+                                                    <div className="flex items-center justify-between py-3">
+                                                        <span className="text-body-regular text-text-secondary">
+                                                            Last salary (pending)
+                                                        </span>
+                                                        <span className="text-headline-medium text-text-primary tabular-nums">
+                                                            ₹{(settlementData.currentMonthSalary ?? 0).toLocaleString('en-IN')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between py-3">
+                                                        <span className="text-body-regular text-text-secondary">
+                                                            Unpaid bonus
+                                                        </span>
+                                                        <span className="text-headline-medium text-text-primary tabular-nums">
+                                                            ₹{(settlementData.unpaidBonus ?? 0).toLocaleString('en-IN')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between py-3">
+                                                        <span className="text-body-regular text-text-secondary">
+                                                            Outstanding loan
+                                                        </span>
+                                                        <span className="text-headline-medium text-text-error-primary tabular-nums">
+                                                            − ₹{(settlementData.outstandingLoan ?? 0).toLocaleString('en-IN')}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center justify-between rounded-2xl border border-border-button-default bg-background-secondary-default p-5">
+                                                    <div>
+                                                        <p className="text-caption-1-semibold text-text-secondary">
+                                                            Net payable amount
+                                                        </p>
+                                                        <p className="text-caption-1-regular text-text-tertiary">
+                                                            To be settled with employee
+                                                        </p>
+                                                    </div>
+                                                    <span className="text-title-1-medium text-text-primary tabular-nums">
+                                                        ₹{(settlementData.netPayable ?? 0).toLocaleString('en-IN')}
+                                                    </span>
+                                                </div>
+                                            </section>
+                                        ) : (
+                                            <div className="flex flex-col items-center gap-2 rounded-3xl border border-border-error-default bg-background-primary-default px-6 py-12 text-center">
+                                                <RiErrorWarningLine className="size-8 text-text-error-primary" aria-hidden />
+                                                <p className="text-headline-medium text-text-error-primary">
+                                                    Failed to load settlement data
+                                                </p>
+                                                {error && (
+                                                    <p className="max-w-md text-body-regular text-text-secondary">
+                                                        {error}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </ModalBody>
+
+                        <ModalFooter>
+                            <Button type="button" variant="secondary" onClick={close}>
+                                Close
+                            </Button>
+                        </ModalFooter>
+                    </>
+                )}
+            </Modal>
+
             {viewingPayslipRecord && (() => {
                 const record = viewingPayslipRecord;
                 const dailyRecords = record.timesheet || [];
-
-                // Calculate derived stats from stored record
-                const presentDays = dailyRecords.filter((d: any) => isDayPresent(d) || (d.normalHours || 0) + (d.otHours || 0) > 0 || d.isTravel).length;
-                const totalOTHours = dailyRecords.reduce((sum: number, d: any) => sum + (d.otHours || 0), 0);
-
-                // Estimate hourly rate from base salary if not stored (Base Salary in record IS the calculated amount usually, but let's try to derive or use 0)
-                // Actually base_salary in PayrollRecord is usually the *Total Basic Pay* for the period.
-                // We need hourly rate for display.
-                // Let's use 0 or try to calc from daily earnings relative to hours.
-                const hourlyRate = 0;
-
-                // Advance deduction
-                const advanceDeduction = (record.advance_entries || []).reduce((sum: number, e: any) => sum + e.amount, 0);
+                const presentDays = dailyRecords.filter(
+                    (d: any) => isDayPresent(d) || (d.normalHours || 0) + (d.otHours || 0) > 0 || d.isTravel,
+                ).length;
+                const totalOTHours = dailyRecords.reduce(
+                    (sum: number, d: any) => sum + (d.otHours || 0),
+                    0,
+                );
+                const advanceDeduction = (record.advance_entries || []).reduce(
+                    (sum: number, e: any) => sum + e.amount,
+                    0,
+                );
 
                 return (
                     <PayslipModal
                         record={record}
                         dailyRecords={dailyRecords}
-                        periodLabel={record.payroll_period_id ? `${new Date(record.payroll_period_id.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - ${new Date(record.payroll_period_id.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Unknown Period'}
+                        periodLabel={
+                            record.payroll_period_id
+                                ? `${formatIndianDate(record.payroll_period_id.start_date)} – ${formatIndianDate(record.payroll_period_id.end_date)}`
+                                : 'Unknown Period'
+                        }
                         onClose={() => setViewingPayslipRecord(null)}
                         employeeIndex={1}
                         presentDays={presentDays}
                         advanceDeduction={advanceDeduction}
-                        hourlyRate={hourlyRate}
+                        hourlyRate={0}
                         otHours={totalOTHours}
                         otAmount={record.total_additions || 0}
                         advanceEntries={record.advance_entries || []}
@@ -568,13 +704,6 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                     />
                 );
             })()}
-
-            {/* Styles for striped tape */}
-            <style>{`
-                .bg-stripes-red {
-                    background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, #ef4444 10px, #ef4444 20px);
-                }
-            `}</style>
-        </div>
+        </>
     );
 };

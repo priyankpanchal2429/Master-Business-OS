@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
     plugins: [
         react(),
+        tailwindcss(),
         {
             name: 're-quote-dev-entry',
             configureServer(server) {
@@ -24,6 +26,11 @@ export default defineConfig({
                 main: resolve(__dirname, 'index.html'),
                 requote: resolve(__dirname, 're-quote.html'),
             },
+        },
+    },
+    resolve: {
+        alias: {
+            '@': resolve(__dirname, 'src'),
         },
     },
     server: {

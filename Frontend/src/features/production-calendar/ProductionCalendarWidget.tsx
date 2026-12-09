@@ -742,10 +742,11 @@ export const ProductionCalendarWidget: React.FC = () => {
                     </div>
 
                     {/* Right (Narrow 320-340px Sidebar): Distinct Light-Gray Unified Workspace */}
-                    <div
-                        ref={rightPanelRef}
-                        className="rounded-xl border border-slate-200/90 dark:border-dark-border bg-slate-100/90 dark:bg-dark-bg/90 p-3.5 flex flex-col"
-                    >
+                    <div className="relative min-w-0">
+                        <div
+                            ref={rightPanelRef}
+                            className="xl:absolute xl:inset-0 rounded-xl border border-slate-200/90 dark:border-dark-border bg-slate-100/90 dark:bg-dark-bg/90 p-3.5 flex flex-col"
+                        >
                         {rightPanelMode === 'FORM' ? (
                             <ProductionOrderFormPanel
                                 editingOrder={editingOrder}
@@ -800,7 +801,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                             </h3>
                                             <div className="flex flex-wrap items-center gap-1 mt-0.5">
                                                 {selectedDateHolidayInfo.isSunday && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                                    <span className="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                                                         Sunday Off
                                                     </span>
                                                 )}
@@ -858,7 +859,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+                                    <div className="space-y-2 flex-1 min-h-0 max-h-[430px] xl:max-h-none overflow-y-auto pr-1">
                                         {selectedDateOrders.map(({ order, countdown }) => {
                                             const isDueOnSelected =
                                                 order.expected_completion_date === selectedDateStr;
@@ -870,14 +871,14 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     onClick={() => handleOpenOrderDetail(order, 'DAY')}
                                                     className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-dark-card border border-gray-200/80 dark:border-dark-border hover:border-primary/60 transition-colors flex items-center justify-between gap-3"
                                                 >
-                                                    <div className="min-w-0">
+                                                    <div className="min-w-0 flex-1">
                                                         <div className="flex items-center gap-2">
                                                             <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${orderColor.dotClass}`} />
                                                             <span className="text-sm font-bold text-gray-900 dark:text-dark-text truncate">
                                                                 {order.customer_name}
                                                             </span>
                                                             {isDueOnSelected && (
-                                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                                <span className="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                                                                     Due Date
                                                                 </span>
                                                             )}
@@ -955,7 +956,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+                                    <div className="space-y-2 flex-1 min-h-0 max-h-[430px] xl:max-h-none overflow-y-auto pr-1">
                                         {filteredListOrders.map(({ order, countdown }) => {
                                             const orderColor = getOrderColorTheme(orderColorMap, order._id);
                                             return (
@@ -1024,6 +1025,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                 )}
                             </>
                         )}
+                        </div>
                     </div>
                 </div>
             )}

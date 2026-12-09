@@ -142,7 +142,7 @@ export const ProductionOrderFormPanel: React.FC<ProductionOrderFormPanelProps> =
     const labelClass = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1';
 
     return (
-        <div className="flex flex-col">
+        <div className="flex flex-col min-h-0 flex-1 overflow-y-auto pr-1">
             {/* Inline Panel Header */}
             <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                 <div className="flex items-center gap-2 min-w-0">

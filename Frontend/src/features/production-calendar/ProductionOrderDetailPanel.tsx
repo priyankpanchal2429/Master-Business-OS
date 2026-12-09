@@ -75,7 +75,7 @@ export const ProductionOrderDetailPanel: React.FC<ProductionOrderDetailPanelProp
     };
 
     return (
-        <div className="flex flex-col space-y-3.5">
+        <div className="flex flex-col space-y-3.5 min-h-0 flex-1 overflow-y-auto pr-1">
             {/* Header Bar */}
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-gray-100 dark:border-dark-border">
                 <div className="flex items-start gap-2 min-w-0">

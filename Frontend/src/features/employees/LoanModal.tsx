@@ -1,9 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Icons } from '../../components/Icons';
-import api from '../../services/api';
-import { useToast } from '../../components/ui/Toast';
-import { IndianDateInput } from '../../components/ui/IndianDateInput';
-import { formatIndianDate } from '../../utils/dateUtils';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    RiAddLine,
+    RiBankCardLine,
+    RiCheckLine,
+    RiDeleteBin6Line,
+    RiEditLine,
+    RiWallet3Line,
+} from '@remixicon/react';
+import { Chip } from '@/components/base/badges/chip';
+import { StatusDot } from '@/components/base/badges/status-dot';
+import { Button } from '@/components/base/buttons/button';
+import { InputBase } from '@/components/base/input/input';
+import { Label } from '@/components/base/input/label';
+import {
+    AlertDialog,
+    Modal,
+    ModalBody,
+    ModalFooter,
+    ModalHeader,
+} from '@/components/base/modal/modal';
+import { Skeleton } from '@/components/base/skeleton/skeleton';
+import { IndianDateInput } from '@/components/ui/IndianDateInput';
+import { useToast } from '@/components/ui/Toast';
+import api from '@/services/api';
+import { formatIndianDate } from '@/utils/dateUtils';
 
 interface Loan {
     _id: string;
@@ -20,23 +40,25 @@ interface LoanModalProps {
     onClose: () => void;
 }
 
-export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, onClose }) => {
+const getTodayISO = () => new Date().toISOString().split('T')[0];
+
+/** BoardUI Modal + AlertDialog for viewing, disbursing, editing, and deleting employee loans. */
+export const LoanModal: React.FC<LoanModalProps> = ({
+    employeeId,
+    employeeName,
+    onClose,
+}) => {
     const { showToast } = useToast();
     const [loans, setLoans] = useState<Loan[]>([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
-    // Form State
+    // Unified Add/Edit form state
     const [showAddForm, setShowAddForm] = useState(false);
     const [amount, setAmount] = useState<number>(0);
-    const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-
+    const [date, setDate] = useState(getTodayISO);
     const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
-
-    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; loanId: string | null }>({
-        isOpen: false,
-        loanId: null
-    });
+    const [deletingLoanId, setDeletingLoanId] = useState<string | null>(null);
 
     const fetchLoans = useCallback(async () => {
         try {
@@ -45,10 +67,11 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
             setLoans(response.data);
         } catch (error) {
             console.error('Failed to fetch loans:', error);
+            showToast('Failed to load loan history.', 'error');
         } finally {
             setLoading(false);
         }
-    }, [employeeId]);
+    }, [employeeId, showToast]);
 
     useEffect(() => {
         fetchLoans();
@@ -56,237 +79,322 @@ export const LoanModal: React.FC<LoanModalProps> = ({ employeeId, employeeName, 
 
     const handleAddLoan = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!amount || !date) return;
+        if (!amount || amount <= 0 || !date) return;
 
         try {
             setSubmitting(true);
             await api.post(`/employees/${employeeId}/loans`, {
                 amount: Number(amount),
-                date
+                date,
             });
-
             await fetchLoans();
             setAmount(0);
+            setDate(getTodayISO());
             setShowAddForm(false);
-        } catch (error: any) {
-            showToast(`Failed to add loan: ${error.response?.data?.message || error.message}`, 'error');
+            showToast('Loan disbursement recorded.', 'success');
+        } catch (error) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            showToast(
+                `Failed to add loan: ${err.response?.data?.message || err.message || 'Unknown error'}`,
+                'error',
+            );
         } finally {
             setSubmitting(false);
-        }
-    };
-
-    const confirmDeleteLoan = async () => {
-        if (!deleteConfirm.loanId) return;
-
-        try {
-            await api.delete(`/employees/${employeeId}/loans/${deleteConfirm.loanId}`);
-            await fetchLoans();
-            setDeleteConfirm({ isOpen: false, loanId: null });
-        } catch (error: any) {
-            showToast(`Failed to delete loan: ${error.response?.data?.message || error.message}`, 'error');
         }
     };
 
     const handleUpdateLoan = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editingLoan) return;
+        if (!editingLoan || !editingLoan.amount || editingLoan.amount <= 0) return;
 
         try {
             setSubmitting(true);
             await api.put(`/employees/${employeeId}/loans/${editingLoan._id}`, {
                 amount: editingLoan.amount,
-                date: editingLoan.date
+                date: editingLoan.date,
             });
-
             await fetchLoans();
             setEditingLoan(null);
-        } catch (error: any) {
-            showToast(`Failed to update loan: ${error.response?.data?.message || error.message}`, 'error');
+            showToast('Loan updated.', 'success');
+        } catch (error) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            showToast(
+                `Failed to update loan: ${err.response?.data?.message || err.message || 'Unknown error'}`,
+                'error',
+            );
         } finally {
             setSubmitting(false);
         }
     };
 
+    const handleDeleteLoan = async () => {
+        if (!deletingLoanId) return;
+        try {
+            await api.delete(`/employees/${employeeId}/loans/${deletingLoanId}`);
+            await fetchLoans();
+            setDeletingLoanId(null);
+            showToast('Loan deleted.', 'success');
+        } catch (error) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            showToast(
+                `Failed to delete loan: ${err.response?.data?.message || err.message || 'Unknown error'}`,
+                'error',
+            );
+            throw error;
+        }
+    };
+
+    const isFormOpen = showAddForm || editingLoan !== null;
+
     return (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-300">
-            <div className="bg-white dark:bg-dark-card rounded-3xl w-full max-w-2xl shadow-xl border border-slate-100 dark:border-dark-card flex flex-col max-h-[90vh] overflow-hidden relative">
+        <>
+            <Modal
+                isOpen={true}
+                onOpenChange={(open) => {
+                    if (!open && !submitting && !deletingLoanId) onClose();
+                }}
+                size="lg"
+            >
+                {({ close }) => (
+                    <>
+                        <ModalHeader
+                            icon={RiBankCardLine}
+                            title="Employee loans"
+                            description={employeeName}
+                        />
 
-                {/* Delete Confirmation Overlay */}
-                {deleteConfirm.isOpen && (
-                    <div className="absolute inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in">
-                        <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-6 rounded-2xl shadow-2xl max-w-sm w-full text-center">
-                            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Icons.Trash className="w-8 h-8 text-red-500" />
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-2">Delete Loan?</h3>
-                            <p className="text-sm text-slate-500 dark:text-dark-muted mb-6">
-                                Are you sure you want to delete this loan record? This action cannot be undone and will affect payroll calculations.
-                            </p>
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => setDeleteConfirm({ isOpen: false, loanId: null })}
-                                    className="flex-1 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-650 font-bold hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={confirmDeleteLoan}
-                                    className="flex-1 py-2.5 rounded-xl bg-red-650 text-white font-bold hover:bg-red-600 transition-colors shadow-sm"
-                                >
-                                    Yes, Delete
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Header */}
-                <div className="relative p-6 border-b border-slate-100 dark:border-dark-card bg-slate-50 dark:bg-dark-bg shrink-0">
-                    <div className="relative flex justify-between items-center">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center shadow-md">
-                                <Icons.Landmark className="w-6 h-6 text-white" />
-                            </div>
-                            <div>
-                                <h2 className="text-xl font-bold text-slate-900 dark:text-dark-text tracking-tight">Employee Loans</h2>
-                                <p className="text-xs text-slate-500 dark:text-dark-muted font-bold uppercase tracking-wider">{employeeName}</p>
-                            </div>
-                        </div>
-                        <button
-                            onClick={onClose}
-                            className="w-10 h-10 rounded-xl hover:bg-slate-200/50 flex items-center justify-center transition-all hover:scale-105 text-slate-400 hover:text-slate-700"
-                        >
-                            <Icons.X className="w-5 h-5" />
-                        </button>
-                    </div>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6 bg-white dark:bg-dark-card">
-
-                    {/* Add Loan Button / Form */}
-                    {!showAddForm && !editingLoan ? (
-                        <button
-                            onClick={() => setShowAddForm(true)}
-                            className="w-full py-4 rounded-xl border-2 border-dashed border-slate-200 dark:border-dark-border hover:border-slate-350 hover:bg-slate-50 dark:hover:bg-dark-hover text-slate-500 dark:text-dark-muted hover:text-slate-900 transition-all font-bold flex items-center justify-center gap-2 mb-6 group"
-                        >
-                            <Icons.Plus className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                            Record New Loan Disbursement
-                        </button>
-                    ) : (
-                        <form onSubmit={editingLoan ? handleUpdateLoan : handleAddLoan} className="bg-slate-50 dark:bg-dark-bg rounded-2xl border border-slate-200 dark:border-dark-border/60 p-5 mb-6 animate-in slide-in-from-top-2">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="font-bold text-slate-900 dark:text-dark-text text-sm">{editingLoan ? 'Edit Loan Details' : 'New Loan Details'}</h3>
-                                <button
-                                    type="button"
-                                    onClick={() => { setShowAddForm(false); setEditingLoan(null); }}
-                                    className="text-xs text-slate-500 dark:text-dark-muted hover:text-slate-900 font-bold"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label className="block text-[10px] uppercase font-bold text-slate-500 dark:text-dark-muted mb-1.5">Amount (₹)</label>
-                                    <input
-                                        type="number"
-                                        required
-                                        min="1"
-                                        value={editingLoan ? editingLoan.amount : (amount || '')}
-                                        onChange={e => {
-                                            const val = Number(e.target.value);
-                                            if (editingLoan) setEditingLoan({ ...editingLoan, amount: val });
-                                            else setAmount(val);
-                                        }}
-                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-slate-900 dark:text-dark-text font-bold focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400"
-                                        placeholder="0"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10px] uppercase font-bold text-slate-550 mb-1.5">Loan Date</label>
-                                    <IndianDateInput
-                                        required
-                                        value={editingLoan ? editingLoan.date.split('T')[0] : date}
-                                        onChange={e => {
-                                            const val = e.target.value;
-                                            if (editingLoan) setEditingLoan({ ...editingLoan, date: val });
-                                            else setDate(val);
-                                        }}
-                                        containerClassName="w-full"
-                                        className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl px-4 py-2.5 text-slate-900 dark:text-dark-text font-bold focus:outline-none focus:ring-2 focus:ring-slate-950/10 focus:border-slate-400"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={submitting}
-                                    className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-sm transition-all flex items-center gap-2"
-                                >
-                                    {submitting ? <Icons.Refresh className="w-4 h-4 animate-spin" /> : <Icons.Check className="w-4 h-4" />}
-                                    {editingLoan ? 'Update Loan' : 'Confirm Disbursement'}
-                                </button>
-                            </div>
-                        </form>
-                    )}
-
-                    {/* Loan History List */}
-                    <h3 className="text-xs font-bold text-slate-500 dark:text-dark-muted uppercase tracking-widest mb-4">Disbursement History</h3>
-
-                    {loading ? (
-                        <div className="text-center py-8 text-slate-400">Loading history...</div>
-                    ) : loans.length === 0 ? (
-                        <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-dark-border rounded-2xl bg-slate-50 dark:bg-dark-bg/50">
-                            <div className="w-12 h-12 bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border/60 rounded-full flex items-center justify-center mx-auto mb-3">
-                                <Icons.Landmark className="w-5 h-5 text-slate-500 dark:text-dark-muted" />
-                            </div>
-                            <p className="text-sm text-slate-550 font-medium">No loans recorded yet.</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {loans.map(loan => (
-                                <div key={loan._id} className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 p-4 rounded-xl flex items-center justify-between group hover:border-slate-350 transition-colors shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border/60 flex items-center justify-center">
-                                            <Icons.Wallet className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+                        <ModalBody>
+                            <div className="flex flex-col gap-5">
+                                {!isFormOpen ? (
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        className="w-full border-dashed"
+                                        leadingIcon={RiAddLine}
+                                        onClick={() => setShowAddForm(true)}
+                                    >
+                                        Record new loan disbursement
+                                    </Button>
+                                ) : (
+                                    <form
+                                        onSubmit={editingLoan ? handleUpdateLoan : handleAddLoan}
+                                        className="flex flex-col gap-4 rounded-2xl border border-border-button-default bg-background-secondary-default p-4"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-body-medium text-text-primary">
+                                                {editingLoan ? 'Edit loan details' : 'New loan details'}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="xs"
+                                                onClick={() => {
+                                                    setShowAddForm(false);
+                                                    setEditingLoan(null);
+                                                }}
+                                            >
+                                                Cancel
+                                            </Button>
                                         </div>
-                                        <div>
-                                            <div className="font-bold text-slate-900 dark:text-dark-text">₹{loan.amount.toLocaleString()}</div>
-                                            <div className="text-xs text-slate-500 dark:text-dark-muted">
-                                                {formatIndianDate(loan.date)}
+
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div className="flex flex-col gap-1">
+                                                <Label isRequired>Amount (₹)</Label>
+                                                <InputBase
+                                                    type="number"
+                                                    required
+                                                    min={1}
+                                                    aria-label="Loan amount"
+                                                    placeholder="0"
+                                                    value={
+                                                        editingLoan
+                                                            ? editingLoan.amount
+                                                            : amount || ''
+                                                    }
+                                                    onChange={(e) => {
+                                                        const val = Number(e.target.value);
+                                                        if (editingLoan) {
+                                                            setEditingLoan({
+                                                                ...editingLoan,
+                                                                amount: val,
+                                                            });
+                                                        } else {
+                                                            setAmount(val);
+                                                        }
+                                                    }}
+                                                    className="tabular-nums"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1">
+                                                <Label isRequired>Loan date</Label>
+                                                <IndianDateInput
+                                                    required
+                                                    value={
+                                                        editingLoan
+                                                            ? editingLoan.date.split('T')[0]
+                                                            : date
+                                                    }
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        if (editingLoan) {
+                                                            setEditingLoan({
+                                                                ...editingLoan,
+                                                                date: val,
+                                                            });
+                                                        } else {
+                                                            setDate(val);
+                                                        }
+                                                    }}
+                                                    containerClassName="w-full"
+                                                    className="h-9 w-full rounded-2lg bg-background-tertiary-default ps-3 pe-9 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent focus:ring-border-button-active"
+                                                />
                                             </div>
                                         </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className={`text-[10px] font-bold px-3 py-1 rounded-full border flex items-center gap-1 ${loan.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-slate-100 dark:bg-dark-hover text-slate-500 dark:text-dark-muted border-slate-200 dark:border-dark-border'}`}>
-                                            {loan.status === 'ACTIVE' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>}
-                                            {loan.status}
-                                        </span>
-                                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button
-                                                onClick={() => { setEditingLoan(loan); setShowAddForm(false); }}
-                                                className="p-2 hover:bg-slate-100 dark:hover:bg-dark-hover rounded-lg text-slate-400 hover:text-slate-700 transition-colors"
-                                                title="Edit Loan"
+
+                                        <div className="flex justify-end">
+                                            <Button
+                                                type="submit"
+                                                size="small"
+                                                disabled={submitting}
+                                                leadingIcon={RiCheckLine}
                                             >
-                                                <Icons.Edit className="w-4 h-4" />
-                                            </button>
-                                            <button
-                                                onClick={() => setDeleteConfirm({ isOpen: true, loanId: loan._id })}
-                                                className="p-2 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-650 transition-colors"
-                                                title="Delete Loan"
-                                            >
-                                                <Icons.Trash className="w-4 h-4" />
-                                            </button>
+                                                {submitting
+                                                    ? 'Saving...'
+                                                    : editingLoan
+                                                      ? 'Update loan'
+                                                      : 'Confirm disbursement'}
+                                            </Button>
                                         </div>
-                                    </div>
+                                    </form>
+                                )}
+
+                                <div className="flex flex-col gap-3">
+                                    <span className="text-caption-1-semibold text-text-tertiary">
+                                        Disbursement history
+                                    </span>
+
+                                    {loading ? (
+                                        <div className="flex flex-col gap-2.5" aria-busy="true">
+                                            {Array.from({ length: 3 }).map((_, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="flex items-center justify-between rounded-2xl border border-border-button-default bg-background-primary-default p-3.5"
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <Skeleton className="size-10 rounded-xl" />
+                                                        <div className="flex flex-col gap-1.5">
+                                                            <Skeleton shape="text" className="h-4 w-20" />
+                                                            <Skeleton shape="text" className="h-3 w-24" />
+                                                        </div>
+                                                    </div>
+                                                    <Skeleton className="h-6 w-16 rounded-md" />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : loans.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-button-default bg-background-secondary-default px-6 py-10 text-center">
+                                            <RiBankCardLine
+                                                className="size-6 text-foreground-icon-tertiary"
+                                                aria-hidden
+                                            />
+                                            <p className="text-body-medium text-text-primary">
+                                                No loans recorded yet
+                                            </p>
+                                            <p className="text-caption-1-regular text-text-secondary">
+                                                Use the button above to record a disbursement.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-2.5">
+                                            {loans.map((loan) => (
+                                                <div
+                                                    key={loan._id}
+                                                    className="group flex items-center justify-between gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3.5 transition-colors hover:border-border-button-hover"
+                                                >
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default text-foreground-icon-secondary">
+                                                            <RiWallet3Line className="size-5" aria-hidden />
+                                                        </div>
+                                                        <div className="flex min-w-0 flex-col">
+                                                            <span className="text-headline-medium text-text-primary tabular-nums">
+                                                                ₹{loan.amount.toLocaleString('en-IN')}
+                                                            </span>
+                                                            <span className="text-caption-1-regular text-text-secondary tabular-nums">
+                                                                {formatIndianDate(loan.date)}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex shrink-0 items-center gap-2">
+                                                        <Chip
+                                                            variant="caption"
+                                                            color={
+                                                                loan.status === 'ACTIVE'
+                                                                    ? 'lime'
+                                                                    : 'neutral'
+                                                            }
+                                                            className="gap-1.5"
+                                                        >
+                                                            {loan.status === 'ACTIVE' && (
+                                                                <StatusDot color="green" halo={false} />
+                                                            )}
+                                                            {loan.status}
+                                                        </Chip>
+
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="xs"
+                                                            iconOnly
+                                                            leadingIcon={RiEditLine}
+                                                            aria-label="Edit loan"
+                                                            onClick={() => {
+                                                                setEditingLoan(loan);
+                                                                setShowAddForm(false);
+                                                            }}
+                                                        />
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="xs"
+                                                            iconOnly
+                                                            leadingIcon={RiDeleteBin6Line}
+                                                            aria-label="Delete loan"
+                                                            onClick={() => setDeletingLoanId(loan._id)}
+                                                            className="text-text-error-primary hover:bg-background-tertiary-error"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
+                            </div>
+                        </ModalBody>
+
+                        <ModalFooter>
+                            <Button type="button" variant="secondary" onClick={close}>
+                                Close
+                            </Button>
+                        </ModalFooter>
+                    </>
+                )}
+            </Modal>
+
+            <AlertDialog
+                isOpen={deletingLoanId !== null}
+                onOpenChange={(open) => {
+                    if (!open) setDeletingLoanId(null);
+                }}
+                variant="danger"
+                title="Delete loan?"
+                description="Are you sure you want to delete this loan record? This action cannot be undone and affects payroll deductions."
+                confirmLabel="Yes, delete"
+                pendingLabel="Deleting..."
+                onCancel={() => setDeletingLoanId(null)}
+                onConfirm={handleDeleteLoan}
+            />
+        </>
     );
 };
