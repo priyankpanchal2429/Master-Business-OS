@@ -6,8 +6,11 @@ import { extractApiErrorMessage } from './vehicleInsurance.service';
 import {
     getTodayIstDateIso,
     normalizeTimeToHHmm,
-    upsertEmployeeClockIn
+    upsertEmployeeClockIn,
+    upsertEmployeeClockOut
 } from '../payroll/payroll.service';
+
+export type DailyPunchType = 'IN' | 'OUT';
 
 export interface AttendanceEmployeeSummary {
     id: string;
@@ -15,6 +18,7 @@ export interface AttendanceEmployeeSummary {
     role: string;
     status: string;
     punchIn: string;
+    punchOut?: string;
     profile_picture?: string;
     date_of_birth?: string;
 }
@@ -22,14 +26,43 @@ export interface AttendanceEmployeeSummary {
 interface DailyClockInModalProps {
     employee: AttendanceEmployeeSummary | null;
     onClose: () => void;
-    onSaved: (employeeId: string, clockInTimeHHmm: string) => void;
+    onSaved: (employeeId: string, punchType: DailyPunchType, timeHHmm: string) => void;
 }
 
-const PRESET_TIMES = ['08:30', '09:00', '09:30'] as const;
+const CLOCK_IN_PRESETS = ['08:30', '09:00', '09:30'] as const;
+const CLOCK_OUT_PRESETS = ['18:00', '18:30', '19:00'] as const;
+
+/**
+ * Picks the initial modal action: 1st tap on an Absent employee prompts Clock-In;
+ * 2nd tap on an already Present employee prompts Clock-Out.
+ */
+export function resolveDefaultDailyPunchType(employee: AttendanceEmployeeSummary): DailyPunchType {
+    const hasClockIn =
+        employee.status === 'Present' &&
+        Boolean(employee.punchIn) &&
+        employee.punchIn !== '-';
+    return hasClockIn ? 'OUT' : 'IN';
+}
+
+/**
+ * Ensures Clock-Out happens strictly after Clock-In when an IN punch exists for today.
+ * Returns null if valid, or a user-facing error message otherwise.
+ */
+export function validateClockOutAfterClockIn(
+    clockInRaw: string | undefined,
+    clockOutHHmm: string
+): string | null {
+    const cleanIn = normalizeTimeToHHmm(clockInRaw, '');
+    if (!cleanIn) return null;
+    if (clockOutHHmm <= cleanIn) {
+        return `Clock-out time (${clockOutHHmm}) must be after clock-in time (${cleanIn}).`;
+    }
+    return null;
+}
 
 /**
  * Compact modal triggered when clicking an employee card in Daily Attendance
- * to log or update today's Clock-In time and sync it automatically to Payroll.
+ * to log Clock-In (1st click) or Clock-Out (2nd click) and sync automatically to Payroll.
  */
 export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
     employee,
@@ -37,17 +70,30 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
     onSaved
 }) => {
     const { showToast } = useToast();
-    const [clockInTime, setClockInTime] = useState('09:00');
+    const [punchType, setPunchType] = useState<DailyPunchType>('IN');
+    const [timeValue, setTimeValue] = useState('09:00');
     const [saving, setSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+    const resolveInitialTimeForMode = (
+        emp: AttendanceEmployeeSummary,
+        mode: DailyPunchType
+    ): string => {
+        if (mode === 'OUT') {
+            return emp.punchOut && emp.punchOut !== '-'
+                ? normalizeTimeToHHmm(emp.punchOut, '18:00')
+                : '18:00';
+        }
+        return emp.status === 'Present' && emp.punchIn && emp.punchIn !== '-'
+            ? normalizeTimeToHHmm(emp.punchIn, '09:00')
+            : '09:00';
+    };
+
     useEffect(() => {
         if (!employee) return;
-        const initial =
-            employee.status === 'Present' && employee.punchIn && employee.punchIn !== '-'
-                ? normalizeTimeToHHmm(employee.punchIn, '09:00')
-                : '09:00';
-        setClockInTime(initial);
+        const initialMode = resolveDefaultDailyPunchType(employee);
+        setPunchType(initialMode);
+        setTimeValue(resolveInitialTimeForMode(employee, initialMode));
         setErrorMsg(null);
     }, [employee]);
 
@@ -72,45 +118,81 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
         year: 'numeric'
     });
     const isPresent = employee.status === 'Present';
+    const hasClockIn = isPresent && employee.punchIn !== '-';
+    const hasClockOut = Boolean(employee.punchOut && employee.punchOut !== '-');
+    const presets = punchType === 'OUT' ? CLOCK_OUT_PRESETS : CLOCK_IN_PRESETS;
+
+    const handleModeSwitch = (nextMode: DailyPunchType) => {
+        if (nextMode === punchType || saving) return;
+        setPunchType(nextMode);
+        setTimeValue(resolveInitialTimeForMode(employee, nextMode));
+        setErrorMsg(null);
+    };
 
     const setNowTime = () => {
         const istMs = Date.now() + 5.5 * 3600 * 1000;
         const istDate = new Date(istMs);
         const hh = String(istDate.getUTCHours()).padStart(2, '0');
         const mm = String(istDate.getUTCMinutes()).padStart(2, '0');
-        setClockInTime(`${hh}:${mm}`);
+        setTimeValue(`${hh}:${mm}`);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (saving) return;
 
-        const clean = normalizeTimeToHHmm(clockInTime, '');
+        const clean = normalizeTimeToHHmm(timeValue, '');
         if (!clean) {
-            setErrorMsg('Please select a valid clock-in time.');
+            setErrorMsg(`Please select a valid clock-${punchType.toLowerCase()} time.`);
             return;
+        }
+
+        if (punchType === 'OUT') {
+            const orderError = validateClockOutAfterClockIn(employee.punchIn, clean);
+            if (orderError) {
+                setErrorMsg(orderError);
+                return;
+            }
         }
 
         try {
             setSaving(true);
             setErrorMsg(null);
-            const result = await upsertEmployeeClockIn(employee.id, clean, todayIso);
-            onSaved(employee.id, clean);
-            showToast(
+            const result =
+                punchType === 'IN'
+                    ? await upsertEmployeeClockIn(employee.id, clean, todayIso)
+                    : await upsertEmployeeClockOut(employee.id, clean, todayIso);
+            onSaved(employee.id, punchType, clean);
+
+            const actionLabel = punchType === 'IN' ? 'clock-in' : 'clock-out';
+            const verbLabel =
                 result.mode === 'updated'
-                    ? `Updated ${employee.name}'s clock-in to ${clean} (synced to Payroll)`
-                    : `Clocked in ${employee.name} at ${clean} (synced to Payroll)`,
-                'success'
-            );
+                    ? `Updated ${employee.name}'s ${actionLabel} to ${clean}`
+                    : punchType === 'IN'
+                    ? `Clocked in ${employee.name} at ${clean}`
+                    : `Clocked out ${employee.name} at ${clean}`;
+            showToast(`${verbLabel} (synced to Payroll)`, 'success');
             onClose();
         } catch (err) {
-            const msg = extractApiErrorMessage(err, 'Failed to save clock-in time');
+            const msg = extractApiErrorMessage(
+                err,
+                `Failed to save clock-${punchType.toLowerCase()} time`
+            );
             setErrorMsg(msg);
             showToast(msg, 'error');
         } finally {
             setSaving(false);
         }
     };
+
+    const submitLabel =
+        punchType === 'OUT'
+            ? hasClockOut
+                ? 'Update Clock-Out'
+                : 'Save Clock-Out'
+            : hasClockIn
+            ? 'Update Clock-In'
+            : 'Save Clock-In';
 
     return (
         <div
@@ -156,7 +238,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        aria-label="Close clock-in dialog"
+                        aria-label="Close attendance time dialog"
                         className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-dark-hover dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors shrink-0"
                     >
                         <Icons.X className="w-4 h-4" />
@@ -165,36 +247,68 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
 
                 <div className="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border text-xs">
                     <span className="font-semibold text-slate-500 dark:text-dark-muted">
-                        Current Status
+                        Today&apos;s Status
                     </span>
                     <span
                         className={`font-bold tabular-nums ${
-                            isPresent
+                            hasClockIn
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                         }`}
                     >
-                        {isPresent && employee.punchIn !== '-'
-                            ? `Present · In ${employee.punchIn}`
+                        {hasClockIn
+                            ? hasClockOut
+                                ? `In ${employee.punchIn} · Out ${employee.punchOut}`
+                                : `Present · In ${employee.punchIn}`
                             : 'Absent'}
                     </span>
                 </div>
 
+                {hasClockIn && (
+                    <div
+                        className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border"
+                        role="tablist"
+                        aria-label="Attendance punch type"
+                    >
+                        {(['IN', 'OUT'] as const).map(mode => {
+                            const active = punchType === mode;
+                            return (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    onClick={() => handleModeSwitch(mode)}
+                                    className={`py-1.5 px-3 rounded-xl text-xs font-extrabold transition-colors ${
+                                        active
+                                            ? mode === 'OUT'
+                                                ? 'bg-amber-500 text-slate-950 shadow-xs'
+                                                : 'bg-white dark:bg-dark-card text-primary shadow-xs'
+                                            : 'text-slate-600 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    {mode === 'IN' ? 'Clock In' : 'Clock Out'}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
                 <form onSubmit={handleSubmit} className="space-y-3.5">
                     <div>
                         <label
-                            htmlFor="daily-clock-in-time-input"
+                            htmlFor="daily-clock-time-input"
                             className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5"
                         >
-                            Today&apos;s Clock-In Time
+                            {punchType === 'OUT' ? "Today's Clock-Out Time" : "Today's Clock-In Time"}
                         </label>
                         <input
-                            id="daily-clock-in-time-input"
+                            id="daily-clock-time-input"
                             type="time"
                             required
                             autoFocus
-                            value={clockInTime}
-                            onChange={e => setClockInTime(e.target.value)}
+                            value={timeValue}
+                            onChange={e => setTimeValue(e.target.value)}
                             className="w-full h-12 px-4 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-lg font-extrabold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         />
 
@@ -206,14 +320,16 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                             >
                                 Now
                             </button>
-                            {PRESET_TIMES.map(preset => (
+                            {presets.map(preset => (
                                 <button
                                     key={preset}
                                     type="button"
-                                    onClick={() => setClockInTime(preset)}
+                                    onClick={() => setTimeValue(preset)}
                                     className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors tabular-nums ${
-                                        clockInTime === preset
-                                            ? 'bg-primary text-white border-primary'
+                                        timeValue === preset
+                                            ? punchType === 'OUT'
+                                                ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                                : 'bg-primary text-white border-primary'
                                             : 'bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border hover:border-slate-300'
                                     }`}
                                 >
@@ -245,10 +361,14 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                         <button
                             type="submit"
                             disabled={saving}
-                            className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-extrabold shadow-xs transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+                            className={`px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-xs transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 ${
+                                punchType === 'OUT'
+                                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                                    : 'bg-primary hover:bg-primary-hover text-white'
+                            }`}
                         >
                             {saving && <Icons.Loader className="w-3.5 h-3.5 animate-spin" />}
-                            <span>{isPresent && employee.punchIn !== '-' ? 'Update Time' : 'Save Clock-In'}</span>
+                            <span>{submitLabel}</span>
                         </button>
                     </div>
                 </form>

@@ -53,6 +53,7 @@ router.get('/kiosk-logs', attendanceController.getKioskLogs);
 router.get('/kiosk-dashboard', attendanceController.getKioskDashboard);
 router.post('/punch', upload.single('photo'), attendanceController.clockPunch);
 router.put('/clock-in', attendanceController.upsertClockIn);
+router.put('/clock-out', attendanceController.upsertClockOut);
 router.put('/punch/:id', attendanceController.editPunch);
 router.delete('/punch/:id', attendanceController.deletePunch);
 router.get('/logs', protect, attendanceController.getLogs);

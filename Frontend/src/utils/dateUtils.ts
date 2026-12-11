@@ -11,30 +11,40 @@ export interface DateFormatOptions {
     fallback?: string; // Fallback string if invalid or null, default '—'
 }
 
+const SHORT_MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+] as const;
+
 /**
- * Formats any Date object, ISO string, timestamp number, or YYYY-MM-DD string into Indian format DD/MM/YYYY (default) or DD-MM-YYYY.
- * Handles edge cases, invalid dates, and timezone consistency.
+ * Parses Date objects, epoch timestamps, YYYY-MM-DD, DD/MM/YYYY, or ISO strings into a local Date
+ * without UTC off-by-one shifts on plain calendar date strings.
  */
-export const formatIndianDate = (
-    dateInput?: string | number | Date | null,
-    options?: DateFormatOptions
-): string => {
-    const fallback = options?.fallback ?? '—';
-    if (!dateInput) return fallback;
+function parseFlexibleDateInput(dateInput?: string | number | Date | null): Date | null {
+    if (!dateInput) return null;
 
     let d: Date;
     if (typeof dateInput === 'number') {
         d = new Date(dateInput);
     } else if (typeof dateInput === 'string') {
         const clean = dateInput.trim();
-        // If string is YYYY-MM-DD, parse parts directly to avoid UTC offset shifting
+        if (!clean) return null;
         if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
             const [y, m, day] = clean.split('-').map(Number);
             d = new Date(y, m - 1, day);
         } else if (/^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$/.test(clean)) {
-            // Already in DD/MM/YYYY or DD-MM-YYYY format
             const parsedIso = parseIndianDate(clean);
-            if (!parsedIso) return fallback;
+            if (!parsedIso) return null;
             const [y, m, day] = parsedIso.split('-').map(Number);
             d = new Date(y, m - 1, day);
         } else {
@@ -44,7 +54,20 @@ export const formatIndianDate = (
         d = dateInput;
     }
 
-    if (isNaN(d.getTime())) return fallback;
+    return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Formats any Date object, ISO string, timestamp number, or YYYY-MM-DD string into Indian format DD/MM/YYYY (default) or DD-MM-YYYY.
+ * Handles edge cases, invalid dates, and timezone consistency.
+ */
+export const formatIndianDate = (
+    dateInput?: string | number | Date | null,
+    options?: DateFormatOptions
+): string => {
+    const fallback = options?.fallback ?? '—';
+    const d = parseFlexibleDateInput(dateInput);
+    if (!d) return fallback;
 
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -60,6 +83,21 @@ export const formatIndianDate = (
     }
 
     return formatted;
+};
+
+/**
+ * Formats any valid date input strictly into DD-MMM-YYYY (e.g. "08-Dec-2026").
+ */
+export const formatDdMmmYyyy = (
+    dateInput?: string | number | Date | null,
+    fallback = '—'
+): string => {
+    const d = parseFlexibleDateInput(dateInput);
+    if (!d) return fallback;
+
+    const day = String(d.getDate()).padStart(2, '0');
+    const monthName = SHORT_MONTHS[d.getMonth()];
+    return `${day}-${monthName}-${d.getFullYear()}`;
 };
 
 /**

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     formatIndianDate,
+    formatDdMmmYyyy,
     formatToIndianDisplay,
     parseIndianDate,
     isValidIndianDate,
@@ -119,6 +120,15 @@ describe('dateUtils - Indian Date Format & Parser Engine', () => {
             expect(isDateWithinRange('2026-11-20', '2026-11-16', '2026-11-25')).toBe(true);
             expect(isDateWithinRange('2026-11-15', '2026-11-16', '2026-11-25')).toBe(false);
             expect(isDateWithinRange('2026-11-26', '2026-11-16', '2026-11-25')).toBe(false);
+        });
+    });
+
+    describe('formatDdMmmYyyy', () => {
+        it('formats ISO YYYY-MM-DD and timestamps into DD-MMM-YYYY', () => {
+            expect(formatDdMmmYyyy('2026-12-08')).toBe('08-Dec-2026');
+            expect(formatDdMmmYyyy('2026-01-05')).toBe('05-Jan-2026');
+            expect(formatDdMmmYyyy(new Date(2026, 3, 19))).toBe('19-Apr-2026');
+            expect(formatDdMmmYyyy('')).toBe('—');
         });
     });
 });

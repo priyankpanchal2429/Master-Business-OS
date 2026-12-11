@@ -95,7 +95,12 @@ export class AttendanceController {
     }
   }
 
-  async upsertClockIn(req: Request, res: Response, next: NextFunction): Promise<void> {
+  private async handleUpsertDailyPunch(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    punchType: 'IN' | 'OUT'
+  ): Promise<void> {
     try {
       const { employeeId, timestamp, source } = req.body;
       if (!employeeId || !timestamp) {
@@ -107,9 +112,13 @@ export class AttendanceController {
         res.status(400).json({ message: 'Invalid timestamp format' });
         return;
       }
-      const result = await attendanceService.upsertClockIn(employeeId, parsedTimestamp, source || 'WEB');
+      const result =
+        punchType === 'IN'
+          ? await attendanceService.upsertClockIn(employeeId, parsedTimestamp, source || 'WEB')
+          : await attendanceService.upsertClockOut(employeeId, parsedTimestamp, source || 'WEB');
+      const label = punchType === 'IN' ? 'Clock-in' : 'Clock-out';
       res.status(result.mode === 'created' ? 201 : 200).json({
-        message: result.mode === 'created' ? 'Clock-in logged successfully' : 'Clock-in updated successfully',
+        message: result.mode === 'created' ? `${label} logged successfully` : `${label} updated successfully`,
         mode: result.mode,
         attendance: result.attendance
       });
@@ -117,6 +126,12 @@ export class AttendanceController {
       next(error);
     }
   }
+
+  upsertClockIn = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleUpsertDailyPunch(req, res, next, 'IN');
+
+  upsertClockOut = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleUpsertDailyPunch(req, res, next, 'OUT');
 
   async editPunch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

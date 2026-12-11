@@ -1,11 +1,39 @@
 import React from 'react';
-import { X, History, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
-import { IElectricityMeter } from './electricity.service';
+import { X, History, ArrowUpRight, ArrowDownRight, Minus, CheckCircle2 } from 'lucide-react';
+import { IBillRecord, IElectricityMeter } from './electricity.service';
+import { formatDdMmmYyyy } from '../../utils/dateUtils';
 
 interface ElectricityBillHistoryModalProps {
     isOpen: boolean;
     meter: IElectricityMeter | null;
     onClose: () => void;
+}
+
+/**
+ * Merges meter.bill_history with meter.current_bill (giving precedence to current_bill
+ * for matching due_date entries) and sorts newest-first so Paid status is never stale.
+ */
+export function buildElectricityBillHistoryList(meter: IElectricityMeter): IBillRecord[] {
+    const history = (meter.bill_history || []).map(item => ({ ...item }));
+    const current = meter.current_bill;
+
+    if (current && current.due_date) {
+        const matchIndex = history.findIndex(item => item.due_date === current.due_date);
+        if (matchIndex >= 0) {
+            history[matchIndex] = {
+                ...history[matchIndex],
+                status: current.status,
+                paid_at: current.status === 'PAID' ? current.paid_at || history[matchIndex].paid_at : undefined,
+                amount: current.amount,
+                units_kwh: current.units_kwh ?? history[matchIndex].units_kwh,
+                notes: current.notes ?? history[matchIndex].notes,
+            };
+        } else {
+            history.push({ ...current });
+        }
+    }
+
+    return history.sort((a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime());
 }
 
 export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalProps> = ({
@@ -15,9 +43,7 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
 }) => {
     if (!isOpen || !meter) return null;
 
-    const history = (meter.bill_history || [])
-        .slice()
-        .sort((a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime());
+    const history = buildElectricityBillHistoryList(meter);
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
@@ -53,28 +79,41 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
                         history.map((record, index) => {
                             const nextOlder = history[index + 1];
                             const diff = nextOlder ? record.amount - nextOlder.amount : null;
+                            const isPaid = record.status === 'PAID';
+                            const formattedDue = formatDdMmmYyyy(record.due_date, record.due_date);
+                            const formattedPaidDate = record.paid_at
+                                ? formatDdMmmYyyy(record.paid_at, '')
+                                : '';
 
                             return (
                                 <div
-                                    key={record._id || index}
+                                    key={record._id || `${record.due_date}-${index}`}
                                     className="p-4 rounded-2xl border bg-slate-50 dark:bg-dark-bg/60 border-slate-200/80 dark:border-dark-border"
                                 >
-                                    <div className="flex items-start justify-between">
+                                    <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-bold text-slate-900 dark:text-white text-sm">
-                                                    Due: {record.due_date}
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-bold text-slate-900 dark:text-white text-sm tabular-nums">
+                                                    Due: {formattedDue}
                                                 </span>
                                                 <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        record.status === 'PAID'
-                                                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 ${
+                                                        isPaid
+                                                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                                                             : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                                                     }`}
                                                 >
-                                                    {record.status}
+                                                    {isPaid && <CheckCircle2 className="w-3 h-3" />}
+                                                    {isPaid ? 'Paid' : 'Unpaid'}
                                                 </span>
                                             </div>
+                                            {isPaid && (
+                                                <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+                                                    {formattedPaidDate
+                                                        ? `Paid on ${formattedPaidDate}`
+                                                        : 'Bill Paid'}
+                                                </div>
+                                            )}
                                             <div className="text-xs text-slate-500 dark:text-dark-muted mt-1">
                                                 {record.units_kwh ? `${record.units_kwh.toLocaleString('en-IN')} kWh consumed` : 'Units not recorded'}
                                             </div>

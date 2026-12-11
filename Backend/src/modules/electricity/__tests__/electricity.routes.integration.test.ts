@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../../../app';
 import User from '../../../models/User';
+import ElectricityMeter from '../../../models/ElectricityMeter';
 import { ElectricityService } from '../electricity.service';
 import { createTestAuthHeader, DEFAULT_TEST_USER } from '../../../tests/helpers/auth.helper';
 
@@ -127,5 +128,35 @@ describe('Electricity Meter Routes (Integration via app.ts)', () => {
 
         expect(res.status).toBe(200);
         expect(res.body.data.current_bill.status).toBe('UNPAID');
+    });
+
+    it('ElectricityService.markBillPaid syncs Paid status and paid_at into matching bill_history record', async () => {
+        const fakeDoc: any = {
+            _id: '678300000000000000000010',
+            current_bill: {
+                bill_month: '2026-12',
+                due_date: '2026-12-10',
+                amount: 4200,
+                status: 'UNPAID'
+            },
+            bill_history: [
+                {
+                    bill_month: '2026-12',
+                    due_date: '2026-12-10',
+                    amount: 4000,
+                    status: 'UNPAID'
+                }
+            ],
+            save: vi.fn().mockImplementation(async function (this: any) {
+                return this;
+            })
+        };
+
+        vi.spyOn(ElectricityMeter, 'findById').mockResolvedValue(fakeDoc);
+        const updated = await ElectricityService.markBillPaid('678300000000000000000010');
+
+        expect(updated?.current_bill?.status).toBe('PAID');
+        expect(updated?.bill_history[0].status).toBe('PAID');
+        expect(updated?.bill_history[0].paid_at).toBeInstanceOf(Date);
     });
 });

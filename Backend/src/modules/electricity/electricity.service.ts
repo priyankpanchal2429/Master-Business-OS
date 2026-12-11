@@ -58,25 +58,48 @@ export class ElectricityService {
             meter.bill_history = updateData.bill_history;
         }
         if (updateData.current_bill !== undefined) {
+            const prevDueDate = meter.current_bill?.due_date;
             meter.current_bill = updateData.current_bill;
-            if (updateData.bill_history === undefined && updateData.current_bill?.due_date) {
-                const match = meter.bill_history.find(
-                    h => h.due_date === updateData.current_bill?.due_date
-                );
-                if (match) {
-                    match.amount = updateData.current_bill.amount;
-                    match.units_kwh = updateData.current_bill.units_kwh;
-                    match.status = updateData.current_bill.status;
-                    match.paid_at =
-                        updateData.current_bill.status === 'PAID'
-                            ? updateData.current_bill.paid_at || new Date()
-                            : undefined;
-                    match.notes = updateData.current_bill.notes;
-                }
+            if (updateData.bill_history === undefined && meter.current_bill?.due_date) {
+                this.syncCurrentBillToHistory(meter, prevDueDate);
             }
         }
 
         return meter.save();
+    }
+
+    /**
+     * Ensures bill_history stays synchronized with meter.current_bill (matching either
+     * current due_date or previousDueDate when edited) so paid/unpaid state never diverges.
+     */
+    private static syncCurrentBillToHistory(
+        meter: IElectricityMeter,
+        previousDueDate?: string
+    ): void {
+        const current = meter.current_bill;
+        if (!current?.due_date) return;
+
+        const match =
+            meter.bill_history.find(h => h.due_date === current.due_date) ||
+            (previousDueDate ? meter.bill_history.find(h => h.due_date === previousDueDate) : undefined);
+
+        const resolvedPaidAt =
+            current.status === 'PAID' ? current.paid_at || new Date() : undefined;
+
+        if (match) {
+            match.bill_month = current.bill_month;
+            match.due_date = current.due_date;
+            match.amount = current.amount;
+            match.units_kwh = current.units_kwh;
+            match.status = current.status;
+            match.paid_at = resolvedPaidAt;
+            match.notes = current.notes;
+        } else {
+            meter.bill_history.push({
+                ...current,
+                paid_at: resolvedPaidAt
+            });
+        }
     }
 
     static async logNewBill(id: string, bill: IBillRecord): Promise<IElectricityMeter | null> {
@@ -118,15 +141,7 @@ export class ElectricityService {
         meter.current_bill.status = status;
         meter.current_bill.paid_at = paidAt;
 
-        const match = meter.bill_history.find(
-            h =>
-                h.due_date === meter.current_bill?.due_date &&
-                h.amount === meter.current_bill?.amount
-        );
-        if (match) {
-            match.status = status;
-            match.paid_at = paidAt;
-        }
+        this.syncCurrentBillToHistory(meter);
 
         return meter.save();
     }

@@ -50,23 +50,25 @@ export class AttendanceService {
   }
 
   /**
-   * Atomically creates today's IN punch or updates the earliest existing IN punch for that IST day.
-   * Eliminates the extra pre-flight log lookup and double-sync payroll cascade.
+   * Atomically creates today's boundary punch (earliest IN or latest OUT) or updates
+   * the existing boundary punch for that IST day, and syncs PayrollRecord timesheet in one pass.
    */
-  async upsertClockIn(
+  private async upsertDailyPunch(
     employeeId: string,
+    type: 'IN' | 'OUT',
     timestamp: Date,
     source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'WEB'
   ): Promise<{ mode: 'created' | 'updated'; attendance: IAttendance }> {
     const { startOfDay, endOfDay } = this.getIstDayBounds(timestamp);
+    const sortOrder = type === 'IN' ? 1 : -1;
 
-    const [employeeExists, earliestIn] = await Promise.all([
+    const [employeeExists, existingBoundary] = await Promise.all([
       Employee.exists({ _id: employeeId }),
       Attendance.findOne({
         employeeId,
-        type: 'IN',
+        type,
         timestamp: { $gte: startOfDay, $lte: endOfDay }
-      }).sort({ timestamp: 1 })
+      }).sort({ timestamp: sortOrder })
     ]);
 
     if (!employeeExists) {
@@ -76,15 +78,15 @@ export class AttendanceService {
     let mode: 'created' | 'updated' = 'created';
     let saved: IAttendance;
 
-    if (earliestIn) {
+    if (existingBoundary) {
       mode = 'updated';
-      earliestIn.timestamp = timestamp;
-      earliestIn.source = source;
-      saved = await earliestIn.save();
+      existingBoundary.timestamp = timestamp;
+      existingBoundary.source = source;
+      saved = await existingBoundary.save();
     } else {
       const attendance = new Attendance({
         employeeId,
-        type: 'IN',
+        type,
         timestamp,
         photoUrl: null,
         source
@@ -95,26 +97,48 @@ export class AttendanceService {
     try {
       let effectiveTimestamp = timestamp;
       if (mode === 'updated') {
-        const earliestAfterEdit = await Attendance.findOne({
+        const boundaryAfterEdit = await Attendance.findOne({
           employeeId,
-          type: 'IN',
+          type,
           timestamp: { $gte: startOfDay, $lte: endOfDay }
         })
-          .sort({ timestamp: 1 })
+          .sort({ timestamp: sortOrder })
           .select('timestamp')
           .lean();
-        if (earliestAfterEdit?.timestamp) {
-          effectiveTimestamp = earliestAfterEdit.timestamp;
+        if (boundaryAfterEdit?.timestamp) {
+          effectiveTimestamp = boundaryAfterEdit.timestamp;
         }
       }
-      await PayrollService.syncPunchToTimesheet(employeeId, 'IN', effectiveTimestamp, {
+      await PayrollService.syncPunchToTimesheet(employeeId, type, effectiveTimestamp, {
         replaceExisting: mode === 'updated'
       });
     } catch (e) {
-      console.error('[Attendance Sync] Failed to sync clock-in to PayrollRecord timesheet:', e);
+      console.error(`[Attendance Sync] Failed to sync clock-${type.toLowerCase()} to PayrollRecord timesheet:`, e);
     }
 
     return { mode, attendance: saved };
+  }
+
+  /**
+   * Atomically creates today's IN punch or updates the earliest existing IN punch for that IST day.
+   */
+  async upsertClockIn(
+    employeeId: string,
+    timestamp: Date,
+    source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'WEB'
+  ): Promise<{ mode: 'created' | 'updated'; attendance: IAttendance }> {
+    return this.upsertDailyPunch(employeeId, 'IN', timestamp, source);
+  }
+
+  /**
+   * Atomically creates today's OUT punch or updates the latest existing OUT punch for that IST day.
+   */
+  async upsertClockOut(
+    employeeId: string,
+    timestamp: Date,
+    source: 'BIOMETRIC' | 'WEB' | 'MOBILE' | 'MANUAL' = 'WEB'
+  ): Promise<{ mode: 'created' | 'updated'; attendance: IAttendance }> {
+    return this.upsertDailyPunch(employeeId, 'OUT', timestamp, source);
   }
 
   async getLogs(startDate?: string, endDate?: string): Promise<IAttendance[]> {

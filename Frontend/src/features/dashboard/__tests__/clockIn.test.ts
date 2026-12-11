@@ -1,7 +1,20 @@
-import { describe, it, expect } from 'vitest';
-import { getTodayIstDateIso, normalizeTimeToHHmm } from '../../payroll/payroll.service';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+    getTodayIstDateIso,
+    normalizeTimeToHHmm,
+    upsertEmployeeClockOut
+} from '../../payroll/payroll.service';
+import {
+    resolveDefaultDailyPunchType,
+    validateClockOutAfterClockIn
+} from '../DailyClockInModal';
+import api from '../../../services/api';
 
-describe('daily attendance clock-in helpers', () => {
+describe('daily attendance clock-in & clock-out helpers', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it('normalizes 24h and 12h time strings to HH:mm', () => {
         expect(normalizeTimeToHHmm('08:30')).toBe('08:30');
         expect(normalizeTimeToHHmm('8:05')).toBe('08:05');
@@ -21,5 +34,49 @@ describe('daily attendance clock-in helpers', () => {
         // 2026-12-05T20:00:00Z is 2026-12-06 01:30 IST
         const utcEvening = new Date('2026-12-05T20:00:00Z');
         expect(getTodayIstDateIso(utcEvening)).toBe('2026-12-06');
+    });
+
+    it('defaults 1st tap to Clock-In (IN) when absent and 2nd tap to Clock-Out (OUT) once clocked in', () => {
+        expect(
+            resolveDefaultDailyPunchType({
+                id: 'e1',
+                name: 'Ramesh',
+                role: 'Operator',
+                status: 'Absent',
+                punchIn: '-'
+            })
+        ).toBe('IN');
+
+        expect(
+            resolveDefaultDailyPunchType({
+                id: 'e1',
+                name: 'Ramesh',
+                role: 'Operator',
+                status: 'Present',
+                punchIn: '09:00'
+            })
+        ).toBe('OUT');
+    });
+
+    it('validates that Clock-Out is strictly after Clock-In', () => {
+        expect(validateClockOutAfterClockIn('09:00', '18:00')).toBeNull();
+        expect(validateClockOutAfterClockIn('09:00', '08:30')).toContain(
+            'Clock-out time (08:30) must be after clock-in time (09:00).'
+        );
+        expect(validateClockOutAfterClockIn('-', '18:00')).toBeNull();
+    });
+
+    it('calls PUT /attendance/clock-out when saving Clock-Out punch', async () => {
+        const putSpy = vi.spyOn(api, 'put').mockResolvedValue({
+            data: { mode: 'created' }
+        });
+
+        const res = await upsertEmployeeClockOut('emp-1', '18:15', '2026-12-11');
+        expect(res.mode).toBe('created');
+        expect(putSpy).toHaveBeenCalledWith('/attendance/clock-out', {
+            employeeId: 'emp-1',
+            timestamp: new Date('2026-12-11T18:15:00+05:30').toISOString(),
+            source: 'WEB'
+        });
     });
 });

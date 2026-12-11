@@ -10,6 +10,7 @@ import {
     IElectricityMeter
 } from '../electricity.service';
 import api from '../../../services/api';
+import { buildElectricityBillHistoryList } from '../ElectricityBillHistoryModal';
 
 describe('Electricity Bill Service & Alert Logic', () => {
     const isoOffset = (days: number) => {
@@ -201,6 +202,42 @@ describe('Electricity Bill Service & Alert Logic', () => {
 
             await markElectricityBillUnpaid('m1');
             expect(patchSpy).toHaveBeenCalledWith('/electricity/m1/unpay');
+        });
+
+        it('reconciles Paid current_bill status into bill_history newest-first', () => {
+            const merged = buildElectricityBillHistoryList({
+                _id: 'm1',
+                meter_name: 'House',
+                provider: 'DGVCL',
+                consumer_number: '999',
+                connection_type: 'RESIDENTIAL',
+                current_bill: {
+                    bill_month: '2026-12',
+                    due_date: '2026-12-10',
+                    amount: 5100,
+                    status: 'PAID',
+                    paid_at: '2026-12-11T05:00:00.000Z'
+                },
+                bill_history: [
+                    {
+                        bill_month: '2026-11',
+                        due_date: '2026-11-10',
+                        amount: 4800,
+                        status: 'PAID'
+                    },
+                    {
+                        bill_month: '2026-12',
+                        due_date: '2026-12-10',
+                        amount: 5100,
+                        status: 'UNPAID'
+                    }
+                ]
+            });
+
+            expect(merged).toHaveLength(2);
+            expect(merged[0].due_date).toBe('2026-12-10');
+            expect(merged[0].status).toBe('PAID');
+            expect(merged[0].paid_at).toBe('2026-12-11T05:00:00.000Z');
         });
     });
 });

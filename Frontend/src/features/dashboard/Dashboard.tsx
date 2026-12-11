@@ -374,7 +374,7 @@ export const Dashboard: React.FC = () => {
                         <div>
                             <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
                             <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-0.5">
-                                Tap any employee card to log or update today&apos;s clock-in time
+                                Tap an employee to log Clock-In, or tap again to log Clock-Out
                             </p>
                         </div>
                         <div className="flex gap-4">
@@ -411,7 +411,13 @@ export const Dashboard: React.FC = () => {
                                     key={emp.id || `${emp.name}-${i}`}
                                     type="button"
                                     onClick={() => setClockInTarget(emp)}
-                                    title={`Click to set today's clock-in time for ${emp.name}`}
+                                    title={
+                                        !isPresent || emp.punchIn === '-'
+                                            ? `Click to log today's clock-in time for ${emp.name}`
+                                            : emp.punchOut && emp.punchOut !== '-'
+                                            ? `In ${emp.punchIn} · Out ${emp.punchOut} — click to update attendance for ${emp.name}`
+                                            : `Clocked in at ${emp.punchIn} — click to log clock-out time for ${emp.name}`
+                                    }
                                     className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-primary/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                                 >
                                     
@@ -465,7 +471,11 @@ export const Dashboard: React.FC = () => {
 
                                     {/* Vertical Text */}
                                     <div className="absolute left-2.5 bottom-[37px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[9px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
-                                        {isPresent && emp.punchIn !== '-' ? `IN: ${emp.punchIn}` : 'STATUS'}
+                                        {isPresent && emp.punchIn !== '-'
+                                            ? emp.punchOut && emp.punchOut !== '-'
+                                                ? `${emp.punchIn} – ${emp.punchOut}`
+                                                : `IN: ${emp.punchIn}`
+                                            : 'STATUS'}
                                     </div>
 
                                     {/* Bottom Block */}
@@ -527,19 +537,20 @@ export const Dashboard: React.FC = () => {
                 onSuccess={refreshElectricityMeters}
             />
 
-            {/* Quick Click-to-Clock-In Modal */}
+            {/* Quick Click-to-Clock-In / Clock-Out Modal */}
             <DailyClockInModal
                 employee={clockInTarget}
                 onClose={() => setClockInTarget(null)}
-                onSaved={(employeeId, savedTimeHHmm) => {
+                onSaved={(employeeId, punchType, savedTimeHHmm) => {
                     // Apply immediate optimistic UI update so modal closes without waiting on full dashboard analytics
                     setAttendanceStats(prev => {
                         const updatedDetails = prev.details
-                            .map(emp =>
-                                emp.id === employeeId
+                            .map(emp => {
+                                if (emp.id !== employeeId) return emp;
+                                return punchType === 'IN'
                                     ? { ...emp, status: 'Present', punchIn: savedTimeHHmm }
-                                    : emp
-                            )
+                                    : { ...emp, status: 'Present', punchOut: savedTimeHHmm };
+                            })
                             .sort((a, b) => Number(b.status === 'Present') - Number(a.status === 'Present'));
                         const presentCount = updatedDetails.filter(emp => emp.status === 'Present').length;
                         const nextStats = {

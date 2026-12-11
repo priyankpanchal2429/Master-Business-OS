@@ -182,21 +182,23 @@ export function normalizeTimeToHHmm(raw?: string | null, fallback = '09:00'): st
 }
 
 /**
- * Logs or updates an employee's Clock-In (IN) punch for today's IST date in a single request.
- * Backend atomically creates or updates the earliest IN punch and syncs PayrollRecord.
+ * Shared helper that atomically logs or updates an employee's IN or OUT punch
+ * for the given IST date and syncs it into PayrollRecord.
  */
-export const upsertEmployeeClockIn = async (
+async function upsertEmployeePunch(
+    punchType: 'IN' | 'OUT',
     employeeId: string,
     timeHHmm: string,
     dateIso = getTodayIstDateIso()
-): Promise<{ mode: 'created' | 'updated'; timestampIso: string }> => {
+): Promise<{ mode: 'created' | 'updated'; timestampIso: string }> {
     const cleanTime = normalizeTimeToHHmm(timeHHmm, '');
     if (!cleanTime) {
-        throw new Error('Please enter a valid clock-in time.');
+        throw new Error(`Please enter a valid clock-${punchType.toLowerCase()} time.`);
     }
 
+    const endpoint = punchType === 'IN' ? '/attendance/clock-in' : '/attendance/clock-out';
     const timestampIso = new Date(`${dateIso}T${cleanTime}:00+05:30`).toISOString();
-    const res = await api.put<{ mode?: 'created' | 'updated' }>('/attendance/clock-in', {
+    const res = await api.put<{ mode?: 'created' | 'updated' }>(endpoint, {
         employeeId,
         timestamp: timestampIso,
         source: 'WEB'
@@ -206,4 +208,22 @@ export const upsertEmployeeClockIn = async (
         mode: res.data?.mode === 'updated' ? 'updated' : 'created',
         timestampIso
     };
-};
+}
+
+/**
+ * Logs or updates an employee's Clock-In (IN) punch for today's IST date in a single request.
+ */
+export const upsertEmployeeClockIn = (
+    employeeId: string,
+    timeHHmm: string,
+    dateIso = getTodayIstDateIso()
+) => upsertEmployeePunch('IN', employeeId, timeHHmm, dateIso);
+
+/**
+ * Logs or updates an employee's Clock-Out (OUT) punch for today's IST date in a single request.
+ */
+export const upsertEmployeeClockOut = (
+    employeeId: string,
+    timeHHmm: string,
+    dateIso = getTodayIstDateIso()
+) => upsertEmployeePunch('OUT', employeeId, timeHHmm, dateIso);

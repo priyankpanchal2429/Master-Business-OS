@@ -118,4 +118,71 @@ describe('Attendance Atomic Clock-In Endpoint (PUT /api/attendance/clock-in)', (
         expect(syncSpy).toHaveBeenCalledTimes(1);
         expect(syncSpy).toHaveBeenCalledWith(empId, 'IN', newTs, { replaceExisting: true });
     });
+
+    it('PUT /api/attendance/clock-out creates/updates latest OUT punch and syncs Payroll', async () => {
+        const missingRes = await request(app)
+            .put('/api/attendance/clock-out')
+            .send({ employeeId: '678200000000000000000001' });
+        expect(missingRes.status).toBe(400);
+
+        const fakeOut = {
+            _id: '678200000000000000000199',
+            employeeId: '678200000000000000000001',
+            type: 'OUT',
+            timestamp: new Date('2026-12-08T12:30:00.000Z'),
+            source: 'WEB'
+        };
+        const outSpy = vi.spyOn(attendanceService, 'upsertClockOut').mockResolvedValueOnce({
+            mode: 'created',
+            attendance: fakeOut as any
+        });
+
+        const createdRes = await request(app)
+            .put('/api/attendance/clock-out')
+            .send({
+                employeeId: '678200000000000000000001',
+                timestamp: '2026-12-08T12:30:00.000Z',
+                source: 'WEB'
+            });
+        expect(createdRes.status).toBe(201);
+        expect(createdRes.body.mode).toBe('created');
+        expect(outSpy).toHaveBeenCalledTimes(1);
+        vi.restoreAllMocks();
+
+        const empId = '678200000000000000000001';
+        const newTs = new Date('2026-12-08T13:00:00.000Z');
+        const saveMock = vi.fn().mockResolvedValue({
+            _id: 'punch-out-1',
+            employeeId: empId,
+            type: 'OUT',
+            timestamp: newTs,
+            source: 'WEB'
+        });
+
+        vi.spyOn(Employee, 'exists').mockResolvedValue({ _id: empId } as any);
+        vi.spyOn(Attendance, 'findOne')
+            .mockReturnValueOnce({
+                sort: vi.fn().mockResolvedValue({
+                    _id: 'punch-out-1',
+                    employeeId: empId,
+                    type: 'OUT',
+                    timestamp: new Date('2026-12-08T12:30:00.000Z'),
+                    save: saveMock
+                })
+            } as any)
+            .mockReturnValueOnce({
+                sort: vi.fn().mockReturnValue({
+                    select: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockResolvedValue({ timestamp: newTs })
+                    })
+                })
+            } as any);
+
+        const syncSpy = vi.spyOn(PayrollService, 'syncPunchToTimesheet').mockResolvedValue();
+        const result = await attendanceService.upsertClockOut(empId, newTs, 'WEB');
+
+        expect(result.mode).toBe('updated');
+        expect(saveMock).toHaveBeenCalledTimes(1);
+        expect(syncSpy).toHaveBeenCalledWith(empId, 'OUT', newTs, { replaceExisting: true });
+    });
 });
