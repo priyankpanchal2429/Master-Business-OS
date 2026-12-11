@@ -102,7 +102,7 @@ export const ResignEmployeeModal: React.FC<ResignEmployeeModalProps> = ({
 
                             <Textarea
                                 label="Resignation reason (optional)"
-                                placeholder="Enter reason for resignation..."
+                                placeholder="Reason for resignation"
                                 rows={3}
                                 value={resignationReason}
                                 onChange={setResignationReason}

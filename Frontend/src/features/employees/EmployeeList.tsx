@@ -32,6 +32,7 @@ import {
 } from './employee.mapper';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { EmployeeCard } from './EmployeeCard';
+import { EmployeeEmptyState } from './EmployeeEmptyState';
 import { EmployeeTable } from './EmployeeTable';
 import {
     EmployeeToolbar,
@@ -181,56 +182,62 @@ export const EmployeeList: React.FC = () => {
         }
     };
 
-    // BoardUI soft blur-in entrance & faster exit
+    // Crisp BoardUI fade transition without heavy per-card filter blurs
     const viewTransition = reduceMotion
         ? {
               initial: { opacity: 0 },
-              animate: { opacity: 1, transition: { duration: 0.15 } },
-              exit: { opacity: 0, transition: { duration: 0.1 } },
+              animate: { opacity: 1, transition: { duration: 0.12 } },
+              exit: { opacity: 0, transition: { duration: 0.08 } },
           }
         : {
-              initial: { opacity: 0, scale: 0.99, filter: 'blur(2px)' },
+              initial: { opacity: 0, y: 4 },
               animate: {
                   opacity: 1,
-                  scale: 1,
-                  filter: 'blur(0px)',
-                  transition: { duration: 0.24, ease: BOARDUI_EASE },
+                  y: 0,
+                  transition: { duration: 0.18, ease: BOARDUI_EASE },
               },
               exit: {
                   opacity: 0,
-                  scale: 0.99,
-                  filter: 'blur(2px)',
-                  transition: { duration: 0.14, ease: 'easeIn' as const },
+                  y: -2,
+                  transition: { duration: 0.12, ease: 'easeIn' as const },
               },
           };
 
+    const currentTabCount = activeTab === 'active' ? activeCount : resignedCount;
+
     return (
         <DirectionProvider locale="en-US">
-            <div className="flex w-full flex-col gap-5">
-                {/* Simple Header */}
-                <header className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2.5">
-                        <h1 className="text-title-1-medium text-text-primary">Team Directory</h1>
-                        <Counter color="neutral">{employeeList.length}</Counter>
-                    </div>
+            <div className="flex w-full flex-col gap-6">
+                {/* Grouped Header + Controls (tighter 12px inner spacing vs 24px roster separation) */}
+                <div className="flex flex-col gap-3">
+                    <header className="flex items-center justify-between gap-4">
+                        <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-2.5">
+                                <h1 className="text-title-1-medium text-text-primary">Employees</h1>
+                                <Counter color="neutral">{currentTabCount}</Counter>
+                            </div>
+                            <p className="text-caption-1-regular text-text-tertiary">
+                                Rajesh Engineering · Daily pay and shift roster
+                            </p>
+                        </div>
 
-                    <Button leadingIcon={RiUserAddLine} onClick={() => setShowAddModal(true)}>
-                        New hire
-                    </Button>
-                </header>
+                        <Button leadingIcon={RiUserAddLine} onClick={() => setShowAddModal(true)}>
+                            New hire
+                        </Button>
+                    </header>
 
-                {/* Minimal Toolbar */}
-                <EmployeeToolbar
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    activeCount={activeCount}
-                    resignedCount={resignedCount}
-                    search={search}
-                    onSearchChange={setSearch}
-                    viewMode={viewMode}
-                    onViewModeChange={setViewMode}
-                    isLoading={loading && employeeList.length > 0}
-                />
+                    <EmployeeToolbar
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        activeCount={activeCount}
+                        resignedCount={resignedCount}
+                        search={search}
+                        onSearchChange={setSearch}
+                        viewMode={viewMode}
+                        onViewModeChange={setViewMode}
+                        isLoading={loading && employeeList.length > 0}
+                    />
+                </div>
 
                 {/* Animated Directory View */}
                 <AnimatePresence mode="wait">
@@ -286,35 +293,13 @@ export const EmployeeList: React.FC = () => {
                                 ))}
                             </div>
                         ) : filteredEmployees.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border-button-default bg-background-primary-default px-6 py-16 text-center">
-                                <p className="text-headline-medium text-text-primary">
-                                    {hasSearch
-                                        ? 'No matching employees'
-                                        : activeTab === 'resigned'
-                                          ? 'No resigned employees'
-                                          : 'No team members yet'}
-                                </p>
-                                <p className="max-w-sm text-body-regular text-text-secondary">
-                                    {hasSearch
-                                        ? 'Try a different name, role, or phone number.'
-                                        : activeTab === 'resigned'
-                                          ? 'Resigned employees will appear here.'
-                                          : 'Add your first employee to get started.'}
-                                </p>
-                                {hasSearch ? (
-                                    <Button variant="secondary" size="small" onClick={() => setSearch('')}>
-                                        Clear search
-                                    </Button>
-                                ) : activeTab === 'active' ? (
-                                    <Button
-                                        size="small"
-                                        leadingIcon={RiUserAddLine}
-                                        onClick={() => setShowAddModal(true)}
-                                    >
-                                        New hire
-                                    </Button>
-                                ) : null}
-                            </div>
+                            <EmployeeEmptyState
+                                boxed
+                                hasSearch={hasSearch}
+                                isResignedView={activeTab === 'resigned'}
+                                onAddNew={() => setShowAddModal(true)}
+                                onClearSearch={() => setSearch('')}
+                            />
                         ) : (
                             <DndContext
                                 sensors={sensors}
@@ -326,45 +311,22 @@ export const EmployeeList: React.FC = () => {
                                     strategy={rectSortingStrategy}
                                 >
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                        {filteredEmployees.map((emp, index) => (
+                                        {filteredEmployees.map((emp) => (
                                             <SortableItem
                                                 key={emp.id}
                                                 id={emp.id}
                                                 disabled={!canReorder}
                                                 className="h-full"
                                             >
-                                                <motion.div
-                                                    initial={
-                                                        reduceMotion
-                                                            ? { opacity: 0 }
-                                                            : { opacity: 0, scale: 0.98, filter: 'blur(2px)' }
-                                                    }
-                                                    animate={
-                                                        reduceMotion
-                                                            ? { opacity: 1, transition: { duration: 0.15 } }
-                                                            : {
-                                                                  opacity: 1,
-                                                                  scale: 1,
-                                                                  filter: 'blur(0px)',
-                                                                  transition: {
-                                                                      duration: 0.24,
-                                                                      delay: Math.min(index * 0.02, 0.2),
-                                                                      ease: BOARDUI_EASE,
-                                                                  },
-                                                              }
-                                                    }
-                                                    className="h-full transform-gpu"
-                                                >
-                                                    <EmployeeCard
-                                                        employee={emp}
-                                                        onEdit={() => handleEditClick(emp)}
-                                                        onManageLoans={() => setLoanEmployee(emp)}
-                                                        onResign={() => setResigningEmployee(emp)}
-                                                        onDelete={() => setDeletingEmployee(emp)}
-                                                        isResignedView={activeTab === 'resigned'}
-                                                        canDrag={canReorder}
-                                                    />
-                                                </motion.div>
+                                                <EmployeeCard
+                                                    employee={emp}
+                                                    onEdit={() => handleEditClick(emp)}
+                                                    onManageLoans={() => setLoanEmployee(emp)}
+                                                    onResign={() => setResigningEmployee(emp)}
+                                                    onDelete={() => setDeletingEmployee(emp)}
+                                                    isResignedView={activeTab === 'resigned'}
+                                                    canDrag={canReorder}
+                                                />
                                             </SortableItem>
                                         ))}
                                     </div>

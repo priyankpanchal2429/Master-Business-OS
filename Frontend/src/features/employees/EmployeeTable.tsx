@@ -7,7 +7,6 @@ import {
     RiLogoutBoxRLine,
     RiMore2Fill,
     RiPhoneLine,
-    RiUserAddLine,
 } from '@remixicon/react';
 import {
     flexRender,
@@ -45,6 +44,7 @@ import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 import { ChevronSortDown } from '@/components/foundations/icons/chevrons';
 import { LazyAvatar } from '@/components/ui/LazyAvatar';
 import { cx } from '@/utils/cx';
+import { EmployeeEmptyState } from './EmployeeEmptyState';
 import {
     formatPerDayPay,
     formatShiftRange,
@@ -99,12 +99,10 @@ function RowIconAction({
     icon,
     label,
     onClick,
-    active = false,
 }: {
     icon: IconComponent;
     label: string;
     onClick: () => void;
-    active?: boolean;
 }) {
     return (
         <TooltipTrigger delay={200}>
@@ -116,11 +114,6 @@ function RowIconAction({
                     leadingIcon={icon}
                     aria-label={label}
                     onClick={onClick}
-                    className={
-                        active
-                            ? 'border-status-orange-background bg-status-orange-background text-status-orange-text'
-                            : undefined
-                    }
                 />
             </Focusable>
             <Tooltip size="sm">{label}</Tooltip>
@@ -252,7 +245,6 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                             <RowIconAction
                                 icon={RiBankCardLine}
                                 label={emp.hasActiveLoan ? 'Loans (Active)' : 'Manage loans'}
-                                active={emp.hasActiveLoan}
                                 onClick={() => onManageLoans(emp)}
                             />
                             <Dropdown>
@@ -356,31 +348,12 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
 
                 <TableBody
                     renderEmptyState={() => (
-                        <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-                            <p className="text-headline-medium text-text-primary">
-                                {hasSearch
-                                    ? 'No matching employees'
-                                    : isResignedView
-                                      ? 'No resigned employees'
-                                      : 'No team members yet'}
-                            </p>
-                            <p className="max-w-sm text-body-regular text-text-secondary">
-                                {hasSearch
-                                    ? 'Try a different name, role, or phone number.'
-                                    : isResignedView
-                                      ? 'Resigned employees will appear here.'
-                                      : 'Add your first employee to get started.'}
-                            </p>
-                            {hasSearch ? (
-                                <Button variant="secondary" size="small" onClick={onClearSearch}>
-                                    Clear search
-                                </Button>
-                            ) : !isResignedView ? (
-                                <Button size="small" leadingIcon={RiUserAddLine} onClick={onAddNew}>
-                                    New hire
-                                </Button>
-                            ) : null}
-                        </div>
+                        <EmployeeEmptyState
+                            hasSearch={hasSearch}
+                            isResignedView={isResignedView}
+                            onAddNew={onAddNew}
+                            onClearSearch={onClearSearch}
+                        />
                     )}
                 >
                     {showLoadingSkeleton

@@ -72,21 +72,13 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             {/* Compact Header Row */}
             <div className="flex items-start justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="relative shrink-0">
-                        <LazyAvatar
-                            employeeId={employee.id}
-                            name={employee.name}
-                            size={44}
-                            shape="circle"
-                            className="rounded-full border border-border-button-default"
-                        />
-                        {employee.hasActiveLoan && (
-                            <span
-                                title="Active Loan"
-                                className="absolute -end-0.5 -bottom-0.5 size-3 rounded-full border-2 border-background-primary-default bg-status-orange-text"
-                            />
-                        )}
-                    </div>
+                    <LazyAvatar
+                        employeeId={employee.id}
+                        name={employee.name}
+                        size={44}
+                        shape="circle"
+                        className="shrink-0 rounded-full border border-border-button-default"
+                    />
 
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <button
@@ -169,13 +161,13 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
 
             {/* Tight 2-Column Metric Strip */}
             <div className="grid grid-cols-2 divide-x divide-separator-border rounded-2xl bg-background-secondary-default px-3.5 py-2.5">
-                <div className="flex min-w-0 flex-col gap-0.5 pe-3">
+                <div className="flex min-w-0 flex-col justify-between gap-1 pe-3">
                     <span className="text-caption-1-regular text-text-tertiary">Pay / day</span>
                     <span className="truncate text-title-2-semibold text-text-primary tabular-nums">
                         {formatPerDayPay(employee.per_day_salary)}
                     </span>
                 </div>
-                <div className="flex min-w-0 flex-col justify-between gap-0.5 ps-3.5">
+                <div className="flex min-w-0 flex-col justify-between gap-1 ps-3.5">
                     <span className="text-caption-1-regular text-text-tertiary">Shift</span>
                     <span className="truncate text-body-2-medium text-text-primary tabular-nums">
                         {formatShiftRange(employee.shift_start_time, employee.shift_end_time, 'No shift')}
@@ -196,11 +188,15 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         <Chip variant="caption" color="orange" className="py-0.5">
                             Loan active
                         </Chip>
-                    ) : (
+                    ) : employee.mobile_number && subMeta ? (
                         <span className="truncate text-caption-1-regular text-text-tertiary">
                             {subMeta}
                         </span>
-                    )}
+                    ) : employee.biometric_id ? (
+                        <span className="truncate text-caption-1-regular text-text-tertiary tabular-nums">
+                            ID #{employee.biometric_id}
+                        </span>
+                    ) : null}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -217,11 +213,6 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                         size="small"
                         leadingIcon={RiBankCardLine}
                         onClick={onManageLoans}
-                        className={
-                            employee.hasActiveLoan
-                                ? 'border-status-orange-background bg-status-orange-background text-status-orange-text'
-                                : undefined
-                        }
                     >
                         Loans
                     </Button>

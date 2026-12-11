@@ -60,7 +60,7 @@ export const EmployeeToolbar: React.FC<EmployeeToolbarProps> = ({
             <div className="flex items-center gap-2.5">
                 <SearchField
                     aria-label="Search team"
-                    placeholder="Search team..."
+                    placeholder="Search team"
                     value={search}
                     onChange={onSearchChange}
                     isLoading={isLoading}
