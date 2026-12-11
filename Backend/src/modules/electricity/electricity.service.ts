@@ -154,6 +154,57 @@ export class ElectricityService {
         return this.setCurrentBillStatus(id, 'UNPAID');
     }
 
+    static async deleteHistoryBill(
+        meterId: string,
+        billId?: string,
+        dueDate?: string
+    ): Promise<IElectricityMeter | null> {
+        const meter = await ElectricityMeter.findById(meterId);
+        if (!meter) {
+            throw new Error('Electricity meter not found.');
+        }
+
+        const cleanBillId = billId && billId !== 'current' ? billId.trim() : '';
+        const cleanDueDate = dueDate ? dueDate.trim() : '';
+        if (!cleanBillId && !cleanDueDate) {
+            throw new Error('Bill ID or due date is required to delete a history record.');
+        }
+
+        let targetIdx = cleanBillId
+            ? meter.bill_history.findIndex((entry: any) => String(entry._id || '') === cleanBillId)
+            : -1;
+        if (targetIdx < 0 && cleanDueDate) {
+            targetIdx = meter.bill_history.findIndex(entry => entry.due_date === cleanDueDate);
+        }
+
+        let removedEntry: IBillRecord | undefined;
+        if (targetIdx >= 0) {
+            removedEntry = meter.bill_history[targetIdx];
+            meter.bill_history.splice(targetIdx, 1);
+        }
+
+        const matchesCurrentBill = Boolean(
+            meter.current_bill &&
+                ((removedEntry &&
+                    meter.current_bill.due_date === removedEntry.due_date &&
+                    meter.current_bill.amount === removedEntry.amount) ||
+                    (cleanDueDate && meter.current_bill.due_date === cleanDueDate))
+        );
+
+        if (targetIdx < 0 && !matchesCurrentBill) {
+            throw new Error('Electricity bill record not found.');
+        }
+
+        if (matchesCurrentBill) {
+            const latestRemaining = [...meter.bill_history].sort(
+                (a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime()
+            )[0];
+            meter.current_bill = latestRemaining;
+        }
+
+        return meter.save();
+    }
+
     static async deleteMeter(id: string): Promise<boolean> {
         const result = await ElectricityMeter.findByIdAndDelete(id);
         return !!result;

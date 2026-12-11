@@ -651,6 +651,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
                                                         <TimeField
                                                             size="small"
                                                             aria-label="Shift start"
+                                                            hourCycle={12}
                                                             value={parseTimeValue(shiftStart)}
                                                             onChange={(t) => {
                                                                 if (t) setShiftStart(formatTimeValue(t));
@@ -669,6 +670,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
                                                         <TimeField
                                                             size="small"
                                                             aria-label="Shift end"
+                                                            hourCycle={12}
                                                             value={parseTimeValue(shiftEnd)}
                                                             onChange={(t) => {
                                                                 if (t) setShiftEnd(formatTimeValue(t));

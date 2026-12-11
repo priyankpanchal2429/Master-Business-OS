@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
+import { TimeInput } from '../../components/ui/TimeInput';
 import { useToast } from '../../components/ui/Toast';
+import { formatTime12Hour } from '../../utils/dateUtils';
 import { extractApiErrorMessage } from './vehicleInsurance.service';
 import {
     getTodayIstDateIso,
@@ -55,7 +57,7 @@ export function validateClockOutAfterClockIn(
     const cleanIn = normalizeTimeToHHmm(clockInRaw, '');
     if (!cleanIn) return null;
     if (clockOutHHmm <= cleanIn) {
-        return `Clock-out time (${clockOutHHmm}) must be after clock-in time (${cleanIn}).`;
+        return `Clock-out time (${formatTime12Hour(clockOutHHmm)}) must be after clock-in time (${formatTime12Hour(cleanIn)}).`;
     }
     return null;
 }
@@ -165,12 +167,13 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
             onSaved(employee.id, punchType, clean);
 
             const actionLabel = punchType === 'IN' ? 'clock-in' : 'clock-out';
+            const displayTime = formatTime12Hour(clean, clean);
             const verbLabel =
                 result.mode === 'updated'
-                    ? `Updated ${employee.name}'s ${actionLabel} to ${clean}`
+                    ? `Updated ${employee.name}'s ${actionLabel} to ${displayTime}`
                     : punchType === 'IN'
-                    ? `Clocked in ${employee.name} at ${clean}`
-                    : `Clocked out ${employee.name} at ${clean}`;
+                    ? `Clocked in ${employee.name} at ${displayTime}`
+                    : `Clocked out ${employee.name} at ${displayTime}`;
             showToast(`${verbLabel} (synced to Payroll)`, 'success');
             onClose();
         } catch (err) {
@@ -258,8 +261,8 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                     >
                         {hasClockIn
                             ? hasClockOut
-                                ? `In ${employee.punchIn} · Out ${employee.punchOut}`
-                                : `Present · In ${employee.punchIn}`
+                                ? `In ${formatTime12Hour(employee.punchIn, employee.punchIn)} · Out ${formatTime12Hour(employee.punchOut, employee.punchOut || '')}`
+                                : `Present · In ${formatTime12Hour(employee.punchIn, employee.punchIn)}`
                             : 'Absent'}
                     </span>
                 </div>
@@ -297,19 +300,16 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                 <form onSubmit={handleSubmit} className="space-y-3.5">
                     <div>
                         <label
-                            htmlFor="daily-clock-time-input"
                             className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5"
                         >
                             {punchType === 'OUT' ? "Today's Clock-Out Time" : "Today's Clock-In Time"}
                         </label>
-                        <input
-                            id="daily-clock-time-input"
-                            type="time"
-                            required
-                            autoFocus
+                        <TimeInput
                             value={timeValue}
-                            onChange={e => setTimeValue(e.target.value)}
-                            className="w-full h-12 px-4 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-lg font-extrabold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                            onChange={setTimeValue}
+                            disabled={saving}
+                            placeholder="09:00 AM"
+                            className="w-full h-12 pl-4 pr-10 rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-lg font-extrabold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         />
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -333,7 +333,7 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                                             : 'bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-border hover:border-slate-300'
                                     }`}
                                 >
-                                    {preset}
+                                    {formatTime12Hour(preset, preset)}
                                 </button>
                             ))}
                         </div>

@@ -6,6 +6,7 @@ import {
     getElectricityAlerts,
     createElectricityMeter,
     markElectricityBillUnpaid,
+    deleteElectricityHistoryBill,
     addOneMonthIso,
     IElectricityMeter
 } from '../electricity.service';
@@ -238,6 +239,18 @@ describe('Electricity Bill Service & Alert Logic', () => {
             expect(merged[0].due_date).toBe('2026-12-10');
             expect(merged[0].status).toBe('PAID');
             expect(merged[0].paid_at).toBe('2026-12-11T05:00:00.000Z');
+        });
+
+        it('calls DELETE /electricity/:id/history/:billId when deleting a history entry', async () => {
+            vi.restoreAllMocks();
+            const deleteSpy = vi.spyOn(api, 'delete').mockResolvedValue({
+                data: { success: true, data: { _id: 'm1', meter_name: 'House', bill_history: [] } }
+            });
+
+            await deleteElectricityHistoryBill('m1', 'hist-1', '2026-11-08');
+            expect(deleteSpy).toHaveBeenCalledWith('/electricity/m1/history/hist-1', {
+                params: { dueDate: '2026-11-08' }
+            });
         });
     });
 });

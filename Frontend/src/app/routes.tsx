@@ -14,29 +14,29 @@ const PageLoader = () => (
 );
 
 import Login from '../features/auth/Login';
-import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { LAZY_ROUTE_COMPONENTS } from './routeLoaders';
 
-// Lazy load other pages with resilient retry & auto-recovery against chunk load errors
-const Signup = lazyWithRetry(() => import('../features/auth/Signup').then(m => ({ default: m.Signup })));
-const ForgotPassword = lazyWithRetry(() => import('../features/auth/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
-const ResetPassword = lazyWithRetry(() => import('../features/auth/ResetPassword').then(m => ({ default: m.ResetPassword })));
-
-const Dashboard = lazyWithRetry(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
-const Vendors = lazyWithRetry(() => import('../features/vendors/Vendors').then(m => ({ default: m.Vendors })));
-const EmployeeList = lazyWithRetry(() => import('../features/employees/EmployeeList').then(m => ({ default: m.EmployeeList })));
-const Payroll = lazyWithRetry(() => import('../features/payroll/Payroll').then(m => ({ default: m.Payroll })));
-const Inventory = lazyWithRetry(() => import('../features/inventory/Inventory').then(m => ({ default: m.Inventory })));
-const QuickOrderMobile = lazyWithRetry(() => import('../features/inventory/QuickOrderMobile').then(m => ({ default: m.QuickOrderMobile })));
-const Reports = lazyWithRetry(() => import('../features/reports/Reports').then(m => ({ default: m.Reports })));
-const Payslip = lazyWithRetry(() => import('../features/payroll/Payslip').then(m => ({ default: m.Payslip })));
-const UtilityHub = lazyWithRetry(() => import('../features/utility/UtilityHub').then(m => ({ default: m.UtilityHub })));
-const StickerStudioPage = lazyWithRetry(() => import('../features/utility/StickerStudioPage').then(m => ({ default: m.StickerStudioPage })));
-const PriceListStudio = lazyWithRetry(() => import('../features/utility/PriceListStudio').then(m => ({ default: m.PriceListStudio })));
-const Settings = lazyWithRetry(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
-const MachinesHub = lazyWithRetry(() => import('../features/machines/MachinesHub').then(m => ({ default: m.MachinesHub })));
-const CustomerPartsHub = lazyWithRetry(() => import('../features/customer-parts/CustomerPartsHub').then(m => ({ default: m.CustomerPartsHub })));
-const QuotationPage = lazyWithRetry(() => import('../features/quotation/QuotationPage').then(m => ({ default: m.QuotationPage })));
-const AiAuditor = lazyWithRetry(() => import('../features/ai-auditor/AiAuditor').then(m => ({ default: m.AiAuditor })));
+const {
+    Signup,
+    ForgotPassword,
+    ResetPassword,
+    Dashboard,
+    Vendors,
+    EmployeeList,
+    Payroll,
+    Inventory,
+    QuickOrderMobile,
+    Reports,
+    Payslip,
+    UtilityHub,
+    StickerStudioPage,
+    PriceListStudio,
+    Settings,
+    MachinesHub,
+    CustomerPartsHub,
+    QuotationPage,
+    AiAuditor,
+} = LAZY_ROUTE_COMPONENTS;
 
 export const AppRoutes: React.FC = () => {
     return (

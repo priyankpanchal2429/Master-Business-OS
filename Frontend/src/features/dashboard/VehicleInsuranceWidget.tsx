@@ -936,8 +936,16 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
 
             <ElectricityBillHistoryModal
                 isOpen={!!historyMeter}
-                meter={historyMeter}
+                meter={
+                    historyMeter
+                        ? meters.find(m => m._id === historyMeter._id) || historyMeter
+                        : null
+                }
                 onClose={() => setHistoryMeter(null)}
+                onMeterUpdated={updated => {
+                    setHistoryMeter(updated);
+                    void refreshAllData();
+                }}
             />
 
             <ConfirmDialog

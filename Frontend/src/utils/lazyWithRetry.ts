@@ -57,6 +57,44 @@ interface LazyWithRetryOptions {
 }
 
 /**
+ * Loads a dynamic module factory with retry and stale-chunk reload protection.
+ * Extracted as a clean helper so both lazyWithRetry and tests can await it directly.
+ */
+export function loadModuleWithRetry<T>(
+    factory: () => Promise<T>,
+    options: LazyWithRetryOptions = {}
+): Promise<T> {
+    const { retries = 2, delay = 400 } = options;
+
+    return new Promise<T>((resolve, reject) => {
+        const attempt = (remainingRetries: number) => {
+            factory()
+                .then(resolve)
+                .catch((error) => {
+                    if (remainingRetries > 0) {
+                        setTimeout(() => {
+                            attempt(remainingRetries - 1);
+                        }, delay);
+                        return;
+                    }
+
+                    // Check if this failure is due to a stale chunk from a deployment
+                    if (isChunkLoadError(error) && triggerChunkReload('lazyWithRetry')) {
+                        // Never leave React Suspense hanging indefinitely if browser aborts/delays reload
+                        setTimeout(() => reject(error), 1500);
+                        return;
+                    }
+
+                    console.error('[MasterOS] Failed to dynamically load module after retries:', error);
+                    reject(error);
+                });
+        };
+
+        attempt(retries);
+    });
+}
+
+/**
  * Resilient lazy loader for React components.
  * Retries failed dynamic imports and handles stale chunk errors after deployments
  * by cleanly refreshing the page once (with unified loop protection).
@@ -65,36 +103,7 @@ export function lazyWithRetry<T extends React.ComponentType<any>>(
     factory: () => Promise<{ default: T }>,
     options: LazyWithRetryOptions = {}
 ): React.LazyExoticComponent<T> {
-    const { retries = 2, delay = 800 } = options;
-
-    return React.lazy(() =>
-        new Promise<{ default: T }>((resolve, reject) => {
-            const attempt = (remainingRetries: number) => {
-                factory()
-                    .then(resolve)
-                    .catch((error) => {
-                        if (remainingRetries > 0) {
-                            setTimeout(() => {
-                                attempt(remainingRetries - 1);
-                            }, delay);
-                            return;
-                        }
-
-                        // Check if this failure is due to a stale chunk from a deployment
-                        if (isChunkLoadError(error)) {
-                            if (triggerChunkReload('lazyWithRetry')) {
-                                return;
-                            }
-                        }
-
-                        console.error('[MasterOS] Failed to dynamically load module after retries:', error);
-                        reject(error);
-                    });
-            };
-
-            attempt(retries);
-        })
-    );
+    return React.lazy(() => loadModuleWithRetry(factory, options));
 }
 
 /**

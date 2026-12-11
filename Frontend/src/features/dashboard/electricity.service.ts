@@ -126,6 +126,18 @@ export const markElectricityBillUnpaid = async (id: string): Promise<IElectricit
     return res.data.data;
 };
 
+export const deleteElectricityHistoryBill = async (
+    meterId: string,
+    billId?: string,
+    dueDate?: string
+): Promise<IElectricityMeter> => {
+    const safeBillId = encodeURIComponent(billId?.trim() || 'current');
+    const res = await api.delete(`/electricity/${meterId}/history/${safeBillId}`, {
+        params: dueDate ? { dueDate } : undefined
+    });
+    return res.data.data;
+};
+
 export const deleteElectricityMeter = async (id: string): Promise<void> => {
     await api.delete(`/electricity/${id}`);
 };

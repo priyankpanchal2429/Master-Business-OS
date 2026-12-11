@@ -8,6 +8,7 @@ interface Props {
     fallback?: ReactNode;
     onReset?: () => void;
     resetKey?: unknown;
+    contained?: boolean;
 }
 
 interface State {
@@ -58,7 +59,11 @@ export class ErrorBoundary extends Component<Props, State> {
             }
 
             return (
-                <div className="min-h-screen flex items-center justify-center bg-bg-app dark:bg-dark-bg p-4 sm:p-6 font-['DM_Sans',sans-serif] transition-colors">
+                <div
+                    className={`${
+                        this.props.contained ? 'min-h-[420px] rounded-3xl' : 'min-h-screen'
+                    } flex items-center justify-center bg-bg-app dark:bg-dark-bg p-4 sm:p-6 font-['DM_Sans',sans-serif] transition-colors`}
+                >
                     <div className="max-w-lg w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl shadow-xl p-6 sm:p-8 text-center transition-all">
                         {/* Icon Badge */}
                         <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-sm">
@@ -139,10 +144,16 @@ export const RouteAwareErrorBoundary: React.FC<{
     children: ReactNode;
     fallback?: ReactNode;
     onReset?: () => void;
-}> = ({ children, fallback, onReset }) => {
+    contained?: boolean;
+}> = ({ children, fallback, onReset, contained }) => {
     const location = useLocation();
     return (
-        <ErrorBoundary resetKey={location.pathname} fallback={fallback} onReset={onReset}>
+        <ErrorBoundary
+            resetKey={location.pathname}
+            fallback={fallback}
+            onReset={onReset}
+            contained={contained}
+        >
             {children}
         </ErrorBoundary>
     );

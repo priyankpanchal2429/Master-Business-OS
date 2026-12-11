@@ -1,4 +1,6 @@
 
+import { formatTime12Hour } from '../../utils/dateUtils';
+
 export interface DailyWorkRecord {
     date: string; // YYYY-MM-DD
     dayName: string; // Mon, Tue...
@@ -47,15 +49,8 @@ export const formatTimeEquation = (
 ): string => {
     if (!startTime || !endTime) return '-';
 
-    const format12 = (t: string) => {
-        const [h, m] = t.split(':').map(Number);
-        const p = h >= 12 ? 'pm' : 'am';
-        const h12 = h % 12 || 12;
-        return `${h12}:${m.toString().padStart(2, '0')} ${p}`;
-    };
-
-    const s = format12(startTime);
-    const e = format12(endTime);
+    const s = formatTime12Hour(startTime).toLowerCase();
+    const e = formatTime12Hour(endTime).toLowerCase();
     // Total decimal hours = normalHours + otHours
     // Note: 'normalHours' from DailyWorkRecord usually excludes Break but excludes OT?
     // User logic: "8:15 - 6:00 - 60m = 8.45". 

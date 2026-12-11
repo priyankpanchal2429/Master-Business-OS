@@ -196,7 +196,8 @@ export function formatFloorOrderTimestamp(dateInput?: string | null): string {
         month: 'short',
         year: 'numeric',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
+        hour12: true
     });
 }
 

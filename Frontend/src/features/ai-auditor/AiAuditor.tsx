@@ -507,7 +507,7 @@ ${issue.codeSnippet ? `Code Snippet:\n${issue.codeSnippet}\n` : ''}
                                             </div>
                                             <div className="text-right">
                                                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 text-[9px] font-bold inline-block">{log.category}</span>
-                                                <span className="text-[9px] text-slate-400 block mt-1">{new Date(log.fixedAt).toLocaleTimeString()}</span>
+                                                <span className="text-[9px] text-slate-400 block mt-1">{new Date(log.fixedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
                                         </div>
                                     ))}

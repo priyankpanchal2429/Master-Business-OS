@@ -5,6 +5,8 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { Shield } from 'lucide-react';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
 import { FloorOrderNotificationBell } from '../../features/inventory/FloorOrderNotificationBell';
+import { preloadRoute } from '../routeLoaders';
+import { RouteAwareErrorBoundary } from '../../components/ErrorBoundary';
 
 const NAV_ITEMS = [
     { to: '/dashboard', label: 'Dashboard', icon: Icons.Dashboard },
@@ -30,10 +32,13 @@ const ContentFallback: React.FC = () => (
     </div>
 );
 
-// Pill Navigation Item with active & in-flight pending visual feedback
+// Pill Navigation Item with eager chunk preloading on hover/focus/touch
 const NavPill = ({ to, label, icon: Icon }: { to: string; label: string; icon?: React.ElementType }) => (
     <NavLink
         to={to}
+        onMouseEnter={() => preloadRoute(to)}
+        onFocus={() => preloadRoute(to)}
+        onTouchStart={() => preloadRoute(to)}
         className={({ isActive, isPending }) =>
             `flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isActive
@@ -69,10 +74,11 @@ export const MainLayout: React.FC = () => {
         applyThemePreference(isDarkMode);
     }, [isDarkMode]);
 
-    // Auto-close mobile nav drawer on route navigation
+    // Auto-close mobile nav drawer and profile menu on route navigation
     useEffect(() => {
         setShowMobileNav(false);
-    }, [location.pathname]);
+        setShowProfileDropdown(false);
+    }, [location.pathname, location.search]);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -94,8 +100,8 @@ export const MainLayout: React.FC = () => {
     return (
         <div className="min-h-screen bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-['DM_Sans',sans-serif] flex flex-col transition-colors duration-300">
             
-            {/* Floating Top Navigation Bar */}
-            <div className="px-3 sm:px-4 lg:px-8 pt-3 sm:pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-50">
+            {/* Floating Top Navigation Bar (z-[80] stays above page sticky toolbars at z-10..z-50, below modals at z-[100]+) */}
+            <div className="relative px-3 sm:px-4 lg:px-8 pt-3 sm:pt-4 lg:pt-6 w-full max-w-[1800px] mx-auto z-[80]">
                 <nav className="flex items-center justify-between bg-white dark:bg-dark-card/95 dark:backdrop-blur-xl rounded-full py-2 sm:py-2.5 px-3 sm:px-6 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none border border-slate-200/70 dark:border-dark-border transition-colors duration-300 w-full">
                     
                     {/* Zone 1: Left Logo + Mobile Menu Toggle */}
@@ -117,8 +123,8 @@ export const MainLayout: React.FC = () => {
                         </div>
                     </div>
                     
-                    {/* Zone 2: Centered Nav Pills (Tablet/Desktop) */}
-                    <div className="hidden md:flex flex-1 items-center justify-center gap-1 overflow-x-auto hide-scrollbar px-2 min-w-0">
+                    {/* Zone 2: Nav Pills (justify-start prevents Flexbox from clipping leftmost links inside overflow-x-auto) */}
+                    <div className="hidden md:flex flex-1 items-center justify-start 2xl:justify-center gap-1 overflow-x-auto hide-scrollbar px-2 min-w-0">
                         {NAV_ITEMS.map((item) => (
                             <NavPill key={item.to} to={item.to} label={item.label} icon={item.icon} />
                         ))}
@@ -167,6 +173,8 @@ export const MainLayout: React.FC = () => {
                             <NavLink
                                 key={item.to}
                                 to={item.to}
+                                onMouseEnter={() => preloadRoute(item.to)}
+                                onTouchStart={() => preloadRoute(item.to)}
                                 className={({ isActive }) =>
                                     `flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                                         isActive
@@ -188,9 +196,11 @@ export const MainLayout: React.FC = () => {
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-auto w-full max-w-[1800px] mx-auto px-4 lg:px-8 py-6 pb-24">
-                <Suspense fallback={<ContentFallback />}>
-                    <Outlet />
-                </Suspense>
+                <RouteAwareErrorBoundary contained>
+                    <Suspense fallback={<ContentFallback />}>
+                        <Outlet />
+                    </Suspense>
+                </RouteAwareErrorBoundary>
             </main>
         </div>
     );

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     formatIndianDate,
     formatDdMmmYyyy,
+    formatTime12Hour,
     formatToIndianDisplay,
     parseIndianDate,
     isValidIndianDate,
@@ -129,6 +130,19 @@ describe('dateUtils - Indian Date Format & Parser Engine', () => {
             expect(formatDdMmmYyyy('2026-01-05')).toBe('05-Jan-2026');
             expect(formatDdMmmYyyy(new Date(2026, 3, 19))).toBe('19-Apr-2026');
             expect(formatDdMmmYyyy('')).toBe('—');
+        });
+    });
+
+    describe('formatTime12Hour', () => {
+        it('formats 24h HH:mm strings, 12h strings, and Dates strictly in 12h AM/PM', () => {
+            expect(formatTime12Hour('09:00')).toBe('9:00 AM');
+            expect(formatTime12Hour('00:15')).toBe('12:15 AM');
+            expect(formatTime12Hour('12:30')).toBe('12:30 PM');
+            expect(formatTime12Hour('18:45')).toBe('6:45 PM');
+            expect(formatTime12Hour('18:45', '', true)).toBe('06:45 PM');
+            expect(formatTime12Hour('9:05 pm')).toBe('9:05 PM');
+            expect(formatTime12Hour(new Date(2026, 11, 11, 14, 5))).toBe('2:05 PM');
+            expect(formatTime12Hour('-', '—')).toBe('—');
         });
     });
 });

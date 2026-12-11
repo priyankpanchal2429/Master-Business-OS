@@ -206,3 +206,67 @@ export const isDateWithinRange = (
     }
     return true;
 };
+
+/**
+ * Converts a 24h "HH:mm" (or "HH:mm:ss"), 12h "hh:mm AM/PM", Date object, or ISO timestamp
+ * strictly into 12-hour "h:mm AM/PM" format (or "hh:mm AM/PM" when padHours = true).
+ * Serves as the single source of truth for 12-hour time display across the app.
+ */
+export const formatTime12Hour = (
+    timeInput?: string | number | Date | null,
+    fallback = '',
+    padHours = false
+): string => {
+    if (timeInput === null || timeInput === undefined) return fallback;
+
+    let hours24: number | null = null;
+    let minutes: number | null = null;
+
+    if (typeof timeInput === 'string') {
+        const clean = timeInput.trim();
+        if (!clean || clean === '-' || clean === '—') return fallback;
+
+        const match12h = clean.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+        if (match12h) {
+            const h12 = Number(match12h[1]);
+            const m = Number(match12h[2]);
+            const period = match12h[3].toUpperCase();
+            if (h12 >= 1 && h12 <= 12 && m >= 0 && m <= 59) {
+                hours24 = period === 'PM' ? (h12 === 12 ? 12 : h12 + 12) : (h12 === 12 ? 0 : h12);
+                minutes = m;
+            }
+        } else {
+            const match24h = clean.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+            if (match24h) {
+                const h = Number(match24h[1]);
+                const m = Number(match24h[2]);
+                if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+                    hours24 = h;
+                    minutes = m;
+                }
+            } else {
+                const parsed = new Date(clean);
+                if (!Number.isNaN(parsed.getTime())) {
+                    hours24 = parsed.getHours();
+                    minutes = parsed.getMinutes();
+                }
+            }
+        }
+    } else {
+        const parsed = timeInput instanceof Date ? timeInput : new Date(timeInput);
+        if (!Number.isNaN(parsed.getTime())) {
+            hours24 = parsed.getHours();
+            minutes = parsed.getMinutes();
+        }
+    }
+
+    if (hours24 === null || minutes === null) {
+        return typeof timeInput === 'string' && timeInput.trim() ? timeInput.trim() : fallback;
+    }
+
+    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const hour12 = hours24 % 12 || 12;
+    const hourStr = padHours ? String(hour12).padStart(2, '0') : String(hour12);
+    const minStr = String(minutes).padStart(2, '0');
+    return `${hourStr}:${minStr} ${period}`;
+};

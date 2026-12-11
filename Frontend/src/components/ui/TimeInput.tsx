@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Clock } from 'lucide-react';
+import { formatTime12Hour } from '../../utils/dateUtils';
 
 interface TimeInputProps {
     value: string; // Expects "HH:mm" (24h)
@@ -9,16 +10,8 @@ interface TimeInputProps {
     className?: string;
 }
 
-// Helper: 24h (HH:mm) -> 12h (hh:mm AA)
-const to12h = (time24: string): string => {
-    if (!time24) return '';
-    const [h, m] = time24.split(':').map(Number);
-    if (isNaN(h) || isNaN(m)) return '';
-    const suffix = h >= 12 ? 'PM' : 'AM';
-    let h12 = h % 12;
-    if (h12 === 0) h12 = 12;
-    return `${h12.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${suffix}`;
-};
+// Helper: 24h (HH:mm) -> 12h (hh:mm AA) via shared dateUtils
+const to12h = (time24: string): string => formatTime12Hour(time24, '', true);
 
 // Helper: 12h (hh:mm AA or shorthand) -> 24h (HH:mm)
 const to24h = (input: string): string => {
@@ -178,10 +171,10 @@ export const TimeInput: React.FC<TimeInputProps> = ({
                 type="button"
                 onClick={() => setShowPicker(!showPicker)}
                 disabled={disabled}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-white hover:text-blue-400 transition-colors focus:outline-none"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-300 hover:text-primary dark:hover:text-blue-400 transition-colors focus:outline-none"
                 tabIndex={-1}
             >
-                <Clock className="w-3 h-3" />
+                <Clock className="w-4 h-4" />
             </button>
 
             {/* Custom Time Picker Popup */}

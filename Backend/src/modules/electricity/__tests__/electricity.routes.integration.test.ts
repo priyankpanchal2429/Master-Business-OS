@@ -159,4 +159,46 @@ describe('Electricity Meter Routes (Integration via app.ts)', () => {
         expect(updated?.bill_history[0].status).toBe('PAID');
         expect(updated?.bill_history[0].paid_at).toBeInstanceOf(Date);
     });
+
+    it('DELETE /api/electricity/:id/history/:billId removes wrong bill record from bill_history', async () => {
+        const fakeDoc: any = {
+            _id: '678300000000000000000020',
+            current_bill: {
+                bill_month: '2026-12',
+                due_date: '2026-12-08',
+                amount: 5000,
+                status: 'UNPAID'
+            },
+            bill_history: [
+                {
+                    _id: 'hist-nov-bad',
+                    bill_month: '2026-11',
+                    due_date: '2026-11-08',
+                    amount: 4500,
+                    status: 'PAID'
+                },
+                {
+                    _id: 'hist-dec-ok',
+                    bill_month: '2026-12',
+                    due_date: '2026-12-08',
+                    amount: 5000,
+                    status: 'UNPAID'
+                }
+            ],
+            save: vi.fn().mockImplementation(async function (this: any) {
+                return this;
+            })
+        };
+
+        vi.spyOn(ElectricityMeter, 'findById').mockResolvedValue(fakeDoc);
+        const res = await request(app)
+            .delete('/api/electricity/678300000000000000000020/history/hist-nov-bad?dueDate=2026-11-08')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(fakeDoc.bill_history).toHaveLength(1);
+        expect(fakeDoc.bill_history[0].due_date).toBe('2026-12-08');
+        expect(fakeDoc.current_bill.due_date).toBe('2026-12-08');
+    });
 });

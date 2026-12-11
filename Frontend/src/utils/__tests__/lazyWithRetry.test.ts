@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { isChunkLoadError, lazyWithRetry, triggerChunkReload } from '../lazyWithRetry';
+import { isChunkLoadError, lazyWithRetry, loadModuleWithRetry, triggerChunkReload } from '../lazyWithRetry';
 import React from 'react';
 
 describe('lazyWithRetry utility', () => {
@@ -114,6 +114,26 @@ describe('lazyWithRetry utility', () => {
 
             const LazyComp = lazyWithRetry(factory, { retries: 2, delay: 10 });
             expect(LazyComp).toBeDefined();
+        });
+
+        it('does not leave Suspense hanging permanently when chunk reload fails to unload page', async () => {
+            vi.useFakeTimers();
+            try {
+                const chunkError = new Error('Failed to fetch dynamically imported module: /assets/Payroll.js');
+                const factory = vi.fn().mockRejectedValue(chunkError);
+
+                const resultPromise = loadModuleWithRetry(factory, { retries: 0, delay: 10 }).catch(
+                    (e) => e
+                );
+
+                await vi.advanceTimersByTimeAsync(1600);
+                const caught = await resultPromise;
+
+                expect((window.location.reload as any)).toHaveBeenCalledTimes(1);
+                expect(caught).toBe(chunkError);
+            } finally {
+                vi.useRealTimers();
+            }
         });
     });
 });

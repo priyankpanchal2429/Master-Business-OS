@@ -32,7 +32,7 @@ import {
 } from '@/components/base/table/table';
 import { Tab, TabList, Tabs } from '@/components/base/tabs/tabs';
 import { LazyAvatar } from '@/components/ui/LazyAvatar';
-import { formatIndianDate } from '@/utils/dateUtils';
+import { formatIndianDate, formatTime12Hour } from '@/utils/dateUtils';
 import {
     getArchiveStats,
     getEmployeeAttendanceHistory,
@@ -453,8 +453,8 @@ export const ResignedEmployeeProfile: React.FC<ResignedEmployeeProfileProps> = (
                                                                     {formatIndianDate(row.date)}
                                                                 </span>
                                                             </TableCell>
-                                                            <TableCell>{row.clockIn || '—'}</TableCell>
-                                                            <TableCell>{row.clockOut || '—'}</TableCell>
+                                                            <TableCell>{formatTime12Hour(row.clockIn, '—')}</TableCell>
+                                                            <TableCell>{formatTime12Hour(row.clockOut, '—')}</TableCell>
                                                             <TableCell>{row.duration || '—'}</TableCell>
                                                             <TableCell>{row.otHours ?? 0}</TableCell>
                                                             <TableCell>

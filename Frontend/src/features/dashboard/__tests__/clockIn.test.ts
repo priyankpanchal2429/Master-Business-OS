@@ -58,10 +58,10 @@ describe('daily attendance clock-in & clock-out helpers', () => {
         ).toBe('OUT');
     });
 
-    it('validates that Clock-Out is strictly after Clock-In', () => {
+    it('validates that Clock-Out is strictly after Clock-In using 12h labels', () => {
         expect(validateClockOutAfterClockIn('09:00', '18:00')).toBeNull();
         expect(validateClockOutAfterClockIn('09:00', '08:30')).toContain(
-            'Clock-out time (08:30) must be after clock-in time (09:00).'
+            'Clock-out time (8:30 AM) must be after clock-in time (9:00 AM).'
         );
         expect(validateClockOutAfterClockIn('-', '18:00')).toBeNull();
     });

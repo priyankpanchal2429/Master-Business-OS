@@ -1,4 +1,5 @@
 import type { Employee } from './employee.service';
+import { formatTime12Hour } from '../../utils/dateUtils';
 
 export type EmployeeStatus = 'Active' | 'Inactive' | 'Resigned';
 
@@ -136,15 +137,7 @@ export const toEmployeeFormData = (emp: UIEmployee): Partial<Employee> => {
 };
 
 /** Formats a 24h HH:mm string into 12-hour AM/PM time. */
-export const formatTo12Hour = (time?: string): string => {
-    if (!time) return '';
-    const [hours, minutes] = time.split(':');
-    const h = Number.parseInt(hours, 10);
-    if (Number.isNaN(h) || !minutes) return time;
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    const h12 = h % 12 || 12;
-    return `${h12}:${minutes} ${ampm}`;
-};
+export const formatTo12Hour = (time?: string): string => formatTime12Hour(time, '');
 
 /** Formats shift start/end times into a display range. */
 export const formatShiftRange = (start?: string, end?: string, emptyLabel = '—'): string => {

@@ -24,6 +24,7 @@ import {
 import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
+import { formatTime12Hour } from '../../utils/dateUtils';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -415,8 +416,8 @@ export const Dashboard: React.FC = () => {
                                         !isPresent || emp.punchIn === '-'
                                             ? `Click to log today's clock-in time for ${emp.name}`
                                             : emp.punchOut && emp.punchOut !== '-'
-                                            ? `In ${emp.punchIn} · Out ${emp.punchOut} — click to update attendance for ${emp.name}`
-                                            : `Clocked in at ${emp.punchIn} — click to log clock-out time for ${emp.name}`
+                                            ? `In ${formatTime12Hour(emp.punchIn, emp.punchIn)} · Out ${formatTime12Hour(emp.punchOut, emp.punchOut)} — click to update attendance for ${emp.name}`
+                                            : `Clocked in at ${formatTime12Hour(emp.punchIn, emp.punchIn)} — click to log clock-out time for ${emp.name}`
                                     }
                                     className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-primary/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                                 >
@@ -470,11 +471,17 @@ export const Dashboard: React.FC = () => {
                                     </div>
 
                                     {/* Vertical Text */}
-                                    <div className="absolute left-2.5 bottom-[37px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[9px] tracking-[0.2em] whitespace-nowrap z-10 pointer-events-none">
+                                    <div
+                                        className={`absolute left-2.5 bottom-[37px] -rotate-90 origin-left text-zinc-500 dark:text-zinc-400 font-bold text-[9px] whitespace-nowrap z-10 pointer-events-none ${
+                                            isPresent && emp.punchOut && emp.punchOut !== '-'
+                                                ? 'tracking-[0.08em] max-w-[130px] truncate'
+                                                : 'tracking-[0.2em]'
+                                        }`}
+                                    >
                                         {isPresent && emp.punchIn !== '-'
                                             ? emp.punchOut && emp.punchOut !== '-'
-                                                ? `${emp.punchIn} – ${emp.punchOut}`
-                                                : `IN: ${emp.punchIn}`
+                                                ? `${formatTime12Hour(emp.punchIn, emp.punchIn)} – ${formatTime12Hour(emp.punchOut, emp.punchOut)}`
+                                                : `IN: ${formatTime12Hour(emp.punchIn, emp.punchIn)}`
                                             : 'STATUS'}
                                     </div>
 

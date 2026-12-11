@@ -98,6 +98,16 @@ export const markBillUnpaid = async (req: Request, res: Response): Promise<void>
     }
 };
 
+export const deleteHistoryBill = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const dueDate = typeof req.query.dueDate === 'string' ? req.query.dueDate : undefined;
+        const meter = await ElectricityService.deleteHistoryBill(req.params.id, req.params.billId, dueDate);
+        res.json({ success: true, data: meter });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to delete bill history entry' });
+    }
+};
+
 export const deleteMeter = async (req: Request, res: Response): Promise<void> => {
     try {
         const success = await ElectricityService.deleteMeter(req.params.id);

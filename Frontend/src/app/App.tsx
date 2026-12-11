@@ -17,7 +17,7 @@ const App: React.FC = () => {
     }, []);
 
     return (
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>
             <ToastProvider>
                 <DataCacheProvider>
                     <AuthProvider>

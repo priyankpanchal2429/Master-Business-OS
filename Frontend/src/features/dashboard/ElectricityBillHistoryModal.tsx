@@ -1,12 +1,19 @@
-import React from 'react';
-import { X, History, ArrowUpRight, ArrowDownRight, Minus, CheckCircle2 } from 'lucide-react';
-import { IBillRecord, IElectricityMeter } from './electricity.service';
+import React, { useEffect, useState } from 'react';
+import { X, History, ArrowUpRight, ArrowDownRight, Minus, CheckCircle2, Trash2, Loader2 } from 'lucide-react';
+import {
+    IBillRecord,
+    IElectricityMeter,
+    deleteElectricityHistoryBill,
+    extractApiErrorMessage
+} from './electricity.service';
 import { formatDdMmmYyyy } from '../../utils/dateUtils';
+import { useToast } from '../../components/ui/Toast';
 
 interface ElectricityBillHistoryModalProps {
     isOpen: boolean;
     meter: IElectricityMeter | null;
     onClose: () => void;
+    onMeterUpdated?: (updated: IElectricityMeter) => void;
 }
 
 /**
@@ -39,11 +46,44 @@ export function buildElectricityBillHistoryList(meter: IElectricityMeter): IBill
 export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalProps> = ({
     isOpen,
     meter,
-    onClose
+    onClose,
+    onMeterUpdated
 }) => {
+    const { showToast } = useToast();
+    const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
+    const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setConfirmingKey(null);
+            setDeletingKey(null);
+        }
+    }, [isOpen]);
+
     if (!isOpen || !meter) return null;
 
     const history = buildElectricityBillHistoryList(meter);
+
+    const handleDeleteEntry = async (record: IBillRecord, rowKey: string) => {
+        try {
+            setDeletingKey(rowKey);
+            const updated = await deleteElectricityHistoryBill(
+                meter._id,
+                record._id,
+                record.due_date
+            );
+            setConfirmingKey(null);
+            showToast(
+                `Removed bill due ${formatDdMmmYyyy(record.due_date, record.due_date)} from history`,
+                'success'
+            );
+            onMeterUpdated?.(updated);
+        } catch (err) {
+            showToast(extractApiErrorMessage(err, 'Failed to remove bill from history'), 'error');
+        } finally {
+            setDeletingKey(null);
+        }
+    };
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
@@ -84,10 +124,13 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
                             const formattedPaidDate = record.paid_at
                                 ? formatDdMmmYyyy(record.paid_at, '')
                                 : '';
+                            const rowKey = record._id || `${record.due_date}-${index}`;
+                            const isConfirming = confirmingKey === rowKey;
+                            const isDeleting = deletingKey === rowKey;
 
                             return (
                                 <div
-                                    key={record._id || `${record.due_date}-${index}`}
+                                    key={rowKey}
                                     className="p-4 rounded-2xl border bg-slate-50 dark:bg-dark-bg/60 border-slate-200/80 dark:border-dark-border"
                                 >
                                     <div className="flex items-start justify-between gap-3">
@@ -119,29 +162,63 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
                                             </div>
                                         </div>
 
-                                        <div className="text-right">
-                                            <div className="text-base font-black text-slate-900 dark:text-white">
-                                                ₹{record.amount.toLocaleString('en-IN')}
-                                            </div>
-                                            {diff !== null && (
-                                                <div className="text-[11px] font-bold mt-0.5">
-                                                    {diff > 0 ? (
-                                                        <span className="text-rose-600 dark:text-rose-400 flex items-center justify-end">
-                                                            <ArrowUpRight className="w-3 h-3" />
-                                                            +₹{diff.toLocaleString('en-IN')}
-                                                        </span>
-                                                    ) : diff < 0 ? (
-                                                        <span className="text-emerald-600 dark:text-emerald-400 flex items-center justify-end">
-                                                            <ArrowDownRight className="w-3 h-3" />
-                                                            −₹{Math.abs(diff).toLocaleString('en-IN')}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-slate-400 flex items-center justify-end">
-                                                            <Minus className="w-3 h-3" />
-                                                            ₹0 diff
-                                                        </span>
-                                                    )}
+                                        <div className="flex items-start gap-2.5 shrink-0">
+                                            <div className="text-right">
+                                                <div className="text-base font-black text-slate-900 dark:text-white">
+                                                    ₹{record.amount.toLocaleString('en-IN')}
                                                 </div>
+                                                {diff !== null && (
+                                                    <div className="text-[11px] font-bold mt-0.5">
+                                                        {diff > 0 ? (
+                                                            <span className="text-rose-600 dark:text-rose-400 flex items-center justify-end">
+                                                                <ArrowUpRight className="w-3 h-3" />
+                                                                +₹{diff.toLocaleString('en-IN')}
+                                                            </span>
+                                                        ) : diff < 0 ? (
+                                                            <span className="text-emerald-600 dark:text-emerald-400 flex items-center justify-end">
+                                                                <ArrowDownRight className="w-3 h-3" />
+                                                                −₹{Math.abs(diff).toLocaleString('en-IN')}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-400 flex items-center justify-end">
+                                                                <Minus className="w-3 h-3" />
+                                                                ₹0 diff
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {isConfirming ? (
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={isDeleting}
+                                                        onClick={() => void handleDeleteEntry(record, rowKey)}
+                                                        className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                                                    >
+                                                        {isDeleting && <Loader2 className="w-3 h-3 animate-spin" />}
+                                                        Delete
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={isDeleting}
+                                                        onClick={() => setConfirmingKey(null)}
+                                                        className="px-2 py-1 rounded-lg border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover disabled:opacity-50"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setConfirmingKey(rowKey)}
+                                                    title="Remove this bill from history"
+                                                    aria-label={`Remove bill due ${formattedDue}`}
+                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
                                             )}
                                         </div>
                                     </div>

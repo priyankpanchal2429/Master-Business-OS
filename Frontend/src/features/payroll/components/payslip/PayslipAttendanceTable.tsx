@@ -1,6 +1,7 @@
 import React from 'react';
 import { DailyWorkRecord, calculateMorningGraceMinutes, formatDecimalAsTime } from '../../salary-utils';
 import { getHolidayName } from '../../holiday-utils';
+import { formatTime12Hour } from '../../../../utils/dateUtils';
 
 interface PayslipAttendanceTableProps {
     dailyRecords: DailyWorkRecord[];
@@ -18,14 +19,8 @@ const getISOWeekNumber = (dateStr: string): string => {
     return String(weekNum).padStart(2, '0');
 };
 
-// Helper: Convert 24-hour to 12-hour format
-const formatTo12Hr = (time: string): string => {
-    if (!time) return '–';
-    const [hours, minutes] = time.split(':').map(Number);
-    const period = hours >= 12 ? 'PM' : 'AM';
-    const hour12 = hours % 12 || 12;
-    return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
-};
+// Helper: Convert 24-hour to 12-hour format using shared utility
+const formatTo12Hr = (time: string): string => formatTime12Hour(time, '–');
 
 export const PayslipAttendanceTable: React.FC<PayslipAttendanceTableProps> = ({
     dailyRecords,
