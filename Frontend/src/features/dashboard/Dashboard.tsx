@@ -1,4 +1,5 @@
 import React from 'react';
+import { Cake } from 'lucide-react';
 import { FactoryLogWidget } from '../factory-log/FactoryLogWidget';
 import { DailyCashWidget } from '../daily-cash/DailyCashWidget';
 import { CourierRateWidget } from '../courier/CourierRateWidget';
@@ -278,9 +279,10 @@ export const Dashboard: React.FC = () => {
                         </div>
                         
                         <div className="py-6 flex-1 flex flex-col justify-center">
-                            <div className="inline-flex items-center gap-2 mb-1.5">
-                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300">
-                                    🎂 Today · {formattedDate}
+                            <div className="inline-flex items-center gap-1.5 mb-1.5">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-dark-border">
+                                    <Cake className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                    <span>Birthday · {formattedDate}</span>
                                 </span>
                             </div>
                             <h3 className="font-bold text-slate-900 dark:text-dark-text text-[22px] tracking-tight leading-tight">
@@ -392,19 +394,20 @@ export const Dashboard: React.FC = () => {
                             <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-0.5">
                                 Tap an employee to log Clock-In, or tap again to log Clock-Out
                             </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4">
                             {nearestUpcomingBirthdays.length > 0 && (
-                                <span
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-500/20 tabular-nums"
-                                    title={`Nearest birthday: ${nearestUpcomingBirthdays.map(b => b.employee.name).join(', ')} on ${nearestUpcomingBirthdays[0].formattedDate} (${nearestUpcomingBirthdays[0].countdownLabel})`}
-                                >
-                                    <span>🎂</span>
+                                <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-dark-muted mt-1 tabular-nums">
+                                    <Cake className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                     <span>
-                                        {nearestUpcomingBirthdays.map(b => b.employee.name.split(' ')[0]).join(', ')} · {nearestUpcomingBirthdays[0].formattedDate} · {nearestUpcomingBirthdays[0].countdownLabel}
+                                        Next birthday:{' '}
+                                        <span className="font-semibold text-zinc-700 dark:text-zinc-200">
+                                            {nearestUpcomingBirthdays.map(b => b.employee.name.split(' ')[0]).join(', ')}
+                                        </span>{' '}
+                                        · {nearestUpcomingBirthdays[0].formattedDate} · {nearestUpcomingBirthdays[0].countdownLabel}
                                     </span>
-                                </span>
+                                </p>
                             )}
+                        </div>
+                        <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-bold text-zinc-600 dark:text-zinc-300">{attendanceStats.present} PRESENT</span>
                             </div>
@@ -456,13 +459,13 @@ export const Dashboard: React.FC = () => {
                                     
                                     {birthdayBadge && (
                                         <div
-                                            className={`absolute top-2 right-2 z-20 px-1.5 py-0.5 rounded-full shadow-md flex items-center gap-1 text-[9px] font-extrabold leading-none tabular-nums ${
+                                            className={`absolute top-2 right-2 z-20 px-1.5 py-0.5 flex items-center gap-1 text-[9px] font-bold tracking-[0.08em] uppercase leading-none tabular-nums shadow-xs ${
                                                 isBirthdayToday
-                                                    ? 'bg-fuchsia-500 text-white animate-pulse'
-                                                    : 'bg-fuchsia-100 dark:bg-fuchsia-950/90 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-300/80 dark:border-fuchsia-700/60'
+                                                    ? 'bg-primary text-white'
+                                                    : 'bg-white/95 dark:bg-neutral-900/95 text-zinc-800 dark:text-zinc-100 border border-slate-200 dark:border-white/15'
                                             }`}
                                         >
-                                            <span>🎂</span>
+                                            <Cake className="w-2.5 h-2.5 shrink-0" strokeWidth={2} />
                                             <span>{birthdayBadge.shortBadgeLabel}</span>
                                         </div>
                                     )}
