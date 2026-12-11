@@ -42,7 +42,6 @@ import {
     IElectricityMeter,
     getElectricityMeters,
     markElectricityBillPaid,
-    markElectricityBillUnpaid,
     deleteElectricityMeter,
     calculateBillStatus,
     getElectricityAlerts
@@ -335,16 +334,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
             await refreshAllData();
         } catch (err: any) {
             showToast(extractApiErrorMessage(err, 'Failed to mark bill paid'), 'error');
-        }
-    };
-
-    const handleMarkMeterUnpaid = async (meter: IElectricityMeter) => {
-        try {
-            await markElectricityBillUnpaid(meter._id);
-            showToast(`${meter.meter_name} bill reverted to UNPAID`, 'warning');
-            await refreshAllData();
-        } catch (err: any) {
-            showToast(extractApiErrorMessage(err, 'Failed to mark bill unpaid'), 'error');
         }
     };
 
@@ -863,7 +852,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                     variant="section"
                                     alerts={electricityAlerts}
                                     onMarkPaid={handleMarkMeterPaid}
-                                    onMarkUnpaid={handleMarkMeterUnpaid}
                                     onLogNewBill={setLoggingBillMeter}
                                 />
                             )}
@@ -887,7 +875,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                     copiedId={copiedPolicyId}
                                     onCopyConsumerNo={c => handleCopyPolicy(c, 'Consumer number')}
                                     onMarkPaid={handleMarkMeterPaid}
-                                    onMarkUnpaid={handleMarkMeterUnpaid}
                                     onLogNewBill={setLoggingBillMeter}
                                     onViewHistory={setHistoryMeter}
                                     onEdit={setEditingMeter}

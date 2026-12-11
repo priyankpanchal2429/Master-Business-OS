@@ -4,7 +4,6 @@ import {
     ArrowDownRight,
     CheckCircle2,
     PlusCircle,
-    RotateCcw,
     Zap,
 } from 'lucide-react';
 import type { ElectricityComplianceAlert, IElectricityMeter } from './electricity.service';
@@ -13,7 +12,6 @@ interface ElectricityHeroAlertBannerProps {
     alerts: ElectricityComplianceAlert[];
     variant?: 'hero' | 'section';
     onMarkPaid: (meter: IElectricityMeter) => Promise<void> | void;
-    onMarkUnpaid: (meter: IElectricityMeter) => Promise<void> | void;
     onLogNewBill: (meter: IElectricityMeter) => void;
     onJumpToSection?: () => void;
 }
@@ -26,7 +24,6 @@ export const ElectricityHeroAlertBanner: React.FC<ElectricityHeroAlertBannerProp
     alerts,
     variant = 'hero',
     onMarkPaid,
-    onMarkUnpaid,
     onLogNewBill,
     onJumpToSection,
 }) => {
@@ -120,7 +117,6 @@ export const ElectricityHeroAlertBanner: React.FC<ElectricityHeroAlertBannerProp
                 {alerts.map((alert) => {
                     const isCritical = alert.severity === 'CRITICAL';
                     const payKey = `${alert.id}-pay`;
-                    const unpayKey = `${alert.id}-unpay`;
 
                     return (
                         <div
@@ -170,28 +166,14 @@ export const ElectricityHeroAlertBanner: React.FC<ElectricityHeroAlertBannerProp
                                         {busyKey === payKey ? 'Saving...' : 'Mark Paid'}
                                     </button>
                                 ) : (
-                                    <>
-                                        <button
-                                            type="button"
-                                            disabled={busyKey === unpayKey}
-                                            onClick={() =>
-                                                void runAction(unpayKey, () => onMarkUnpaid(alert.meter))
-                                            }
-                                            className="px-2.5 py-1.5 rounded-lg border border-red-300 dark:border-red-800/70 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
-                                            title="If this bill is still unpaid, revert its Paid status"
-                                        >
-                                            <RotateCcw className="w-3.5 h-3.5" />
-                                            {busyKey === unpayKey ? '...' : 'Mark Unpaid'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => onLogNewBill(alert.meter)}
-                                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black inline-flex items-center gap-1 transition-colors"
-                                        >
-                                            <PlusCircle className="w-3.5 h-3.5" />
-                                            Log New Bill
-                                        </button>
-                                    </>
+                                    <button
+                                        type="button"
+                                        onClick={() => onLogNewBill(alert.meter)}
+                                        className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black inline-flex items-center gap-1 transition-colors"
+                                    >
+                                        <PlusCircle className="w-3.5 h-3.5" />
+                                        Log New Bill
+                                    </button>
                                 )}
                             </div>
                         </div>

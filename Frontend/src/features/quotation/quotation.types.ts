@@ -260,3 +260,31 @@ export function splitCapacityMetric(value?: string): { numberPart: string; unitP
 
     return { numberPart: cleaned, unitPart: '' };
 }
+
+/**
+ * Validates that a catalog item image URL is empty, an inline base64 data URI,
+ * or a well-formed http(s) URL.
+ */
+export function isValidCatalogImageUrl(value?: string): boolean {
+    const trimmed = (value || '').trim();
+    if (!trimmed) return true;
+    if (/^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(trimmed)) return true;
+    try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+/** Returns true when the stored catalog image string is an external HTTP(S) URL. */
+export function isExternalImageUrl(value?: string): boolean {
+    const trimmed = (value || '').trim();
+    if (!trimmed || trimmed.startsWith('data:')) return false;
+    try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}

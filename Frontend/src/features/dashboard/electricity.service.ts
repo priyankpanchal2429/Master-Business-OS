@@ -174,7 +174,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
                 status: 'DUE_SOON',
                 daysLeft: 0,
                 statusTag: 'DUE DATE MISSING',
-                headline: 'Due Date Unset'
+                headline: 'Bill Unpaid · Due Date Unset'
             };
         }
         return {
@@ -194,7 +194,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
                     status: 'CYCLE_OVERDUE',
                     daysLeft: nextDaysLeft,
                     statusTag: 'NEW BILL DUE',
-                    headline: `Next Bill Overdue ${Math.abs(nextDaysLeft)}d`
+                    headline: `Bill Unpaid · New Bill Overdue ${Math.abs(nextDaysLeft)}d`
                 };
             }
             if (nextDaysLeft === 0) {
@@ -202,7 +202,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
                     status: 'CYCLE_DUE_SOON',
                     daysLeft: 0,
                     statusTag: 'DUE TODAY',
-                    headline: 'New Bill Due Today'
+                    headline: 'Bill Unpaid · New Bill Due Today'
                 };
             }
             if (nextDaysLeft <= 7) {
@@ -210,7 +210,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
                     status: 'CYCLE_DUE_SOON',
                     daysLeft: nextDaysLeft,
                     statusTag: 'LOG NEXT BILL',
-                    headline: `Next Bill in ${nextDaysLeft}d`
+                    headline: `Bill Unpaid · Next Bill in ${nextDaysLeft}d`
                 };
             }
         }
@@ -229,7 +229,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
             status: 'UPCOMING',
             daysLeft: 0,
             statusTag: 'UNPAID',
-            headline: 'Due Date Unset'
+            headline: 'Bill Unpaid · Due Date Unset'
         };
     }
 
@@ -238,7 +238,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
             status: 'OVERDUE',
             daysLeft,
             statusTag: 'OVERDUE',
-            headline: `Overdue ${Math.abs(daysLeft)}d`
+            headline: `Bill Unpaid · Overdue ${Math.abs(daysLeft)}d`
         };
     }
     if (daysLeft === 0) {
@@ -246,7 +246,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
             status: 'DUE_SOON',
             daysLeft: 0,
             statusTag: 'DUE TODAY',
-            headline: 'Due Today'
+            headline: 'Bill Unpaid · Due Today'
         };
     }
     if (daysLeft <= 7) {
@@ -254,7 +254,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
             status: 'DUE_SOON',
             daysLeft,
             statusTag: 'DUE SOON',
-            headline: `Due in ${daysLeft}d`
+            headline: `Bill Unpaid · Due in ${daysLeft}d`
         };
     }
 
@@ -262,7 +262,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
         status: 'UPCOMING',
         daysLeft,
         statusTag: 'UNPAID',
-        headline: `Due in ${daysLeft}d`
+        headline: `Bill Unpaid · Due in ${daysLeft}d`
     };
 };
 
@@ -394,7 +394,7 @@ export const getElectricityAlerts = (meters: IElectricityMeter[]): ElectricityCo
                 kind: 'NEXT_CYCLE_BILL',
                 severity: 'CRITICAL',
                 daysLeft: billStatus.daysLeft,
-                message: `${m.meter_name} (${m.provider}) new monthly electricity bill cycle is overdue by ${Math.abs(billStatus.daysLeft)}d — last recorded bill was cleared, log this month's bill or mark unpaid.`
+                message: `${m.meter_name} (${m.provider}) new monthly electricity bill cycle is overdue by ${Math.abs(billStatus.daysLeft)}d — last recorded bill was cleared, log this month's unpaid bill.`
             });
         } else if (billStatus.status === 'CYCLE_DUE_SOON') {
             alerts.push({

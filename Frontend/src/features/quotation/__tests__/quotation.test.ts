@@ -4,6 +4,8 @@ import {
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
     filterNonDuplicateDescription,
+    isExternalImageUrl,
+    isValidCatalogImageUrl,
     QuotationRecord,
     resolveInitialPhoneCategory,
     sortMachineCategoriesForPicker,
@@ -195,5 +197,18 @@ describe('Quotation calculation and PDF helpers', () => {
             width: 2,
             height: 2,
         });
+    });
+
+    it('validates catalog image URLs and detects external image addresses', () => {
+        expect(isValidCatalogImageUrl('')).toBe(true);
+        expect(isValidCatalogImageUrl('https://cdn.example.com/machine.jpg')).toBe(true);
+        expect(isValidCatalogImageUrl('http://localhost:3000/img.png')).toBe(true);
+        expect(isValidCatalogImageUrl('data:image/png;base64,iVBORw0KGgo=')).toBe(true);
+        expect(isValidCatalogImageUrl('javascript:alert(1)')).toBe(false);
+        expect(isValidCatalogImageUrl('not-a-valid-url')).toBe(false);
+
+        expect(isExternalImageUrl('https://cdn.example.com/machine.jpg')).toBe(true);
+        expect(isExternalImageUrl('data:image/png;base64,abc=')).toBe(false);
+        expect(isExternalImageUrl('')).toBe(false);
     });
 });

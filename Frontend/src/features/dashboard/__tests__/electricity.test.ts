@@ -38,7 +38,7 @@ describe('Electricity Bill Service & Alert Logic', () => {
                 status: 'UNPAID'
             });
             expect(overdue.status).toBe('OVERDUE');
-            expect(overdue.headline).toContain('Overdue 3d');
+            expect(overdue.headline).toBe('Bill Unpaid · Overdue 3d');
 
             const dueSoon = calculateBillStatus({
                 bill_month: '2026-11',
@@ -47,7 +47,7 @@ describe('Electricity Bill Service & Alert Logic', () => {
                 status: 'UNPAID'
             });
             expect(dueSoon.status).toBe('DUE_SOON');
-            expect(dueSoon.headline).toBe('Due in 4d');
+            expect(dueSoon.headline).toBe('Bill Unpaid · Due in 4d');
         });
     });
 
@@ -161,6 +161,7 @@ describe('Electricity Bill Service & Alert Logic', () => {
             });
             expect(stalePaid.status).toBe('CYCLE_OVERDUE');
             expect(stalePaid.statusTag).toBe('NEW BILL DUE');
+            expect(stalePaid.headline).toMatch(/^Bill Unpaid · New Bill Overdue \d+d$/);
 
             const cycleSoon = calculateBillStatus({
                 bill_month: '2026-11',
@@ -169,6 +170,7 @@ describe('Electricity Bill Service & Alert Logic', () => {
                 status: 'PAID'
             });
             expect(cycleSoon.status).toBe('CYCLE_DUE_SOON');
+            expect(cycleSoon.headline).toMatch(/^Bill Unpaid · /);
 
             const alerts = getElectricityAlerts([
                 {

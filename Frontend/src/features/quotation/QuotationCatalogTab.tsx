@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { AlertCircle, Link2 } from 'lucide-react';
 import { Icons } from '../../components/Icons';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -16,6 +17,8 @@ import {
 import {
     GRINDER_NET_OPTIONS,
     QUOTATION_GST_RATES,
+    isExternalImageUrl,
+    isValidCatalogImageUrl,
     QuotationCatalogInput,
     QuotationCatalogItem,
     QuotationCatalogItemType,
@@ -64,6 +67,8 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
     const [priceInput, setPriceInput] = useState<string>('0');
     const [saving, setSaving] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [imageSourceMode, setImageSourceMode] = useState<'upload' | 'url'>('upload');
+    const [imagePreviewError, setImagePreviewError] = useState(false);
     const [zoomedImage, setZoomedImage] = useState<{ url: string; title: string } | null>(null);
     const [itemToDelete, setItemToDelete] = useState<QuotationCatalogItem | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +104,8 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
             item_type: defaultType,
             machine_category: defaultType === 'accessory' ? 'Universal' : 'General',
         });
+        setImageSourceMode('upload');
+        setImagePreviewError(false);
         setPriceInput('');
         setIsModalOpen(true);
     };
@@ -119,6 +126,8 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
             unit_price: item.unit_price,
             gst_rate: item.gst_rate === 5 ? 5 : 18,
         });
+        setImageSourceMode(isExternalImageUrl(item.image_url) ? 'url' : 'upload');
+        setImagePreviewError(false);
         setPriceInput(item.unit_price ? String(item.unit_price) : '0');
         setIsModalOpen(true);
     };
@@ -129,6 +138,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         setUploadingImage(true);
         try {
             const compressed = await compressImageFileToDataUrl(file, 800, 0.9, 'transparent');
+            setImagePreviewError(false);
             setForm(prev => ({ ...prev, image_url: compressed }));
         } catch (error) {
             showToast(extractQuotationError(error, 'Failed to process selected image'), 'error');
@@ -139,10 +149,14 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
     };
 
     const handleCleanExistingBackground = async () => {
-        if (!form.image_url) return;
+        if (!form.image_url || !form.image_url.trim().startsWith('data:image/')) {
+            showToast('Background cleanup only works on uploaded photos', 'warning');
+            return;
+        }
         setUploadingImage(true);
         try {
             const cleaned = await cleanDataUrlDarkBackground(form.image_url, 800, 0.9, 'transparent');
+            setImagePreviewError(false);
             setForm(prev => ({ ...prev, image_url: cleaned }));
             showToast('Removed dark background', 'success');
         } catch (error) {
@@ -156,6 +170,11 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         e.preventDefault();
         if (!form.name.trim()) {
             showToast('Please enter item name', 'warning');
+            return;
+        }
+        const trimmedImageUrl = form.image_url.trim();
+        if (!isValidCatalogImageUrl(trimmedImageUrl)) {
+            showToast('Enter a valid http:// or https:// image address', 'warning');
             return;
         }
         const parsedPrice = Number(priceInput || 0);
@@ -172,7 +191,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 machine_category: form.machine_category.trim() || 'General',
                 model_number: form.model_number.trim(),
                 description: form.description.trim(),
-                image_url: form.image_url.trim(),
+                image_url: trimmedImageUrl,
                 motor_need: form.item_type === 'machine' ? form.motor_need.trim() : '',
                 capacity_cattle: form.item_type === 'machine' ? form.capacity_cattle.trim() : '',
                 capacity_poultry: form.item_type === 'machine' ? form.capacity_poultry.trim() : '',
@@ -578,71 +597,145 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                             />
                         </div>
 
-                        {/* Product Photo Upload (Visual Picker Only - Not Printed on PDF) */}
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
+                        {/* Product Photo Upload or Image Address (Visual Picker Only - Not Printed on PDF) */}
+                        <div className="space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-dark-muted">
                                     Product Photo (For Quick Phone Selection)
                                 </label>
-                                {form.image_url && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setForm(prev => ({ ...prev, image_url: '' }))}
-                                        className="text-xs font-bold text-red-500 hover:underline"
-                                    >
-                                        Remove Photo
-                                    </button>
-                                )}
+                                <div className="flex items-center gap-2">
+                                    <div className="inline-flex rounded-lg bg-slate-100 dark:bg-dark-bg p-0.5 border border-slate-200 dark:border-dark-border">
+                                        {(['upload', 'url'] as const).map(mode => (
+                                            <button
+                                                key={mode}
+                                                type="button"
+                                                onClick={() => {
+                                                    setImageSourceMode(mode);
+                                                    setImagePreviewError(false);
+                                                }}
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                                                    imageSourceMode === mode
+                                                        ? 'bg-white dark:bg-dark-card text-blue-600 shadow-xs'
+                                                        : 'text-slate-600 dark:text-dark-muted hover:text-slate-900'
+                                                }`}
+                                            >
+                                                {mode === 'upload' ? 'Upload Photo' : 'Image Address'}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {form.image_url && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setImagePreviewError(false);
+                                                setForm(prev => ({ ...prev, image_url: '' }));
+                                            }}
+                                            className="text-xs font-bold text-red-500 hover:underline"
+                                        >
+                                            Remove
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
-                            <div className="flex items-center gap-3">
-                                {form.image_url ? (
+                            <div className="flex items-start gap-3">
+                                {form.image_url && !imagePreviewError ? (
                                     <img
                                         src={form.image_url}
                                         alt="Product preview"
+                                        onError={() => setImagePreviewError(true)}
                                         className="w-16 h-16 rounded-xl object-contain bg-white p-1 border border-slate-200 dark:border-dark-border shrink-0"
                                     />
                                 ) : (
-                                    <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 dark:border-dark-border bg-white flex items-center justify-center text-slate-400 shrink-0">
-                                        <Icons.Upload className="w-5 h-5" />
+                                    <div
+                                        className={`w-16 h-16 rounded-xl border border-dashed flex items-center justify-center shrink-0 ${
+                                            imagePreviewError
+                                                ? 'border-red-300 bg-red-50/70 text-red-500'
+                                                : 'border-slate-300 dark:border-dark-border bg-white text-slate-400'
+                                        }`}
+                                    >
+                                        {imagePreviewError ? (
+                                            <AlertCircle className="w-5 h-5" />
+                                        ) : imageSourceMode === 'url' ? (
+                                            <Link2 className="w-5 h-5" />
+                                        ) : (
+                                            <Icons.Upload className="w-5 h-5" />
+                                        )}
                                     </div>
                                 )}
 
-                                <div className="flex-1 space-y-2">
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleImageFileSelect}
-                                        className="hidden"
-                                    />
-                                    <div className="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={uploadingImage}
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
-                                        >
-                                            <Icons.Upload className="w-4 h-4" />
-                                            <span>
-                                                {uploadingImage
-                                                    ? 'Processing...'
-                                                    : form.image_url
-                                                    ? 'Change Photo'
-                                                    : 'Upload Product Photo'}
-                                            </span>
-                                        </button>
-                                        {form.image_url && (
-                                            <button
-                                                type="button"
-                                                disabled={uploadingImage}
-                                                onClick={handleCleanExistingBackground}
-                                                className="py-2 px-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 text-xs font-bold text-blue-700 dark:text-blue-300 transition-colors"
+                                <div className="flex-1 space-y-2 min-w-0">
+                                    {imageSourceMode === 'upload' ? (
+                                        <>
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleImageFileSelect}
+                                                className="hidden"
+                                            />
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={uploadingImage}
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+                                                >
+                                                    <Icons.Upload className="w-4 h-4" />
+                                                    <span>
+                                                        {uploadingImage
+                                                            ? 'Processing...'
+                                                            : form.image_url
+                                                            ? 'Change Photo'
+                                                            : 'Upload Product Photo'}
+                                                    </span>
+                                                </button>
+                                                {form.image_url.trim().startsWith('data:image/') && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={uploadingImage}
+                                                        onClick={handleCleanExistingBackground}
+                                                        className="py-2 px-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 text-xs font-bold text-blue-700 dark:text-blue-300 transition-colors"
+                                                    >
+                                                        Clean Black BG → White
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="space-y-1">
+                                            <input
+                                                type="url"
+                                                value={
+                                                    form.image_url.trim().startsWith('data:')
+                                                        ? ''
+                                                        : form.image_url
+                                                }
+                                                onChange={e => {
+                                                    setImagePreviewError(false);
+                                                    setForm(prev => ({
+                                                        ...prev,
+                                                        image_url: e.target.value,
+                                                    }));
+                                                }}
+                                                placeholder="https://example.com/machine-photo.jpg"
+                                                className={inputCls}
+                                            />
+                                            <p
+                                                className={`text-[11px] font-medium ${
+                                                    imagePreviewError
+                                                        ? 'text-red-600 dark:text-red-400'
+                                                        : 'text-slate-500 dark:text-dark-muted'
+                                                }`}
                                             >
-                                                Clean Black BG → White
-                                            </button>
-                                        )}
-                                    </div>
+                                                {imagePreviewError
+                                                    ? 'Could not load image from this URL. Check that it points directly to an image.'
+                                                    : form.image_url.trim().startsWith('data:')
+                                                    ? 'Currently using an uploaded photo. Paste an http:// or https:// address to switch.'
+                                                    : 'Paste a direct http:// or https:// image address.'}
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

@@ -80,6 +80,21 @@ export const ElectricityMeterModal: React.FC<ElectricityMeterModalProps> = ({
 
     if (!isOpen) return null;
 
+    // When editing a previously Paid meter and assigning a new cycle's due date,
+    // default status back to UNPAID until the user explicitly marks the new due date paid.
+    const handleDueDateChange = (nextDate: string) => {
+        setDueDate(nextDate);
+        if (
+            isEdit &&
+            nextDate &&
+            meter?.current_bill?.due_date &&
+            nextDate !== meter.current_bill.due_date &&
+            status === 'PAID'
+        ) {
+            setStatus('UNPAID');
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMsg('');
@@ -295,7 +310,7 @@ export const ElectricityMeterModal: React.FC<ElectricityMeterModalProps> = ({
                             </label>
                             <IndianDateInput
                                 value={dueDate}
-                                onDateChange={setDueDate}
+                                onDateChange={handleDueDateChange}
                                 placeholder="DD/MM/YYYY"
                                 containerClassName="w-full"
                                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"

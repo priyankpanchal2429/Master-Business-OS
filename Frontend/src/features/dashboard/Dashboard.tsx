@@ -20,7 +20,6 @@ import {
     getElectricityAlerts,
     getElectricityMeters,
     markElectricityBillPaid,
-    markElectricityBillUnpaid,
 } from './electricity.service';
 import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
@@ -189,16 +188,6 @@ export const Dashboard: React.FC = () => {
         }
     };
 
-    const handleHeroMarkMeterUnpaid = async (meter: IElectricityMeter) => {
-        try {
-            await markElectricityBillUnpaid(meter._id);
-            showToast(`${meter.meter_name} bill reverted to UNPAID`, 'warning');
-            await refreshElectricityMeters();
-        } catch (err: any) {
-            showToast(extractApiErrorMessage(err, 'Failed to mark bill unpaid'), 'error');
-        }
-    };
-
     const today = new Date();
     const todayReset = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
@@ -246,7 +235,6 @@ export const Dashboard: React.FC = () => {
                     variant="hero"
                     alerts={electricityAlerts}
                     onMarkPaid={handleHeroMarkMeterPaid}
-                    onMarkUnpaid={handleHeroMarkMeterUnpaid}
                     onLogNewBill={setHeroLogBillMeter}
                     onJumpToSection={() => {
                         document

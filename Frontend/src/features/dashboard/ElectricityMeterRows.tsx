@@ -10,7 +10,6 @@ import {
     PlusCircle,
     History,
     Edit2,
-    RotateCcw,
     Trash2,
     ArrowUpRight,
     ArrowDownRight,
@@ -28,7 +27,6 @@ interface ElectricityMeterRowsProps {
     copiedId: string | null;
     onCopyConsumerNo: (consumerNo: string) => void;
     onMarkPaid: (meter: IElectricityMeter) => void;
-    onMarkUnpaid?: (meter: IElectricityMeter) => void;
     onLogNewBill: (meter: IElectricityMeter) => void;
     onViewHistory: (meter: IElectricityMeter) => void;
     onEdit: (meter: IElectricityMeter) => void;
@@ -63,7 +61,6 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
     copiedId,
     onCopyConsumerNo,
     onMarkPaid,
-    onMarkUnpaid,
     onLogNewBill,
     onViewHistory,
     onEdit,
@@ -75,16 +72,6 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
         setBusyId(meter._id);
         try {
             await onMarkPaid(meter);
-        } finally {
-            setBusyId(null);
-        }
-    };
-
-    const handleUnpayClick = async (meter: IElectricityMeter) => {
-        if (!onMarkUnpaid) return;
-        setBusyId(meter._id);
-        try {
-            await onMarkUnpaid(meter);
         } finally {
             setBusyId(null);
         }
@@ -234,29 +221,15 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                                         {busyId === m._id ? '...' : 'Mark Paid'}
                                     </button>
                                 ) : (
-                                    <>
-                                        {onMarkUnpaid && (
-                                            <button
-                                                type="button"
-                                                disabled={busyId === m._id}
-                                                onClick={() => handleUnpayClick(m)}
-                                                className="px-2 py-1 border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:text-red-600 hover:border-red-300 dark:hover:text-red-400 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
-                                                title="Revert Paid status to Unpaid"
-                                            >
-                                                <RotateCcw className="w-3 h-3" />
-                                                Unpaid
-                                            </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() => onLogNewBill(m)}
-                                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs inline-flex items-center gap-1 transition-all active:scale-95"
-                                            title="Log next month's bill"
-                                        >
-                                            <PlusCircle className="w-3.5 h-3.5" />
-                                            New Bill
-                                        </button>
-                                    </>
+                                    <button
+                                        type="button"
+                                        onClick={() => onLogNewBill(m)}
+                                        className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs inline-flex items-center gap-1 transition-all active:scale-95"
+                                        title="Log next month's bill"
+                                    >
+                                        <PlusCircle className="w-3.5 h-3.5" />
+                                        New Bill
+                                    </button>
                                 )}
                                 <button
                                     type="button"
