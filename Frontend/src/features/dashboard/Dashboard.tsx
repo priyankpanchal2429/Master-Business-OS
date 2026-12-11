@@ -394,8 +394,10 @@ export const Dashboard: React.FC = () => {
                             <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-0.5">
                                 Tap an employee to log Clock-In, or tap again to log Clock-Out
                             </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-4">
                             {nearestUpcomingBirthdays.length > 0 && (
-                                <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-dark-muted mt-1 tabular-nums">
+                                <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500 dark:text-dark-muted tabular-nums">
                                     <Cake className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                     <span>
                                         Next birthday:{' '}
@@ -404,10 +406,9 @@ export const Dashboard: React.FC = () => {
                                         </span>{' '}
                                         · {nearestUpcomingBirthdays[0].formattedDate} · {nearestUpcomingBirthdays[0].countdownLabel}
                                     </span>
-                                </p>
+                                    <span className="hidden sm:inline-block h-3 w-px bg-slate-200 dark:bg-dark-border ml-2" aria-hidden />
+                                </div>
                             )}
-                        </div>
-                        <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-bold text-zinc-600 dark:text-zinc-300">{attendanceStats.present} PRESENT</span>
                             </div>
