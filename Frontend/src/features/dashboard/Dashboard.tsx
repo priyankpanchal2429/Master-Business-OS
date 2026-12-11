@@ -25,6 +25,7 @@ import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 import { formatTime12Hour } from '../../utils/dateUtils';
+import { findNearestUpcomingBirthdays } from './birthdayUtils';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -192,17 +193,26 @@ export const Dashboard: React.FC = () => {
     const today = new Date();
     const todayReset = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-    const birthdaysToday = React.useMemo(() => {
-        // Offset by 4 hours so late-night (12AM-4AM) is still considered the previous day
-        const realNow = new Date();
-        const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
-
-        return attendanceStats.details.filter(emp => {
-            if (!emp.date_of_birth) return false;
-            const dob = new Date(emp.date_of_birth);
-            return dob.getDate() === businessToday.getDate() && dob.getMonth() === businessToday.getMonth();
-        });
+    const birthdaySummary = React.useMemo(() => {
+        // Offset by 4 hours so late-night (12AM-4AM) is still considered the previous business day
+        const businessToday = new Date(Date.now() - 4 * 60 * 60 * 1000);
+        return findNearestUpcomingBirthdays(attendanceStats.details, businessToday);
     }, [attendanceStats.details]);
+
+    const birthdaysToday = birthdaySummary.birthdaysToday;
+    const nearestUpcomingBirthdays = birthdaySummary.nearestUpcoming;
+    const nearestBirthdayMap = React.useMemo(() => {
+        const map = new Map<string, { daysLeft: number; formattedDate: string; countdownLabel: string; shortBadgeLabel: string }>();
+        for (const item of birthdaysToday) {
+            if (item.employee.id) map.set(item.employee.id, item);
+        }
+        for (const item of nearestUpcomingBirthdays) {
+            if (item.employee.id && !map.has(item.employee.id)) {
+                map.set(item.employee.id, item);
+            }
+        }
+        return map;
+    }, [birthdaysToday, nearestUpcomingBirthdays]);
 
     const nextHoliday = INDIAN_HOLIDAYS.find(h => new Date(h.date) >= todayReset) || INDIAN_HOLIDAYS[0];
     const nextHolidayDate = new Date(nextHoliday.date);
@@ -246,28 +256,33 @@ export const Dashboard: React.FC = () => {
             )}
 
             {/* Birthday Banners */}
-            {birthdaysToday.map((emp, i) => {
+            {birthdaysToday.map(({ employee: emp, formattedDate }, i) => {
                 const firstName = emp.name.split(' ')[0];
                 const message = `Happy Birthday ${firstName}! Wishing you a fantastic day filled with joy and a wonderful year ahead from all of us!`;
                 const whatsappUrl = emp.mobile_number ? `https://wa.me/${emp.mobile_number.replace(/\D/g, '')}?text=${encodeURIComponent(message)}` : '#';
 
                 return (
-                <div key={`bday-${i}`} className="mb-6 bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col sm:flex-row justify-between relative overflow-hidden group">
+                <div key={`bday-${emp.id || i}`} className="mb-6 bg-white dark:bg-dark-card rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-card flex flex-col sm:flex-row justify-between relative overflow-hidden group">
                     <div className="flex items-stretch gap-6 relative z-10 w-full">
-                        {/* Huge Image filling left side */}
-                        {emp.profile_picture ? (
-                            <div className="relative w-[160px] shrink-0 bg-slate-100 dark:bg-dark-hover">
-                                <img src={emp.profile_picture} alt={emp.name} className="absolute inset-0 w-full h-full object-cover" />
-                                {/* Gradient overlay to blend perfectly into the white card */}
-                                <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white to-transparent"></div>
-                            </div>
-                        ) : (
-                            <div className="relative w-[160px] shrink-0 bg-slate-50 dark:bg-dark-bg flex items-center justify-center border-r border-slate-100 dark:border-dark-card">
-                                <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse"></div>
-                            </div>
-                        )}
+                        <div className="relative w-[160px] shrink-0 bg-slate-100 dark:bg-dark-hover">
+                            <LazyAvatar
+                                employeeId={emp.id}
+                                name={emp.name}
+                                src={emp.profile_picture}
+                                size={160}
+                                variant="simple"
+                                shape="square"
+                                className="absolute inset-0 !w-full !h-full object-cover object-top"
+                            />
+                            <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white dark:from-dark-card to-transparent"></div>
+                        </div>
                         
                         <div className="py-6 flex-1 flex flex-col justify-center">
+                            <div className="inline-flex items-center gap-2 mb-1.5">
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300">
+                                    🎂 Today · {formattedDate}
+                                </span>
+                            </div>
                             <h3 className="font-bold text-slate-900 dark:text-dark-text text-[22px] tracking-tight leading-tight">
                                 Happy Birthday, {firstName}!
                             </h3>
@@ -291,6 +306,47 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
             )})}
+
+            {/* Nearest Upcoming Birthday Banner */}
+            {nearestUpcomingBirthdays.length > 0 && (
+                <div className="mb-6 bg-white dark:bg-dark-card rounded-2xl px-4 py-3 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-fuchsia-200/70 dark:border-fuchsia-900/40 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex -space-x-2 shrink-0">
+                            {nearestUpcomingBirthdays.slice(0, 3).map(({ employee: emp }, idx) => (
+                                <div
+                                    key={emp.id || idx}
+                                    className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 dark:bg-dark-hover border-2 border-white dark:border-dark-card shadow-xs"
+                                >
+                                    <LazyAvatar
+                                        employeeId={emp.id}
+                                        name={emp.name}
+                                        src={emp.profile_picture}
+                                        size={40}
+                                        variant="simple"
+                                        shape="square"
+                                        className="!w-full !h-full object-cover object-top"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                        <div className="min-w-0">
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-400">
+                                Nearest Upcoming Birthday
+                            </div>
+                            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                {nearestUpcomingBirthdays.map(b => b.employee.name).join(', ')}{' '}
+                                <span className="font-semibold text-slate-500 dark:text-dark-muted">
+                                    · {nearestUpcomingBirthdays[0].formattedDate}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-500/20 tabular-nums shrink-0">
+                        🎂 {nearestUpcomingBirthdays[0].countdownLabel}
+                    </span>
+                </div>
+            )}
 
             {/* Metric Cards Grid Row 1 */}
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
@@ -403,9 +459,8 @@ export const Dashboard: React.FC = () => {
                             const lastName = nameParts.slice(1).join(' ');
                             const cleanRole = (emp.role || '').trim();
                             
-                            const realNow = new Date();
-                            const businessToday = new Date(realNow.getTime() - 4 * 60 * 60 * 1000);
-                            const isBirthday = emp.date_of_birth ? (new Date(emp.date_of_birth).getDate() === businessToday.getDate() && new Date(emp.date_of_birth).getMonth() === businessToday.getMonth()) : false;
+                            const birthdayBadge = emp.id ? nearestBirthdayMap.get(emp.id) : undefined;
+                            const isBirthdayToday = birthdayBadge?.daysLeft === 0;
 
                             return (
                                 <button
@@ -413,18 +468,32 @@ export const Dashboard: React.FC = () => {
                                     type="button"
                                     onClick={() => setClockInTarget(emp)}
                                     title={
-                                        !isPresent || emp.punchIn === '-'
-                                            ? `Click to log today's clock-in time for ${emp.name}`
-                                            : emp.punchOut && emp.punchOut !== '-'
-                                            ? `In ${formatTime12Hour(emp.punchIn, emp.punchIn)} · Out ${formatTime12Hour(emp.punchOut, emp.punchOut)} — click to update attendance for ${emp.name}`
-                                            : `Clocked in at ${formatTime12Hour(emp.punchIn, emp.punchIn)} — click to log clock-out time for ${emp.name}`
+                                        [
+                                            !isPresent || emp.punchIn === '-'
+                                                ? `Click to log today's clock-in time for ${emp.name}`
+                                                : emp.punchOut && emp.punchOut !== '-'
+                                                ? `In ${formatTime12Hour(emp.punchIn, emp.punchIn)} · Out ${formatTime12Hour(emp.punchOut, emp.punchOut)} — click to update attendance for ${emp.name}`
+                                                : `Clocked in at ${formatTime12Hour(emp.punchIn, emp.punchIn)} — click to log clock-out time for ${emp.name}`,
+                                            birthdayBadge
+                                                ? `Birthday: ${birthdayBadge.formattedDate} (${birthdayBadge.countdownLabel})`
+                                                : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' | ')
                                     }
                                     className="relative w-full min-w-0 h-[220px] bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border/60 shadow-sm flex flex-col overflow-hidden text-left cursor-pointer hover:ring-2 hover:ring-primary/70 dark:hover:ring-blue-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                                 >
                                     
-                                    {isBirthday && (
-                                        <div className="absolute top-2 right-2 z-20 w-5 h-5 bg-fuchsia-500 text-white rounded-full shadow-md flex items-center justify-center animate-pulse">
-                                            <div className="w-1.5 h-1.5 bg-white dark:bg-dark-card rounded-full"></div>
+                                    {birthdayBadge && (
+                                        <div
+                                            className={`absolute top-2 right-2 z-20 px-1.5 py-0.5 rounded-full shadow-md flex items-center gap-1 text-[9px] font-extrabold leading-none tabular-nums ${
+                                                isBirthdayToday
+                                                    ? 'bg-fuchsia-500 text-white animate-pulse'
+                                                    : 'bg-fuchsia-100 dark:bg-fuchsia-950/90 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-300/80 dark:border-fuchsia-700/60'
+                                            }`}
+                                        >
+                                            <span>🎂</span>
+                                            <span>{birthdayBadge.shortBadgeLabel}</span>
                                         </div>
                                     )}
 
@@ -457,7 +526,7 @@ export const Dashboard: React.FC = () => {
                                     </div>
 
                                     {/* Text Section */}
-                                    <div className="pt-2.5 px-2.5 relative z-10 pointer-events-none">
+                                    <div className={`pt-2.5 px-2.5 relative z-10 pointer-events-none ${birthdayBadge ? 'pr-12' : ''}`}>
                                         <div className="flex flex-col text-zinc-900 dark:text-white leading-[1.1] tracking-tighter mb-1 drop-shadow-sm">
                                             <span className="text-[14px] font-bold truncate">{firstName}</span>
                                             <span className="text-[14px] font-bold truncate">{lastName}</span>
