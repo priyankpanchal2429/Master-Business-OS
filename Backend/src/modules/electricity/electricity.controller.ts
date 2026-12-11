@@ -89,6 +89,15 @@ export const markBillPaid = async (req: Request, res: Response): Promise<void> =
     }
 };
 
+export const markBillUnpaid = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const meter = await ElectricityService.markBillUnpaid(req.params.id);
+        res.json({ success: true, data: meter });
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message || 'Failed to mark bill as unpaid' });
+    }
+};
+
 export const deleteMeter = async (req: Request, res: Response): Promise<void> => {
     try {
         const success = await ElectricityService.deleteMeter(req.params.id);

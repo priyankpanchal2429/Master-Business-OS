@@ -121,19 +121,62 @@ export const markElectricityBillPaid = async (id: string): Promise<IElectricityM
     return res.data.data;
 };
 
+export const markElectricityBillUnpaid = async (id: string): Promise<IElectricityMeter> => {
+    const res = await api.patch(`/electricity/${id}/unpay`);
+    return res.data.data;
+};
+
 export const deleteElectricityMeter = async (id: string): Promise<void> => {
     await api.delete(`/electricity/${id}`);
 };
 
+export const addOneMonthIso = (isoDate?: string): string | null => {
+    if (!isoDate) return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]); // 1-12
+    const day = Number(match[3]);
+    const targetMonthIndex = month; // next month (0-indexed = month)
+    const lastDayOfTarget = new Date(year, targetMonthIndex + 1, 0).getDate();
+    const clampedDay = Math.min(day, lastDayOfTarget);
+    const dt = new Date(year, targetMonthIndex, clampedDay);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+};
+
 export interface BillStatusResult {
-    status: 'NO_BILL' | 'PAID' | 'OVERDUE' | 'DUE_SOON' | 'UPCOMING';
+    status:
+        | 'NO_BILL'
+        | 'PAID'
+        | 'CYCLE_DUE_SOON'
+        | 'CYCLE_OVERDUE'
+        | 'OVERDUE'
+        | 'DUE_SOON'
+        | 'UPCOMING';
     daysLeft: number;
     statusTag: string;
     headline: string;
 }
 
 export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
-    if (!bill || !bill.due_date) {
+    if (!bill) {
+        return {
+            status: 'NO_BILL',
+            daysLeft: 0,
+            statusTag: 'NO BILL',
+            headline: 'No Bill Logged'
+        };
+    }
+
+    if (!bill.due_date) {
+        if (bill.status === 'UNPAID' || Number(bill.amount) > 0) {
+            return {
+                status: 'DUE_SOON',
+                daysLeft: 0,
+                statusTag: 'DUE DATE MISSING',
+                headline: 'Due Date Unset'
+            };
+        }
         return {
             status: 'NO_BILL',
             daysLeft: 0,
@@ -143,6 +186,35 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
     }
 
     if (bill.status === 'PAID') {
+        const nextDueIso = addOneMonthIso(bill.due_date);
+        const nextDaysLeft = nextDueIso ? getDaysRemaining(nextDueIso) : null;
+        if (nextDaysLeft !== null) {
+            if (nextDaysLeft < 0) {
+                return {
+                    status: 'CYCLE_OVERDUE',
+                    daysLeft: nextDaysLeft,
+                    statusTag: 'NEW BILL DUE',
+                    headline: `Next Bill Overdue ${Math.abs(nextDaysLeft)}d`
+                };
+            }
+            if (nextDaysLeft === 0) {
+                return {
+                    status: 'CYCLE_DUE_SOON',
+                    daysLeft: 0,
+                    statusTag: 'DUE TODAY',
+                    headline: 'New Bill Due Today'
+                };
+            }
+            if (nextDaysLeft <= 7) {
+                return {
+                    status: 'CYCLE_DUE_SOON',
+                    daysLeft: nextDaysLeft,
+                    statusTag: 'LOG NEXT BILL',
+                    headline: `Next Bill in ${nextDaysLeft}d`
+                };
+            }
+        }
+
         return {
             status: 'PAID',
             daysLeft: 0,
@@ -279,6 +351,7 @@ export const resolveDiscomBadge = (provider?: string) => {
 export interface ElectricityComplianceAlert {
     id: string;
     meter: IElectricityMeter;
+    kind: 'UNPAID_BILL' | 'NEXT_CYCLE_BILL';
     severity: 'CRITICAL' | 'WARNING';
     daysLeft: number;
     message: string;
@@ -295,6 +368,7 @@ export const getElectricityAlerts = (meters: IElectricityMeter[]): ElectricityCo
             alerts.push({
                 id: `${m._id}-elec`,
                 meter: m,
+                kind: 'UNPAID_BILL',
                 severity: 'CRITICAL',
                 daysLeft: billStatus.daysLeft,
                 message: `${m.meter_name} (${m.provider}) electricity bill ₹${amt.toLocaleString('en-IN')} is overdue by ${Math.abs(billStatus.daysLeft)}d — pay immediately to avoid late fee or disconnection.`
@@ -303,12 +377,36 @@ export const getElectricityAlerts = (meters: IElectricityMeter[]): ElectricityCo
             alerts.push({
                 id: `${m._id}-elec`,
                 meter: m,
+                kind: 'UNPAID_BILL',
+                severity: 'WARNING',
+                daysLeft: billStatus.daysLeft,
+                message:
+                    billStatus.statusTag === 'DUE DATE MISSING'
+                        ? `${m.meter_name} (${m.provider}) unpaid electricity bill ₹${amt.toLocaleString('en-IN')} is missing a due date — verify and pay.`
+                        : billStatus.daysLeft === 0
+                        ? `${m.meter_name} (${m.provider}) electricity bill ₹${amt.toLocaleString('en-IN')} is due today.`
+                        : `${m.meter_name} (${m.provider}) electricity bill ₹${amt.toLocaleString('en-IN')} is due in ${billStatus.daysLeft}d.`
+            });
+        } else if (billStatus.status === 'CYCLE_OVERDUE') {
+            alerts.push({
+                id: `${m._id}-elec`,
+                meter: m,
+                kind: 'NEXT_CYCLE_BILL',
+                severity: 'CRITICAL',
+                daysLeft: billStatus.daysLeft,
+                message: `${m.meter_name} (${m.provider}) new monthly electricity bill cycle is overdue by ${Math.abs(billStatus.daysLeft)}d — last recorded bill was cleared, log this month's bill or mark unpaid.`
+            });
+        } else if (billStatus.status === 'CYCLE_DUE_SOON') {
+            alerts.push({
+                id: `${m._id}-elec`,
+                meter: m,
+                kind: 'NEXT_CYCLE_BILL',
                 severity: 'WARNING',
                 daysLeft: billStatus.daysLeft,
                 message:
                     billStatus.daysLeft === 0
-                        ? `${m.meter_name} (${m.provider}) electricity bill ₹${amt.toLocaleString('en-IN')} is due today.`
-                        : `${m.meter_name} (${m.provider}) electricity bill ₹${amt.toLocaleString('en-IN')} is due in ${billStatus.daysLeft}d.`
+                        ? `${m.meter_name} (${m.provider}) next electricity bill cycle is due today — log the new bill.`
+                        : `${m.meter_name} (${m.provider}) next electricity bill cycle arrives in ${billStatus.daysLeft}d — log the new bill.`
             });
         }
     }

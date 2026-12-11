@@ -23,6 +23,14 @@ export interface FloorOrderUpdateInput {
     quantity?: number;
     notes?: string;
     status?: FloorOrderStatus;
+    received_quantity?: number | null;
+    completion_notes?: string;
+}
+
+export interface CompleteFloorOrderItemInput {
+    id: string;
+    received_quantity?: number;
+    completion_notes?: string;
 }
 
 export interface SearchableCatalogFields {
@@ -206,14 +214,22 @@ export class FloorOrderService {
 
     static async listOrders(filters?: { status?: string; vendor?: string }): Promise<IFloorOrder[]> {
         const query: Record<string, unknown> = {};
-        if (filters?.status === 'PENDING' || filters?.status === 'ORDERED') {
+        if (
+            filters?.status === 'PENDING' ||
+            filters?.status === 'ORDERED' ||
+            filters?.status === 'COMPLETED'
+        ) {
             query.status = filters.status;
         }
         if (filters?.vendor && filters.vendor.trim()) {
             query.vendor_name = filters.vendor.trim();
         }
 
-        // Sort PENDING before ORDERED ('PENDING' > 'ORDERED' lexicographically), then vendor alphabetically, newest first
+        if (filters?.status === 'COMPLETED') {
+            return FloorOrder.find(query).sort({ completed_at: -1, createdAt: -1 });
+        }
+
+        // Sort PENDING before ORDERED ('PENDING' > 'ORDERED' > 'COMPLETED' lexicographically), then vendor alphabetically
         return FloorOrder.find(query).sort({ status: -1, vendor_name: 1, createdAt: -1 });
     }
 
@@ -338,7 +354,11 @@ export class FloorOrderService {
         return [...updatedDocs, ...insertedDocs];
     }
 
-    static async updateOrder(id: string, updates: FloorOrderUpdateInput): Promise<IFloorOrder | null> {
+    static async updateOrder(
+        id: string,
+        updates: FloorOrderUpdateInput,
+        actor = 'Workshop Manager'
+    ): Promise<IFloorOrder | null> {
         if (!mongoose.Types.ObjectId.isValid(id)) {
             throw new Error('Invalid floor order ID.');
         }
@@ -364,15 +384,115 @@ export class FloorOrderService {
             sanitized.quantity = Math.round(qty);
         }
         if (updates.notes !== undefined) sanitized.notes = updates.notes.trim();
+        if (updates.completion_notes !== undefined) {
+            sanitized.completion_notes = updates.completion_notes.trim();
+        }
+        if (updates.received_quantity !== undefined && updates.received_quantity !== null) {
+            const received = Number(updates.received_quantity);
+            if (!Number.isFinite(received) || received < 0) {
+                throw new Error('Received quantity cannot be negative.');
+            }
+            sanitized.received_quantity = Math.round(received);
+        }
+
         if (updates.status !== undefined) {
-            if (updates.status !== 'PENDING' && updates.status !== 'ORDERED') {
-                throw new Error('Status must be PENDING or ORDERED.');
+            if (
+                updates.status !== 'PENDING' &&
+                updates.status !== 'ORDERED' &&
+                updates.status !== 'COMPLETED'
+            ) {
+                throw new Error('Status must be PENDING, ORDERED, or COMPLETED.');
             }
             sanitized.status = updates.status;
-            sanitized.ordered_at = updates.status === 'ORDERED' ? new Date() : null;
+
+            if (updates.status === 'COMPLETED') {
+                const existing = await FloorOrder.findById(id).select('quantity received_quantity').lean();
+                if (!existing) return null;
+                sanitized.completed_at = new Date();
+                sanitized.completed_by = (actor || 'Workshop Manager').trim();
+                if (sanitized.received_quantity === undefined) {
+                    sanitized.received_quantity =
+                        existing.received_quantity ?? (sanitized.quantity as number | undefined) ?? existing.quantity;
+                }
+            } else {
+                sanitized.ordered_at = updates.status === 'ORDERED' ? new Date() : null;
+                sanitized.completed_at = null;
+                sanitized.completed_by = '';
+                sanitized.received_quantity = null;
+                sanitized.completion_notes = '';
+            }
         }
 
         return FloorOrder.findByIdAndUpdate(id, sanitized, { new: true, runValidators: true });
+    }
+
+    static async markCompletedBatch(
+        items: CompleteFloorOrderItemInput[],
+        actor = 'Workshop Manager',
+        sharedNotes?: string
+    ): Promise<{ modifiedCount: number; orders: IFloorOrder[] }> {
+        if (!Array.isArray(items) || items.length === 0) {
+            throw new Error('At least one floor order item is required to mark arrived.');
+        }
+
+        const validEntries = items.filter(
+            entry => entry && typeof entry.id === 'string' && mongoose.Types.ObjectId.isValid(entry.id)
+        );
+        if (validEntries.length === 0) {
+            throw new Error('No valid floor order IDs provided.');
+        }
+
+        const ids = Array.from(new Set(validEntries.map(e => e.id)));
+        const existingDocs = await FloorOrder.find({ _id: { $in: ids } });
+        if (existingDocs.length === 0) {
+            return { modifiedCount: 0, orders: [] };
+        }
+
+        const entryMap = new Map<string, CompleteFloorOrderItemInput>();
+        for (const entry of validEntries) {
+            entryMap.set(entry.id, entry);
+        }
+
+        const now = new Date();
+        const completedBy = (actor || 'Workshop Manager').trim();
+        const cleanedSharedNotes = (sharedNotes || '').trim();
+        const bulkOps: mongoose.AnyBulkWriteOperation<IFloorOrder>[] = [];
+
+        for (const doc of existingDocs) {
+            const input = entryMap.get(String(doc._id));
+            const rawReceived =
+                input?.received_quantity !== undefined ? Number(input.received_quantity) : doc.quantity;
+            if (!Number.isFinite(rawReceived) || rawReceived < 0) {
+                throw new Error(`Invalid received quantity for "${doc.item_name}".`);
+            }
+            const note = (input?.completion_notes ?? cleanedSharedNotes).trim();
+
+            bulkOps.push({
+                updateOne: {
+                    filter: { _id: doc._id as mongoose.Types.ObjectId },
+                    update: {
+                        $set: {
+                            status: 'COMPLETED',
+                            completed_at: now,
+                            completed_by: completedBy,
+                            received_quantity: Math.round(rawReceived),
+                            completion_notes: note
+                        }
+                    }
+                }
+            });
+        }
+
+        const writeResult = await FloorOrder.bulkWrite(bulkOps);
+        const updatedOrders = await FloorOrder.find({ _id: { $in: ids } }).sort({
+            completed_at: -1,
+            createdAt: -1
+        });
+
+        return {
+            modifiedCount: writeResult.modifiedCount ?? updatedOrders.length,
+            orders: updatedOrders
+        };
     }
 
     static async markVendorOrdered(vendorName: string): Promise<{ modifiedCount: number }> {

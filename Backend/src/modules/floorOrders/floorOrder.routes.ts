@@ -5,6 +5,7 @@ import {
     listFloorOrders,
     createFloorOrderBatch,
     updateFloorOrder,
+    completeFloorOrders,
     markVendorOrdered,
     deleteFloorOrder,
     bulkDeleteFloorOrders
@@ -21,6 +22,7 @@ router.get('/', listFloorOrders);
 router.post('/batch', createFloorOrderBatch);
 router.post('/bulk-delete', bulkDeleteFloorOrders);
 router.patch('/vendor-ordered', markVendorOrdered);
+router.patch('/complete', completeFloorOrders);
 router.patch('/:id', updateFloorOrder);
 router.delete('/:id', deleteFloorOrder);
 

@@ -14,6 +14,16 @@ import { BankStatusCard } from './BankStatusCard';
 import { DashboardHeroHeader } from './DashboardHeroHeader';
 import { AttendanceEmployeeSummary, DailyClockInModal } from './DailyClockInModal';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
+import {
+    IElectricityMeter,
+    extractApiErrorMessage,
+    getElectricityAlerts,
+    getElectricityMeters,
+    markElectricityBillPaid,
+    markElectricityBillUnpaid,
+} from './electricity.service';
+import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
+import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 
 export const Dashboard: React.FC = () => {
@@ -24,6 +34,8 @@ export const Dashboard: React.FC = () => {
     // Profile dropdown state
     const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
     const [clockInTarget, setClockInTarget] = React.useState<AttendanceEmployeeSummary | null>(null);
+    const [electricityMeters, setElectricityMeters] = React.useState<IElectricityMeter[]>([]);
+    const [heroLogBillMeter, setHeroLogBillMeter] = React.useState<IElectricityMeter | null>(null);
     const dropdownRef = React.useRef<HTMLDivElement>(null);
 
     // Close dropdown when clicking outside
@@ -127,19 +139,31 @@ export const Dashboard: React.FC = () => {
             }
         }, []);
 
+    const refreshElectricityMeters = React.useCallback(async () => {
+        try {
+            const meters = await getElectricityMeters();
+            setElectricityMeters(meters || []);
+        } catch (err) {
+            console.error('Failed to fetch electricity meters', err);
+        }
+    }, []);
+
     React.useEffect(() => {
         fetchStats();
+        void refreshElectricityMeters();
 
         // 2-minute polling interval with tab-visibility awareness
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 fetchStats();
+                void refreshElectricityMeters();
             }
         }, 120000);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
                 fetchStats();
+                void refreshElectricityMeters();
             }
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -148,7 +172,32 @@ export const Dashboard: React.FC = () => {
             clearInterval(intervalId);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [fetchStats]);
+    }, [fetchStats, refreshElectricityMeters]);
+
+    const electricityAlerts = React.useMemo(
+        () => getElectricityAlerts(electricityMeters),
+        [electricityMeters],
+    );
+
+    const handleHeroMarkMeterPaid = async (meter: IElectricityMeter) => {
+        try {
+            await markElectricityBillPaid(meter._id);
+            showToast(`${meter.meter_name} bill marked as PAID`, 'success');
+            await refreshElectricityMeters();
+        } catch (err: any) {
+            showToast(extractApiErrorMessage(err, 'Failed to mark bill paid'), 'error');
+        }
+    };
+
+    const handleHeroMarkMeterUnpaid = async (meter: IElectricityMeter) => {
+        try {
+            await markElectricityBillUnpaid(meter._id);
+            showToast(`${meter.meter_name} bill reverted to UNPAID`, 'warning');
+            await refreshElectricityMeters();
+        } catch (err: any) {
+            showToast(extractApiErrorMessage(err, 'Failed to mark bill unpaid'), 'error');
+        }
+    };
 
     const today = new Date();
     const todayReset = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -190,6 +239,22 @@ export const Dashboard: React.FC = () => {
                 firstName={user?.first_name}
                 today={today}
             />
+
+            {/* Big Actionable Electricity Alert Banner directly under Good Morning */}
+            {electricityAlerts.length > 0 && (
+                <ElectricityHeroAlertBanner
+                    variant="hero"
+                    alerts={electricityAlerts}
+                    onMarkPaid={handleHeroMarkMeterPaid}
+                    onMarkUnpaid={handleHeroMarkMeterUnpaid}
+                    onLogNewBill={setHeroLogBillMeter}
+                    onJumpToSection={() => {
+                        document
+                            .getElementById('electricity-bills-section')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
+                />
+            )}
 
             {/* Birthday Banners */}
             {birthdaysToday.map((emp, i) => {
@@ -462,7 +527,17 @@ export const Dashboard: React.FC = () => {
             <ProductionCalendarWidget />
 
             {/* Vehicle Insurance & Fleet Compliance Section */}
-            <VehicleInsuranceWidget />
+            <VehicleInsuranceWidget
+                externalMeters={electricityMeters}
+                onExternalMetersRefresh={refreshElectricityMeters}
+            />
+
+            <LogElectricityBillModal
+                isOpen={!!heroLogBillMeter}
+                meter={heroLogBillMeter}
+                onClose={() => setHeroLogBillMeter(null)}
+                onSuccess={refreshElectricityMeters}
+            />
 
             {/* Quick Click-to-Clock-In Modal */}
             <DailyClockInModal

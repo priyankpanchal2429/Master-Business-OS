@@ -104,4 +104,28 @@ describe('Electricity Meter Routes (Integration via app.ts)', () => {
         expect(res.status).toBe(200);
         expect(res.body.data.current_bill.status).toBe('PAID');
     });
+
+    it('PATCH /api/electricity/:id/unpay reverts current bill to UNPAID', async () => {
+        const unpaidMeter = {
+            _id: '678300000000000000000001',
+            meter_name: 'House',
+            provider: 'DGVCL',
+            consumer_number: '104928172',
+            current_bill: {
+                bill_month: '2026-11',
+                due_date: '2026-12-05',
+                amount: 4500,
+                status: 'UNPAID'
+            }
+        };
+
+        vi.spyOn(ElectricityService, 'markBillUnpaid').mockResolvedValue(unpaidMeter as any);
+
+        const res = await request(app)
+            .patch('/api/electricity/678300000000000000000001/unpay')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.current_bill.status).toBe('UNPAID');
+    });
 });

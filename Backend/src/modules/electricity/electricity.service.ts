@@ -43,10 +43,40 @@ export class ElectricityService {
         id: string,
         updateData: Partial<IElectricityMeter>
     ): Promise<IElectricityMeter | null> {
-        if (updateData.consumer_number) {
-            updateData.consumer_number = updateData.consumer_number.trim().replace(/\s+/g, '');
+        const meter = await ElectricityMeter.findById(id);
+        if (!meter) return null;
+
+        if (updateData.meter_name !== undefined) meter.meter_name = updateData.meter_name;
+        if (updateData.provider !== undefined) meter.provider = updateData.provider;
+        if (updateData.consumer_number !== undefined) {
+            meter.consumer_number = updateData.consumer_number.trim().replace(/\s+/g, '');
         }
-        return ElectricityMeter.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
+        if (updateData.connection_type !== undefined) {
+            meter.connection_type = updateData.connection_type;
+        }
+        if (updateData.bill_history !== undefined) {
+            meter.bill_history = updateData.bill_history;
+        }
+        if (updateData.current_bill !== undefined) {
+            meter.current_bill = updateData.current_bill;
+            if (updateData.bill_history === undefined && updateData.current_bill?.due_date) {
+                const match = meter.bill_history.find(
+                    h => h.due_date === updateData.current_bill?.due_date
+                );
+                if (match) {
+                    match.amount = updateData.current_bill.amount;
+                    match.units_kwh = updateData.current_bill.units_kwh;
+                    match.status = updateData.current_bill.status;
+                    match.paid_at =
+                        updateData.current_bill.status === 'PAID'
+                            ? updateData.current_bill.paid_at || new Date()
+                            : undefined;
+                    match.notes = updateData.current_bill.notes;
+                }
+            }
+        }
+
+        return meter.save();
     }
 
     static async logNewBill(id: string, bill: IBillRecord): Promise<IElectricityMeter | null> {
@@ -72,7 +102,10 @@ export class ElectricityService {
         return meter.save();
     }
 
-    static async markBillPaid(id: string): Promise<IElectricityMeter | null> {
+    private static async setCurrentBillStatus(
+        id: string,
+        status: 'PAID' | 'UNPAID'
+    ): Promise<IElectricityMeter | null> {
         const meter = await ElectricityMeter.findById(id);
         if (!meter) {
             throw new Error('Electricity meter not found.');
@@ -81,22 +114,29 @@ export class ElectricityService {
             throw new Error('No active bill found for this meter.');
         }
 
-        const now = new Date();
-        meter.current_bill.status = 'PAID';
-        meter.current_bill.paid_at = now;
+        const paidAt = status === 'PAID' ? new Date() : undefined;
+        meter.current_bill.status = status;
+        meter.current_bill.paid_at = paidAt;
 
-        // Sync matching record in bill_history
         const match = meter.bill_history.find(
             h =>
                 h.due_date === meter.current_bill?.due_date &&
                 h.amount === meter.current_bill?.amount
         );
         if (match) {
-            match.status = 'PAID';
-            match.paid_at = now;
+            match.status = status;
+            match.paid_at = paidAt;
         }
 
         return meter.save();
+    }
+
+    static async markBillPaid(id: string): Promise<IElectricityMeter | null> {
+        return this.setCurrentBillStatus(id, 'PAID');
+    }
+
+    static async markBillUnpaid(id: string): Promise<IElectricityMeter | null> {
+        return this.setCurrentBillStatus(id, 'UNPAID');
     }
 
     static async deleteMeter(id: string): Promise<boolean> {

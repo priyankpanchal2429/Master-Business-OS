@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export type FloorOrderStatus = 'PENDING' | 'ORDERED';
+export type FloorOrderStatus = 'PENDING' | 'ORDERED' | 'COMPLETED';
 
 export interface IFloorOrder extends Document {
     inventory_item_id?: mongoose.Types.ObjectId | null;
@@ -14,6 +14,10 @@ export interface IFloorOrder extends Document {
     status: FloorOrderStatus;
     requested_by: string;
     ordered_at?: Date | null;
+    completed_at?: Date | null;
+    completed_by?: string;
+    received_quantity?: number | null;
+    completion_notes?: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -62,7 +66,7 @@ const FloorOrderSchema = new Schema<IFloorOrder>(
         },
         status: {
             type: String,
-            enum: ['PENDING', 'ORDERED'],
+            enum: ['PENDING', 'ORDERED', 'COMPLETED'],
             default: 'PENDING'
         },
         requested_by: {
@@ -73,6 +77,25 @@ const FloorOrderSchema = new Schema<IFloorOrder>(
         ordered_at: {
             type: Date,
             default: null
+        },
+        completed_at: {
+            type: Date,
+            default: null
+        },
+        completed_by: {
+            type: String,
+            trim: true,
+            default: ''
+        },
+        received_quantity: {
+            type: Number,
+            min: [0, 'Received quantity cannot be negative'],
+            default: null
+        },
+        completion_notes: {
+            type: String,
+            trim: true,
+            default: ''
         }
     },
     {
@@ -81,5 +104,6 @@ const FloorOrderSchema = new Schema<IFloorOrder>(
 );
 
 FloorOrderSchema.index({ status: 1, vendor_name: 1, createdAt: -1 });
+FloorOrderSchema.index({ status: 1, completed_at: -1, createdAt: -1 });
 
 export default mongoose.model<IFloorOrder>('FloorOrder', FloorOrderSchema);

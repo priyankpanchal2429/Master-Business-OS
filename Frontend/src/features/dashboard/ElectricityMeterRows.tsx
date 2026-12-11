@@ -10,6 +10,7 @@ import {
     PlusCircle,
     History,
     Edit2,
+    RotateCcw,
     Trash2,
     ArrowUpRight,
     ArrowDownRight,
@@ -27,6 +28,7 @@ interface ElectricityMeterRowsProps {
     copiedId: string | null;
     onCopyConsumerNo: (consumerNo: string) => void;
     onMarkPaid: (meter: IElectricityMeter) => void;
+    onMarkUnpaid?: (meter: IElectricityMeter) => void;
     onLogNewBill: (meter: IElectricityMeter) => void;
     onViewHistory: (meter: IElectricityMeter) => void;
     onEdit: (meter: IElectricityMeter) => void;
@@ -61,19 +63,30 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
     copiedId,
     onCopyConsumerNo,
     onMarkPaid,
+    onMarkUnpaid,
     onLogNewBill,
     onViewHistory,
     onEdit,
     onDelete
 }) => {
-    const [payingId, setPayingId] = useState<string | null>(null);
+    const [busyId, setBusyId] = useState<string | null>(null);
 
     const handlePayClick = async (meter: IElectricityMeter) => {
-        setPayingId(meter._id);
+        setBusyId(meter._id);
         try {
             await onMarkPaid(meter);
         } finally {
-            setPayingId(null);
+            setBusyId(null);
+        }
+    };
+
+    const handleUnpayClick = async (meter: IElectricityMeter) => {
+        if (!onMarkUnpaid) return;
+        setBusyId(meter._id);
+        try {
+            await onMarkUnpaid(meter);
+        } finally {
+            setBusyId(null);
         }
     };
 
@@ -89,18 +102,18 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                 const badgeStyles =
                     billStatus.status === 'PAID'
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                        : billStatus.status === 'OVERDUE'
+                        : billStatus.status === 'OVERDUE' || billStatus.status === 'CYCLE_OVERDUE'
                         ? 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/35 animate-pulse'
-                        : billStatus.status === 'DUE_SOON'
+                        : billStatus.status === 'DUE_SOON' || billStatus.status === 'CYCLE_DUE_SOON'
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35 animate-pulse'
                         : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30';
 
                 const dotColor =
                     billStatus.status === 'PAID'
                         ? 'bg-emerald-500'
-                        : billStatus.status === 'OVERDUE'
+                        : billStatus.status === 'OVERDUE' || billStatus.status === 'CYCLE_OVERDUE'
                         ? 'bg-red-500'
-                        : billStatus.status === 'DUE_SOON'
+                        : billStatus.status === 'DUE_SOON' || billStatus.status === 'CYCLE_DUE_SOON'
                         ? 'bg-amber-500'
                         : 'bg-rose-500';
 
@@ -212,24 +225,38 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                                 {bill?.status !== 'PAID' ? (
                                     <button
                                         type="button"
-                                        disabled={payingId === m._id}
+                                        disabled={busyId === m._id}
                                         onClick={() => handlePayClick(m)}
                                         className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-xs inline-flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
                                         title="Mark current bill as paid"
                                     >
                                         <CheckCircle2 className="w-3.5 h-3.5" />
-                                        {payingId === m._id ? '...' : 'Mark Paid'}
+                                        {busyId === m._id ? '...' : 'Mark Paid'}
                                     </button>
                                 ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => onLogNewBill(m)}
-                                        className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs inline-flex items-center gap-1 transition-all active:scale-95"
-                                        title="Log next month's bill"
-                                    >
-                                        <PlusCircle className="w-3.5 h-3.5" />
-                                        New Bill
-                                    </button>
+                                    <>
+                                        {onMarkUnpaid && (
+                                            <button
+                                                type="button"
+                                                disabled={busyId === m._id}
+                                                onClick={() => handleUnpayClick(m)}
+                                                className="px-2 py-1 border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 hover:text-red-600 hover:border-red-300 dark:hover:text-red-400 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
+                                                title="Revert Paid status to Unpaid"
+                                            >
+                                                <RotateCcw className="w-3 h-3" />
+                                                Unpaid
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => onLogNewBill(m)}
+                                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs inline-flex items-center gap-1 transition-all active:scale-95"
+                                            title="Log next month's bill"
+                                        >
+                                            <PlusCircle className="w-3.5 h-3.5" />
+                                            New Bill
+                                        </button>
+                                    </>
                                 )}
                                 <button
                                     type="button"

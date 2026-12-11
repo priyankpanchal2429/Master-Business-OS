@@ -42,11 +42,13 @@ import {
     IElectricityMeter,
     getElectricityMeters,
     markElectricityBillPaid,
+    markElectricityBillUnpaid,
     deleteElectricityMeter,
     calculateBillStatus,
     getElectricityAlerts
 } from './electricity.service';
 import { ElectricityMeterRows } from './ElectricityMeterRows';
+import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { ElectricityMeterModal } from './ElectricityMeterModal';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ElectricityBillHistoryModal } from './ElectricityBillHistoryModal';
@@ -241,11 +243,20 @@ const VehicleThumbnail: React.FC<{ vehicle: IVehicle }> = ({ vehicle }) => {
     );
 };
 
-export const VehicleInsuranceWidget: React.FC = () => {
+interface VehicleInsuranceWidgetProps {
+    externalMeters?: IElectricityMeter[];
+    onExternalMetersRefresh?: () => Promise<void> | void;
+}
+
+export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
+    externalMeters,
+    onExternalMetersRefresh
+}) => {
     const { showToast } = useToast();
 
     const [vehicles, setVehicles] = useState<IVehicle[]>([]);
-    const [meters, setMeters] = useState<IElectricityMeter[]>([]);
+    const [internalMeters, setInternalMeters] = useState<IElectricityMeter[]>([]);
+    const meters = externalMeters ?? internalMeters;
     const [activeFilter, setActiveFilter] = useState<'ALL' | 'VEHICLES' | 'ELECTRICITY'>('ALL');
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -265,34 +276,49 @@ export const VehicleInsuranceWidget: React.FC = () => {
     const [historyMeter, setHistoryMeter] = useState<IElectricityMeter | null>(null);
     const [deletingMeterId, setDeletingMeterId] = useState<string | null>(null);
 
-    const fetchVehiclesList = useCallback(async () => {
+    const isExternallyManaged = externalMeters !== undefined;
+
+    const fetchVehiclesList = useCallback(async (silent = false) => {
         try {
-            setLoading(true);
+            if (!silent) {
+                setLoading(true);
+            }
             setLoadError(null);
             const [vehRes, meterRes] = await Promise.allSettled([
                 getVehicles(),
-                getElectricityMeters()
+                isExternallyManaged ? Promise.resolve(null) : getElectricityMeters()
             ]);
 
             if (vehRes.status === 'fulfilled') {
                 setVehicles(vehRes.value || []);
-            } else {
+            } else if (!silent) {
                 console.error('Failed to load vehicles', vehRes.reason);
                 setLoadError(extractApiErrorMessage(vehRes.reason, 'Unable to load vehicle insurance records.'));
             }
 
-            if (meterRes.status === 'fulfilled') {
-                setMeters(meterRes.value || []);
-            } else {
-                console.error('Failed to load electricity meters', meterRes.reason);
+            if (!isExternallyManaged) {
+                if (meterRes.status === 'fulfilled' && meterRes.value) {
+                    setInternalMeters(meterRes.value);
+                } else if (meterRes.status === 'rejected') {
+                    console.error('Failed to load electricity meters', meterRes.reason);
+                }
             }
         } finally {
-            setLoading(false);
+            if (!silent) {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [isExternallyManaged]);
+
+    const refreshAllData = useCallback(async () => {
+        if (onExternalMetersRefresh) {
+            await onExternalMetersRefresh();
+        }
+        await fetchVehiclesList(true);
+    }, [fetchVehiclesList, onExternalMetersRefresh]);
 
     useEffect(() => {
-        fetchVehiclesList();
+        void fetchVehiclesList();
     }, [fetchVehiclesList]);
 
     const handleCopyPolicy = (text: string, label = 'Policy number') => {
@@ -306,9 +332,19 @@ export const VehicleInsuranceWidget: React.FC = () => {
         try {
             await markElectricityBillPaid(meter._id);
             showToast(`${meter.meter_name} bill marked as PAID`, 'success');
-            fetchVehiclesList();
+            await refreshAllData();
         } catch (err: any) {
             showToast(extractApiErrorMessage(err, 'Failed to mark bill paid'), 'error');
+        }
+    };
+
+    const handleMarkMeterUnpaid = async (meter: IElectricityMeter) => {
+        try {
+            await markElectricityBillUnpaid(meter._id);
+            showToast(`${meter.meter_name} bill reverted to UNPAID`, 'warning');
+            await refreshAllData();
+        } catch (err: any) {
+            showToast(extractApiErrorMessage(err, 'Failed to mark bill unpaid'), 'error');
         }
     };
 
@@ -318,7 +354,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 await deleteVehicle(deletingVehicleId);
                 showToast('Vehicle removed from vault', 'success');
                 setDeletingVehicleId(null);
-                fetchVehiclesList();
+                await refreshAllData();
             } catch (err: any) {
                 showToast(extractApiErrorMessage(err, 'Failed to delete vehicle'), 'error');
             }
@@ -329,7 +365,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 await deleteElectricityMeter(deletingMeterId);
                 showToast('Electricity meter removed', 'success');
                 setDeletingMeterId(null);
-                fetchVehiclesList();
+                await refreshAllData();
             } catch (err: any) {
                 showToast(extractApiErrorMessage(err, 'Failed to delete electricity meter'), 'error');
             }
@@ -566,8 +602,8 @@ export const VehicleInsuranceWidget: React.FC = () => {
                 </div>
             </div>
 
-            {/* Slim Actionable Alerts Strip */}
-            {!loading && !loadError && (complianceAlerts.length > 0 || electricityAlerts.length > 0) && (
+            {/* Slim Actionable Vehicle Alerts Strip */}
+            {!loading && !loadError && complianceAlerts.length > 0 && (
                 <div className="mb-3 space-y-1.5">
                     {complianceAlerts.map(alert => {
                         const isCritical = alert.severity === 'CRITICAL';
@@ -616,36 +652,6 @@ export const VehicleInsuranceWidget: React.FC = () => {
                             </div>
                         );
                     })}
-
-                    {electricityAlerts.map(alert => {
-                        const isCritical = alert.severity === 'CRITICAL';
-                        return (
-                            <div
-                                key={alert.id}
-                                className={`px-3 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
-                                    isCritical
-                                        ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
-                                        : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
-                                }`}
-                            >
-                                <div className="flex items-center gap-1.5 text-xs font-bold">
-                                    <Zap className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{alert.message}</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleMarkMeterPaid(alert.meter)}
-                                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${
-                                        isCritical
-                                            ? 'bg-red-600 hover:bg-red-500 text-white'
-                                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                                    }`}
-                                >
-                                    Mark Paid
-                                </button>
-                            </div>
-                        );
-                    })}
                 </div>
             )}
 
@@ -663,7 +669,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                     </div>
                     <button
                         type="button"
-                        onClick={fetchVehiclesList}
+                        onClick={() => void fetchVehiclesList()}
                         className="px-3 py-1 bg-white dark:bg-dark-card border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-100/50 transition-colors shrink-0"
                     >
                         Retry
@@ -831,7 +837,10 @@ export const VehicleInsuranceWidget: React.FC = () => {
 
                     {/* RIGHT PART: Electricity & Utility Bills */}
                     {showElectricityPane && (
-                        <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
+                        <div
+                            id="electricity-bills-section"
+                            className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3"
+                        >
                             <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
                                 <div className="flex items-center gap-2">
                                     <Zap className="w-4 h-4 text-amber-500" />
@@ -848,6 +857,16 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     Add Meter
                                 </button>
                             </div>
+
+                            {electricityAlerts.length > 0 && (
+                                <ElectricityHeroAlertBanner
+                                    variant="section"
+                                    alerts={electricityAlerts}
+                                    onMarkPaid={handleMarkMeterPaid}
+                                    onMarkUnpaid={handleMarkMeterUnpaid}
+                                    onLogNewBill={setLoggingBillMeter}
+                                />
+                            )}
 
                             {meters.length === 0 ? (
                                 <div className="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 dark:border-dark-border bg-white/60 dark:bg-dark-card/40">
@@ -868,6 +887,7 @@ export const VehicleInsuranceWidget: React.FC = () => {
                                     copiedId={copiedPolicyId}
                                     onCopyConsumerNo={c => handleCopyPolicy(c, 'Consumer number')}
                                     onMarkPaid={handleMarkMeterPaid}
+                                    onMarkUnpaid={handleMarkMeterUnpaid}
                                     onLogNewBill={setLoggingBillMeter}
                                     onViewHistory={setHistoryMeter}
                                     onEdit={setEditingMeter}
@@ -910,21 +930,21 @@ export const VehicleInsuranceWidget: React.FC = () => {
             <ElectricityMeterModal
                 isOpen={isAddMeterOpen}
                 onClose={() => setIsAddMeterOpen(false)}
-                onSuccess={fetchVehiclesList}
+                onSuccess={refreshAllData}
             />
 
             <ElectricityMeterModal
                 isOpen={!!editingMeter}
                 meter={editingMeter}
                 onClose={() => setEditingMeter(null)}
-                onSuccess={fetchVehiclesList}
+                onSuccess={refreshAllData}
             />
 
             <LogElectricityBillModal
                 isOpen={!!loggingBillMeter}
                 meter={loggingBillMeter}
                 onClose={() => setLoggingBillMeter(null)}
-                onSuccess={fetchVehiclesList}
+                onSuccess={refreshAllData}
             />
 
             <ElectricityBillHistoryModal

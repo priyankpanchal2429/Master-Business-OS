@@ -280,4 +280,57 @@ describe('Floor Order Routes (Integration via app.ts)', () => {
             '678400000000000000000012'
         ]);
     });
+
+    it('PATCH /api/floor-orders/complete marks orders completed with received qty and notes', async () => {
+        const badRes = await request(app)
+            .patch('/api/floor-orders/complete')
+            .set(createTestAuthHeader())
+            .send({ items: [] });
+        expect(badRes.status).toBe(400);
+
+        const completedDoc = {
+            _id: '678400000000000000000011',
+            item_name: 'Pillow Block Bearing',
+            vendor_name: 'SKF Agencies',
+            quantity: 10,
+            received_quantity: 8,
+            completion_notes: 'Challan #412, 2 backordered',
+            status: 'COMPLETED'
+        };
+
+        const spy = vi.spyOn(FloorOrderService, 'markCompletedBatch').mockResolvedValue({
+            modifiedCount: 1,
+            orders: [completedDoc as any]
+        });
+
+        const res = await request(app)
+            .patch('/api/floor-orders/complete')
+            .set(createTestAuthHeader())
+            .send({
+                items: [{ id: '678400000000000000000011', received_quantity: 8 }],
+                completion_notes: 'Challan #412, 2 backordered'
+            });
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.modifiedCount).toBe(1);
+        expect(res.body.data.orders[0].status).toBe('COMPLETED');
+        expect(res.body.data.orders[0].received_quantity).toBe(8);
+        expect(spy).toHaveBeenCalledWith(
+            [{ id: '678400000000000000000011', received_quantity: 8 }],
+            expect.any(String),
+            'Challan #412, 2 backordered'
+        );
+    });
+
+    it('GET /api/floor-orders?status=COMPLETED requests completed history', async () => {
+        const spy = vi.spyOn(FloorOrderService, 'listOrders').mockResolvedValue([]);
+
+        const res = await request(app)
+            .get('/api/floor-orders?status=COMPLETED')
+            .set(createTestAuthHeader());
+
+        expect(res.status).toBe(200);
+        expect(spy).toHaveBeenCalledWith({ status: 'COMPLETED', vendor: undefined });
+    });
 });

@@ -5,6 +5,8 @@ import {
     resolveDiscomBadge,
     getElectricityAlerts,
     createElectricityMeter,
+    markElectricityBillUnpaid,
+    addOneMonthIso,
     IElectricityMeter
 } from '../electricity.service';
 import api from '../../../services/api';
@@ -146,6 +148,57 @@ describe('Electricity Bill Service & Alert Logic', () => {
             expect(sentPayload.bill_history).toHaveLength(2);
             expect(sentPayload.bill_history[0].amount).toBe(2900);
             expect(sentPayload.bill_history[1].amount).toBe(3200);
+        });
+
+        it('flags stale PAID bills from prior billing cycles as CYCLE_OVERDUE / CYCLE_DUE_SOON', () => {
+            expect(addOneMonthIso('2026-01-31')).toBe('2026-02-28');
+
+            const stalePaid = calculateBillStatus({
+                bill_month: '2026-10',
+                due_date: isoOffset(-35),
+                amount: 4200,
+                status: 'PAID'
+            });
+            expect(stalePaid.status).toBe('CYCLE_OVERDUE');
+            expect(stalePaid.statusTag).toBe('NEW BILL DUE');
+
+            const cycleSoon = calculateBillStatus({
+                bill_month: '2026-11',
+                due_date: isoOffset(-27),
+                amount: 4200,
+                status: 'PAID'
+            });
+            expect(cycleSoon.status).toBe('CYCLE_DUE_SOON');
+
+            const alerts = getElectricityAlerts([
+                {
+                    _id: 'house-1',
+                    meter_name: 'House',
+                    provider: 'DGVCL',
+                    consumer_number: '999',
+                    connection_type: 'RESIDENTIAL',
+                    current_bill: {
+                        bill_month: '2026-10',
+                        due_date: isoOffset(-35),
+                        amount: 4200,
+                        status: 'PAID'
+                    },
+                    bill_history: []
+                }
+            ]);
+            expect(alerts).toHaveLength(1);
+            expect(alerts[0].kind).toBe('NEXT_CYCLE_BILL');
+            expect(alerts[0].severity).toBe('CRITICAL');
+        });
+
+        it('calls PATCH /electricity/:id/unpay to revert an erroneously paid bill', async () => {
+            vi.restoreAllMocks();
+            const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({
+                data: { success: true, data: { _id: 'm1', meter_name: 'House' } }
+            });
+
+            await markElectricityBillUnpaid('m1');
+            expect(patchSpy).toHaveBeenCalledWith('/electricity/m1/unpay');
         });
     });
 });

@@ -11,7 +11,7 @@ export {
     QUICK_ORDER_FREQUENT_SNAPSHOT_KEY
 };
 
-export type FloorOrderStatus = 'PENDING' | 'ORDERED';
+export type FloorOrderStatus = 'PENDING' | 'ORDERED' | 'COMPLETED';
 
 export interface CatalogSearchItem {
     _id: string;
@@ -42,6 +42,10 @@ export interface FloorOrder {
     status: FloorOrderStatus;
     requested_by: string;
     ordered_at?: string | null;
+    completed_at?: string | null;
+    completed_by?: string;
+    received_quantity?: number | null;
+    completion_notes?: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -66,6 +70,14 @@ export interface FloorOrderUpdateInput {
     quantity?: number;
     notes?: string;
     status?: FloorOrderStatus;
+    received_quantity?: number | null;
+    completion_notes?: string;
+}
+
+export interface CompleteFloorOrderInput {
+    id: string;
+    received_quantity?: number;
+    completion_notes?: string;
 }
 
 export interface VendorOrderGroup {
@@ -74,6 +86,7 @@ export interface VendorOrderGroup {
     totalQty: number;
     pendingCount: number;
     orderedCount: number;
+    completedCount: number;
 }
 
 export function normalizeSearchText(value?: string | null): string {
@@ -155,6 +168,38 @@ export function formatItemSpec(item: { model_number?: string; size?: string; sku
     return unique.join(' / ') || '-';
 }
 
+const STATUS_RANK: Record<FloorOrderStatus, number> = {
+    PENDING: 0,
+    ORDERED: 1,
+    COMPLETED: 2
+};
+
+/**
+ * Returns the recorded arrival quantity if set, otherwise falls back to ordered quantity.
+ */
+export function getEffectiveReceivedQty(order: Pick<FloorOrder, 'quantity' | 'received_quantity'>): number {
+    if (typeof order.received_quantity === 'number' && Number.isFinite(order.received_quantity)) {
+        return order.received_quantity;
+    }
+    return Number(order.quantity) || 0;
+}
+
+/**
+ * Formats an ISO timestamp into a compact localized date + time string for order timelines.
+ */
+export function formatFloorOrderTimestamp(dateInput?: string | null): string {
+    if (!dateInput) return '—';
+    const parsed = new Date(dateInput);
+    if (Number.isNaN(parsed.getTime())) return '—';
+    return parsed.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
 export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup[] {
     const map = new Map<string, FloorOrder[]>();
     for (const order of orders) {
@@ -169,15 +214,20 @@ export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup
 
     const groups: VendorOrderGroup[] = Array.from(map.entries()).map(([vendorName, vendorOrders]) => {
         const sorted = vendorOrders.slice().sort((a, b) => {
-            if (a.status !== b.status) return a.status === 'PENDING' ? -1 : 1;
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            if (a.status !== b.status) {
+                return (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9);
+            }
+            const aTime = new Date(a.completed_at || a.createdAt).getTime();
+            const bTime = new Date(b.completed_at || b.createdAt).getTime();
+            return bTime - aTime;
         });
         return {
             vendorName,
             orders: sorted,
             totalQty: sorted.reduce((sum, o) => sum + (Number(o.quantity) || 0), 0),
             pendingCount: sorted.filter(o => o.status === 'PENDING').length,
-            orderedCount: sorted.filter(o => o.status === 'ORDERED').length
+            orderedCount: sorted.filter(o => o.status === 'ORDERED').length,
+            completedCount: sorted.filter(o => o.status === 'COMPLETED').length
         };
     });
 
@@ -186,6 +236,8 @@ export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup
         if (b.vendorName === 'Unassigned Vendor' && a.vendorName !== 'Unassigned Vendor') return -1;
         if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
         if (b.pendingCount > 0 && a.pendingCount === 0) return 1;
+        if (a.orderedCount > 0 && b.orderedCount === 0) return -1;
+        if (b.orderedCount > 0 && a.orderedCount === 0) return 1;
         return a.vendorName.localeCompare(b.vendorName);
     });
 }
@@ -274,6 +326,19 @@ export const markVendorOrdersOrdered = async (vendorName: string): Promise<{ mod
         vendor_name: normalizeVendorName(vendorName)
     });
     const result = response.data?.data || { modifiedCount: 0 };
+    broadcastFloorOrdersChanged();
+    return result;
+};
+
+export const completeFloorOrders = async (
+    items: CompleteFloorOrderInput[],
+    completionNotes?: string
+): Promise<{ modifiedCount: number; orders: FloorOrder[] }> => {
+    const response = await api.patch('/floor-orders/complete', {
+        items,
+        completion_notes: completionNotes?.trim() || ''
+    });
+    const result = response.data?.data || { modifiedCount: 0, orders: [] };
     broadcastFloorOrdersChanged();
     return result;
 };

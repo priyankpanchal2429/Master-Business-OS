@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
     FloorOrder,
+    formatFloorOrderTimestamp,
     formatItemSpec,
     formatModelAndSize,
+    getEffectiveReceivedQty,
     groupFloorOrdersByVendor,
     matchesNormalizedQuery,
     normalizeSearchText,
@@ -121,5 +123,23 @@ describe('floorOrder helpers & A4 PDF builder', () => {
 
         const urlWithoutPhone = buildVendorWhatsAppUrl('SKF Agencies', [makeOrder({ quantity: 2 })], '');
         expect(urlWithoutPhone.startsWith('https://wa.me/?text=')).toBe(true);
+    });
+
+    it('ranks PENDING -> ORDERED -> COMPLETED and computes received quantities', () => {
+        const groups = groupFloorOrdersByVendor([
+            makeOrder({ _id: 'c1', vendor_name: 'SKF Agencies', status: 'COMPLETED', quantity: 5, received_quantity: 4 }),
+            makeOrder({ _id: 'o1', vendor_name: 'SKF Agencies', status: 'ORDERED', quantity: 3 }),
+            makeOrder({ _id: 'p1', vendor_name: 'SKF Agencies', status: 'PENDING', quantity: 2 })
+        ]);
+
+        expect(groups).toHaveLength(1);
+        expect(groups[0].orders.map(o => o._id)).toEqual(['p1', 'o1', 'c1']);
+        expect(groups[0].pendingCount).toBe(1);
+        expect(groups[0].orderedCount).toBe(1);
+        expect(groups[0].completedCount).toBe(1);
+
+        expect(getEffectiveReceivedQty(makeOrder({ quantity: 5, received_quantity: 4 }))).toBe(4);
+        expect(getEffectiveReceivedQty(makeOrder({ quantity: 5, received_quantity: null }))).toBe(5);
+        expect(formatFloorOrderTimestamp(null)).toBe('—');
     });
 });
