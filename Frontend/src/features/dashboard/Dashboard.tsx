@@ -307,47 +307,6 @@ export const Dashboard: React.FC = () => {
                 </div>
             )})}
 
-            {/* Nearest Upcoming Birthday Banner */}
-            {nearestUpcomingBirthdays.length > 0 && (
-                <div className="mb-6 bg-white dark:bg-dark-card rounded-2xl px-4 py-3 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-fuchsia-200/70 dark:border-fuchsia-900/40 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex -space-x-2 shrink-0">
-                            {nearestUpcomingBirthdays.slice(0, 3).map(({ employee: emp }, idx) => (
-                                <div
-                                    key={emp.id || idx}
-                                    className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 dark:bg-dark-hover border-2 border-white dark:border-dark-card shadow-xs"
-                                >
-                                    <LazyAvatar
-                                        employeeId={emp.id}
-                                        name={emp.name}
-                                        src={emp.profile_picture}
-                                        size={40}
-                                        variant="simple"
-                                        shape="square"
-                                        className="!w-full !h-full object-cover object-top"
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                        <div className="min-w-0">
-                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-400">
-                                Nearest Upcoming Birthday
-                            </div>
-                            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                {nearestUpcomingBirthdays.map(b => b.employee.name).join(', ')}{' '}
-                                <span className="font-semibold text-slate-500 dark:text-dark-muted">
-                                    · {nearestUpcomingBirthdays[0].formattedDate}
-                                </span>
-                            </p>
-                        </div>
-                    </div>
-
-                    <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-500/20 tabular-nums shrink-0">
-                        🎂 {nearestUpcomingBirthdays[0].countdownLabel}
-                    </span>
-                </div>
-            )}
-
             {/* Metric Cards Grid Row 1 */}
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-6">
                 
@@ -427,14 +386,25 @@ export const Dashboard: React.FC = () => {
 
                 {/* Daily Attendance Card (Full Width Across All 5 Columns) */}
                 <div className="bg-white dark:bg-dark-card rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-slate-100 dark:border-dark-border flex flex-col md:col-span-3 lg:col-span-5 shrink-0 relative overflow-hidden self-start h-auto">
-                    <div className="flex justify-between items-end mb-5 shrink-0 px-2">
+                    <div className="flex flex-wrap justify-between items-end gap-3 mb-5 shrink-0 px-2">
                         <div>
                             <h3 className="text-zinc-800 dark:text-white font-light text-[22px] tracking-tight">Daily <span className="font-bold">Attendance</span></h3>
                             <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-0.5">
                                 Tap an employee to log Clock-In, or tap again to log Clock-Out
                             </p>
                         </div>
-                        <div className="flex gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
+                            {nearestUpcomingBirthdays.length > 0 && (
+                                <span
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-500/20 tabular-nums"
+                                    title={`Nearest birthday: ${nearestUpcomingBirthdays.map(b => b.employee.name).join(', ')} on ${nearestUpcomingBirthdays[0].formattedDate} (${nearestUpcomingBirthdays[0].countdownLabel})`}
+                                >
+                                    <span>🎂</span>
+                                    <span>
+                                        {nearestUpcomingBirthdays.map(b => b.employee.name.split(' ')[0]).join(', ')} · {nearestUpcomingBirthdays[0].formattedDate} · {nearestUpcomingBirthdays[0].countdownLabel}
+                                    </span>
+                                </span>
+                            )}
                             <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-bold text-zinc-600 dark:text-zinc-300">{attendanceStats.present} PRESENT</span>
                             </div>
