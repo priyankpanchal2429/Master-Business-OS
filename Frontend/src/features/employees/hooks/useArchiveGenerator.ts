@@ -1,8 +1,6 @@
 import { useState, useCallback } from 'react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import api from '../../../services/api';
 import { formatIndianDate } from '../../../utils/dateUtils';
 

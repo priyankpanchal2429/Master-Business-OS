@@ -56,6 +56,7 @@ export const PayslipCommandCenter: React.FC<PayslipCommandCenterProps> = ({
                 );
             }
         } catch (err) {
+            console.error('Failed to prepare payslip PDF for WhatsApp:', err);
             showToast(extractApiErrorMessage(err, 'Failed to prepare payslip PDF for WhatsApp'), 'error');
         } finally {
             setIsSharingWhatsApp(false);

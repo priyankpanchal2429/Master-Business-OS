@@ -58,7 +58,22 @@ const formatDuration = (minutes: number): string => {
     return `${hours}h ${mins}m`;
 };
 
-const getTodayISO = () => new Date().toISOString().split('T')[0];
+const formatLocalISO = (d: Date): string => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const getTodayISO = () => formatLocalISO(new Date());
+
+const getCurrentWeekMondayISO = () => {
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun, 1=Mon, ...
+    const diffToMonday = (day + 6) % 7;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+    return formatLocalISO(monday);
+};
 
 const parseTimeValue = (hhmm: string): Time => {
     const [h, m] = hhmm.split(':').map(Number);
@@ -120,6 +135,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
     // Edit-only Salary Revision
     const [effectiveDate, setEffectiveDate] = useState('');
     const [salaryHistory, setSalaryHistory] = useState<SalaryRecord[]>([]);
+    const [hasEditedHistory, setHasEditedHistory] = useState(false);
     const [payByHours, setPayByHours] = useState(false);
 
     useEffect(() => {
@@ -180,7 +196,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
             setEmergencyName(initialData.emergency_contact?.name || '');
             setEmergencyPhone(initialData.emergency_contact?.phone || '');
             setSalaryHistory((initialData.salary_history as SalaryRecord[]) || []);
-            setEffectiveDate(getTodayISO());
+            setHasEditedHistory(false);
+            setEffectiveDate(getCurrentWeekMondayISO());
         } else {
             setFirstName('');
             setLastName('');
@@ -198,6 +215,7 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
             setEmergencyPhone('');
             setEffectiveDate('');
             setSalaryHistory([]);
+            setHasEditedHistory(false);
         }
     }, [isOpen, initialData, resetFade]);
 
@@ -263,8 +281,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
             break_time: breakTime,
             per_day_salary: perDayAmount,
             base_salary: perDayAmount * 26,
-            effective_date: effectiveDate || undefined,
-            salary_history: salaryHistory,
+            effective_date: initialData?.id && effectiveDate ? effectiveDate : undefined,
+            ...(hasEditedHistory ? { salary_history: salaryHistory } : {}),
             emergency_contact:
                 emergencyName.trim() && emergencyPhone.trim()
                     ? { name: emergencyName.trim(), phone: emergencyPhone.trim() }
@@ -606,6 +624,29 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
                                                         />
                                                     </FormRow>
 
+                                                    {initialData && (
+                                                        <FormRow
+                                                            label="Effective date"
+                                                            description={
+                                                                perDayAmount !==
+                                                                (initialData.per_day_salary
+                                                                    ? Number(initialData.per_day_salary)
+                                                                    : Number.NaN)
+                                                                    ? 'Applies to payroll weeks starting on or after this date (past weeks keep previous pay)'
+                                                                    : 'Applies if daily pay is changed'
+                                                            }
+                                                        >
+                                                            <IndianDateInput
+                                                                value={effectiveDate}
+                                                                onChange={(e) =>
+                                                                    setEffectiveDate(e.target.value)
+                                                                }
+                                                                containerClassName="w-full"
+                                                                className={SMALL_DATE_INPUT_CLASS}
+                                                            />
+                                                        </FormRow>
+                                                    )}
+
                                                     <FormRow label="Shift start">
                                                         <TimeField
                                                             size="small"
@@ -835,32 +876,15 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
 
                                     {activePage === 'history' && initialData && (
                                         <div className="flex flex-col gap-4">
-                                            <FormCard>
-                                                <FormRow
-                                                    label="Effective date"
-                                                    description="Applied when changing pay rate"
-                                                >
-                                                    <IndianDateInput
-                                                        value={effectiveDate}
-                                                        onChange={(e) =>
-                                                            setEffectiveDate(e.target.value)
-                                                        }
-                                                        containerClassName="w-full"
-                                                        className={SMALL_DATE_INPUT_CLASS}
-                                                    />
-                                                </FormRow>
-                                            </FormCard>
-
                                             <SalaryHistory
-                                                history={
-                                                    initialData.salary_history as
-                                                        | SalaryRecord[]
-                                                        | undefined
-                                                }
+                                                history={salaryHistory}
                                                 currentSalary={
                                                     Number.isFinite(perDayAmount) ? perDayAmount : 0
                                                 }
-                                                onUpdateHistory={setSalaryHistory}
+                                                onUpdateHistory={(updated) => {
+                                                    setSalaryHistory(updated);
+                                                    setHasEditedHistory(true);
+                                                }}
                                             />
 
                                             <Checkbox

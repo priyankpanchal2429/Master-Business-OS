@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
-import html2canvas from 'html2canvas';
 import { useToast } from '../../components/ui/Toast';
+import { downloadElementAsPng } from '../../utils/canvasCapture';
 import { STANDARD_GST_RATES } from '../../utils/taxUtils';
 
 // --- Calculation Logic ---
@@ -92,15 +92,7 @@ const EstimateComparisonModal: React.FC<EstimateModalProps> = ({
         if (!contentRef.current) return;
 
         try {
-            const canvas = await html2canvas(contentRef.current, {
-                backgroundColor: '#ffffff',
-                scale: 2, // Higher quality
-            });
-
-            const link = document.createElement('a');
-            link.download = `estimate-${Date.now()}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
+            await downloadElementAsPng(contentRef.current, `estimate-${Date.now()}.png`);
         } catch (error) {
             console.error('Failed to download image:', error);
             showToast('Failed to generate image. Please try again.', 'error');

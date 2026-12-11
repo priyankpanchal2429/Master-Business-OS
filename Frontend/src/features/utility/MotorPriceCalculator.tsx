@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
-import html2canvas from 'html2canvas';
 import { useToast } from '../../components/ui/Toast';
+import { downloadElementAsPng } from '../../utils/canvasCapture';
 import { STANDARD_GST_RATES } from '../../utils/taxUtils';
 import { formatIndianDate } from '../../utils/dateUtils';
 
@@ -111,15 +111,10 @@ const SummaryModal: React.FC<SummaryModalProps> = ({
         if (!contentRef.current) return;
 
         try {
-            const canvas = await html2canvas(contentRef.current, {
-                backgroundColor: '#ffffff',
-                scale: 2,
-            });
-
-            const link = document.createElement('a');
-            link.download = `motor-price-${calculation.name || 'calculation'}-${Date.now()}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
+            await downloadElementAsPng(
+                contentRef.current,
+                `motor-price-${calculation.name || 'calculation'}-${Date.now()}.png`
+            );
         } catch (error) {
             console.error('Failed to download image:', error);
             showToast('Failed to generate image. Please try again.', 'error');

@@ -2,7 +2,9 @@ import bcrypt from 'bcryptjs';
 import Employee from '../../models/Employee';
 import User from '../../models/User';
 import AuditLog from '../../models/AuditLog';
+import { PayrollPeriod } from '../../models/Payroll';
 import { CreateEmployeeDTO, UpdateEmployeeDTO } from './employee.types';
+import { SalaryHistoryHelper } from './salaryHistory.helper';
 
 export class EmployeeService {
     /**
@@ -74,6 +76,13 @@ export class EmployeeService {
                 existingEmployee.per_day_salary = data.per_day_salary;
                 existingEmployee.date_of_birth = data.date_of_birth ? new Date(data.date_of_birth) : undefined;
                 existingEmployee.break_time = data.break_time;
+                if (!existingEmployee.salary_history || existingEmployee.salary_history.length === 0) {
+                    existingEmployee.salary_history = SalaryHistoryHelper.buildInitialSalaryHistory({
+                        perDaySalary: data.per_day_salary,
+                        baseSalary: data.base_salary,
+                        currency: existingEmployee.currency,
+                    });
+                }
 
                 await existingEmployee.save();
                 employee = existingEmployee;
@@ -107,7 +116,11 @@ export class EmployeeService {
                     shift_end_time: data.shift_end_time,
                     per_day_salary: data.per_day_salary,
                     date_of_birth: data.date_of_birth,
-                    break_time: data.break_time
+                    break_time: data.break_time,
+                    salary_history: SalaryHistoryHelper.buildInitialSalaryHistory({
+                        perDaySalary: data.per_day_salary,
+                        baseSalary: data.base_salary,
+                    }),
                 });
 
                 // Audit Log
@@ -183,53 +196,57 @@ export class EmployeeService {
                 await User.findByIdAndUpdate(oldEmployee.user_id, { status: userStatus });
             }
 
-            // 3. Handle Salary History Logic
-            const updates: any = { ...data };
+            // 3. Snapshot pre-update salary fields before mutating oldEmployee
+            const previousPerDaySalary = oldEmployee.per_day_salary;
+            const previousBaseSalary = oldEmployee.base_salary;
+            const previousHistory = oldEmployee.salary_history
+                ? [...oldEmployee.salary_history]
+                : [];
+            const currency = oldEmployee.currency || 'INR';
 
-            // Check if salary is changing
-            const isBaseChanged = data.base_salary !== undefined && data.base_salary !== oldEmployee.base_salary;
-            const isPerDayChanged = data.per_day_salary !== undefined && data.per_day_salary !== oldEmployee.per_day_salary;
+            const {
+                salary_history: explicitHistory,
+                effective_date: effectiveDateInput,
+                ...restData
+            } = data;
 
-            if (isBaseChanged || isPerDayChanged) {
-                const newAmount = data.per_day_salary || data.base_salary || 0;
-                // Default effective date to NOW if not provided.
-                // Note: Frontend should ideally provide `effective_date` in DTO, but we fallback.
-                const effectiveDate = (data as any).effective_date ? new Date((data as any).effective_date) : new Date();
+            const payChanged = SalaryHistoryHelper.didPayRateChange({
+                previousPerDaySalary,
+                previousBaseSalary,
+                nextPerDaySalary: restData.per_day_salary,
+                nextBaseSalary: restData.base_salary,
+            });
 
-                // Push to history
-                // We use $push in the update, OR we can modify the object if we use save() pattern. 
-                // Since we use findByIdAndUpdate below, we need to handle $push.
-                // However, findByIdAndUpdate with { ...data } replaces top level. 
-                // Mixed approach: simple way is to use save() pattern OR explicit $push.
-
-                // Let's switch to save() pattern for better logic control or just add to updates.
-                // But `updates` is just DTO.
-
-                // Better approach:
-                // We'll perform the update using findByIdAndUpdate but WE add the push operation.
-                // OR simpler: just use save() since we fetched oldEmployee already.
+            let earliestAnchorDate: Date | undefined = oldEmployee.createdAt;
+            if (payChanged) {
+                const earliestPeriod = await PayrollPeriod.findOne()
+                    .sort({ start_date: 1 })
+                    .select('start_date')
+                    .lean();
+                if (earliestPeriod?.start_date) {
+                    const periodStart = new Date(earliestPeriod.start_date);
+                    earliestAnchorDate =
+                        earliestAnchorDate && earliestAnchorDate < periodStart
+                            ? earliestAnchorDate
+                            : periodStart;
+                }
             }
 
-            // Switch to save() pattern for robust handling
-            Object.assign(oldEmployee, data);
+            const nextSalaryHistory = SalaryHistoryHelper.resolveSalaryHistoryOnUpdate({
+                previousPerDaySalary,
+                previousBaseSalary,
+                previousHistory,
+                currency,
+                nextPerDaySalary: restData.per_day_salary,
+                nextBaseSalary: restData.base_salary,
+                effectiveDateInput,
+                explicitHistory,
+                earliestAnchorDate,
+            });
 
-            if (isBaseChanged || isPerDayChanged) {
-                const newAmount = (data.per_day_salary ?? oldEmployee.per_day_salary) || (data.base_salary ?? oldEmployee.base_salary) || 0;
-                const effectiveDate = (data as any).effective_date ? new Date((data as any).effective_date) : new Date();
-
-                if (!oldEmployee.salary_history) oldEmployee.salary_history = [];
-
-                oldEmployee.salary_history.push({
-                    amount: newAmount,
-                    currency: oldEmployee.currency || 'INR',
-                    effective_date: effectiveDate,
-                    created_at: new Date()
-                });
-            }
-
-            // Explicit Salary History Update (Full Replacement)
-            if ((data as any).salary_history) {
-                oldEmployee.salary_history = (data as any).salary_history;
+            Object.assign(oldEmployee, restData);
+            if (nextSalaryHistory !== undefined) {
+                oldEmployee.salary_history = nextSalaryHistory;
             }
 
             const employee = await oldEmployee.save();

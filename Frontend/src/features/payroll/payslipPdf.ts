@@ -1,6 +1,6 @@
-import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { PayslipRecord } from './types';
+import { captureElementCanvas } from '../../utils/canvasCapture';
 import {
     buildWhatsAppChatUrl,
     SharePdfResult,
@@ -62,11 +62,7 @@ function prepareClonedDocumentForPrint(clonedDoc: Document): void {
 }
 
 async function captureElementAsJpeg(element: HTMLElement): Promise<string> {
-    const canvas = await html2canvas(element, {
-        backgroundColor: '#ffffff',
-        scale: 2,
-        useCORS: true,
-        logging: false,
+    const canvas = await captureElementCanvas(element, {
         onclone: prepareClonedDocumentForPrint
     });
     return canvas.toDataURL('image/jpeg', 0.94);

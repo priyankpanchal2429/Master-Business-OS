@@ -1,3 +1,5 @@
+import { ISalaryHistoryEntry } from '../../models/Employee';
+
 export interface Employee {
     id: string;
     user_id: string;
@@ -73,6 +75,8 @@ export interface UpdateEmployeeDTO {
     per_day_salary?: number;
     date_of_birth?: string;
     break_time?: number;
+    effective_date?: string | Date;
+    salary_history?: ISalaryHistoryEntry[];
 
     // Resignation Fields
     resign_date?: string;
