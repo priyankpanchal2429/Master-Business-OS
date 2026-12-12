@@ -7,7 +7,7 @@ import {
 import {
     resolveDefaultDailyPunchType,
     validateClockOutAfterClockIn
-} from '../DailyClockInModal';
+} from '../dailyClockIn.utils';
 import api from '../../../services/api';
 
 describe('daily attendance clock-in & clock-out helpers', () => {

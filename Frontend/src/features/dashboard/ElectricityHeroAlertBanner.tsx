@@ -67,7 +67,7 @@ export const ElectricityHeroAlertBanner: React.FC<ElectricityHeroAlertBannerProp
                         }`}
                     >
                         {hasCritical ? (
-                            <AlertTriangle className={isHero ? 'w-6 h-6 animate-pulse' : 'w-4 h-4 animate-pulse'} />
+                            <AlertTriangle className={isHero ? 'w-6 h-6' : 'w-4 h-4'} />
                         ) : (
                             <Zap className={isHero ? 'w-6 h-6' : 'w-4 h-4'} />
                         )}

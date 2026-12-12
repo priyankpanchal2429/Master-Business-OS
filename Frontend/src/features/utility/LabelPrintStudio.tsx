@@ -18,7 +18,7 @@ import {
 import { PartSearchSelect } from './components/labelprint/PartSearchSelect';
 import { SaveOrderModal, SequenceGeneratorModal } from './components/labelprint/LabelPrintModals';
 import { LabelPrintPreview } from './components/labelprint/LabelPrintPreview';
-import { formatIndianDate } from '../../utils/dateUtils';
+import { formatIndianDate, getTodayIstDateIso } from '../../utils/dateUtils';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 
 export type { StudioTab, StudioRow };
@@ -66,7 +66,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({
         companyName: localStorage.getItem('settings_org_name') || 'RAJESH ENGINEERING',
         companyAddress: localStorage.getItem('settings_org_address') || '',
         companyPhone: localStorage.getItem('settings_org_phone') || '+91 9925663965',
-        mfgDate: new Date().toISOString().split('T')[0],
+        mfgDate: getTodayIstDateIso(),
         showDate: true,
     });
 
@@ -610,7 +610,7 @@ export const LabelPrintStudio: React.FC<LabelPrintStudioProps> = ({
                 <div className="h-14 border-b border-slate-200 dark:border-dark-border px-5 flex items-center justify-between bg-white dark:bg-dark-card shrink-0">
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
                             <h2 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-dark-text">
                                 Sticker Studio
                             </h2>

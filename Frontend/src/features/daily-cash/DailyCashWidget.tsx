@@ -314,7 +314,7 @@ export const DailyCashWidget: React.FC = () => {
                                     </span>
                                 ) : (
                                     <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                         Live Bag
                                     </span>
                                 )}

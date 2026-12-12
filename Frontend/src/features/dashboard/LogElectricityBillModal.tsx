@@ -7,6 +7,7 @@ import {
     logElectricityBill,
     extractApiErrorMessage
 } from './electricity.service';
+import { getTodayIstDateIso, toDateKey } from '../../utils/dateUtils';
 import { useToast } from '../../components/ui/Toast';
 
 interface LogElectricityBillModalProps {
@@ -28,7 +29,7 @@ const nextMonthIso = (iso?: string): string => {
     }
     const now = new Date();
     now.setDate(now.getDate() + 15);
-    return now.toISOString().split('T')[0];
+    return toDateKey(now);
 };
 
 export const LogElectricityBillModal: React.FC<LogElectricityBillModalProps> = ({
@@ -116,6 +117,7 @@ export const LogElectricityBillModal: React.FC<LogElectricityBillModalProps> = (
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400"
                     >

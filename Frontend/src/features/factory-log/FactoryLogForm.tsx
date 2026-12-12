@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
+import { toDateKey } from '../../utils/dateUtils';
 import {
     AlertTriangle,
     CheckSquare,
@@ -122,7 +123,7 @@ export const FactoryLogForm: React.FC<FactoryLogFormProps> = ({
         }
         const d = new Date();
         if (type === 'tomorrow') d.setDate(d.getDate() + 1);
-        updateField('dueDate', d.toISOString().split('T')[0]);
+        updateField('dueDate', toDateKey(d));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {

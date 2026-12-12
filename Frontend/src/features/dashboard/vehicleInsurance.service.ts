@@ -1,4 +1,5 @@
 import api from '../../services/api';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 
 export interface IInsuranceRenewal {
     _id?: string;
@@ -102,7 +103,7 @@ export const createVehicle = async (data: VehicleFormData): Promise<IVehicle> =>
             policy_number: data.initial_policy_number || '',
             insurance_company: data.initial_insurance_company || '',
             policy_type: data.initial_policy_type || 'COMPREHENSIVE',
-            start_date: data.initial_start_date || new Date().toISOString().split('T')[0],
+            start_date: data.initial_start_date || getTodayIstDateIso(),
             expiry_date: data.initial_expiry_date,
             premium_paid: Number(data.initial_premium_paid || 0),
             idv_value: Number(data.initial_idv_value || 0),

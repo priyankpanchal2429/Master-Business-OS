@@ -669,7 +669,7 @@ const MachineBlockRenderer: React.FC<BlockProps> = ({
                 <div className="bg-blue-50/40 dark:bg-blue-950/20 border-b border-blue-100 dark:border-blue-900/50 p-4">
                     <div className="flex items-center justify-between mb-2.5">
                         <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                            <span className="w-2 h-2 rounded-full bg-blue-600"></span>
                             <span className="text-xs font-extrabold uppercase tracking-wider text-blue-900 dark:text-blue-300">
                                 {search.trim() ? `Found in Central Inventory (${matchingCatalogItems.length} matches)` : `Browse Inventory Parts Catalog (${inventoryItems.length} available)`}
                             </span>

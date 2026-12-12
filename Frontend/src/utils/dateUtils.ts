@@ -270,3 +270,45 @@ export const formatTime12Hour = (
     const minStr = String(minutes).padStart(2, '0');
     return `${hourStr}:${minStr} ${period}`;
 };
+
+/**
+ * Returns today's date string (YYYY-MM-DD) in IST (+05:30), matching backend attendance boundaries.
+ */
+export function getTodayIstDateIso(now: Date = new Date()): string {
+    const istMs = now.getTime() + 5.5 * 3600 * 1000;
+    return new Date(istMs).toISOString().split('T')[0];
+}
+
+/**
+ * Parses a plain YYYY-MM-DD calendar key into local midnight (00:00:00) without UTC shifts.
+ */
+export function parseLocalDateKey(dateStr?: string | null): Date | null {
+    if (!dateStr) return null;
+    const clean = dateStr.trim().split('T')[0];
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const dt = new Date(year, month - 1, day);
+    if (
+        Number.isNaN(dt.getTime()) ||
+        dt.getFullYear() !== year ||
+        dt.getMonth() !== month - 1 ||
+        dt.getDate() !== day
+    ) {
+        return null;
+    }
+    return dt;
+}
+
+/**
+ * Returns whole calendar days from `fromDate` (local date) to `targetDateStr` (YYYY-MM-DD).
+ * Returns 0 on the target date itself without +5.5h UTC ceiling bias.
+ */
+export function getDaysUntilLocalDate(targetDateStr: string, fromDate: Date = new Date()): number | null {
+    const target = parseLocalDateKey(targetDateStr);
+    if (!target) return null;
+    const fromMidnight = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+    return Math.round((target.getTime() - fromMidnight.getTime()) / (1000 * 60 * 60 * 24));
+}

@@ -29,6 +29,7 @@ const parsedPort = parseInt(process.env.PORT || '5001', 10);
 export const config = {
     env: process.env.NODE_ENV || 'development',
     port: Number.isNaN(parsedPort) ? 5001 : parsedPort,
+    frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     db: {
         url: process.env.MONGODB_URI!,
         validate: process.env.DB_VALIDATE !== 'false',

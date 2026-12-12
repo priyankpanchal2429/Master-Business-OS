@@ -41,7 +41,7 @@ export const PayrollStatsCards: React.FC<PayrollStatsCardsProps> = ({
                                         ₹{parseInt(localStorage.getItem('dashboard_totalSalary') || '0', 10).toLocaleString()}
                                     </p>
                                 ) : (
-                                    <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                                    <div className="h-8 w-24 bg-slate-200 dark:bg-dark-hover animate-pulse rounded mt-1"></div>
                                 )
                             ) : (
                                 <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
@@ -134,7 +134,7 @@ export const PayrollStatsCards: React.FC<PayrollStatsCardsProps> = ({
                                         ₹{parseInt(localStorage.getItem('dashboard_totalBonus') || '0', 10).toLocaleString()}
                                     </p>
                                 ) : (
-                                    <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                                    <div className="h-8 w-24 bg-slate-200 dark:bg-dark-hover animate-pulse rounded mt-1"></div>
                                 )
                             ) : (
                                 <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
@@ -260,7 +260,7 @@ export const PayrollStatsCards: React.FC<PayrollStatsCardsProps> = ({
                     {/* Radial Progress Ring */}
                     <div className="absolute right-4 bottom-1 w-14 h-14 opacity-90">
                         <svg viewBox="0 0 36 36" className="w-full h-full transform -rotate-90">
-                            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f1f5f9" strokeWidth="3" />
+                            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" className="text-slate-100 dark:text-dark-border" strokeWidth="3" />
                             {(() => {
                                 const total = totalEstCost + dashboardStats.totalPaid;
                                 const p = total > 0 ? Math.max(Math.min(dashboardStats.totalAdvance / total, 1), 0.001) : 0.001;

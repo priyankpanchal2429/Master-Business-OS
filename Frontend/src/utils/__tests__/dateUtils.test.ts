@@ -8,7 +8,10 @@ import {
     isValidIndianDate,
     formatIndianDateRange,
     toDateKey,
-    isDateWithinRange
+    isDateWithinRange,
+    getTodayIstDateIso,
+    parseLocalDateKey,
+    getDaysUntilLocalDate
 } from '../dateUtils';
 
 describe('dateUtils - Indian Date Format & Parser Engine', () => {
@@ -143,6 +146,29 @@ describe('dateUtils - Indian Date Format & Parser Engine', () => {
             expect(formatTime12Hour('9:05 pm')).toBe('9:05 PM');
             expect(formatTime12Hour(new Date(2026, 11, 11, 14, 5))).toBe('2:05 PM');
             expect(formatTime12Hour('-', '—')).toBe('—');
+        });
+    });
+
+    describe('IST and local calendar date helpers', () => {
+        it('returns IST YYYY-MM-DD even between 00:00 and 05:29 IST', () => {
+            // 2026-12-11T19:00:00Z is 2026-12-12 00:30:00 IST
+            expect(getTodayIstDateIso(new Date('2026-12-11T19:00:00.000Z'))).toBe('2026-12-12');
+        });
+
+        it('parses YYYY-MM-DD as local midnight without UTC drift', () => {
+            const parsed = parseLocalDateKey('2026-08-15');
+            expect(parsed?.getFullYear()).toBe(2026);
+            expect(parsed?.getMonth()).toBe(7);
+            expect(parsed?.getDate()).toBe(15);
+            expect(parsed?.getHours()).toBe(0);
+            expect(parseLocalDateKey('2026-02-30')).toBeNull();
+        });
+
+        it('computes exact days until target date without +1 day ceiling bug', () => {
+            const holidayMorning = new Date(2026, 7, 15, 0, 10, 0);
+            expect(getDaysUntilLocalDate('2026-08-15', holidayMorning)).toBe(0);
+            const eve = new Date(2026, 7, 14, 23, 50, 0);
+            expect(getDaysUntilLocalDate('2026-08-15', eve)).toBe(1);
         });
     });
 });

@@ -3,6 +3,7 @@ import { X, History, ArrowUpRight, ArrowDownRight, Minus, CheckCircle2, Trash2, 
 import {
     IBillRecord,
     IElectricityMeter,
+    buildElectricityBillHistoryList,
     deleteElectricityHistoryBill,
     extractApiErrorMessage
 } from './electricity.service';
@@ -14,33 +15,6 @@ interface ElectricityBillHistoryModalProps {
     meter: IElectricityMeter | null;
     onClose: () => void;
     onMeterUpdated?: (updated: IElectricityMeter) => void;
-}
-
-/**
- * Merges meter.bill_history with meter.current_bill (giving precedence to current_bill
- * for matching due_date entries) and sorts newest-first so Paid status is never stale.
- */
-export function buildElectricityBillHistoryList(meter: IElectricityMeter): IBillRecord[] {
-    const history = (meter.bill_history || []).map(item => ({ ...item }));
-    const current = meter.current_bill;
-
-    if (current && current.due_date) {
-        const matchIndex = history.findIndex(item => item.due_date === current.due_date);
-        if (matchIndex >= 0) {
-            history[matchIndex] = {
-                ...history[matchIndex],
-                status: current.status,
-                paid_at: current.status === 'PAID' ? current.paid_at || history[matchIndex].paid_at : undefined,
-                amount: current.amount,
-                units_kwh: current.units_kwh ?? history[matchIndex].units_kwh,
-                notes: current.notes ?? history[matchIndex].notes,
-            };
-        } else {
-            history.push({ ...current });
-        }
-    }
-
-    return history.sort((a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime());
 }
 
 export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalProps> = ({
@@ -103,6 +77,7 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400"
                     >
@@ -235,6 +210,7 @@ export const ElectricityBillHistoryModal: React.FC<ElectricityBillHistoryModalPr
 
                 <div className="p-4 border-t border-slate-100 dark:border-dark-border flex justify-end">
                     <button
+                        type="button"
                         onClick={onClose}
                         className="px-5 py-2 bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold rounded-xl"
                     >

@@ -8,6 +8,7 @@ import { useToast } from '../../components/ui/Toast';
 import { useDataCache } from '../../contexts/DataCacheContext';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 import {
     getInventoryItems,
     updateItem,
@@ -165,7 +166,7 @@ export const PriceListStudio: React.FC = () => {
         setCustomerName('');
         setLocationName('');
         setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
-        setPriceListDate(new Date().toISOString().split('T')[0]);
+        setPriceListDate(getTodayIstDateIso());
         setSections([
             {
                 id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
@@ -185,7 +186,7 @@ export const PriceListStudio: React.FC = () => {
         setCustomerName(fullList.customer_name || '');
         setLocationName(fullList.location || '');
         setPriceListNo(fullList.price_list_no || `REPL-${Math.floor(100 + Math.random() * 900)}`);
-        setPriceListDate(fullList.date || new Date().toISOString().split('T')[0]);
+        setPriceListDate(fullList.date || getTodayIstDateIso());
         setSections(
             fullList.sections && fullList.sections.length > 0
                 ? fullList.sections.map((sec, secIdx) => ({
@@ -221,7 +222,7 @@ export const PriceListStudio: React.FC = () => {
         setCustomerName(fullList.customer_name ? `${fullList.customer_name} (Copy)` : 'Copy');
         setLocationName(fullList.location || '');
         setPriceListNo(`REPL-${Math.floor(100 + Math.random() * 900)}`);
-        setPriceListDate(new Date().toISOString().split('T')[0]);
+        setPriceListDate(getTodayIstDateIso());
         setSections(
             (fullList.sections || []).map((sec, secIdx) => ({
                 ...sec,

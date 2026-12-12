@@ -3,6 +3,7 @@ import { Icons } from '../../components/Icons';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useToast } from '../../components/ui/Toast';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 import {
     createQuotation,
     extractQuotationError,
@@ -34,7 +35,7 @@ type ActiveTab = 'builder' | 'history' | 'catalog';
 
 const createEmptyDraft = (quoteNo = 'REQ-001'): QuotationRecord => ({
     quote_no: quoteNo,
-    date: new Date().toISOString().slice(0, 10),
+    date: getTodayIstDateIso(),
     valid_until: '',
     customer_name: '',
     customer_phone: '',
@@ -189,7 +190,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
             ...quotation,
             _id: undefined,
             quote_no: nextNo,
-            date: new Date().toISOString().slice(0, 10),
+            date: getTodayIstDateIso(),
             status: 'draft',
             customer_name: `${quotation.customer_name} (Copy)`,
             items: (quotation.items || []).map((item, idx) => ({

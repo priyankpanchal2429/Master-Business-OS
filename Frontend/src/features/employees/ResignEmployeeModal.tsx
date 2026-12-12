@@ -5,6 +5,7 @@ import { Label } from '@/components/base/input/label';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/base/modal/modal';
 import { Textarea } from '@/components/base/textarea/textarea';
 import { IndianDateInput } from '@/components/ui/IndianDateInput';
+import { getTodayIstDateIso } from '@/utils/dateUtils';
 import type { UIEmployee } from './employee.mapper';
 
 interface ResignEmployeeModalProps {
@@ -18,7 +19,7 @@ interface ResignEmployeeModalProps {
     }) => Promise<void>;
 }
 
-const getTodayISO = () => new Date().toISOString().split('T')[0];
+const getTodayISO = () => getTodayIstDateIso();
 
 /** BoardUI Modal for recording an employee resignation while preserving DD/MM/YYYY date input. */
 export const ResignEmployeeModal: React.FC<ResignEmployeeModalProps> = ({

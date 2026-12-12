@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Car, Truck, Bike, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { IVehicle, VehicleFormData, createVehicle, updateVehicle, extractApiErrorMessage } from './vehicleInsurance.service';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 import { useToast } from '../../components/ui/Toast';
 
 interface VehicleModalProps {
@@ -105,7 +106,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                     policy_number: policyNumber.trim(),
                     insurance_company: insurer.trim(),
                     policy_type: vehicle.current_insurance?.policy_type || ('COMPREHENSIVE' as const),
-                    start_date: vehicle.current_insurance?.start_date || new Date().toISOString().split('T')[0],
+                    start_date: vehicle.current_insurance?.start_date || getTodayIstDateIso(),
                     expiry_date: expiryDate,
                     premium_paid: Number(premiumPaid) || 0,
                     idv_value: vehicle.current_insurance?.idv_value || 0,
@@ -166,6 +167,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors"
                     >

@@ -15,7 +15,7 @@ export const BankStatusCard: React.FC = () => {
                 <div className="relative">
                     {isOpen ? (
                         <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center -mr-1 -mt-1">
-                            <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+                            <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
                         </div>
                     ) : (
                         <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center -mr-1 -mt-1">

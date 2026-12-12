@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Icons } from '../../../components/Icons';
 import { format } from 'date-fns';
+import { getTodayIstDateIso } from '../../../utils/dateUtils';
 import { IndianDateInput } from '../../../components/ui/IndianDateInput';
 import { AdvanceEntry } from '../types';
 
@@ -20,7 +21,7 @@ export const TimesheetAdvanceSection: React.FC<TimesheetAdvanceSectionProps> = (
     const [showAdvanceForm, setShowAdvanceForm] = useState(false);
     const [newAdvanceAmount, setNewAdvanceAmount] = useState<number>(0);
     const [newAdvanceReason, setNewAdvanceReason] = useState('');
-    const [newAdvanceDate, setNewAdvanceDate] = useState(new Date().toISOString().split('T')[0]);
+    const [newAdvanceDate, setNewAdvanceDate] = useState(getTodayIstDateIso);
 
     const [editingAdvanceId, setEditingAdvanceId] = useState<string | null>(null);
     const [editAdvanceAmount, setEditAdvanceAmount] = useState<number>(0);

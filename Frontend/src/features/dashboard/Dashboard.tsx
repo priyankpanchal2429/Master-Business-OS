@@ -13,7 +13,8 @@ import { useToast } from '../../components/ui/Toast';
 import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
 import { DashboardHeroHeader } from './DashboardHeroHeader';
-import { AttendanceEmployeeSummary, DailyClockInModal } from './DailyClockInModal';
+import { DailyClockInModal } from './DailyClockInModal';
+import type { AttendanceEmployeeSummary } from './dailyClockIn.utils';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
 import {
     IElectricityMeter,
@@ -25,13 +26,19 @@ import {
 import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
-import { formatTime12Hour } from '../../utils/dateUtils';
+import {
+    formatTime12Hour,
+    getDaysUntilLocalDate,
+    parseLocalDateKey
+} from '../../utils/dateUtils';
 import { findNearestUpcomingBirthdays } from './birthdayUtils';
+import { useBusinessYear } from '../../contexts/useBusinessYear';
 
 export const Dashboard: React.FC = () => {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const { showToast } = useToast();
+    const { selectedYear } = useBusinessYear();
 
     // Profile dropdown state
     const [showProfileDropdown, setShowProfileDropdown] = React.useState(false);
@@ -215,10 +222,13 @@ export const Dashboard: React.FC = () => {
         return map;
     }, [birthdaysToday, nearestUpcomingBirthdays]);
 
-    const nextHoliday = INDIAN_HOLIDAYS.find(h => new Date(h.date) >= todayReset) || INDIAN_HOLIDAYS[0];
-    const nextHolidayDate = new Date(nextHoliday.date);
-    const diffTimeHoliday = nextHolidayDate.getTime() - todayReset.getTime();
-    const daysUntilHoliday = Math.max(0, Math.ceil(diffTimeHoliday / (1000 * 60 * 60 * 24)));
+    const nextHoliday =
+        INDIAN_HOLIDAYS.find((h) => {
+            const parsed = parseLocalDateKey(h.date);
+            return parsed !== null && parsed >= todayReset;
+        }) || INDIAN_HOLIDAYS[0];
+    const nextHolidayDate = parseLocalDateKey(nextHoliday.date) || todayReset;
+    const daysUntilHoliday = Math.max(0, getDaysUntilLocalDate(nextHoliday.date, todayReset) ?? 0);
 
     // Compute Next Payday (Every 2nd Saturday Cycle - Ref Jan 3, 2026)
     const referenceDate = new Date('2026-01-03T00:00:00');
@@ -322,7 +332,7 @@ export const Dashboard: React.FC = () => {
                     </div>
                     <div className="flex flex-col justify-end">
                         {totalSalary === null ? (
-                            <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
+                            <div className="h-8 w-24 bg-slate-200 dark:bg-dark-hover animate-pulse rounded"></div>
                         ) : (
                             <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">
                                 ₹{totalSalary.toLocaleString()}
@@ -347,12 +357,12 @@ export const Dashboard: React.FC = () => {
                     </div>
                     <div className="flex flex-col justify-end">
                         {totalBonus === null ? (
-                            <div className="h-8 w-24 bg-slate-200 animate-pulse rounded mt-1"></div>
+                            <div className="h-8 w-24 bg-slate-200 dark:bg-dark-hover animate-pulse rounded mt-1"></div>
                         ) : (
                             <p className="text-[32px] leading-none font-bold text-slate-900 dark:text-dark-text tracking-tight">₹{totalBonus.toLocaleString()}</p>
                         )}
                         <p className="text-[11px] text-slate-400 dark:text-dark-muted font-medium mt-2">
-                            Accumulated 2026–2027
+                            Accumulated {selectedYear?.name || 'Active Year'}
                         </p>
                     </div>
                 </div>

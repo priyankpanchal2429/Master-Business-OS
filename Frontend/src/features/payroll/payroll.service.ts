@@ -1,4 +1,5 @@
 import api from '../../services/api';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 
 export interface PayrollPeriod {
     id: string;
@@ -142,13 +143,7 @@ export const getPayrollRecord = async (recordId: string) => {
     return response.data;
 };
 
-/**
- * Returns today's date string (YYYY-MM-DD) in IST (+05:30), matching backend attendance boundaries.
- */
-export function getTodayIstDateIso(now = new Date()): string {
-    const istMs = now.getTime() + 5.5 * 3600 * 1000;
-    return new Date(istMs).toISOString().split('T')[0];
-}
+export { getTodayIstDateIso };
 
 /**
  * Converts "HH:mm" or "hh:mm AM/PM" values into normalized 24h "HH:mm" for <input type="time">.

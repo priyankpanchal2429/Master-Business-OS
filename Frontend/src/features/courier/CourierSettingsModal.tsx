@@ -118,6 +118,7 @@ export const CourierSettingsModal: React.FC<CourierSettingsModalProps> = ({
                         <p className="text-xs text-zinc-400 mt-0.5">Manage weight slabs & serviceable pincodes</p>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
                     >

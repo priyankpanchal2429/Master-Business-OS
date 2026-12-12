@@ -90,9 +90,9 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                     billStatus.status === 'PAID'
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                         : billStatus.status === 'OVERDUE' || billStatus.status === 'CYCLE_OVERDUE'
-                        ? 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/35 animate-pulse'
+                        ? 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/35'
                         : billStatus.status === 'DUE_SOON' || billStatus.status === 'CYCLE_DUE_SOON'
-                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35 animate-pulse'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35'
                         : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30';
 
                 const dotColor =

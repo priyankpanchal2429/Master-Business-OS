@@ -23,7 +23,7 @@ import { Skeleton } from '@/components/base/skeleton/skeleton';
 import { IndianDateInput } from '@/components/ui/IndianDateInput';
 import { useToast } from '@/components/ui/Toast';
 import api from '@/services/api';
-import { formatIndianDate } from '@/utils/dateUtils';
+import { formatIndianDate, getTodayIstDateIso } from '@/utils/dateUtils';
 
 interface Loan {
     _id: string;
@@ -40,7 +40,7 @@ interface LoanModalProps {
     onClose: () => void;
 }
 
-const getTodayISO = () => new Date().toISOString().split('T')[0];
+const getTodayISO = () => getTodayIstDateIso();
 
 /** BoardUI Modal + AlertDialog for viewing, disbursing, editing, and deleting employee loans. */
 export const LoanModal: React.FC<LoanModalProps> = ({

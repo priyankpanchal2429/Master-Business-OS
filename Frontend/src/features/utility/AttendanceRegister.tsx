@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { format, addDays } from 'date-fns';
 import { Icons } from '../../components/Icons';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
+import { toDateKey } from '../../utils/dateUtils';
 
 export const AttendanceRegister: React.FC = () => {
     // Default start date to previous Monday or today if Monday
@@ -11,7 +12,7 @@ export const AttendanceRegister: React.FC = () => {
         const day = today.getDay(); // 0 = Sun, 1 = Mon
         const diff = today.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
         const monday = new Date(today.setDate(diff));
-        return monday.toISOString().split('T')[0];
+        return toDateKey(monday);
     });
 
     const [userHolidays, setUserHolidays] = useState<Set<string>>(new Set());
@@ -54,20 +55,21 @@ export const AttendanceRegister: React.FC = () => {
     return (
         <div className="flex flex-col h-full bg-white dark:bg-dark-card relative">
             {/* NO PRINT CONTROLS */}
-            <div className="no-print p-4 border-b border-gray-100 flex flex-wrap items-center gap-4 bg-gray-50/50">
+            <div className="no-print p-4 border-b border-gray-100 dark:border-dark-border flex flex-wrap items-center gap-4 bg-gray-50/50 dark:bg-dark-bg/40">
                 <div className="flex flex-col gap-1">
-                    <label className="text-xs font-bold text-gray-500 uppercase">Start Date</label>
+                    <label className="text-xs font-bold text-gray-500 dark:text-dark-muted uppercase">Start Date</label>
                     <IndianDateInput
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="border border-gray-300 rounded-lg px-2.5 py-1 text-sm bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text"
+                        className="border border-gray-300 dark:border-dark-border rounded-lg px-2.5 py-1 text-sm bg-white dark:bg-dark-card text-slate-900 dark:text-dark-text"
                     />
                 </div>
 
                 <div className="flex items-center gap-2">
                     <button
+                        type="button"
                         onClick={() => setIsHolidayMode(!isHolidayMode)}
-                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 transition-colors ${isHolidayMode ? 'bg-red-100 text-red-600 border border-red-200' : 'bg-white dark:bg-dark-card border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
+                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 transition-colors ${isHolidayMode ? 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40' : 'bg-white dark:bg-dark-card border border-gray-300 dark:border-dark-border text-gray-600 dark:text-dark-muted hover:bg-gray-50 dark:hover:bg-dark-hover'}`}
                     >
                         {isHolidayMode ? <Icons.Alert width={16} /> : <Icons.Edit width={16} />}
                         {isHolidayMode ? 'Done Marking' : 'Mark Holidays'}

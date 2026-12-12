@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import type { HTMLAttributes, Ref } from "react";
 import { cx, sortCx } from "@/utils/cx";
 

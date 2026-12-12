@@ -8,10 +8,10 @@ import {
     markElectricityBillUnpaid,
     deleteElectricityHistoryBill,
     addOneMonthIso,
+    buildElectricityBillHistoryList,
     IElectricityMeter
 } from '../electricity.service';
 import api from '../../../services/api';
-import { buildElectricityBillHistoryList } from '../ElectricityBillHistoryModal';
 
 describe('Electricity Bill Service & Alert Logic', () => {
     const isoOffset = (days: number) => {

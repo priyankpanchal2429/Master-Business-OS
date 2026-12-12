@@ -6,6 +6,7 @@ import {
 } from '../../models/QuotationCatalogItem';
 import { Quotation, IQuotation, IQuotationLineItem, QuotationStatus } from '../../models/Quotation';
 import { BadRequestError, NotFoundError } from '../../errors/AppError';
+import { getIstDateKey } from '../../utils/dateUtils';
 import {
     calculateQuotationTotals,
     normalizeGstRate,
@@ -273,7 +274,7 @@ export class QuotationService {
         const date =
             typeof payload.date === 'string' && payload.date.trim()
                 ? payload.date.trim()
-                : new Date().toISOString().slice(0, 10);
+                : getIstDateKey();
 
         return {
             quote_no: typeof payload.quote_no === 'string' ? payload.quote_no.trim() : '',

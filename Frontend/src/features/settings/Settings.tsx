@@ -10,12 +10,14 @@ export const Settings: React.FC = () => {
     const [searchParams] = useSearchParams();
     const { showToast } = useToast();
 
-    // Basic state for navigation tabs
-    const [activeTab, setActiveTab] = React.useState(() => searchParams.get('tab') || 'profile');
+    const [activeTab, setActiveTab] = React.useState(() => {
+        const param = searchParams.get('tab');
+        return param && param !== 'billing' ? param : 'profile';
+    });
 
     useEffect(() => {
         const tabParam = searchParams.get('tab');
-        if (tabParam) {
+        if (tabParam && tabParam !== 'billing') {
             setActiveTab(tabParam);
         }
     }, [searchParams]);
@@ -83,8 +85,9 @@ export const Settings: React.FC = () => {
                 actions={
                     activeTab !== 'business-years' ? (
                         <button
+                            type="button"
                             onClick={handleSave}
-                            className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-3 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2 active:scale-95"
+                            className="bg-slate-900 dark:bg-primary hover:bg-slate-800 dark:hover:bg-primary-hover text-white px-8 py-3 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2 active:scale-95"
                         >
                             <Icons.Tasks className="w-5 h-5" /> Save Changes
                         </button>
@@ -97,50 +100,44 @@ export const Settings: React.FC = () => {
                 <div className="lg:col-span-1 h-fit bg-white dark:bg-dark-card rounded-3xl shadow-sm border border-slate-200 dark:border-dark-border p-2">
                     <div className="space-y-1">
                         <button
+                            type="button"
                             onClick={() => setActiveTab('profile')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'profile'
-                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white'
                                 }`}
                         >
                             <Icons.Users className="w-5 h-5" />
                             <span>General Profile</span>
                         </button>
                         <button
-                            onClick={() => setActiveTab('billing')}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'billing'
-                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
-                                }`}
-                        >
-                            <Icons.Rupee className="w-5 h-5" />
-                            <span>Billing & Plans</span>
-                        </button>
-                        <button
+                            type="button"
                             onClick={() => setActiveTab('notifications')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'notifications'
-                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white'
                                 }`}
                         >
                             <Icons.Tasks className="w-5 h-5" />
                             <span>Notifications</span>
                         </button>
                         <button
+                            type="button"
                             onClick={() => setActiveTab('security')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'security'
-                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white'
                                 }`}
                         >
                             <Icons.Alert className="w-5 h-5" />
                             <span>Security</span>
                         </button>
                         <button
+                            type="button"
                             onClick={() => setActiveTab('business-years')}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'business-years'
-                                ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40'
+                                : 'text-slate-500 dark:text-dark-muted hover:bg-slate-50 dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white'
                                 }`}
                         >
                             <Calendar className="w-5 h-5" />
@@ -228,60 +225,6 @@ export const Settings: React.FC = () => {
                         </form>
                     )}
 
-                    {activeTab === 'billing' && (
-                        <div className="p-8 space-y-8">
-                            {/* Current Plan Card */}
-                            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-8 relative overflow-hidden shadow-2xl shadow-blue-900/40">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-white dark:bg-dark-card/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
-                                <div className="relative z-10 flex justify-between items-start">
-                                    <div>
-                                        <div className="text-blue-100 font-bold uppercase tracking-wider text-xs mb-2">Current Plan</div>
-                                        <h2 className="text-3xl font-black text-white mb-4">Professional Plan</h2>
-                                        <p className="text-blue-100/80 max-w-sm text-sm">You have access to all advanced features including payroll automation, unlimited employees, and priority support.</p>
-                                    </div>
-                                    <div className="bg-white dark:bg-dark-card/20 backdrop-blur-md px-4 py-2 rounded-lg border border-white/10">
-                                        <span className="font-bold text-white">Active</span>
-                                    </div>
-                                </div>
-                                <div className="mt-8 flex items-center gap-6">
-                                    <div>
-                                        <div className="text-blue-200 text-xs font-bold mb-1">Billing Cycle</div>
-                                        <div className="text-white font-bold">Monthly</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-blue-200 text-xs font-bold mb-1">Next Payment</div>
-                                        <div className="text-white font-bold">Feb 28, 2026</div>
-                                    </div>
-                                    <div className="flex-1 text-right">
-                                        <div className="text-2xl font-black text-white">$29<span className="text-lg text-blue-200 font-medium">/mo</span></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Payment Method */}
-                            <div>
-                                <h4 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-4">Payment Method</h4>
-                                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-12 h-8 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded flex items-center justify-center">
-                                            <div className="w-6 h-4 bg-blue-600/20 rounded-sm"></div> {/* Visa-ish */}
-                                        </div>
-                                        <div>
-                                            <div className="font-bold text-slate-900 dark:text-dark-text">Visa ending in 4242</div>
-                                            <div className="text-xs text-slate-500 dark:text-dark-muted">Expires 12/28</div>
-                                        </div>
-                                    </div>
-                                    <button className="text-sm font-bold text-blue-600 hover:text-blue-500">Update</button>
-                                </div>
-                            </div>
-
-                            <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
-                                <button className="px-6 py-3 rounded-xl font-bold text-red-600 hover:bg-red-50 transition-colors">Cancel Subscription</button>
-                                <button className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Upgrade Plan</button>
-                            </div>
-                        </div>
-                    )}
-
                     {activeTab === 'notifications' && (
                         <div className="p-8 space-y-8">
                             <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
@@ -317,7 +260,7 @@ export const Settings: React.FC = () => {
                             </div>
 
                             <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
-                                <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all">Save Preferences</button>
+                                <button type="button" onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-slate-900 dark:bg-primary text-white hover:bg-slate-800 dark:hover:bg-primary-hover shadow-sm transition-all">Save Preferences</button>
                             </div>
                         </div>
                     )}
@@ -355,7 +298,7 @@ export const Settings: React.FC = () => {
                                 </div>
                             </form>
 
-                            <div className="h-px bg-slate-200"></div>
+                            <div className="h-px bg-slate-200 dark:bg-dark-border"></div>
 
                             {/* 2FA */}
                             <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl shadow-sm">
@@ -375,7 +318,7 @@ export const Settings: React.FC = () => {
                             </div>
 
                             <div className="pt-6 flex justify-end gap-4 border-t border-slate-200 dark:border-dark-border">
-                                <button onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary-hover shadow-sm transition-all">Save Security Settings</button>
+                                <button type="button" onClick={handleSave} className="px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary-hover shadow-sm transition-all">Save Security Settings</button>
                             </div>
                         </div>
                     )}

@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useToast } from '../../components/ui/Toast';
 import { useCachedFetch } from '../../contexts/DataCacheContext';
 
 import {
@@ -44,6 +45,7 @@ const IMAGE_HYDRATION_BATCH_SIZE = 20;
 const formatPrice = (amount: number) => Math.round(amount || 0).toLocaleString('en-IN');
 
 export const Inventory: React.FC = () => {
+    const { showToast } = useToast();
     const [initialSnapshot] = useState<InventoryItem[] | null>(() => readInventorySnapshot());
     const latestItemsRef = useRef<InventoryItem[] | null>(initialSnapshot);
 
@@ -315,8 +317,10 @@ export const Inventory: React.FC = () => {
         // 3. API Call
         try {
             await deleteItem(itemToRemove._id);
-        } catch {
+            showToast(`Deleted "${itemToRemove.name}"`, 'success');
+        } catch (err: any) {
             // Rollback on failure
+            showToast(err?.response?.data?.message || err?.message || 'Failed to delete product.', 'error');
             await loadInventory();
         }
     };
@@ -388,6 +392,7 @@ export const Inventory: React.FC = () => {
                             onClick={(e) => e.stopPropagation()}
                         />
                         <button
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); setZoomedImage(null); }}
                             className="absolute -top-5 -right-5 w-10 h-10 bg-slate-800 border border-white/20 rounded-full flex items-center justify-center text-slate-300 hover:text-white shadow-2xl hover:bg-slate-700 hover:scale-110 transition-all z-10"
                         >
@@ -560,6 +565,7 @@ export const Inventory: React.FC = () => {
                             {/* Reset */}
                             {(searchQuery || filterCategory || filterStatus !== 'all') && (
                                 <button
+                                    type="button"
                                     onClick={resetFilters}
                                     className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-full transition-colors shrink-0"
                                     title="Reset Filters"
@@ -578,12 +584,14 @@ export const Inventory: React.FC = () => {
 
                         <div className="flex bg-slate-100 dark:bg-dark-hover p-1 rounded-xl border border-slate-200 dark:border-dark-border">
                             <button
+                                type="button"
                                 onClick={() => setViewMode('list')}
                                 className={`p-1.5 rounded-lg transition-all font-bold ${viewMode === 'list' ? 'bg-white dark:bg-dark-card shadow-sm text-blue-600' : 'text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'}`}
                             >
                                 <Icons.List className="w-5 h-5" />
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setViewMode('grid')}
                                 className={`p-1.5 rounded-lg transition-all font-bold ${viewMode === 'grid' ? 'bg-white dark:bg-dark-card shadow-sm text-blue-600' : 'text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'}`}
                             >
@@ -705,6 +713,7 @@ export const Inventory: React.FC = () => {
                                                         Edit
                                                     </Button>
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleDelete(item)}
                                                         className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-slate-500 dark:text-dark-muted transition-all duration-200"
                                                         title="Delete Item"

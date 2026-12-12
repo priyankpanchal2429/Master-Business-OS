@@ -180,6 +180,7 @@ export const ElectricityMeterModal: React.FC<ElectricityMeterModalProps> = ({
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors"
                     >

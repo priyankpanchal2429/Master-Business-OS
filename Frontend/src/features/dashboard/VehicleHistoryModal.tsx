@@ -39,6 +39,7 @@ export const VehicleHistoryModal: React.FC<VehicleHistoryModalProps> = ({
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors"
                     >
@@ -134,6 +135,7 @@ export const VehicleHistoryModal: React.FC<VehicleHistoryModalProps> = ({
                 {/* Footer */}
                 <div className="p-4 border-t border-slate-100 dark:border-dark-border flex justify-end">
                     <button
+                        type="button"
                         onClick={onClose}
                         className="px-5 py-2 bg-slate-100 dark:bg-dark-hover hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold rounded-xl transition-colors"
                     >

@@ -332,7 +332,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                         <span
                             className={`w-2 h-2 rounded-full ${
                                 summary.overdueCount > 0
-                                    ? 'bg-red-500 animate-pulse'
+                                    ? 'bg-red-500'
                                     : 'bg-gray-300 dark:bg-gray-600'
                             }`}
                         />

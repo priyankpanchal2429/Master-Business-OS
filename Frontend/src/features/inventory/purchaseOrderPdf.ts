@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import { FloorOrder, formatModelAndSize, normalizeVendorName } from './floorOrder.service';
+import { toDateKey } from '../../utils/dateUtils';
 import {
     buildWhatsAppChatUrl,
     normalizeIndianPhoneForWhatsApp,
@@ -19,7 +20,7 @@ export function buildPurchaseOrderPdfFilename(vendorName: string, date = new Dat
     const cleanVendor = normalizeVendorName(vendorName)
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '') || 'Vendor';
-    const isoDate = date.toISOString().slice(0, 10);
+    const isoDate = toDateKey(date);
     return `PO_${cleanVendor}_${isoDate}.pdf`;
 }
 

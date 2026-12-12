@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { getIstDateKey } from '../../utils/dateUtils';
 import { VehicleService } from './vehicle.service';
 
 export const getVehicles = async (_req: Request, res: Response): Promise<void> => {
@@ -69,7 +70,7 @@ export const logRenewal = async (req: Request, res: Response): Promise<void> => 
             policy_number: policy_number || '',
             insurance_company: insurance_company || '',
             policy_type: policy_type || 'COMPREHENSIVE',
-            start_date: start_date || new Date().toISOString().split('T')[0],
+            start_date: start_date || getIstDateKey(),
             expiry_date,
             premium_paid: Number(premium_paid),
             idv_value: Number(idv_value || 0),

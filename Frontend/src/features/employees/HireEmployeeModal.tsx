@@ -15,7 +15,6 @@ import { Chip } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
 import { Button } from '@/components/base/buttons/button';
 import { CloseButton } from '@/components/base/buttons/close-button';
-import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Input } from '@/components/base/input/input';
 import { Modal } from '@/components/base/modal/modal';
 import { NumberField } from '@/components/base/number-field/number-field';
@@ -26,6 +25,7 @@ import { ImageCropperModal } from '@/components/ui/ImageCropperModal';
 import { IndianDateInput } from '@/components/ui/IndianDateInput';
 import { useToast } from '@/components/ui/Toast';
 import { cx } from '@/utils/cx';
+import { getTodayIstDateIso, toDateKey } from '@/utils/dateUtils';
 import { getEmployeeInitials } from './employee.mapper';
 import { createEmployee, updateEmployee, type Employee } from './employee.service';
 import { FormCard, FormRow, FormSectionLabel } from './EmployeeFormRows';
@@ -58,21 +58,14 @@ const formatDuration = (minutes: number): string => {
     return `${hours}h ${mins}m`;
 };
 
-const formatLocalISO = (d: Date): string => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
-
-const getTodayISO = () => formatLocalISO(new Date());
+const getTodayISO = () => getTodayIstDateIso();
 
 const getCurrentWeekMondayISO = () => {
     const now = new Date();
     const day = now.getDay(); // 0=Sun, 1=Mon, ...
     const diffToMonday = (day + 6) % 7;
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
-    return formatLocalISO(monday);
+    return toDateKey(monday);
 };
 
 const parseTimeValue = (hhmm: string): Time => {
@@ -136,7 +129,6 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
     const [effectiveDate, setEffectiveDate] = useState('');
     const [salaryHistory, setSalaryHistory] = useState<SalaryRecord[]>([]);
     const [hasEditedHistory, setHasEditedHistory] = useState(false);
-    const [payByHours, setPayByHours] = useState(false);
 
     useEffect(() => {
         if (!birthday) {
@@ -248,7 +240,8 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
         Boolean(lastName.trim()) &&
         mobile.trim().length >= 10 &&
         Number.isFinite(perDayAmount) &&
-        perDayAmount > 0;
+        perDayAmount > 0 &&
+        totalDuration > 0;
 
     const isFirstNameInvalid = hasSubmitted && !firstName.trim();
     const isLastNameInvalid = hasSubmitted && !lastName.trim();
@@ -877,26 +870,16 @@ export const HireEmployeeModal: React.FC<HireEmployeeModalProps> = ({
                                     )}
 
                                     {activePage === 'history' && initialData && (
-                                        <div className="flex flex-col gap-4">
-                                            <SalaryHistory
-                                                history={salaryHistory}
-                                                currentSalary={
-                                                    Number.isFinite(perDayAmount) ? perDayAmount : 0
-                                                }
-                                                onUpdateHistory={(updated) => {
-                                                    setSalaryHistory(updated);
-                                                    setHasEditedHistory(true);
-                                                }}
-                                            />
-
-                                            <Checkbox
-                                                isSelected={payByHours}
-                                                onChange={setPayByHours}
-                                                size="sm"
-                                            >
-                                                Pay by hours (hourly calculation)
-                                            </Checkbox>
-                                        </div>
+                                        <SalaryHistory
+                                            history={salaryHistory}
+                                            currentSalary={
+                                                Number.isFinite(perDayAmount) ? perDayAmount : 0
+                                            }
+                                            onUpdateHistory={(updated) => {
+                                                setSalaryHistory(updated);
+                                                setHasEditedHistory(true);
+                                            }}
+                                        />
                                     )}
                                 </form>
                                 <ScrollFade

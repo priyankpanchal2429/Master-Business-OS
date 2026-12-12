@@ -227,7 +227,7 @@ export const CourierRateWidget: React.FC = () => {
                                     Rate Calculator
                                 </h3>
                                 <div className="flex items-center gap-1.5 mt-1 text-[10px] font-bold text-orange-100">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                                     <span>Origin: Bardoli (Gujarat)</span>
                                 </div>
                             </div>
@@ -512,7 +512,7 @@ export const CourierRateWidget: React.FC = () => {
                                                     title={off.officeName}
                                                 >
                                                     {isSelected && (
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-orange-600 animate-pulse" />
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-orange-600" />
                                                     )}
                                                     <span>{shortLabel}</span>
                                                 </button>

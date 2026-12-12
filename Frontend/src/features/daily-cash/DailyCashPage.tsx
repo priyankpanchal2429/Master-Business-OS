@@ -396,7 +396,7 @@ export const DailyCashPage: React.FC = () => {
                                 </span>
                             ) : (
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
                                     Live Cash Bag
                                 </span>
                             )}

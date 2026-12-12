@@ -20,7 +20,7 @@ import {
 } from '@/components/base/table/table';
 import { IndianDateInput } from '@/components/ui/IndianDateInput';
 import { cx } from '@/utils/cx';
-import { formatIndianDate } from '@/utils/dateUtils';
+import { formatIndianDate, getTodayIstDateIso, toDateKey } from '@/utils/dateUtils';
 
 export interface SalaryRecord {
     amount: number;
@@ -37,7 +37,7 @@ interface SalaryHistoryProps {
     onUpdateHistory: (newHistory: SalaryRecord[]) => void;
 }
 
-const getTodayISO = () => new Date().toISOString().split('T')[0];
+const getTodayISO = () => getTodayIstDateIso();
 
 const getWeekDate = (year: number, week: number, isEnd = false) => {
     const simple = new Date(year, 0, 1 + (week - 1) * 7);
@@ -124,8 +124,8 @@ export const SalaryHistory: React.FC<SalaryHistoryProps> = ({
             const end = getWeekDate(formState.year, Number.parseInt(formState.weekEnd, 10), true);
             setFormState((prev) => ({
                 ...prev,
-                effective_date: start.toISOString().split('T')[0],
-                end_date: end.toISOString().split('T')[0],
+                effective_date: toDateKey(start),
+                end_date: toDateKey(end),
             }));
         }
     };

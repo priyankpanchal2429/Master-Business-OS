@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 
 interface LabelData {
     companyName: string;
@@ -84,7 +85,7 @@ export const LabelRenderer: React.FC<LabelRendererProps> = ({ labelData, fontSca
 
     // Format date
     const formatDate = () => {
-        const dateStr = labelData.mfgDate || new Date().toISOString().split('T')[0];
+        const dateStr = labelData.mfgDate || getTodayIstDateIso();
         const [y, m, d] = dateStr.split('-');
         return `${d}/${m}/${y ? y.slice(-2) : '24'}`;
     };

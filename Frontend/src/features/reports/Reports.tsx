@@ -13,7 +13,7 @@ import { isDayPresent, DAILY_BONUS_RATE, calculatePeriodBonus } from '../payroll
 import { LazyAvatar } from '../../components/ui/LazyAvatar';
 import { IndianDateRangePicker } from '../../components/ui/IndianDateRangePicker';
 import { useBusinessYear } from '../../contexts/useBusinessYear';
-import { formatIndianDate } from '../../utils/dateUtils';
+import { formatIndianDate, getTodayIstDateIso, toDateKey } from '../../utils/dateUtils';
 
 // --- Types ---
 interface PayslipDay {
@@ -84,7 +84,7 @@ export const Reports: React.FC = () => {
     
     const { selectedYear } = useBusinessYear();
     const yearStart = selectedYear?.startDate ? selectedYear.startDate.split('T')[0] : '2025-10-27';
-    const yearEnd = selectedYear?.endDate ? selectedYear.endDate.split('T')[0] : new Date().toISOString().split('T')[0];
+    const yearEnd = selectedYear?.endDate ? selectedYear.endDate.split('T')[0] : getTodayIstDateIso();
 
     // Date Range Presets States
     const [startDate, setStartDate] = useState(yearStart);
@@ -164,7 +164,7 @@ export const Reports: React.FC = () => {
     const setDatePreset = (preset: 'last_4_weeks' | 'last_3_months' | 'last_6_months' | 'last_12_months' | 'all_time') => {
         setPresetActive(preset);
         const today = new Date();
-        const todayStr = today.toISOString().split('T')[0];
+        const todayStr = getTodayIstDateIso(today);
         setEndDate(todayStr);
 
         const start = new Date();
@@ -180,7 +180,7 @@ export const Reports: React.FC = () => {
             setStartDate(yearStart);
             return;
         }
-        setStartDate(start.toISOString().split('T')[0]);
+        setStartDate(toDateKey(start));
     };
 
     // --- Core Analytics & Ledger Aggregator ---
@@ -311,7 +311,7 @@ export const Reports: React.FC = () => {
                 const dayOfWeek = tempDate.getDay();
                 const diff = tempDate.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
                 const monday = new Date(tempDate.setDate(diff));
-                const weekKey = monday.toISOString().split('T')[0];
+                const weekKey = toDateKey(monday);
                 const weekLabel = monday.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
 
                 if (!weekMap[weekKey]) {

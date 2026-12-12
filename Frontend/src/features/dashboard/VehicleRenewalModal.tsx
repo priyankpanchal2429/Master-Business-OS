@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, RefreshCw, AlertCircle, ArrowUpRight, ArrowDownRight, Minus, ShieldCheck } from 'lucide-react';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { IVehicle, RenewalFormData, logVehicleRenewal, extractApiErrorMessage } from './vehicleInsurance.service';
+import { getTodayIstDateIso, toDateKey } from '../../utils/dateUtils';
 import { useToast } from '../../components/ui/Toast';
 
 interface VehicleRenewalModalProps {
@@ -36,15 +37,16 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
     const current = vehicle?.current_insurance;
     const lastPremiumPaid = current?.premium_paid || 0;
 
-    // Default new start date = previous expiry date, or today
-    const defaultStartDate = current?.expiry_date || new Date().toISOString().split('T')[0];
+    // Default new start date = previous expiry date, or today (IST)
+    const defaultStartDate = current?.expiry_date || getTodayIstDateIso();
 
-    // Compute default expiry date = 1 year later
+    // Compute default expiry date = 1 year later using local date components (never UTC .toISOString())
     const computeNextYearDate = (startDateStr: string) => {
         try {
             const [y, m, d] = startDateStr.split('-').map(Number);
+            if (!y || !m || !d) return '';
             const nextYear = new Date(y + 1, m - 1, d);
-            return nextYear.toISOString().split('T')[0];
+            return toDateKey(nextYear);
         } catch {
             return '';
         }
@@ -67,7 +69,7 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
     useEffect(() => {
         if (!isOpen || !vehicle) return;
         const curr = vehicle.current_insurance;
-        const nextStart = curr?.expiry_date || new Date().toISOString().split('T')[0];
+        const nextStart = curr?.expiry_date || getTodayIstDateIso();
         setPolicyNumber('');
         setInsurer(curr?.insurance_company || '');
         setPolicyType(curr?.policy_type || 'COMPREHENSIVE');
@@ -114,7 +116,7 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
                 policy_number: policyNumber.trim(),
                 insurance_company: insurer.trim(),
                 policy_type: policyType,
-                start_date: startDate || new Date().toISOString().split('T')[0],
+                start_date: startDate || getTodayIstDateIso(),
                 expiry_date: expiryDate,
                 premium_paid: Number(premiumPaid),
                 idv_value: Number(idvValue) || 0,
@@ -152,6 +154,7 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center text-slate-400 transition-colors"
                     >
