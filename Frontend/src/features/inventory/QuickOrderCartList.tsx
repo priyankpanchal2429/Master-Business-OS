@@ -10,6 +10,7 @@ interface QuickOrderCartListProps {
     cart: CartEntry[];
     totalCartQty: number;
     submitting: boolean;
+    vendorOptions?: string[];
     onUpdateQty: (localKey: string, nextQty: number) => void;
     onUpdateVendor: (localKey: string, vendorName: string) => void;
     onClearCart?: () => void;
@@ -17,10 +18,13 @@ interface QuickOrderCartListProps {
     compact?: boolean;
 }
 
+const CUSTOM_VENDOR_SENTINEL = '__CUSTOM_VENDOR__';
+
 export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
     cart,
     totalCartQty,
     submitting,
+    vendorOptions = [],
     onUpdateQty,
     onUpdateVendor,
     onClearCart,
@@ -28,6 +32,7 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
     compact = false
 }) => {
     const [editingVendorKey, setEditingVendorKey] = useState<string | null>(null);
+    const [typingVendorKey, setTypingVendorKey] = useState<string | null>(null);
 
     const vendorGroups = useMemo(() => {
         const map = new Map<string, CartEntry[]>();
@@ -132,11 +137,12 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
                                             <div className="flex items-center gap-1 shrink-0">
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
+                                                    onClick={() => {
+                                                        setTypingVendorKey(null);
                                                         setEditingVendorKey(prev =>
                                                             prev === entry.localKey ? null : entry.localKey
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                     className="w-7 h-7 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 flex items-center justify-center transition-colors"
                                                     title="Change vendor"
                                                     aria-label="Change vendor"
@@ -157,21 +163,64 @@ export const QuickOrderCartList: React.FC<QuickOrderCartListProps> = ({
 
                                         {isEditingVendor && (
                                             <div className="flex items-center gap-1.5">
-                                                <input
-                                                    type="text"
-                                                    autoFocus
-                                                    value={entry.vendor_name || ''}
-                                                    onChange={e => onUpdateVendor(entry.localKey, e.target.value)}
-                                                    onKeyDown={e => {
-                                                        if (e.key === 'Enter') setEditingVendorKey(null);
-                                                    }}
-                                                    placeholder="Supplier / Vendor Name"
-                                                    className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-slate-900 dark:text-dark-text text-base sm:text-xs font-semibold focus:outline-none"
-                                                />
+                                                {vendorOptions.length > 0 && typingVendorKey !== entry.localKey ? (
+                                                    <select
+                                                        value={
+                                                            vendorOptions.some(
+                                                                v => v.toLowerCase() === (entry.vendor_name || '').trim().toLowerCase()
+                                                            )
+                                                                ? vendorOptions.find(
+                                                                      v => v.toLowerCase() === (entry.vendor_name || '').trim().toLowerCase()
+                                                                  ) || ''
+                                                                : ''
+                                                        }
+                                                        onChange={e => {
+                                                            const nextVal = e.target.value;
+                                                            if (nextVal === CUSTOM_VENDOR_SENTINEL) {
+                                                                setTypingVendorKey(entry.localKey);
+                                                                onUpdateVendor(entry.localKey, '');
+                                                            } else {
+                                                                onUpdateVendor(entry.localKey, nextVal);
+                                                            }
+                                                        }}
+                                                        aria-label="Select vendor from list"
+                                                        className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-slate-900 dark:text-dark-text text-base sm:text-xs font-semibold focus:outline-none"
+                                                    >
+                                                        <option value="">Unassigned Vendor</option>
+                                                        {vendorOptions.map(v => (
+                                                            <option key={v} value={v}>
+                                                                {v}
+                                                            </option>
+                                                        ))}
+                                                        <option value={CUSTOM_VENDOR_SENTINEL}>+ Type new vendor...</option>
+                                                    </select>
+                                                ) : (
+                                                    <input
+                                                        type="text"
+                                                        autoFocus
+                                                        value={
+                                                            entry.vendor_name === 'Unassigned Vendor'
+                                                                ? ''
+                                                                : entry.vendor_name || ''
+                                                        }
+                                                        onChange={e => onUpdateVendor(entry.localKey, e.target.value)}
+                                                        onKeyDown={e => {
+                                                            if (e.key === 'Enter') {
+                                                                setEditingVendorKey(null);
+                                                                setTypingVendorKey(null);
+                                                            }
+                                                        }}
+                                                        placeholder="Supplier / Vendor Name"
+                                                        className="flex-1 h-9 sm:h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-dark-bg border border-blue-400 text-slate-900 dark:text-dark-text text-base sm:text-xs font-semibold focus:outline-none"
+                                                    />
+                                                )}
                                                 <button
                                                     type="button"
-                                                    onClick={() => setEditingVendorKey(null)}
-                                                    className="h-8 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold"
+                                                    onClick={() => {
+                                                        setEditingVendorKey(null);
+                                                        setTypingVendorKey(null);
+                                                    }}
+                                                    className="h-8 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0"
                                                 >
                                                     Done
                                                 </button>

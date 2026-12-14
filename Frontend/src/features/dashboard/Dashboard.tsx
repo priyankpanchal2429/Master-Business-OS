@@ -26,6 +26,21 @@ import {
 import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
+import { ProductionDueAlertBanner } from '../production-calendar/ProductionDueAlertBanner';
+import {
+    getDueAlertSnoozeRemainingMs,
+    snoozeDueAlertForOneHour,
+} from '../production-calendar/dueAlertSnooze';
+import {
+    extractApiErrorMessage as extractProductionErrorMessage,
+    getProductionOverview,
+} from '../production-calendar/productionCalendar.service';
+import {
+    buildCustomHolidayMap,
+    computeProductionCalendarSummary,
+    toLocalIsoDate,
+} from '../production-calendar/productionCalendarUtils';
+import type { FactoryHoliday, ProductionOrder } from '../production-calendar/productionCalendar.types';
 import {
     formatTime12Hour,
     getDaysUntilLocalDate,
@@ -45,6 +60,17 @@ export const Dashboard: React.FC = () => {
     const [clockInTarget, setClockInTarget] = React.useState<AttendanceEmployeeSummary | null>(null);
     const [electricityMeters, setElectricityMeters] = React.useState<IElectricityMeter[]>([]);
     const [heroLogBillMeter, setHeroLogBillMeter] = React.useState<IElectricityMeter | null>(null);
+    const [productionOrders, setProductionOrders] = React.useState<ProductionOrder[]>([]);
+    const [productionHolidays, setProductionHolidays] = React.useState<FactoryHoliday[]>([]);
+    const [productionLoading, setProductionLoading] = React.useState(true);
+    const [productionError, setProductionError] = React.useState<string | null>(null);
+    const [calendarOrderRequest, setCalendarOrderRequest] = React.useState<{
+        orderId: string;
+        nonce: number;
+    } | null>(null);
+    const [dueAlertDismissed, setDueAlertDismissed] = React.useState<boolean>(
+        () => getDueAlertSnoozeRemainingMs() > 0,
+    );
     const dropdownRef = React.useRef<HTMLDivElement>(null);
 
     // Close dropdown when clicking outside
@@ -157,15 +183,35 @@ export const Dashboard: React.FC = () => {
         }
     }, []);
 
+    const refreshProductionOverview = React.useCallback(async (silent = false) => {
+        try {
+            if (!silent) {
+                setProductionLoading(true);
+            }
+            setProductionError(null);
+            const data = await getProductionOverview();
+            setProductionOrders(data.orders || []);
+            setProductionHolidays(data.holidays || []);
+        } catch (err) {
+            setProductionError(
+                extractProductionErrorMessage(err, 'Unable to load production calendar.'),
+            );
+        } finally {
+            setProductionLoading(false);
+        }
+    }, []);
+
     React.useEffect(() => {
         fetchStats();
         void refreshElectricityMeters();
+        void refreshProductionOverview();
 
         // 2-minute polling interval with tab-visibility awareness
         const intervalId = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 fetchStats();
                 void refreshElectricityMeters();
+                void refreshProductionOverview(true);
             }
         }, 120000);
 
@@ -173,6 +219,7 @@ export const Dashboard: React.FC = () => {
             if (document.visibilityState === 'visible') {
                 fetchStats();
                 void refreshElectricityMeters();
+                void refreshProductionOverview(true);
             }
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -181,7 +228,74 @@ export const Dashboard: React.FC = () => {
             clearInterval(intervalId);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [fetchStats, refreshElectricityMeters]);
+    }, [fetchStats, refreshElectricityMeters, refreshProductionOverview]);
+
+    // Auto-restore the hero Due Alerts banner as soon as the 1-hour dismiss window expires
+    React.useEffect(() => {
+        if (!dueAlertDismissed) return;
+
+        let timeoutId: number | undefined;
+        const scheduleReopen = () => {
+            if (timeoutId !== undefined) {
+                window.clearTimeout(timeoutId);
+            }
+            const remaining = getDueAlertSnoozeRemainingMs();
+            if (remaining <= 0) {
+                setDueAlertDismissed(false);
+                return;
+            }
+            timeoutId = window.setTimeout(() => {
+                if (getDueAlertSnoozeRemainingMs() <= 0) {
+                    setDueAlertDismissed(false);
+                } else {
+                    scheduleReopen();
+                }
+            }, remaining);
+        };
+
+        const syncSnooze = () => {
+            if (document.visibilityState === 'visible') {
+                scheduleReopen();
+            }
+        };
+
+        scheduleReopen();
+        document.addEventListener('visibilitychange', syncSnooze);
+        window.addEventListener('focus', scheduleReopen);
+
+        return () => {
+            if (timeoutId !== undefined) {
+                window.clearTimeout(timeoutId);
+            }
+            document.removeEventListener('visibilitychange', syncSnooze);
+            window.removeEventListener('focus', scheduleReopen);
+        };
+    }, [dueAlertDismissed]);
+
+    const productionReminderItems = React.useMemo(() => {
+        const todayIso = toLocalIsoDate(new Date());
+        const customHolidayMap = buildCustomHolidayMap(productionHolidays);
+        const summary = computeProductionCalendarSummary(
+            productionOrders,
+            todayIso,
+            customHolidayMap,
+        );
+        return [...summary.overdueOrders, ...summary.approachingOrders].slice(0, 6);
+    }, [productionHolidays, productionOrders]);
+
+    const handleDismissDueAlerts = () => {
+        snoozeDueAlertForOneHour();
+        setDueAlertDismissed(true);
+    };
+
+    const jumpToProductionCalendar = (orderId?: string) => {
+        if (orderId) {
+            setCalendarOrderRequest({ orderId, nonce: Date.now() });
+        }
+        document
+            .getElementById('production-calendar-section')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
 
     const electricityAlerts = React.useMemo(
         () => getElectricityAlerts(electricityMeters),
@@ -250,6 +364,17 @@ export const Dashboard: React.FC = () => {
                 firstName={user?.first_name}
                 today={today}
             />
+
+            {/* Dismissible Production Due Alerts directly under Good Morning (reappears after 1 hour) */}
+            {!dueAlertDismissed && !productionLoading && productionReminderItems.length > 0 && (
+                <ProductionDueAlertBanner
+                    variant="hero"
+                    items={productionReminderItems}
+                    onSelectOrder={(order) => jumpToProductionCalendar(order._id)}
+                    onJumpToCalendar={() => jumpToProductionCalendar()}
+                    onDismiss={handleDismissDueAlerts}
+                />
+            )}
 
             {/* Big Actionable Electricity Alert Banner directly under Good Morning */}
             {electricityAlerts.length > 0 && (
@@ -582,7 +707,14 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Production Calendar & Delivery Countdown Section */}
-            <ProductionCalendarWidget />
+            <ProductionCalendarWidget
+                externalOrders={productionOrders}
+                externalHolidays={productionHolidays}
+                isExternalLoading={productionLoading}
+                externalLoadError={productionError}
+                onExternalRefresh={() => refreshProductionOverview(true)}
+                selectedOrderRequest={calendarOrderRequest}
+            />
 
             {/* Vehicle Insurance & Fleet Compliance Section */}
             <VehicleInsuranceWidget

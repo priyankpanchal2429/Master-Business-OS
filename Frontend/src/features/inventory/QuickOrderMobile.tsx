@@ -10,6 +10,7 @@ import {
     FloorOrder,
     FloorOrderCreateInput,
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    collectFloorVendorOptions,
     extractApiErrorMessage,
     formatModelAndSize,
     getFloorOrders,
@@ -29,6 +30,9 @@ import {
 import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { CartEntry, QuickOrderCartList } from './QuickOrderCartList';
 import { PendingFloorOrdersDrawer } from './PendingFloorOrdersDrawer';
+import { getVendors, type Vendor } from '../vendors/vendor.service';
+
+const CUSTOM_VENDOR_SENTINEL = '__CUSTOM_VENDOR__';
 
 const QUICK_NOTE_CHIPS = ['Urgent', 'Lathe', 'Welding', 'Store'] as const;
 const INITIAL_VISIBLE_COUNT = 30;
@@ -95,6 +99,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [customName, setCustomName] = useState('');
     const [customSpec, setCustomSpec] = useState('');
     const [customVendor, setCustomVendor] = useState('');
+    const [isTypingCustomVendor, setIsTypingCustomVendor] = useState(false);
+    const [registeredVendors, setRegisteredVendors] = useState<Vendor[]>([]);
     const [customQty, setCustomQty] = useState('1');
     const [customNotes, setCustomNotes] = useState('');
     const [zoomedImage, setZoomedImage] = useState<{ url: string; name: string } | null>(null);
@@ -190,6 +196,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         }
     }, []);
 
+    const loadVendors = useCallback(async () => {
+        try {
+            const list = await getVendors();
+            setRegisteredVendors(Array.isArray(list) ? list : []);
+        } catch {
+            // Non-blocking: catalog/recent order vendor names still populate options
+        }
+    }, []);
+
     const loadCatalog = useCallback(async (throwOnError = false) => {
         setCatalogError(null);
         setLoadingCatalog(catalogCountRef.current === 0);
@@ -209,12 +224,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const handleManualRefresh = useCallback(async () => {
         try {
-            await Promise.all([loadCatalog(true), loadRecentPending(true)]);
+            await Promise.all([loadCatalog(true), loadRecentPending(true), loadVendors()]);
             showToast('Updated catalog & pending orders', 'success');
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to refresh Floor Order data'), 'error');
         }
-    }, [loadCatalog, loadRecentPending, showToast]);
+    }, [loadCatalog, loadRecentPending, loadVendors, showToast]);
 
     const {
         pullDistance,
@@ -237,6 +252,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     useEffect(() => {
         loadCatalog();
         loadRecentPending();
+        void loadVendors();
 
         const handleFocusOrVisible = () => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -249,7 +265,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             window.removeEventListener('focus', handleFocusOrVisible);
             document.removeEventListener('visibilitychange', handleFocusOrVisible);
         };
-    }, [loadCatalog, loadRecentPending]);
+    }, [loadCatalog, loadRecentPending, loadVendors]);
 
     useEffect(() => {
         if (catalogRevision > 0) {
@@ -336,6 +352,16 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const pendingVendorGroups = useMemo(
         () => groupFloorOrdersByVendor(recentOrders),
         [recentOrders]
+    );
+
+    const vendorOptions = useMemo(
+        () =>
+            collectFloorVendorOptions([
+                ...registeredVendors.map(v => v.name),
+                ...catalog.map(i => i.vendor_name),
+                ...recentOrders.map(o => o.vendor_name),
+            ]),
+        [catalog, recentOrders, registeredVendors]
     );
 
     const totalCartQty = useMemo(
@@ -509,6 +535,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         setCustomName('');
         setCustomSpec('');
         setCustomVendor('');
+        setIsTypingCustomVendor(false);
         setCustomQty('1');
         setCustomNotes('');
         setShowCustomForm(false);
@@ -695,13 +722,54 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold text-slate-900 dark:text-dark-text"
                 />
                 <div className="grid grid-cols-3 gap-2">
-                    <input
-                        type="text"
-                        placeholder="Vendor"
-                        value={customVendor}
-                        onChange={e => setCustomVendor(e.target.value)}
-                        className="col-span-2 h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-semibold"
-                    />
+                    {vendorOptions.length > 0 && !isTypingCustomVendor ? (
+                        <select
+                            aria-label="Vendor"
+                            value={customVendor}
+                            onChange={e => {
+                                const val = e.target.value;
+                                if (val === CUSTOM_VENDOR_SENTINEL) {
+                                    setCustomVendor('');
+                                    setIsTypingCustomVendor(true);
+                                } else {
+                                    setCustomVendor(val);
+                                }
+                            }}
+                            className="col-span-2 h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                        >
+                            <option value="">Select Vendor (optional)</option>
+                            {vendorOptions.map(vendorName => (
+                                <option key={vendorName} value={vendorName}>
+                                    {vendorName}
+                                </option>
+                            ))}
+                            <option value={CUSTOM_VENDOR_SENTINEL}>+ Other / Type new vendor...</option>
+                        </select>
+                    ) : (
+                        <div className="col-span-2 flex items-center gap-1.5 min-w-0">
+                            <input
+                                type="text"
+                                aria-label="Custom vendor name"
+                                placeholder="Type vendor name..."
+                                value={customVendor}
+                                onChange={e => setCustomVendor(e.target.value)}
+                                autoFocus={isTypingCustomVendor}
+                                className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                            />
+                            {vendorOptions.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsTypingCustomVendor(false);
+                                        setCustomVendor('');
+                                    }}
+                                    className="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-dark-hover border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0"
+                                >
+                                    List
+                                </button>
+                            )}
+                        </div>
+                    )}
                     <input
                         type="number"
                         min={1}
@@ -1378,6 +1446,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     cart={cart}
                                     totalCartQty={totalCartQty}
                                     submitting={submitting}
+                                    vendorOptions={vendorOptions}
                                     onUpdateQty={updateCartQty}
                                     onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
                                     onClearCart={requestClearCart}
@@ -1398,6 +1467,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                     cart={cart}
                                     totalCartQty={totalCartQty}
                                     submitting={submitting}
+                                    vendorOptions={vendorOptions}
                                     onUpdateQty={updateCartQty}
                                     onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
                                     onSubmit={requestSubmitOrder}
@@ -1633,6 +1703,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 cart={cart}
                                 totalCartQty={totalCartQty}
                                 submitting={submitting}
+                                vendorOptions={vendorOptions}
                                 onUpdateQty={updateCartQty}
                                 onUpdateVendor={(k, v) => updateCartField(k, 'vendor_name', v)}
                                 onSubmit={requestSubmitOrder}

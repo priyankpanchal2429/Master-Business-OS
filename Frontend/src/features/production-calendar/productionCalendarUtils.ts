@@ -5,10 +5,25 @@ import type {
     DayHolidayInfo,
     FactoryHoliday,
     OrderCountdownInfo,
+    OrderUrgencyLevel,
     OrderWithCountdown,
     ProductionCalendarSummary,
     ProductionOrder
 } from './productionCalendar.types';
+
+/** Shared semantic pill classes keyed by production order urgency level. */
+export const ORDER_COUNTDOWN_PILL_STYLE: Record<OrderUrgencyLevel, string> = {
+    OVERDUE:
+        'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800',
+    DUE_TODAY:
+        'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700',
+    APPROACHING:
+        'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
+    SCHEDULED:
+        'bg-blue-50 text-primary border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
+    COMPLETED:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+};
 
 /**
  * Formats a Date object into local YYYY-MM-DD without UTC timezone drift.

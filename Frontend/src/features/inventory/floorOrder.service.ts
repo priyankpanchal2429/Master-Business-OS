@@ -135,6 +135,27 @@ export function normalizeVendorName(vendorName?: string | null): string {
     return cleaned || 'Unassigned Vendor';
 }
 
+/**
+ * Returns a sorted, case-insensitively deduplicated vendor list from mixed inputs,
+ * omitting blank placeholders and `"Unassigned Vendor"`.
+ */
+export function collectFloorVendorOptions(
+    vendorNames: Array<string | null | undefined>
+): string[] {
+    const deduped = new Map<string, string>();
+    for (const raw of vendorNames) {
+        const cleaned = (raw || '').trim();
+        if (!cleaned || cleaned === '-' || cleaned.toLowerCase() === 'unassigned vendor') {
+            continue;
+        }
+        const key = cleaned.toLowerCase();
+        if (!deduped.has(key)) {
+            deduped.set(key, cleaned);
+        }
+    }
+    return Array.from(deduped.values()).sort((a, b) => a.localeCompare(b));
+}
+
 export function formatModelAndSize(item: { model_number?: string; size?: string }): string {
     const parts = [item.model_number, item.size]
         .map(v => (v || '').trim())

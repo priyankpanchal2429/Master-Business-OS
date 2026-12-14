@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     FloorOrder,
+    collectFloorVendorOptions,
     formatFloorOrderTimestamp,
     formatItemSpec,
     formatModelAndSize,
@@ -141,5 +142,20 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         expect(getEffectiveReceivedQty(makeOrder({ quantity: 5, received_quantity: 4 }))).toBe(4);
         expect(getEffectiveReceivedQty(makeOrder({ quantity: 5, received_quantity: null }))).toBe(5);
         expect(formatFloorOrderTimestamp(null)).toBe('—');
+    });
+
+    it('deduplicates and sorts valid vendor options cleanly', () => {
+        expect(
+            collectFloorVendorOptions([
+                'Swastik Steel',
+                'patel bearing corporation',
+                'Unassigned Vendor',
+                '',
+                null,
+                '-',
+                'Patel Bearing Corporation',
+                'Rajendra Pulley'
+            ])
+        ).toEqual(['patel bearing corporation', 'Rajendra Pulley', 'Swastik Steel']);
     });
 });

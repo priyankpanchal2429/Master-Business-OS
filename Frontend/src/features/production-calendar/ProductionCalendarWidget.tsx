@@ -12,6 +12,7 @@ import {
     getOrderColorTheme,
     getOrderCountdown,
     ORDER_COLOR_PALETTE,
+    ORDER_COUNTDOWN_PILL_STYLE,
     orderCoversDate,
     resolveDayHolidays,
     resolveHolidayVisualStyle,
@@ -26,10 +27,10 @@ import {
 import { ProductionOrderFormPanel } from './ProductionOrderFormPanel';
 import { ProductionOrderDetailPanel } from './ProductionOrderDetailPanel';
 import { FactoryHolidayPanel } from './FactoryHolidayPanel';
+import { ProductionDueAlertBanner } from './ProductionDueAlertBanner';
 import { HolidayIcon } from './HolidayIcon';
 import type {
     FactoryHoliday,
-    OrderUrgencyLevel,
     OrderWithCountdown,
     ProductionOrder
 } from './productionCalendar.types';
@@ -39,22 +40,26 @@ type RightPanelMode = 'DEADLINES' | 'DAY' | 'DETAIL' | 'FORM' | 'HOLIDAYS';
 
 const WEEKDAY_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 
-const COUNTDOWN_PILL_STYLE: Record<OrderUrgencyLevel, string> = {
-    OVERDUE:
-        'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800',
-    DUE_TODAY:
-        'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700',
-    APPROACHING:
-        'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
-    SCHEDULED:
-        'bg-blue-50 text-primary border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
-    COMPLETED:
-        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-};
+export interface ProductionCalendarWidgetProps {
+    externalOrders?: ProductionOrder[];
+    externalHolidays?: FactoryHoliday[];
+    isExternalLoading?: boolean;
+    externalLoadError?: string | null;
+    onExternalRefresh?: () => Promise<void> | void;
+    selectedOrderRequest?: { orderId: string; nonce: number } | null;
+}
 
-export const ProductionCalendarWidget: React.FC = () => {
+export const ProductionCalendarWidget: React.FC<ProductionCalendarWidgetProps> = ({
+    externalOrders,
+    externalHolidays,
+    isExternalLoading,
+    externalLoadError,
+    onExternalRefresh,
+    selectedOrderRequest,
+}) => {
     const { showToast } = useToast();
     const rightPanelRef = useRef<HTMLDivElement>(null);
+    const isExternallyManaged = externalOrders !== undefined;
 
     const todayStr = useMemo(() => toLocalIsoDate(new Date()), []);
     const [viewMonthDate, setViewMonthDate] = useState<Date>(() => {
@@ -66,37 +71,56 @@ export const ProductionCalendarWidget: React.FC = () => {
     const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('DEADLINES');
     const [returnMode, setReturnMode] = useState<'DEADLINES' | 'DAY'>('DEADLINES');
 
-    const [orders, setOrders] = useState<ProductionOrder[]>([]);
-    const [holidays, setHolidays] = useState<FactoryHoliday[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [internalOrders, setInternalOrders] = useState<ProductionOrder[]>([]);
+    const [internalHolidays, setInternalHolidays] = useState<FactoryHoliday[]>([]);
+    const [internalLoading, setInternalLoading] = useState(!isExternallyManaged);
+    const [internalLoadError, setInternalLoadError] = useState<string | null>(null);
+
+    const orders = isExternallyManaged ? externalOrders : internalOrders;
+    const holidays = isExternallyManaged ? (externalHolidays ?? []) : internalHolidays;
+    const loading = isExternallyManaged ? Boolean(isExternalLoading) : internalLoading;
+    const loadError = isExternallyManaged ? (externalLoadError ?? null) : internalLoadError;
 
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [editingOrder, setEditingOrder] = useState<ProductionOrder | null>(null);
 
     const fetchOverview = useCallback(async () => {
-        try {
-            setLoading(true);
-            setLoadError(null);
-            const data = await getProductionOverview();
-            setOrders(data.orders || []);
-            setHolidays(data.holidays || []);
-        } catch (err) {
-            setLoadError(extractApiErrorMessage(err, 'Unable to load production calendar.'));
-        } finally {
-            setLoading(false);
+        if (onExternalRefresh) {
+            await onExternalRefresh();
+            return;
         }
-    }, []);
+        try {
+            setInternalLoading(true);
+            setInternalLoadError(null);
+            const data = await getProductionOverview();
+            setInternalOrders(data.orders || []);
+            setInternalHolidays(data.holidays || []);
+        } catch (err) {
+            setInternalLoadError(extractApiErrorMessage(err, 'Unable to load production calendar.'));
+        } finally {
+            setInternalLoading(false);
+        }
+    }, [onExternalRefresh]);
 
     useEffect(() => {
-        fetchOverview();
-    }, [fetchOverview]);
+        if (!isExternallyManaged) {
+            void fetchOverview();
+        }
+    }, [fetchOverview, isExternallyManaged]);
 
     const scrollPanelIntoViewOnMobile = useCallback(() => {
         if (typeof window !== 'undefined' && window.innerWidth < 1280) {
             rightPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     }, []);
+
+    useEffect(() => {
+        if (!selectedOrderRequest) return;
+        setReturnMode('DEADLINES');
+        setSelectedOrderId(selectedOrderRequest.orderId);
+        setRightPanelMode('DETAIL');
+        scrollPanelIntoViewOnMobile();
+    }, [selectedOrderRequest, scrollPanelIntoViewOnMobile]);
 
     const selectedOrder = useMemo(
         () => orders.find((o) => o._id === selectedOrderId) || null,
@@ -283,6 +307,7 @@ export const ProductionCalendarWidget: React.FC = () => {
 
     return (
         <section
+            id="production-calendar-section"
             aria-label="Production Calendar"
             className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200/80 dark:border-dark-border shadow-sm p-3.5 sm:p-4 mb-6"
         >
@@ -390,32 +415,11 @@ export const ProductionCalendarWidget: React.FC = () => {
 
             {/* Slim In-dashboard Reminders Strip */}
             {!loading && reminderItems.length > 0 && (
-                <div className="mb-3 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 dark:text-amber-300">
-                            <Icons.Bell className="w-3.5 h-3.5" />
-                            <span>Due Alerts:</span>
-                        </span>
-                        {reminderItems.map(({ order, countdown }) => (
-                            <button
-                                key={order._id}
-                                type="button"
-                                onClick={() => handleOpenOrderDetail(order, 'DEADLINES')}
-                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-xs font-semibold transition-transform hover:scale-[1.01] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
-                            >
-                                <span className="font-mono font-bold">
-                                    {countdown.urgency === 'OVERDUE'
-                                        ? `${countdown.paddedCountdown}d late`
-                                        : countdown.urgency === 'DUE_TODAY'
-                                        ? 'Due Today'
-                                        : `${countdown.paddedCountdown}d`}
-                                </span>
-                                <span className="text-gray-400 dark:text-gray-500">·</span>
-                                <span className="truncate max-w-[150px]">{order.customer_name}</span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <ProductionDueAlertBanner
+                    variant="section"
+                    items={reminderItems}
+                    onSelectOrder={(order) => handleOpenOrderDetail(order, 'DEADLINES')}
+                />
             )}
 
             {loadError ? (
@@ -893,7 +897,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     </div>
 
                                                     <span
-                                                        className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-extrabold font-mono ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                                        className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-extrabold font-mono ${ORDER_COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
                                                     >
                                                         {countdown.paddedCountdown}
                                                     </span>
@@ -1002,7 +1006,7 @@ export const ProductionCalendarWidget: React.FC = () => {
                                                     </div>
 
                                                     <div
-                                                        className={`shrink-0 px-2.5 py-1 rounded-xl border text-center min-w-[58px] ${COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
+                                                        className={`shrink-0 px-2.5 py-1 rounded-xl border text-center min-w-[58px] ${ORDER_COUNTDOWN_PILL_STYLE[countdown.urgency]}`}
                                                     >
                                                         <div className="text-base font-extrabold font-mono leading-none">
                                                             {countdown.paddedCountdown}
