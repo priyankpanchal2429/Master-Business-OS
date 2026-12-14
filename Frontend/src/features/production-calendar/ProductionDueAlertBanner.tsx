@@ -168,7 +168,7 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
                             >
                                 {singleParts.primary}
                             </span>
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-95 mt-1">
+                            <span className="text-[10px] font-extrabold leading-none uppercase tracking-wider opacity-95 mt-0.5">
                                 {singleParts.secondary}
                             </span>
                         </div>
@@ -272,7 +272,7 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
                                             return (
                                                 <span
                                                     className={cx(
-                                                        'inline-flex items-baseline gap-1.5 rounded-lg px-2.5 py-1 font-mono tabular-nums',
+                                                        'inline-flex items-baseline gap-0.5 rounded-lg px-2.5 py-1 font-mono tabular-nums',
                                                         isUrgentSolid
                                                             ? 'bg-red-600 text-white'
                                                             : 'bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/80 dark:border-red-800 dark:text-red-300',
