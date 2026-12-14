@@ -11,24 +11,19 @@ import type {
 const SECTION_PILL_CLASS =
     'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800';
 
-function getUrgencyBadgeLabel(countdown: OrderCountdownInfo): string {
+function getCountdownParts(countdown: OrderCountdownInfo): { primary: string; secondary: string } {
     if (countdown.urgency === 'OVERDUE') {
-        return `${countdown.paddedCountdown}d LATE`;
-    }
-    if (countdown.urgency === 'DUE_TODAY') {
-        return 'DUE TODAY';
-    }
-    return `${countdown.paddedCountdown}d LEFT`;
-}
-
-function getHeroTileText(countdown: OrderCountdownInfo): { primary: string; secondary: string } {
-    if (countdown.urgency === 'OVERDUE') {
-        return { primary: `${countdown.paddedCountdown}d`, secondary: 'LATE' };
+        return { primary: countdown.paddedCountdown, secondary: 'LATE' };
     }
     if (countdown.urgency === 'DUE_TODAY') {
         return { primary: 'DUE', secondary: 'TODAY' };
     }
-    return { primary: `${countdown.paddedCountdown}d`, secondary: 'LEFT' };
+    return { primary: countdown.paddedCountdown, secondary: 'LEFT' };
+}
+
+function getUrgencyBadgeLabel(countdown: OrderCountdownInfo): string {
+    const { primary, secondary } = getCountdownParts(countdown);
+    return `${primary} ${secondary}`;
 }
 
 function formatOrderSubline(order: ProductionOrder, fallback: string): string {
@@ -151,6 +146,7 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
 
     const isSingle = items.length === 1;
     const singleItem = items[0];
+    const singleParts = getCountdownParts(singleItem.countdown);
 
     return (
         <section
@@ -161,12 +157,19 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
             {isSingle ? (
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div className="flex items-start sm:items-center gap-4 min-w-0">
-                        <div className="w-12 h-12 rounded-2xl bg-red-600 text-white shadow-sm shadow-red-600/30 flex flex-col items-center justify-center shrink-0">
-                            <span className="text-base font-extrabold leading-none font-mono tabular-nums">
-                                {getHeroTileText(singleItem.countdown).primary}
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-red-600 text-white shadow-sm shadow-red-600/30 flex flex-col items-center justify-center shrink-0">
+                            <span
+                                className={cx(
+                                    'font-black leading-none font-mono tabular-nums tracking-tight',
+                                    singleItem.countdown.urgency === 'DUE_TODAY'
+                                        ? 'text-lg sm:text-xl'
+                                        : 'text-2xl sm:text-[28px]',
+                                )}
+                            >
+                                {singleParts.primary}
                             </span>
-                            <span className="text-[9px] font-bold uppercase tracking-wider opacity-95 mt-0.5">
-                                {getHeroTileText(singleItem.countdown).secondary}
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-95 mt-1">
+                                {singleParts.secondary}
                             </span>
                         </div>
 
@@ -264,16 +267,26 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
                                     className="group text-left rounded-xl border border-red-200/90 dark:border-red-900/70 bg-white/95 dark:bg-dark-card/90 hover:border-red-400 dark:hover:border-red-500 hover:shadow-md p-3.5 transition-all flex flex-col justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                                 >
                                     <div className="flex items-center justify-between gap-2">
-                                        <span
-                                            className={cx(
-                                                'inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-extrabold font-mono tabular-nums',
-                                                isUrgentSolid
-                                                    ? 'bg-red-600 text-white'
-                                                    : 'bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/80 dark:border-red-800 dark:text-red-300',
-                                            )}
-                                        >
-                                            {getUrgencyBadgeLabel(countdown)}
-                                        </span>
+                                        {(() => {
+                                            const parts = getCountdownParts(countdown);
+                                            return (
+                                                <span
+                                                    className={cx(
+                                                        'inline-flex items-baseline gap-1.5 rounded-lg px-2.5 py-1 font-mono tabular-nums',
+                                                        isUrgentSolid
+                                                            ? 'bg-red-600 text-white'
+                                                            : 'bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/80 dark:border-red-800 dark:text-red-300',
+                                                    )}
+                                                >
+                                                    <span className="text-base font-black leading-none">
+                                                        {parts.primary}
+                                                    </span>
+                                                    <span className="text-[10px] font-extrabold uppercase tracking-wide">
+                                                        {parts.secondary}
+                                                    </span>
+                                                </span>
+                                            );
+                                        })()}
                                         <span className="text-xs font-semibold text-red-700/85 dark:text-red-300/85 tabular-nums">
                                             Due {formatShortDate(order.expected_completion_date)}
                                         </span>
