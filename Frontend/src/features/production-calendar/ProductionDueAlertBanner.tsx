@@ -156,13 +156,10 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
         <section
             role="alert"
             aria-label="Top Production Due Alerts"
-            className="relative mb-6 overflow-hidden rounded-2xl border border-red-300/85 dark:border-red-800/75 bg-gradient-to-br from-red-50 via-rose-50/80 to-white dark:from-red-950/70 dark:via-red-950/40 dark:to-dark-card p-4 sm:p-5 shadow-sm shadow-red-500/10 transition-colors"
+            className="mb-6 rounded-2xl border border-red-300/85 dark:border-red-800/75 bg-gradient-to-br from-red-50 via-rose-50/80 to-white dark:from-red-950/70 dark:via-red-950/40 dark:to-dark-card p-4 sm:p-5 shadow-sm shadow-red-500/10 transition-colors"
         >
-            {/* Left priority accent bar */}
-            <div className="absolute inset-y-0 left-0 w-1.5 bg-red-600 dark:bg-red-500" aria-hidden />
-
             {isSingle ? (
-                <div className="pl-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div className="flex items-start sm:items-center gap-4 min-w-0">
                         <div className="w-12 h-12 rounded-2xl bg-red-600 text-white shadow-sm shadow-red-600/30 flex flex-col items-center justify-center shrink-0">
                             <span className="text-base font-extrabold leading-none font-mono tabular-nums">
@@ -213,7 +210,7 @@ export const ProductionDueAlertBanner: React.FC<ProductionDueAlertBannerProps> =
                     </div>
                 </div>
             ) : (
-                <div className="pl-2 space-y-4">
+                <div className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-red-600 text-white shadow-sm shadow-red-600/25 flex items-center justify-center shrink-0">
