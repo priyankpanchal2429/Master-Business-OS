@@ -22,7 +22,7 @@ interface EmployeeToolbarProps {
     isLoading?: boolean;
 }
 
-/** Minimal BoardUI toolbar: Active/Resigned tabs, pill SearchField, and Table/Grid toggle. */
+/** Unified card toolbar: Active/Resigned tabs, rounded SearchField, and Table/Grid toggle. */
 export const EmployeeToolbar: React.FC<EmployeeToolbarProps> = ({
     activeTab,
     onTabChange,
@@ -35,7 +35,7 @@ export const EmployeeToolbar: React.FC<EmployeeToolbarProps> = ({
     isLoading = false,
 }) => {
     return (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col justify-between gap-3 px-5 py-3 lg:flex-row lg:items-center">
             <Tabs
                 selectedKey={activeTab}
                 onSelectionChange={(key) => {
@@ -57,14 +57,16 @@ export const EmployeeToolbar: React.FC<EmployeeToolbarProps> = ({
                 <TabPanel id="resigned" />
             </Tabs>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full items-center gap-2.5 lg:w-auto">
                 <SearchField
+                    size="small"
+                    shape="rounded"
                     aria-label="Search team"
-                    placeholder="Search team"
+                    placeholder="Search name, phone, role..."
                     value={search}
                     onChange={onSearchChange}
                     isLoading={isLoading}
-                    className="w-full sm:w-64"
+                    className="min-w-0 flex-1 lg:w-64 lg:flex-none"
                 />
 
                 <SegmentedControl

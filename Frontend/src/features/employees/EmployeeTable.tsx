@@ -63,6 +63,7 @@ interface EmployeeTableProps {
     onDelete: (emp: UIEmployee) => void;
     onAddNew: () => void;
     onClearSearch: () => void;
+    footerLabel?: string;
 }
 
 type IconComponent = ComponentType<{
@@ -133,6 +134,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     onDelete,
     onAddNew,
     onClearSearch,
+    footerLabel,
 }) => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [pagination, setPagination] = useState<PaginationState>({
@@ -311,9 +313,9 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     const showLoadingSkeleton = isLoading && employees.length === 0;
 
     return (
-        <section
+        <div
             aria-busy={showLoadingSkeleton || undefined}
-            className="flex w-full flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default"
+            className="flex w-full flex-col"
         >
             <Table aria-label="Team directory" size="md" selectionMode="none" className="min-w-[680px]">
                 <TableHeader>
@@ -398,15 +400,18 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 </TableBody>
             </Table>
 
-            {totalPages > 1 && (
-                <div className="flex items-center justify-center border-t border-separator-border px-4 py-3">
-                    <Pagination
-                        page={pagination.pageIndex + 1}
-                        totalPages={totalPages}
-                        onChange={(page) => table.setPageIndex(page - 1)}
-                    />
+            {(totalPages > 1 || (footerLabel && rows.length > 0)) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border px-5 py-3 text-caption-1-regular text-text-secondary">
+                    <span className="tabular-nums">{footerLabel ?? ''}</span>
+                    {totalPages > 1 && (
+                        <Pagination
+                            page={pagination.pageIndex + 1}
+                            totalPages={totalPages}
+                            onChange={(page) => table.setPageIndex(page - 1)}
+                        />
+                    )}
                 </div>
             )}
-        </section>
+        </div>
     );
 };

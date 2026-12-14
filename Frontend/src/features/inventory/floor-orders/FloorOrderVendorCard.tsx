@@ -50,6 +50,14 @@ import { FloorOrderStatusChip } from './FloorOrderStatusChip';
 const COMPACT_MENU_POPOVER_CLASS = 'rounded-xl p-1.5';
 const COMPACT_MENU_ITEM_CLASS = 'rounded-lg px-2 py-1.5 text-caption-1-medium';
 const COMPACT_MENU_DIVIDER_CLASS = 'mx-0 my-0.5';
+const WHATSAPP_BUTTON_CLASS = [
+    'border-emerald-200 bg-emerald-50 text-emerald-700',
+    'hover:border-emerald-300 hover:bg-emerald-100',
+    'active:border-emerald-400 active:bg-emerald-200/70',
+    'dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300',
+    'dark:hover:border-emerald-700 dark:hover:bg-emerald-950/60',
+    'dark:active:border-emerald-600 dark:active:bg-emerald-950/80',
+].join(' ');
 
 interface FloorOrderVendorCardProps {
     group: VendorOrderGroup;
@@ -144,6 +152,7 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                         variant="secondary"
                         leadingIcon={RiWhatsappLine}
                         onClick={() => void onWhatsAppShare(group.vendorName, group.orders)}
+                        className={WHATSAPP_BUTTON_CLASS}
                     >
                         WhatsApp
                     </Button>

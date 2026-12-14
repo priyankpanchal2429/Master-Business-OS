@@ -64,7 +64,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     return (
         <article
             className={cx(
-                'group flex h-full flex-col justify-between gap-3.5 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs',
+                'group flex h-full flex-col justify-between gap-3.5 rounded-2xl border border-slate-200 dark:border-dark-border bg-background-secondary-default p-4 shadow-2xs',
                 'transition-[border-color,background-color] duration-150 ease hover:border-border-button-hover',
                 isResignedView && 'opacity-75',
             )}
@@ -160,7 +160,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
             </div>
 
             {/* Tight 2-Column Metric Strip */}
-            <div className="grid grid-cols-2 divide-x divide-separator-border rounded-2xl bg-background-secondary-default px-3.5 py-2.5">
+            <div className="grid grid-cols-[minmax(82px,auto)_1fr] divide-x divide-separator-border rounded-xl border border-slate-200 dark:border-dark-border bg-background-primary-default px-3.5 py-2.5">
                 <div className="flex min-w-0 flex-col justify-between gap-1 pe-3">
                     <span className="text-caption-1-regular text-text-tertiary">Pay / day</span>
                     <span className="truncate text-title-2-semibold text-text-primary tabular-nums">

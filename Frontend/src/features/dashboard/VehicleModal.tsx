@@ -4,6 +4,7 @@ import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { IVehicle, VehicleFormData, createVehicle, updateVehicle, extractApiErrorMessage } from './vehicleInsurance.service';
 import { getTodayIstDateIso } from '../../utils/dateUtils';
 import { useToast } from '../../components/ui/Toast';
+import { COMMON_INSURERS } from './insuranceFormatters';
 
 interface VehicleModalProps {
     isOpen: boolean;
@@ -11,21 +12,6 @@ interface VehicleModalProps {
     onClose: () => void;
     onSuccess: () => void;
 }
-
-const COMMON_INSURERS = [
-    'ICICI Lombard',
-    'New India Assurance',
-    'Bajaj Allianz',
-    'HDFC ERGO',
-    'Tata AIG',
-    'Acko General Insurance',
-    'Go Digit General Insurance',
-    'United India Insurance',
-    'National Insurance',
-    'SBI General Insurance',
-    'Reliance General Insurance',
-    'Oriental Insurance'
-];
 
 export const VehicleModal: React.FC<VehicleModalProps> = ({
     isOpen,

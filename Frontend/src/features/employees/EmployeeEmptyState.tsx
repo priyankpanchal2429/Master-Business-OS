@@ -36,7 +36,7 @@ export const EmployeeEmptyState: React.FC<EmployeeEmptyStateProps> = ({
             className={cx(
                 'flex flex-col items-center justify-center gap-3 px-6 py-14 text-center',
                 boxed &&
-                    'rounded-3xl border border-border-button-default bg-background-primary-default py-16',
+                    'rounded-2xl border border-slate-200 dark:border-dark-border bg-background-primary-default py-16',
             )}
         >
             <p className="text-headline-medium text-text-primary">{title}</p>

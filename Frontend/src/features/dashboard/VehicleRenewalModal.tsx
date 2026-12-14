@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { X, RefreshCw, AlertCircle, ArrowUpRight, ArrowDownRight, Minus, ShieldCheck } from 'lucide-react';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { IVehicle, RenewalFormData, logVehicleRenewal, extractApiErrorMessage } from './vehicleInsurance.service';
-import { getTodayIstDateIso, toDateKey } from '../../utils/dateUtils';
+import { getTodayIstDateIso } from '../../utils/dateUtils';
 import { useToast } from '../../components/ui/Toast';
+import { COMMON_INSURERS, computeNextYearDate } from './insuranceFormatters';
 
 interface VehicleRenewalModalProps {
     isOpen: boolean;
@@ -11,21 +12,6 @@ interface VehicleRenewalModalProps {
     onClose: () => void;
     onSuccess: () => void;
 }
-
-const COMMON_INSURERS = [
-    'ICICI Lombard',
-    'New India Assurance',
-    'Bajaj Allianz',
-    'HDFC ERGO',
-    'Tata AIG',
-    'Acko General Insurance',
-    'Go Digit General Insurance',
-    'United India Insurance',
-    'National Insurance',
-    'SBI General Insurance',
-    'Reliance General Insurance',
-    'Oriental Insurance'
-];
 
 export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
     isOpen,
@@ -39,18 +25,6 @@ export const VehicleRenewalModal: React.FC<VehicleRenewalModalProps> = ({
 
     // Default new start date = previous expiry date, or today (IST)
     const defaultStartDate = current?.expiry_date || getTodayIstDateIso();
-
-    // Compute default expiry date = 1 year later using local date components (never UTC .toISOString())
-    const computeNextYearDate = (startDateStr: string) => {
-        try {
-            const [y, m, d] = startDateStr.split('-').map(Number);
-            if (!y || !m || !d) return '';
-            const nextYear = new Date(y + 1, m - 1, d);
-            return toDateKey(nextYear);
-        } catch {
-            return '';
-        }
-    };
 
     const [policyNumber, setPolicyNumber] = useState('');
     const [insurer, setInsurer] = useState(current?.insurance_company || '');

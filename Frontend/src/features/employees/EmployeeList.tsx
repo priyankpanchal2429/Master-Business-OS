@@ -8,12 +8,12 @@ import {
     type DragEndEvent,
 } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
-import { RiUserAddLine } from '@remixicon/react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Counter } from '@/components/base/badges/counter';
-import { Button } from '@/components/base/buttons/button';
+import { Icons } from '@/components/Icons';
 import { Skeleton } from '@/components/base/skeleton/skeleton';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { SortableItem } from '@/components/ui/SortableItem';
 import { useToast } from '@/components/ui/Toast';
 import { useCachedFetch } from '@/contexts/DataCacheContext';
@@ -204,28 +204,26 @@ export const EmployeeList: React.FC = () => {
           };
 
     const currentTabCount = activeTab === 'active' ? activeCount : resignedCount;
+    const footerLabel = `Showing ${filteredEmployees.length} of ${currentTabCount} ${activeTab} ${currentTabCount === 1 ? 'employee' : 'employees'}`;
 
     return (
         <DirectionProvider locale="en-US">
-            <div className="flex w-full flex-col gap-6">
-                {/* Grouped Header + Controls (tighter 12px inner spacing vs 24px roster separation) */}
-                <div className="flex flex-col gap-3">
-                    <header className="flex items-center justify-between gap-4">
-                        <div className="flex flex-col gap-0.5">
-                            <div className="flex items-center gap-2.5">
-                                <h1 className="text-title-1-medium text-text-primary">Employees</h1>
-                                <Counter color="neutral">{currentTabCount}</Counter>
-                            </div>
-                            <p className="text-caption-1-regular text-text-tertiary">
-                                Rajesh Engineering · Daily pay and shift roster
-                            </p>
-                        </div>
-
-                        <Button leadingIcon={RiUserAddLine} onClick={() => setShowAddModal(true)}>
-                            New hire
+            <div className="flex flex-col font-['DM_Sans',sans-serif]">
+                <PageHeader
+                    title="Employees"
+                    subtitle="Manage daily pay, shift roster, loans, and staff records."
+                    actions={
+                        <Button
+                            onClick={() => setShowAddModal(true)}
+                            icon={<Icons.Plus className="w-4 h-4" />}
+                        >
+                            New Hire
                         </Button>
-                    </header>
+                    }
+                />
 
+                {/* Unified Main Directory Card (matches Vendors / Inventory / Floor Orders shell) */}
+                <section className="flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-sm">
                     <EmployeeToolbar
                         activeTab={activeTab}
                         onTabChange={setActiveTab}
@@ -237,104 +235,113 @@ export const EmployeeList: React.FC = () => {
                         onViewModeChange={setViewMode}
                         isLoading={loading && employeeList.length > 0}
                     />
-                </div>
 
-                {/* Animated Directory View */}
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={`${viewMode}-${activeTab}`}
-                        initial={viewTransition.initial}
-                        animate={viewTransition.animate}
-                        exit={viewTransition.exit}
-                        className="transform-gpu"
-                    >
-                        {viewMode === 'table' ? (
-                            <EmployeeTable
-                                employees={filteredEmployees}
-                                isLoading={loading}
-                                isResignedView={activeTab === 'resigned'}
-                                hasSearch={hasSearch}
-                                onEdit={handleEditClick}
-                                onManageLoans={setLoanEmployee}
-                                onResign={setResigningEmployee}
-                                onDelete={setDeletingEmployee}
-                                onAddNew={() => setShowAddModal(true)}
-                                onClearSearch={() => setSearch('')}
-                            />
-                        ) : loading && employeeList.length === 0 ? (
-                            <div
-                                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                                aria-busy="true"
-                            >
-                                {Array.from({ length: 8 }).map((_, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="flex flex-col gap-3.5 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-3">
-                                                <Skeleton shape="circle" className="size-11 shrink-0" />
-                                                <div className="flex flex-col gap-1.5">
-                                                    <Skeleton shape="text" className="h-4 w-28" />
-                                                    <Skeleton shape="text" className="h-3 w-20" />
+                    {/* Animated Directory View */}
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={`${viewMode}-${activeTab}`}
+                            initial={viewTransition.initial}
+                            animate={viewTransition.animate}
+                            exit={viewTransition.exit}
+                            className="transform-gpu"
+                        >
+                            {viewMode === 'table' ? (
+                                <EmployeeTable
+                                    employees={filteredEmployees}
+                                    isLoading={loading}
+                                    isResignedView={activeTab === 'resigned'}
+                                    hasSearch={hasSearch}
+                                    onEdit={handleEditClick}
+                                    onManageLoans={setLoanEmployee}
+                                    onResign={setResigningEmployee}
+                                    onDelete={setDeletingEmployee}
+                                    onAddNew={() => setShowAddModal(true)}
+                                    onClearSearch={() => setSearch('')}
+                                    footerLabel={footerLabel}
+                                />
+                            ) : (
+                                <div className="border-t border-separator-border">
+                                    {loading && employeeList.length === 0 ? (
+                                        <div
+                                            className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                                            aria-busy="true"
+                                        >
+                                            {Array.from({ length: 8 }).map((_, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="flex flex-col gap-3.5 rounded-2xl border border-slate-200 dark:border-dark-border bg-background-secondary-default p-4 shadow-2xs"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-3">
+                                                            <Skeleton shape="circle" className="size-11 shrink-0" />
+                                                            <div className="flex flex-col gap-1.5">
+                                                                <Skeleton shape="text" className="h-4 w-28" />
+                                                                <Skeleton shape="text" className="h-3 w-20" />
+                                                            </div>
+                                                        </div>
+                                                        <Skeleton className="h-5 w-14 rounded-md" />
+                                                    </div>
+                                                    <Skeleton className="h-14 w-full rounded-xl" />
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <Skeleton shape="text" className="h-3 w-16" />
+                                                        <div className="flex gap-1.5">
+                                                            <Skeleton className="h-8 w-16 rounded-lg" />
+                                                            <Skeleton className="h-8 w-16 rounded-lg" />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <Skeleton className="h-5 w-14 rounded-md" />
+                                            ))}
                                         </div>
-                                        <Skeleton className="h-14 w-full rounded-2xl" />
-                                        <div className="flex items-center justify-between gap-2">
-                                            <Skeleton shape="text" className="h-3 w-16" />
-                                            <div className="flex gap-1.5">
-                                                <Skeleton className="h-8 w-16 rounded-lg" />
-                                                <Skeleton className="h-8 w-16 rounded-lg" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : filteredEmployees.length === 0 ? (
-                            <EmployeeEmptyState
-                                boxed
-                                hasSearch={hasSearch}
-                                isResignedView={activeTab === 'resigned'}
-                                onAddNew={() => setShowAddModal(true)}
-                                onClearSearch={() => setSearch('')}
-                            />
-                        ) : (
-                            <DndContext
-                                sensors={sensors}
-                                collisionDetection={closestCenter}
-                                onDragEnd={handleDragEnd}
-                            >
-                                <SortableContext
-                                    items={filteredEmployees.map((e) => e.id)}
-                                    strategy={rectSortingStrategy}
-                                >
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                        {filteredEmployees.map((emp) => (
-                                            <SortableItem
-                                                key={emp.id}
-                                                id={emp.id}
-                                                disabled={!canReorder}
-                                                className="h-full"
+                                    ) : filteredEmployees.length === 0 ? (
+                                        <EmployeeEmptyState
+                                            hasSearch={hasSearch}
+                                            isResignedView={activeTab === 'resigned'}
+                                            onAddNew={() => setShowAddModal(true)}
+                                            onClearSearch={() => setSearch('')}
+                                        />
+                                    ) : (
+                                        <>
+                                            <DndContext
+                                                sensors={sensors}
+                                                collisionDetection={closestCenter}
+                                                onDragEnd={handleDragEnd}
                                             >
-                                                <EmployeeCard
-                                                    employee={emp}
-                                                    onEdit={() => handleEditClick(emp)}
-                                                    onManageLoans={() => setLoanEmployee(emp)}
-                                                    onResign={() => setResigningEmployee(emp)}
-                                                    onDelete={() => setDeletingEmployee(emp)}
-                                                    isResignedView={activeTab === 'resigned'}
-                                                    canDrag={canReorder}
-                                                />
-                                            </SortableItem>
-                                        ))}
-                                    </div>
-                                </SortableContext>
-                            </DndContext>
-                        )}
-                    </motion.div>
-                </AnimatePresence>
+                                                <SortableContext
+                                                    items={filteredEmployees.map((e) => e.id)}
+                                                    strategy={rectSortingStrategy}
+                                                >
+                                                    <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                                        {filteredEmployees.map((emp) => (
+                                                            <SortableItem
+                                                                key={emp.id}
+                                                                id={emp.id}
+                                                                disabled={!canReorder}
+                                                                className="h-full"
+                                                            >
+                                                                <EmployeeCard
+                                                                    employee={emp}
+                                                                    onEdit={() => handleEditClick(emp)}
+                                                                    onManageLoans={() => setLoanEmployee(emp)}
+                                                                    onResign={() => setResigningEmployee(emp)}
+                                                                    onDelete={() => setDeletingEmployee(emp)}
+                                                                    isResignedView={activeTab === 'resigned'}
+                                                                    canDrag={canReorder}
+                                                                />
+                                                            </SortableItem>
+                                                        ))}
+                                                    </div>
+                                                </SortableContext>
+                                            </DndContext>
+                                            <div className="flex items-center justify-between border-t border-separator-border px-5 py-3 text-caption-1-regular text-text-secondary">
+                                                <span className="tabular-nums">{footerLabel}</span>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
+                </section>
 
                 {/* Modals & Drawers */}
                 {(showAddModal || editingEmployee !== null) && (
