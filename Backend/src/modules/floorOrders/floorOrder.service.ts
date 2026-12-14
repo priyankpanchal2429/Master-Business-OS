@@ -87,8 +87,13 @@ export function matchesNormalizedQuery(item: SearchableCatalogFields, rawQuery: 
 }
 
 export function normalizeVendorName(vendorName?: string | null): string {
-    const cleaned = (vendorName || '').trim();
+    const cleaned = (vendorName || '').trim().replace(/\s+/g, ' ');
     return cleaned || 'Unassigned Vendor';
+}
+
+function buildCaseInsensitiveVendorRegex(vendorName: string): RegExp {
+    const escaped = vendorName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return new RegExp(`^\\s*${escaped}\\s*$`, 'i');
 }
 
 export function mergeOrderNotes(existingNotes?: string | null, incomingNotes?: string | null): string {
@@ -498,9 +503,9 @@ export class FloorOrderService {
     static async markVendorOrdered(vendorName: string): Promise<{ modifiedCount: number }> {
         const cleanVendor = normalizeVendorName(vendorName);
         const filter =
-            cleanVendor === 'Unassigned Vendor'
+            cleanVendor.toLowerCase() === 'unassigned vendor'
                 ? { status: 'PENDING' as FloorOrderStatus, vendor_name: { $in: ['', 'Unassigned Vendor'] } }
-                : { status: 'PENDING' as FloorOrderStatus, vendor_name: cleanVendor };
+                : { status: 'PENDING' as FloorOrderStatus, vendor_name: buildCaseInsensitiveVendorRegex(cleanVendor) };
 
         const result = await FloorOrder.updateMany(filter, {
             $set: { status: 'ORDERED', ordered_at: new Date() }

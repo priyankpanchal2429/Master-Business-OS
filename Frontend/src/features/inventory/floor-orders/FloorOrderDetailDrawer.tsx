@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     RiArrowGoBackLine,
     RiCheckDoubleLine,
     RiDeleteBin6Line,
+    RiEditLine,
     RiFileTextLine,
     RiStore2Line,
     RiUserLine,
@@ -29,11 +30,15 @@ import { FloorOrderStatusChip } from './FloorOrderStatusChip';
 
 interface FloorOrderDetailDrawerProps {
     order: FloorOrder | null;
+    vendorOptions?: string[];
+    onUpdateVendor?: (order: FloorOrder, vendorName: string) => Promise<void>;
     onClose: () => void;
     onRequestComplete: (order: FloorOrder) => void;
     onReopenToOrdered: (order: FloorOrder) => void;
     onRequestDelete: (order: FloorOrder) => void;
 }
+
+const CUSTOM_VENDOR_SENTINEL = '__CUSTOM_VENDOR__';
 
 interface TimelineStep {
     label: string;
@@ -46,11 +51,27 @@ interface TimelineStep {
 /** Slide-over detail viewer inspecting lifecycle timestamps, quantities, and delivery notes. */
 export const FloorOrderDetailDrawer: React.FC<FloorOrderDetailDrawerProps> = ({
     order,
+    vendorOptions = [],
+    onUpdateVendor,
     onClose,
     onRequestComplete,
     onReopenToOrdered,
     onRequestDelete,
 }) => {
+    const [editingVendor, setEditingVendor] = useState(false);
+    const [typingCustomVendor, setTypingCustomVendor] = useState(false);
+    const [draftVendor, setDraftVendor] = useState('');
+    const [savingVendor, setSavingVendor] = useState(false);
+
+    useEffect(() => {
+        setEditingVendor(false);
+        setTypingCustomVendor(false);
+        setSavingVendor(false);
+        setDraftVendor(
+            order ? (normalizeVendorName(order.vendor_name) === 'Unassigned Vendor' ? '' : normalizeVendorName(order.vendor_name)) : '',
+        );
+    }, [order?._id, order?.vendor_name]);
+
     const isCompleted = order?.status === 'COMPLETED';
     const isOrdered = order?.status === 'ORDERED';
     const orderedQty = order?.quantity ?? 0;
@@ -58,6 +79,23 @@ export const FloorOrderDetailDrawer: React.FC<FloorOrderDetailDrawerProps> = ({
     const hasShortfall = isCompleted && receivedQty < orderedQty;
     const specLabel = order ? formatModelAndSize(order) : '-';
     const vendorLabel = order ? normalizeVendorName(order.vendor_name) : '';
+
+    const handleSaveVendor = async () => {
+        if (!order || !onUpdateVendor || savingVendor) return;
+        const nextVendor = normalizeVendorName(draftVendor);
+        if (nextVendor === vendorLabel) {
+            setEditingVendor(false);
+            return;
+        }
+        setSavingVendor(true);
+        try {
+            await onUpdateVendor(order, nextVendor === 'Unassigned Vendor' ? '' : nextVendor);
+            setEditingVendor(false);
+            setTypingCustomVendor(false);
+        } finally {
+            setSavingVendor(false);
+        }
+    };
 
     const timeline: TimelineStep[] = order
         ? [
@@ -114,17 +152,112 @@ export const FloorOrderDetailDrawer: React.FC<FloorOrderDetailDrawerProps> = ({
                         <DrawerBody>
                             <div className="flex flex-col gap-5">
                                 {/* Status + Vendor Overview */}
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-button-default bg-background-secondary-default p-3.5">
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <RiStore2Line
-                                            className="size-4 shrink-0 text-foreground-icon-secondary"
-                                            aria-hidden
-                                        />
-                                        <span className="truncate text-body-medium text-text-primary">
-                                            {vendorLabel}
-                                        </span>
+                                <div className="flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-3.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <RiStore2Line
+                                                className="size-4 shrink-0 text-foreground-icon-secondary"
+                                                aria-hidden
+                                            />
+                                            <span className="truncate text-body-medium text-text-primary">
+                                                {vendorLabel}
+                                            </span>
+                                            {onUpdateVendor && !editingVendor && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const initial = vendorLabel === 'Unassigned Vendor' ? '' : vendorLabel;
+                                                        setDraftVendor(initial);
+                                                        setTypingCustomVendor(
+                                                            Boolean(initial) &&
+                                                                vendorOptions.length > 0 &&
+                                                                !vendorOptions.some(
+                                                                    (v) => v.toLowerCase() === initial.toLowerCase(),
+                                                                ),
+                                                        );
+                                                        setEditingVendor(true);
+                                                    }}
+                                                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-primary-hover hover:text-text-primary"
+                                                    title="Change vendor"
+                                                    aria-label="Change vendor"
+                                                >
+                                                    <RiEditLine className="size-3.5" aria-hidden />
+                                                    <span>Change</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                        <FloorOrderStatusChip status={order.status} />
                                     </div>
-                                    <FloorOrderStatusChip status={order.status} />
+
+                                    {editingVendor && (
+                                        <div className="flex flex-wrap items-center gap-2 border-t border-separator-border pt-2.5">
+                                            {vendorOptions.length > 0 && !typingCustomVendor ? (
+                                                <select
+                                                    value={
+                                                        vendorOptions.find(
+                                                            (v) => v.toLowerCase() === draftVendor.trim().toLowerCase(),
+                                                        ) || ''
+                                                    }
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        if (val === CUSTOM_VENDOR_SENTINEL) {
+                                                            setTypingCustomVendor(true);
+                                                            setDraftVendor('');
+                                                        } else {
+                                                            setDraftVendor(val);
+                                                        }
+                                                    }}
+                                                    aria-label="Select vendor for floor order"
+                                                    className="h-8 min-w-[180px] flex-1 rounded-lg border border-border-button-default bg-background-primary-default px-2.5 text-body-2-medium text-text-primary focus:ring-2 focus:ring-border-focus-ring focus:outline-none"
+                                                >
+                                                    <option value="">Unassigned Vendor</option>
+                                                    {vendorOptions.map((v) => (
+                                                        <option key={v} value={v}>
+                                                            {v}
+                                                        </option>
+                                                    ))}
+                                                    <option value={CUSTOM_VENDOR_SENTINEL}>
+                                                        + Type custom vendor...
+                                                    </option>
+                                                </select>
+                                            ) : (
+                                                <input
+                                                    type="text"
+                                                    autoFocus
+                                                    value={draftVendor}
+                                                    onChange={(e) => setDraftVendor(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            void handleSaveVendor();
+                                                        }
+                                                    }}
+                                                    placeholder="Vendor / supplier name"
+                                                    aria-label="Vendor name"
+                                                    className="h-8 min-w-[180px] flex-1 rounded-lg border border-border-button-default bg-background-primary-default px-2.5 text-body-2-medium text-text-primary focus:ring-2 focus:ring-border-focus-ring focus:outline-none"
+                                                />
+                                            )}
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                onClick={() => void handleSaveVendor()}
+                                                disabled={savingVendor}
+                                            >
+                                                {savingVendor ? 'Saving...' : 'Save'}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                variant="secondary"
+                                                onClick={() => {
+                                                    setEditingVendor(false);
+                                                    setTypingCustomVendor(false);
+                                                }}
+                                            >
+                                                Cancel
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Quantity Summary Tiles */}

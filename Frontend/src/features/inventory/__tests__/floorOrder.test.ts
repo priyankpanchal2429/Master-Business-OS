@@ -212,4 +212,33 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         );
         expect(waUrl.startsWith('https://wa.me/919825144012?text=')).toBe(true);
     });
+
+    it('collapses extra whitespace and merges vendor groups case-insensitively using canonical casing', () => {
+        expect(normalizeVendorName('  Patel   Bearing   Corporation  ')).toBe(
+            'Patel Bearing Corporation',
+        );
+
+        const groups = groupFloorOrdersByVendor(
+            [
+                makeOrder({
+                    _id: 'o1',
+                    vendor_name: 'patel  bearing corporation',
+                    quantity: 2,
+                    status: 'PENDING',
+                }),
+                makeOrder({
+                    _id: 'o2',
+                    vendor_name: 'PATEL BEARING CORPORATION',
+                    quantity: 3,
+                    status: 'PENDING',
+                }),
+            ],
+            ['Patel Bearing Corporation'],
+        );
+
+        expect(groups).toHaveLength(1);
+        expect(groups[0].vendorName).toBe('Patel Bearing Corporation');
+        expect(groups[0].totalQty).toBe(5);
+        expect(groups[0].orders.map(o => o._id)).toHaveLength(2);
+    });
 });

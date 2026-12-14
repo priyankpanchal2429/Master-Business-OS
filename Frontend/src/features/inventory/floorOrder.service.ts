@@ -133,7 +133,7 @@ export function matchesNormalizedQuery(
 }
 
 export function normalizeVendorName(vendorName?: string | null): string {
-    const cleaned = (vendorName || '').trim();
+    const cleaned = (vendorName || '').trim().replace(/\s+/g, ' ');
     return cleaned || 'Unassigned Vendor';
 }
 
@@ -146,8 +146,8 @@ export function collectFloorVendorOptions(
 ): string[] {
     const deduped = new Map<string, string>();
     for (const raw of vendorNames) {
-        const cleaned = (raw || '').trim();
-        if (!cleaned || cleaned === '-' || cleaned.toLowerCase() === 'unassigned vendor') {
+        const cleaned = normalizeVendorName(raw);
+        if (cleaned === '-' || cleaned.toLowerCase() === 'unassigned vendor') {
             continue;
         }
         const key = cleaned.toLowerCase();
@@ -280,19 +280,37 @@ export function formatFloorOrderTimestamp(dateInput?: string | null): string {
     });
 }
 
-export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup[] {
-    const map = new Map<string, FloorOrder[]>();
-    for (const order of orders) {
-        const vendor = normalizeVendorName(order.vendor_name);
-        const existing = map.get(vendor);
-        if (existing) {
-            existing.push(order);
-        } else {
-            map.set(vendor, [order]);
+export function groupFloorOrdersByVendor(
+    orders: FloorOrder[],
+    canonicalVendorNames: string[] = []
+): VendorOrderGroup[] {
+    const canonicalMap = new Map<string, string>();
+    for (const raw of canonicalVendorNames) {
+        const cleaned = normalizeVendorName(raw);
+        if (cleaned !== '-' && cleaned.toLowerCase() !== 'unassigned vendor') {
+            const key = cleaned.toLowerCase();
+            if (!canonicalMap.has(key)) {
+                canonicalMap.set(key, cleaned);
+            }
         }
     }
 
-    const groups: VendorOrderGroup[] = Array.from(map.entries()).map(([vendorName, vendorOrders]) => {
+    const map = new Map<string, { displayName: string; orders: FloorOrder[] }>();
+    for (const order of orders) {
+        const vendor = normalizeVendorName(order.vendor_name);
+        const key = vendor.toLowerCase();
+        const existing = map.get(key);
+        if (existing) {
+            existing.orders.push(order);
+        } else {
+            map.set(key, {
+                displayName: canonicalMap.get(key) || vendor,
+                orders: [order]
+            });
+        }
+    }
+
+    const groups: VendorOrderGroup[] = Array.from(map.values()).map(({ displayName, orders: vendorOrders }) => {
         const sorted = vendorOrders.slice().sort((a, b) => {
             if (a.status !== b.status) {
                 return (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9);
@@ -302,7 +320,7 @@ export function groupFloorOrdersByVendor(orders: FloorOrder[]): VendorOrderGroup
             return bTime - aTime;
         });
         return {
-            vendorName,
+            vendorName: displayName,
             orders: sorted,
             totalQty: sorted.reduce((sum, o) => sum + (Number(o.quantity) || 0), 0),
             pendingCount: sorted.filter(o => o.status === 'PENDING').length,

@@ -903,7 +903,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         );
     };
 
-    const renderCatalogFeed = () => (
+    const renderCatalogFeed = () => {
+        const catalogGridClass = embedded
+            ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2'
+            : 'grid grid-cols-3 gap-1.5';
+        const skeletonIds = embedded ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5, 6];
+
+        return (
         <div className="space-y-3">
             {/* Collapsible Custom / Non-Catalog Part Form (embedded desktop toggle) */}
             {embedded && showCustomForm && renderCustomPartForm(false)}
@@ -921,14 +927,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </button>
                 </div>
             ) : loadingCatalog && catalog.length === 0 ? (
-                <div
-                    className={
-                        embedded
-                            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
-                            : 'grid grid-cols-3 gap-1.5'
-                    }
-                >
-                    {[1, 2, 3, 4, 5, 6].map(n => (
+                <div className={catalogGridClass}>
+                    {skeletonIds.map(n => (
                         <div
                             key={n}
                             className="h-36 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border animate-pulse"
@@ -962,13 +962,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                     </button>
                 </div>
             ) : (
-                <div
-                    className={
-                        embedded
-                            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5'
-                            : 'grid grid-cols-3 gap-1.5'
-                    }
-                >
+                <div className={catalogGridClass}>
                     {visibleCatalog.map(item => {
                         const inCart = cartByCatalogId.get(item._id);
                         const modelTitle = resolveCatalogModelTitle(item);
@@ -986,24 +980,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         openItemDetails(item);
                                     }
                                 }}
-                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card flex flex-col justify-between transition-all shadow-2xs border ${
-                                    isThreeCol
-                                        ? 'rounded-xl p-1.5 gap-1.5'
-                                        : 'rounded-2xl p-2 gap-2'
-                                } ${
+                                className={`group cursor-pointer select-none bg-white dark:bg-dark-card flex flex-col justify-between transition-all shadow-2xs border rounded-xl p-1.5 gap-1.5 ${
                                     inCart
                                         ? 'border-primary ring-2 ring-blue-500/15'
                                         : 'border-slate-200/80 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
                                 }`}
                             >
                                 {/* Proportion-matched white studio tile */}
-                                <div
-                                    className={`relative w-full bg-white border border-slate-200/70 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5 ${
-                                        isThreeCol
-                                            ? 'aspect-[4/3] rounded-lg'
-                                            : 'aspect-[16/10] rounded-xl'
-                                    }`}
-                                >
+                                <div className="relative w-full bg-white border border-slate-200/70 dark:border-slate-700/80 overflow-hidden flex items-center justify-center p-0.5 aspect-[4/3] rounded-lg">
                                     {item.image_url && !failedImageUrls.has(item.image_url) ? (
                                         <img
                                             src={item.image_url}
@@ -1053,10 +1037,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
                                 {/* Model Number Only */}
                                 <div
-                                    className={`px-0.5 font-black tracking-tight text-slate-900 dark:text-dark-text ${
+                                    className={`px-0.5 font-black tracking-tight text-slate-900 dark:text-dark-text text-xs ${
                                         isThreeCol
-                                            ? 'text-xs leading-tight line-clamp-2 min-h-[30px]'
-                                            : 'text-xs sm:text-sm truncate'
+                                            ? 'leading-tight line-clamp-2 min-h-[30px]'
+                                            : 'truncate'
                                     }`}
                                 >
                                     {modelTitle}
@@ -1068,13 +1052,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                         onClick={e => e.stopPropagation()}
                                         className="flex items-center gap-1"
                                     >
-                                        <div
-                                            className={`flex-1 bg-primary text-white flex items-center justify-between px-0.5 shadow-xs ${
-                                                isThreeCol
-                                                    ? 'h-7 rounded-lg'
-                                                    : 'h-8 rounded-xl'
-                                            }`}
-                                        >
+                                        <div className="flex-1 bg-primary text-white flex items-center justify-between px-0.5 shadow-xs h-7 rounded-lg">
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -1083,11 +1061,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                         inCart.quantity - 1
                                                     )
                                                 }
-                                                className={`hover:bg-white/15 font-black flex items-center justify-center active:scale-90 ${
-                                                    isThreeCol
-                                                        ? 'w-6 h-6 rounded text-xs'
-                                                        : 'w-7 h-7 rounded-lg text-sm'
-                                                }`}
+                                                className="hover:bg-white/15 font-black flex items-center justify-center active:scale-90 w-6 h-6 rounded text-xs"
                                                 aria-label={`Decrease quantity for ${modelTitle}`}
                                             >
                                                 −
@@ -1103,11 +1077,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                         inCart.quantity + 1
                                                     )
                                                 }
-                                                className={`hover:bg-white/15 font-black flex items-center justify-center active:scale-90 ${
-                                                    isThreeCol
-                                                        ? 'w-6 h-6 rounded text-xs'
-                                                        : 'w-7 h-7 rounded-lg text-sm'
-                                                }`}
+                                                className="hover:bg-white/15 font-black flex items-center justify-center active:scale-90 w-6 h-6 rounded text-xs"
                                                 aria-label={`Increase quantity for ${modelTitle}`}
                                             >
                                                 +
@@ -1129,7 +1099,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                                         : 'Add quick note'
                                                 }
                                                 aria-label={`Note for ${modelTitle}`}
-                                                className={`relative w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                                                className={`relative w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                                                     inCart.notes
                                                         ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
                                                         : 'bg-slate-100 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300'
@@ -1149,9 +1119,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                             e.stopPropagation();
                                             addOrIncrementCatalogItem(item);
                                         }}
-                                        className={`w-full bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95 ${
-                                            isThreeCol ? 'h-7 rounded-lg' : 'h-8 rounded-xl'
-                                        }`}
+                                        className="w-full bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text transition-colors active:scale-95 h-7 rounded-lg"
                                     >
                                         + Add
                                     </button>
@@ -1177,7 +1145,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
             )}
         </div>
-    );
+        );
+    };
 
     const renderItemDetailPopup = () => {
         if (!selectedDetailItem) return null;
@@ -1480,11 +1449,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
                 {/* Split Workspace */}
                 <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50/50 dark:bg-dark-bg/20 rounded-b-2xl">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        <div className="lg:col-span-7 xl:col-span-8">{renderCatalogFeed()}</div>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        <div className="lg:col-span-8 xl:col-span-9">{renderCatalogFeed()}</div>
 
                         {/* Desktop Right Live Cart */}
-                        <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-0">
+                        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-0">
                             <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 shadow-sm">
                                 <QuickOrderCartList
                                     cart={cart}

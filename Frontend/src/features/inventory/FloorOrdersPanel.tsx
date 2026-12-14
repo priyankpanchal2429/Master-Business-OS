@@ -24,6 +24,7 @@ import type { Vendor } from '../vendors/vendor.service';
 import type { InventoryItem } from './inventory.service';
 import {
     bulkDeleteFloorOrders,
+    collectFloorVendorOptions,
     completeFloorOrders,
     deleteFloorOrder,
     extractApiErrorMessage,
@@ -178,29 +179,20 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         return map;
     }, [vendors]);
 
-    const vendorSuggestions = useMemo(() => {
-        const names = new Set<string>();
-        vendors.forEach((v) => {
-            if (v.name?.trim()) names.add(v.name.trim());
-        });
-        inventoryItems.forEach((i) => {
-            if (i.vendor_name?.trim()) names.add(i.vendor_name.trim());
-        });
-        orders.forEach((o) => {
-            if (o.vendor_name?.trim() && o.vendor_name !== 'Unassigned Vendor') {
-                names.add(o.vendor_name.trim());
-            }
-        });
-        return Array.from(names).sort((a, b) => a.localeCompare(b));
-    }, [vendors, inventoryItems, orders]);
-
-    const vendorFilterOptions = useMemo(
+    const vendorSuggestions = useMemo(
         () =>
-            Array.from(new Set(orders.map((o) => normalizeVendorName(o.vendor_name)))).sort((a, b) =>
-                a.localeCompare(b),
-            ),
-        [orders],
+            collectFloorVendorOptions([
+                ...vendors.map((v) => v.name),
+                ...inventoryItems.map((i) => i.vendor_name),
+                ...orders.map((o) => o.vendor_name),
+            ]),
+        [vendors, inventoryItems, orders],
     );
+
+    const vendorFilterOptions = useMemo(() => {
+        const canonical = vendors.map((v) => v.name);
+        return groupFloorOrdersByVendor(orders, canonical).map((g) => g.vendorName);
+    }, [orders, vendors]);
 
     const { pendingCount, orderedCount, completedCount, activeQtyTotal } = useMemo(() => {
         let pending = 0;
@@ -231,7 +223,12 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         const normQuery = normalizeSearchText(searchTerm);
         return orders.filter((o) => {
             if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
-            if (vendorFilter && normalizeVendorName(o.vendor_name) !== vendorFilter) return false;
+            if (
+                vendorFilter &&
+                normalizeVendorName(o.vendor_name).toLowerCase() !== vendorFilter.toLowerCase()
+            ) {
+                return false;
+            }
             if (normQuery) {
                 const haystack = normalizeSearchText(
                     `${o.item_name} ${o.model_number} ${o.size} ${o.sku} ${o.vendor_name} ${o.notes} ${o.completion_notes || ''} ${o.completed_by || ''}`,
@@ -250,7 +247,14 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         });
     }, [filteredOrders]);
 
-    const vendorGroups = useMemo(() => groupFloorOrdersByVendor(filteredOrders), [filteredOrders]);
+    const vendorGroups = useMemo(
+        () =>
+            groupFloorOrdersByVendor(
+                filteredOrders,
+                vendors.map((v) => v.name),
+            ),
+        [filteredOrders, vendors],
+    );
 
     const selectedCompletableOrders = useMemo(
         () => orders.filter((o) => selectedIds.has(o._id) && o.status !== 'COMPLETED'),
@@ -294,6 +298,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
             const saved = await updateFloorOrder(order._id, updates);
             if (saved) {
                 setOrders((prev) => prev.map((o) => (o._id === order._id ? saved : o)));
+                setInspectedOrder((prev) => (prev && prev._id === order._id ? saved : prev));
             }
         } catch (err) {
             setOrders((prev) => prev.map((o) => (o._id === order._id ? previous : o)));
@@ -432,6 +437,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
             const saved = await updateFloorOrder(order._id, { status: 'ORDERED' });
             if (saved) {
                 setOrders((prev) => prev.map((o) => (o._id === order._id ? saved : o)));
+                setInspectedOrder((prev) => (prev && prev._id === order._id ? saved : prev));
             }
             showToast(`Reopened "${order.item_name}" to Ordered`, 'success');
         } catch (err) {
@@ -805,6 +811,14 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                 {/* Full Order & History Detail Drawer */}
                 <FloorOrderDetailDrawer
                     order={inspectedOrder}
+                    vendorOptions={vendorSuggestions}
+                    onUpdateVendor={async (target, nextVendor) => {
+                        await handlePatchOrder(target, { vendor_name: nextVendor });
+                        showToast(
+                            `Updated "${target.item_name}" vendor to ${normalizeVendorName(nextVendor)}`,
+                            'success',
+                        );
+                    }}
                     onClose={() => setInspectedOrder(null)}
                     onRequestComplete={(target) => setOrdersToComplete([target])}
                     onReopenToOrdered={(target) => void handleReopenToOrdered(target)}
