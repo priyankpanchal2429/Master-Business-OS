@@ -1,4 +1,6 @@
 import api from '../../services/api';
+import { formatDdMmmYyyy } from '../../utils/dateUtils';
+import { buildWhatsAppChatUrl } from '../../utils/whatsappPdfShare';
 import { extractApiErrorMessage } from '../dashboard/vehicleInsurance.service';
 import {
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
@@ -154,6 +156,62 @@ export function collectFloorVendorOptions(
         }
     }
     return Array.from(deduped.values()).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Formats an organized multi-item Floor Order requirement message ready to share in WhatsApp.
+ */
+export function buildVendorWhatsAppOrderMessage(
+    vendorName: string,
+    orders: FloorOrder[],
+    date: Date = new Date()
+): string {
+    const cleanVendor = normalizeVendorName(vendorName);
+    const formattedDate = formatDdMmmYyyy(date);
+    const totalQty = orders.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+
+    const lines: string[] = [
+        '*RAJESH ENGINEERING*',
+        `Floor Requirement · ${formattedDate}`,
+        `*Vendor:* ${cleanVendor}`,
+        '',
+    ];
+
+    orders.forEach((order, index) => {
+        const itemName = (order.item_name || '').trim() || formatModelAndSize(order);
+        const spec = formatModelAndSize(order);
+        const showSpec = spec !== '-' && spec.toLowerCase() !== itemName.toLowerCase();
+        const cleanNote = (order.notes || '').trim();
+        const qty = Math.max(1, Number(order.quantity) || 1);
+
+        lines.push(`${index + 1}. *${itemName}*`);
+        if (showSpec) {
+            lines.push(`   Model/Size: ${spec}`);
+        }
+        lines.push(`   Qty: *${qty}*`);
+        if (cleanNote) {
+            lines.push(`   Note: ${cleanNote}`);
+        }
+        lines.push('');
+    });
+
+    const itemLabel = orders.length === 1 ? 'item' : 'items';
+    lines.push(`*Total:* ${orders.length} ${itemLabel} · Total Qty: *${totalQty}*`);
+    lines.push('Please confirm stock & dispatch.');
+
+    return lines.join('\n');
+}
+
+/**
+ * Builds a pre-filled WhatsApp wa.me URL containing the formatted vendor floor-order message.
+ */
+export function buildVendorWhatsAppOrderUrl(
+    vendorName: string,
+    orders: FloorOrder[],
+    phone?: string | null,
+    date: Date = new Date()
+): string {
+    return buildWhatsAppChatUrl(buildVendorWhatsAppOrderMessage(vendorName, orders, date), phone);
 }
 
 export function formatModelAndSize(item: { model_number?: string; size?: string }): string {

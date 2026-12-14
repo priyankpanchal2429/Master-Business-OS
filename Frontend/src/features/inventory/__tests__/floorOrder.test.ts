@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
     FloorOrder,
+    buildVendorWhatsAppOrderMessage,
+    buildVendorWhatsAppOrderUrl,
     collectFloorVendorOptions,
     formatFloorOrderTimestamp,
     formatItemSpec,
@@ -157,5 +159,57 @@ describe('floorOrder helpers & A4 PDF builder', () => {
                 'Rajendra Pulley'
             ])
         ).toEqual(['patel bearing corporation', 'Rajendra Pulley', 'Swastik Steel']);
+    });
+
+    it('formats clean organized WhatsApp floor order message and builds chat url', () => {
+        const msg = buildVendorWhatsAppOrderMessage(
+            'Patel Bearing Corporation',
+            [
+                makeOrder({
+                    _id: 'o1',
+                    item_name: 'Pillow Block Bearing',
+                    model_number: 'UCP 208',
+                    size: '40mm',
+                    quantity: 5,
+                    notes: 'Urgent',
+                }),
+                makeOrder({
+                    _id: 'o2',
+                    item_name: 'UCP 210',
+                    model_number: 'UCP 210',
+                    size: '',
+                    quantity: 4,
+                    notes: '',
+                }),
+            ],
+            new Date(2026, 11, 14),
+        );
+
+        expect(msg).toBe(
+            [
+                '*RAJESH ENGINEERING*',
+                'Floor Requirement · 14-Dec-2026',
+                '*Vendor:* Patel Bearing Corporation',
+                '',
+                '1. *Pillow Block Bearing*',
+                '   Model/Size: UCP 208 / 40mm',
+                '   Qty: *5*',
+                '   Note: Urgent',
+                '',
+                '2. *UCP 210*',
+                '   Qty: *4*',
+                '',
+                '*Total:* 2 items · Total Qty: *9*',
+                'Please confirm stock & dispatch.',
+            ].join('\n'),
+        );
+
+        const waUrl = buildVendorWhatsAppOrderUrl(
+            'Patel Bearing Corporation',
+            [makeOrder({ quantity: 5 })],
+            '98251 44012',
+            new Date(2026, 11, 14),
+        );
+        expect(waUrl.startsWith('https://wa.me/919825144012?text=')).toBe(true);
     });
 });

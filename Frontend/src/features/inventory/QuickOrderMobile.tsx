@@ -5,11 +5,13 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { applyThemePreference, getInitialDarkMode } from '../../utils/theme';
+import { buildWhatsAppChatUrl, openWhatsAppChatUrl } from '../../utils/whatsappPdfShare';
 import {
     CatalogSearchItem,
     FloorOrder,
     FloorOrderCreateInput,
     QUICK_ORDER_CATALOG_SNAPSHOT_KEY,
+    buildVendorWhatsAppOrderMessage,
     collectFloorVendorOptions,
     extractApiErrorMessage,
     formatModelAndSize,
@@ -369,19 +371,60 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         [cart]
     );
 
-    const handleSharePendingVendorPdf = async (vendorName: string, orders: FloorOrder[]) => {
-        try {
-            const { shareOrDownloadVendorPdf } = await import('./purchaseOrderPdf');
-            const res = await shareOrDownloadVendorPdf(vendorName, orders);
-            if (res.mode === 'shared') {
-                showToast(`Shared ${res.summary.filename}`, 'success');
-            } else if (res.mode === 'downloaded') {
-                showToast(`Saved ${res.summary.filename}`, 'success');
-            }
-        } catch (err) {
-            showToast(extractApiErrorMessage(err, 'Failed to export vendor PDF'), 'error');
+    const resolveVendorPhone = useCallback(
+        (vendorName: string): string | undefined => {
+            const target = normalizeVendorName(vendorName).toLowerCase();
+            return registeredVendors.find(
+                v => v.name && v.name.trim().toLowerCase() === target
+            )?.phone;
+        },
+        [registeredVendors]
+    );
+
+    const copyTextFallback = useCallback(async (text: string): Promise<boolean> => {
+        if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+            return false;
         }
-    };
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
+        }
+    }, []);
+
+    const handleCopyPendingVendorMessage = useCallback(
+        async (vendorName: string, orders: FloorOrder[]) => {
+            const message = buildVendorWhatsAppOrderMessage(vendorName, orders);
+            const copied = await copyTextFallback(message);
+            showToast(
+                copied
+                    ? `Copied ${normalizeVendorName(vendorName)} order text`
+                    : 'Unable to copy automatically',
+                copied ? 'success' : 'error'
+            );
+        },
+        [copyTextFallback, showToast]
+    );
+
+    const handleSendPendingVendorWhatsApp = useCallback(
+        async (vendorName: string, orders: FloorOrder[]) => {
+            const message = buildVendorWhatsAppOrderMessage(vendorName, orders);
+            const phone = resolveVendorPhone(vendorName);
+            const whatsappUrl = buildWhatsAppChatUrl(message, phone);
+            const opened = openWhatsAppChatUrl(whatsappUrl);
+            if (!opened) {
+                const copied = await copyTextFallback(message);
+                showToast(
+                    copied
+                        ? 'WhatsApp popup blocked — order text copied to clipboard'
+                        : 'Unable to open WhatsApp in this browser',
+                    copied ? 'info' : 'error'
+                );
+            }
+        },
+        [copyTextFallback, resolveVendorPhone, showToast]
+    );
 
     const setCatalogItemQuantity = (item: CatalogSearchItem, nextQty: number) => {
         const cleanQty = Math.max(1, Math.round(nextQty) || 1);
@@ -680,7 +723,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 vendorGroups={pendingVendorGroups}
                 itemImages={catalogImageMap}
                 onClose={() => setShowSyncedDrawer(false)}
-                onShareVendorPdf={handleSharePendingVendorPdf}
+                onSendVendorWhatsApp={handleSendPendingVendorWhatsApp}
+                onCopyVendorMessage={handleCopyPendingVendorMessage}
                 onOrderUpdated={handlePendingOrderUpdated}
                 onOrderDeleted={handlePendingOrderDeleted}
             />
@@ -1664,7 +1708,8 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         totalPendingCount={recentOrders.length}
                         vendorGroups={pendingVendorGroups}
                         itemImages={catalogImageMap}
-                        onShareVendorPdf={handleSharePendingVendorPdf}
+                        onSendVendorWhatsApp={handleSendPendingVendorWhatsApp}
+                        onCopyVendorMessage={handleCopyPendingVendorMessage}
                         onOrderUpdated={handlePendingOrderUpdated}
                         onOrderDeleted={handlePendingOrderDeleted}
                     />

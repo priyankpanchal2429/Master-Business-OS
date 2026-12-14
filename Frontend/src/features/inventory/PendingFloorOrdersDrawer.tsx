@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RiFileCopyLine, RiWhatsappLine } from '@remixicon/react';
 import { Icons } from '../../components/Icons';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
@@ -17,7 +18,8 @@ interface PendingFloorOrdersDrawerProps {
     itemImages?: Record<string, string>;
     standalone?: boolean;
     onClose?: () => void;
-    onShareVendorPdf: (vendorName: string, orders: FloorOrder[]) => void;
+    onSendVendorWhatsApp: (vendorName: string, orders: FloorOrder[]) => void;
+    onCopyVendorMessage?: (vendorName: string, orders: FloorOrder[]) => void;
     onOrderUpdated: (updated: FloorOrder) => void;
     onOrderDeleted: (orderId: string) => void;
 }
@@ -37,7 +39,8 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
     itemImages = {},
     standalone = false,
     onClose,
-    onShareVendorPdf,
+    onSendVendorWhatsApp,
+    onCopyVendorMessage,
     onOrderUpdated,
     onOrderDeleted
 }) => {
@@ -168,14 +171,27 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                 </div>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => onShareVendorPdf(group.vendorName, group.orders)}
-                                className="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
-                            >
-                                <Icons.Download className="w-3.5 h-3.5" />
-                                <span>Share PDF</span>
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                {onCopyVendorMessage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onCopyVendorMessage(group.vendorName, group.orders)}
+                                        aria-label={`Copy WhatsApp order message for ${group.vendorName}`}
+                                        title="Copy order text"
+                                        className="w-8 h-8 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover inline-flex items-center justify-center active:scale-95 transition-all"
+                                    >
+                                        <RiFileCopyLine className="w-4 h-4" aria-hidden />
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => onSendVendorWhatsApp(group.vendorName, group.orders)}
+                                    className="px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/60 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+                                >
+                                    <RiWhatsappLine className="w-3.5 h-3.5" aria-hidden />
+                                    <span>WhatsApp</span>
+                                </button>
+                            </div>
                         </div>
 
                         {/* Model-Only Pending Item Rows with Thumbnails */}
