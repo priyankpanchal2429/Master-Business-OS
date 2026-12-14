@@ -177,6 +177,7 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
             <Table
                 aria-label={`Floor orders for ${group.vendorName}`}
                 size="sm"
+                selectionMode="none"
                 onRowAction={(key) => {
                     const target = group.orders.find((o) => o._id === String(key));
                     if (target && editingOrderId !== target._id) {
@@ -185,8 +186,9 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                 }}
             >
                 <TableHeader>
-                    <TableColumn className="w-10">
+                    <TableColumn id="select" className="w-10">
                         <Checkbox
+                            slot={null}
                             aria-label={`Select all orders for ${group.vendorName}`}
                             isSelected={allChecked}
                             isIndeterminate={someChecked}
@@ -194,13 +196,13 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                             size="sm"
                         />
                     </TableColumn>
-                    <TableColumn isRowHeader>Item name</TableColumn>
-                    <TableColumn>Model / size</TableColumn>
-                    <TableColumn>Vendor</TableColumn>
-                    <TableColumn className="text-center">Qty</TableColumn>
-                    <TableColumn>Notes</TableColumn>
-                    <TableColumn>Status</TableColumn>
-                    <TableColumn className="text-end">Actions</TableColumn>
+                    <TableColumn id="item" isRowHeader>Item name</TableColumn>
+                    <TableColumn id="spec">Model / size</TableColumn>
+                    <TableColumn id="vendor">Vendor</TableColumn>
+                    <TableColumn id="qty" className="text-center">Qty</TableColumn>
+                    <TableColumn id="notes">Notes</TableColumn>
+                    <TableColumn id="status">Status</TableColumn>
+                    <TableColumn id="actions" className="text-end">Actions</TableColumn>
                 </TableHeader>
                 <TableBody>
                     {group.orders.map((order) => {
@@ -221,6 +223,7 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                             >
                                 <TableCell className="w-10" onClick={(e) => e.stopPropagation()}>
                                     <Checkbox
+                                        slot={null}
                                         aria-label={`Select ${order.item_name}`}
                                         isSelected={isSelected}
                                         onChange={() => onToggleSelectOrder(order._id)}

@@ -260,14 +260,16 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                 <Table
                     aria-label="Completed floor orders history"
                     size="sm"
+                    selectionMode="none"
                     onRowAction={(key) => {
                         const found = orders.find((o) => o._id === String(key));
                         if (found) onInspect(found);
                     }}
                 >
                     <TableHeader>
-                        <TableColumn className="w-10">
+                        <TableColumn id="select" className="w-10">
                             <Checkbox
+                                slot={null}
                                 aria-label="Select all visible history orders"
                                 isSelected={allPageSelected}
                                 isIndeterminate={somePageSelected}
@@ -282,6 +284,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                             return (
                                 <TableColumn
                                     key={header.id}
+                                    id={header.id}
                                     isRowHeader={header.id === 'item'}
                                     className={cx(isActions && 'text-end')}
                                 >
@@ -325,6 +328,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                                         className="w-10"
                                     >
                                         <Checkbox
+                                            slot={null}
                                             aria-label={`Select ${row.original.item_name}`}
                                             isSelected={isChecked}
                                             onChange={() => onToggleSelect(row.original._id)}

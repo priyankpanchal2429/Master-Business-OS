@@ -22,7 +22,7 @@ import { NumberField } from '@/components/base/number-field/number-field';
 import { SearchField } from '@/components/base/search-field/search-field';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { Skeleton } from '@/components/base/skeleton/skeleton';
-import { Tab, TabList, Tabs } from '@/components/base/tabs/tabs';
+import { Tab, TabList, TabPanel, Tabs } from '@/components/base/tabs/tabs';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { useToast } from '@/components/ui/Toast';
 import { cx } from '@/utils/cx';
@@ -618,7 +618,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             onSelectionChange={(key) =>
                                 setStatusFilter(String(key) as StatusTabKey)
                             }
-                            className="w-auto"
+                            className="w-auto gap-0"
                         >
                             <TabList aria-label="Floor order status tabs">
                                 <Tab id="PENDING" count={pendingCount}>
@@ -634,6 +634,10 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                     All
                                 </Tab>
                             </TabList>
+                            <TabPanel id="PENDING" />
+                            <TabPanel id="ORDERED" />
+                            <TabPanel id="COMPLETED" />
+                            <TabPanel id="ALL" />
                         </Tabs>
 
                         <div className="flex flex-wrap items-center gap-2.5">
