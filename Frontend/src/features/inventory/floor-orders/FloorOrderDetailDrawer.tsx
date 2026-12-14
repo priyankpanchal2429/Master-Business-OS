@@ -106,10 +106,8 @@ export const FloorOrderDetailDrawer: React.FC<FloorOrderDetailDrawerProps> = ({
                             title={order.item_name}
                             description={
                                 specLabel !== '-'
-                                    ? `Spec: ${specLabel}${order.sku ? ` · SKU: ${order.sku}` : ''}`
-                                    : order.sku
-                                      ? `SKU: ${order.sku}`
-                                      : 'Floor order item details'
+                                    ? `Spec: ${specLabel}`
+                                    : 'Floor order item details'
                             }
                         />
 

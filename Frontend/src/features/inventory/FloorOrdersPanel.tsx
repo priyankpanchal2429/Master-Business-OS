@@ -2,27 +2,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     RiAddLine,
     RiCheckDoubleLine,
-    RiCloseLine,
     RiDeleteBin6Line,
     RiErrorWarningLine,
     RiFileList3Line,
     RiHistoryLine,
-    RiInboxArchiveLine,
     RiRefreshLine,
-    RiTimeLine,
-    RiTruckLine,
 } from '@remixicon/react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { StatCards, type Stat } from '@/components/application/dashboard/stat-cards';
+import { Focusable } from 'react-aria-components';
 import { Button } from '@/components/base/buttons/button';
-import { Input, InputBase } from '@/components/base/input/input';
-import { Label } from '@/components/base/input/label';
 import { AlertDialog } from '@/components/base/modal/modal';
-import { NumberField } from '@/components/base/number-field/number-field';
 import { SearchField } from '@/components/base/search-field/search-field';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { Skeleton } from '@/components/base/skeleton/skeleton';
 import { Tab, TabList, TabPanel, Tabs } from '@/components/base/tabs/tabs';
+import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { useToast } from '@/components/ui/Toast';
 import { cx } from '@/utils/cx';
@@ -33,7 +27,6 @@ import {
     completeFloorOrders,
     deleteFloorOrder,
     extractApiErrorMessage,
-    formatModelAndSize,
     getFloorOrders,
     groupFloorOrdersByVendor,
     markVendorOrdersOrdered,
@@ -43,8 +36,11 @@ import {
     updateFloorOrder,
     type CompleteFloorOrderInput,
     type FloorOrder,
-    type FloorOrderStatus,
 } from './floorOrder.service';
+import {
+    AddFloorOrderModal,
+    type AddFloorOrderSubmitPayload,
+} from './floor-orders/AddFloorOrderModal';
 import { CompleteFloorOrderModal } from './floor-orders/CompleteFloorOrderModal';
 import { FloorOrderDetailDrawer } from './floor-orders/FloorOrderDetailDrawer';
 import { FloorOrderHistoryTable } from './floor-orders/FloorOrderHistoryTable';
@@ -61,8 +57,11 @@ type StatusTabKey = 'PENDING' | 'ORDERED' | 'COMPLETED' | 'ALL';
 
 const BOARDUI_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const ALL_VENDORS_KEY = '__ALL_VENDORS__';
-const CUSTOM_ITEM_KEY = '__CUSTOM_ITEM__';
 
+/**
+ * Minimal, compact BoardUI Floor Orders hub for managing vendor requests,
+ * PO PDF exports, arrival completion, and delivery history.
+ */
 export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     inventoryItems,
     vendors,
@@ -73,20 +72,15 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
 
     const [orders, setOrders] = useState<FloorOrder[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const [statusFilter, setStatusFilter] = useState<StatusTabKey>('PENDING');
     const [vendorFilter, setVendorFilter] = useState<string>('');
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Inline Web Add state
-    const [showAddRow, setShowAddRow] = useState(false);
-    const [selectedCatalogId, setSelectedCatalogId] = useState('');
-    const [newItemName, setNewItemName] = useState('');
-    const [newSpec, setNewSpec] = useState('');
-    const [newVendor, setNewVendor] = useState('');
-    const [newQty, setNewQty] = useState<number>(1);
-    const [newNotes, setNewNotes] = useState('');
+    // Modal-based Add order item state
+    const [showAddModal, setShowAddModal] = useState(false);
     const [addingItem, setAddingItem] = useState(false);
 
     // Qty editing & selection
@@ -102,9 +96,12 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
     const loadOrders = useCallback(
-        async (silent = false) => {
-            if (!silent) {
+        async (mode: 'initial' | 'manual' | 'silent' = 'initial') => {
+            if (mode === 'initial') {
                 setLoading(true);
+                setError(null);
+            } else if (mode === 'manual') {
+                setRefreshing(true);
                 setError(null);
             }
             try {
@@ -112,23 +109,21 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                 setOrders(allOrders);
                 onPendingCountChange?.(allOrders.filter((o) => o.status === 'PENDING').length);
             } catch (err) {
-                if (!silent) {
+                if (mode !== 'silent') {
                     setError(extractApiErrorMessage(err, 'Failed to load floor orders'));
                 }
             } finally {
-                if (!silent) {
-                    setLoading(false);
-                }
+                if (mode === 'initial') setLoading(false);
+                if (mode === 'manual') setRefreshing(false);
             }
         },
         [onPendingCountChange],
     );
 
     useEffect(() => {
-        void loadOrders();
+        void loadOrders('initial');
     }, [loadOrders]);
 
-    // Keep inspected order synced when state refreshes
     useEffect(() => {
         if (!inspectedOrder) return;
         const fresh = orders.find((o) => o._id === inspectedOrder._id);
@@ -139,16 +134,15 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         }
     }, [orders, inspectedOrder]);
 
-    // Live cross-device sync every 20s and on tab focus
     useEffect(() => {
         const handleFocusOrVisible = () => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-                void loadOrders(true);
+                void loadOrders('silent');
             }
         };
         const interval = setInterval(() => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-                void loadOrders(true);
+                void loadOrders('silent');
             }
         }, 20000);
         window.addEventListener('focus', handleFocusOrVisible);
@@ -208,72 +202,30 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         [orders],
     );
 
-    const { pendingCount, orderedCount, completedCount, activeQtyTotal, completedQtyTotal } =
-        useMemo(() => {
-            let pending = 0;
-            let ordered = 0;
-            let completed = 0;
-            let activeQty = 0;
-            let arrivedQty = 0;
-            for (const o of orders) {
-                const qty = Number(o.quantity) || 0;
-                if (o.status === 'PENDING') {
-                    pending++;
-                    activeQty += qty;
-                } else if (o.status === 'ORDERED') {
-                    ordered++;
-                    activeQty += qty;
-                } else if (o.status === 'COMPLETED') {
-                    completed++;
-                    arrivedQty +=
-                        typeof o.received_quantity === 'number' ? o.received_quantity : qty;
-                }
+    const { pendingCount, orderedCount, completedCount, activeQtyTotal } = useMemo(() => {
+        let pending = 0;
+        let ordered = 0;
+        let completed = 0;
+        let activeQty = 0;
+        for (const o of orders) {
+            const qty = Number(o.quantity) || 0;
+            if (o.status === 'PENDING') {
+                pending++;
+                activeQty += qty;
+            } else if (o.status === 'ORDERED') {
+                ordered++;
+                activeQty += qty;
+            } else if (o.status === 'COMPLETED') {
+                completed++;
             }
-            return {
-                pendingCount: pending,
-                orderedCount: ordered,
-                completedCount: completed,
-                activeQtyTotal: activeQty,
-                completedQtyTotal: arrivedQty,
-            };
-        }, [orders]);
-
-    const kpiStats = useMemo<Stat[]>(
-        () => [
-            {
-                icon: RiTimeLine,
-                label: 'Pending requests',
-                value: pendingCount.toLocaleString('en-IN'),
-                delta: pendingCount > 0 ? 'Needs PO' : 'All clear',
-                deltaColor: pendingCount > 0 ? 'rose' : 'neutral',
-            },
-            {
-                icon: RiTruckLine,
-                label: 'Ordered / in transit',
-                value: orderedCount.toLocaleString('en-IN'),
-                delta: orderedCount > 0 ? 'Awaiting arrival' : 'None open',
-                deltaColor: 'neutral',
-            },
-            {
-                icon: RiCheckDoubleLine,
-                label: 'Arrived / completed',
-                value: completedCount.toLocaleString('en-IN'),
-                delta:
-                    completedQtyTotal > 0
-                        ? `${completedQtyTotal.toLocaleString('en-IN')} units`
-                        : 'History',
-                deltaColor: completedCount > 0 ? 'lime' : 'neutral',
-            },
-            {
-                icon: RiInboxArchiveLine,
-                label: 'Active units',
-                value: activeQtyTotal.toLocaleString('en-IN'),
-                delta: 'Pending + Ordered',
-                deltaColor: 'neutral',
-            },
-        ],
-        [pendingCount, orderedCount, completedCount, completedQtyTotal, activeQtyTotal],
-    );
+        }
+        return {
+            pendingCount: pending,
+            orderedCount: ordered,
+            completedCount: completed,
+            activeQtyTotal: activeQty,
+        };
+    }, [orders]);
 
     const filteredOrders = useMemo(() => {
         const normQuery = normalizeSearchText(searchTerm);
@@ -305,48 +257,10 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
         [orders, selectedIds],
     );
 
-    const handleCatalogSelect = (catalogId: string) => {
-        const nextId = catalogId === CUSTOM_ITEM_KEY ? '' : catalogId;
-        setSelectedCatalogId(nextId);
-        const found = inventoryItems.find((i) => i._id === nextId);
-        if (found) {
-            setNewItemName(found.name);
-            setNewSpec(formatModelAndSize(found));
-            setNewVendor(found.vendor_name || '');
-        }
-    };
-
-    const handleCreateWebOrder = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const trimmedName = newItemName.trim();
-        if (!trimmedName) {
-            showToast('Item name is required', 'warning');
-            return;
-        }
-        const qty = Math.max(1, Math.round(Number(newQty) || 1));
+    const handleCreateOrder = async (payload: AddFloorOrderSubmitPayload) => {
         setAddingItem(true);
         try {
-            const matched = selectedCatalogId
-                ? inventoryItems.find((i) => i._id === selectedCatalogId)
-                : undefined;
-
-            const created = await submitFloorOrderBatch(
-                [
-                    {
-                        inventory_item_id: matched ? matched._id : null,
-                        item_name: trimmedName,
-                        sku: matched?.sku || '',
-                        model_number:
-                            matched?.model_number || (newSpec !== '-' ? newSpec.trim() : ''),
-                        size: matched?.size || '',
-                        vendor_name: normalizeVendorName(newVendor),
-                        quantity: qty,
-                        notes: newNotes.trim(),
-                    },
-                ],
-                'Web Dashboard',
-            );
-
+            const created = await submitFloorOrderBatch([payload], 'Web Dashboard');
             setOrders((prev) => {
                 const map = new Map(prev.map((o) => [o._id, o]));
                 for (const doc of created) {
@@ -354,14 +268,11 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                 }
                 return Array.from(map.values());
             });
-            setSelectedCatalogId('');
-            setNewItemName('');
-            setNewSpec('');
-            setNewVendor('');
-            setNewQty(1);
-            setNewNotes('');
-            setShowAddRow(false);
-            showToast(`Added "${trimmedName}" to Floor Orders`, 'success');
+            setShowAddModal(false);
+            if (statusFilter === 'COMPLETED') {
+                setStatusFilter('PENDING');
+            }
+            showToast(`Added "${payload.item_name}" to Floor Orders`, 'success');
         } catch (err) {
             showToast(extractApiErrorMessage(err, 'Failed to add floor order item'), 'error');
         } finally {
@@ -372,10 +283,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
     const handlePatchOrder = async (
         order: FloorOrder,
         updates: Partial<
-            Pick<
-                FloorOrder,
-                'quantity' | 'vendor_name' | 'notes' | 'item_name' | 'status'
-            >
+            Pick<FloorOrder, 'quantity' | 'vendor_name' | 'notes' | 'item_name' | 'status'>
         >,
     ) => {
         const previous = order;
@@ -601,18 +509,10 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
 
     return (
         <DirectionProvider locale="en-IN">
-            <div className="flex min-h-0 flex-1 flex-col bg-background-full">
-                <datalist id="floor-order-vendor-list">
-                    {vendorSuggestions.map((v) => (
-                        <option key={v} value={v} />
-                    ))}
-                </datalist>
-
-                {/* Top Summary + Status Tabs + Toolbar */}
-                <div className="flex flex-col gap-4 border-b border-separator-border bg-background-primary-default p-5">
-                    <StatCards variant="plain" columns={4} stats={kpiStats} />
-
-                    <div className="flex flex-col justify-between gap-3 pt-1 lg:flex-row lg:items-center">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-2xl bg-background-primary-default">
+                {/* Compact Single-Row Toolbar */}
+                <div className="flex flex-col justify-between gap-3 border-b border-separator-border px-5 py-3 lg:flex-row lg:items-center">
+                    <div className="flex flex-wrap items-center gap-4">
                         <Tabs
                             selectedKey={statusFilter}
                             onSelectionChange={(key) =>
@@ -620,7 +520,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             }
                             className="w-auto gap-0"
                         >
-                            <TabList aria-label="Floor order status tabs">
+                            <TabList aria-label="Floor order status tabs" className="w-auto border-b-0">
                                 <Tab id="PENDING" count={pendingCount}>
                                     Pending
                                 </Tab>
@@ -640,61 +540,73 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             <TabPanel id="ALL" />
                         </Tabs>
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <SearchField
-                                size="small"
-                                aria-label="Search floor orders"
-                                placeholder="Filter item, bearing, vendor, note..."
-                                value={searchTerm}
-                                onChange={setSearchTerm}
-                                className="w-full sm:w-64"
-                            />
+                        {activeQtyTotal > 0 && (
+                            <span className="hidden text-caption-1-regular text-text-tertiary tabular-nums xl:inline">
+                                {activeQtyTotal.toLocaleString('en-IN')} active units
+                            </span>
+                        )}
+                    </div>
 
-                            <Select
-                                size="sm"
-                                aria-label="Filter by vendor"
-                                selectedKey={vendorFilter || ALL_VENDORS_KEY}
-                                onSelectionChange={(key) => {
-                                    const next = String(key);
-                                    setVendorFilter(next === ALL_VENDORS_KEY ? '' : next);
-                                }}
-                                triggerClassName="min-w-[150px]"
-                            >
-                                <SelectItem id={ALL_VENDORS_KEY}>All vendors</SelectItem>
-                                {vendorFilterOptions.map((v) => (
-                                    <SelectItem key={v} id={v}>
-                                        {v}
-                                    </SelectItem>
-                                ))}
-                            </Select>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SearchField
+                            size="small"
+                            aria-label="Search floor orders"
+                            placeholder="Search orders"
+                            value={searchTerm}
+                            onChange={setSearchTerm}
+                            className="w-full sm:w-52"
+                        />
 
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="small"
-                                leadingIcon={RiRefreshLine}
-                                onClick={() => void loadOrders()}
-                            >
-                                Refresh
-                            </Button>
+                        <Select
+                            size="sm"
+                            aria-label="Filter by vendor"
+                            selectedKey={vendorFilter || ALL_VENDORS_KEY}
+                            onSelectionChange={(key) => {
+                                const next = String(key);
+                                setVendorFilter(next === ALL_VENDORS_KEY ? '' : next);
+                            }}
+                            triggerClassName="min-w-[140px]"
+                        >
+                            <SelectItem id={ALL_VENDORS_KEY}>All vendors</SelectItem>
+                            {vendorFilterOptions.map((v) => (
+                                <SelectItem key={v} id={v}>
+                                    {v}
+                                </SelectItem>
+                            ))}
+                        </Select>
 
-                            <Button
-                                type="button"
-                                size="small"
-                                leadingIcon={showAddRow ? RiCloseLine : RiAddLine}
-                                onClick={() => setShowAddRow((prev) => !prev)}
-                            >
-                                {showAddRow ? 'Close' : 'Add order item'}
-                            </Button>
-                        </div>
+                        <TooltipTrigger delay={200}>
+                            <Focusable>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="small"
+                                    iconOnly
+                                    leadingIcon={RiRefreshLine}
+                                    aria-label="Refresh floor orders"
+                                    onClick={() => void loadOrders('manual')}
+                                    className={cx(refreshing && '[&_svg]:animate-spin')}
+                                />
+                            </Focusable>
+                            <Tooltip size="sm">Refresh</Tooltip>
+                        </TooltipTrigger>
+
+                        <Button
+                            type="button"
+                            size="small"
+                            leadingIcon={RiAddLine}
+                            onClick={() => setShowAddModal(true)}
+                        >
+                            Add item
+                        </Button>
                     </div>
                 </div>
 
                 {/* Contextual Bulk Selection Bar */}
                 {selectedIds.size > 0 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-5 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-5 py-2.5">
                         <div className="flex items-center gap-3">
-                            <span className="text-body-medium text-text-primary tabular-nums">
+                            <span className="text-body-2-medium text-text-primary tabular-nums">
                                 {selectedIds.size}{' '}
                                 {selectedIds.size === 1 ? 'item' : 'items'} selected
                             </span>
@@ -702,13 +614,18 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                 <Button
                                     type="button"
                                     size="xs"
-                                    variant="ghost"
+                                    variant="secondary"
                                     onClick={selectAllVisible}
                                 >
-                                    Select all visible ({filteredOrders.length})
+                                    Select all ({filteredOrders.length})
                                 </Button>
                             )}
-                            <Button type="button" size="xs" variant="ghost" onClick={clearSelection}>
+                            <Button
+                                type="button"
+                                size="xs"
+                                variant="secondary"
+                                onClick={clearSelection}
+                            >
                                 Clear
                             </Button>
                         </div>
@@ -716,7 +633,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             {selectedCompletableOrders.length > 0 && (
                                 <Button
                                     type="button"
-                                    size="small"
+                                    size="xs"
                                     leadingIcon={RiCheckDoubleLine}
                                     onClick={() => setOrdersToComplete(selectedCompletableOrders)}
                                 >
@@ -725,7 +642,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             )}
                             <Button
                                 type="button"
-                                size="small"
+                                size="xs"
                                 variant="danger"
                                 leadingIcon={RiDeleteBin6Line}
                                 onClick={() => setShowBulkDeleteConfirm(true)}
@@ -736,92 +653,10 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                     </div>
                 )}
 
-                {/* Inline Quick Add Form */}
-                {showAddRow && (
-                    <form
-                        onSubmit={handleCreateWebOrder}
-                        className="grid grid-cols-1 items-end gap-3 border-b border-separator-border bg-background-secondary-default p-4 md:grid-cols-12"
-                    >
-                        <div className="md:col-span-3">
-                            <Select
-                                size="sm"
-                                label="Catalog item (optional)"
-                                selectedKey={selectedCatalogId || CUSTOM_ITEM_KEY}
-                                onSelectionChange={(key) => handleCatalogSelect(String(key))}
-                            >
-                                <SelectItem id={CUSTOM_ITEM_KEY}>
-                                    Custom / Manual item
-                                </SelectItem>
-                                {inventoryItems.map((item) => (
-                                    <SelectItem key={item._id} id={item._id}>
-                                        {`${item.name}${item.model_number ? ` (${item.model_number})` : ''} — ${item.vendor_name || 'No vendor'}`}
-                                    </SelectItem>
-                                ))}
-                            </Select>
-                        </div>
-
-                        <div className="md:col-span-3">
-                            <Input
-                                size="small"
-                                label="Item name"
-                                isRequired
-                                placeholder="e.g. Pillow Block Bearing UCP 208"
-                                value={newItemName}
-                                onChange={setNewItemName}
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-1 md:col-span-2">
-                            <Label>Vendor name</Label>
-                            <InputBase
-                                size="small"
-                                aria-label="Vendor name"
-                                placeholder="Supplier / Vendor"
-                                list="floor-order-vendor-list"
-                                value={newVendor}
-                                onChange={(e) => setNewVendor(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="md:col-span-1">
-                            <NumberField
-                                size="small"
-                                label="Qty"
-                                minValue={1}
-                                value={newQty}
-                                onChange={(val) =>
-                                    setNewQty(Number.isFinite(val) ? Math.max(1, val) : 1)
-                                }
-                            />
-                        </div>
-
-                        <div className="md:col-span-2">
-                            <Input
-                                size="small"
-                                label="Notes"
-                                placeholder="Machine / urgent note"
-                                value={newNotes}
-                                onChange={setNewNotes}
-                            />
-                        </div>
-
-                        <div className="md:col-span-1">
-                            <Button
-                                type="submit"
-                                size="small"
-                                disabled={addingItem}
-                                className="w-full"
-                            >
-                                {addingItem ? 'Saving...' : 'Save'}
-                            </Button>
-                        </div>
-                    </form>
-                )}
-
                 {/* Main Content */}
-                <div className="flex-1 overflow-y-auto p-5">
+                <div className="flex-1 overflow-y-auto bg-background-full p-4 sm:p-5">
                     {error ? (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-10 text-center">
+                        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-10 text-center">
                             <span className="flex size-11 items-center justify-center rounded-full bg-notification-error-background text-notification-error-foreground">
                                 <RiErrorWarningLine className="size-5" aria-hidden />
                             </span>
@@ -835,7 +670,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                 type="button"
                                 size="small"
                                 leadingIcon={RiRefreshLine}
-                                onClick={() => void loadOrders()}
+                                onClick={() => void loadOrders('manual')}
                             >
                                 Retry
                             </Button>
@@ -845,20 +680,20 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                             {[1, 2].map((i) => (
                                 <div
                                     key={i}
-                                    className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-5"
+                                    className="flex flex-col gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-4"
                                 >
                                     <Skeleton className="h-6 w-48" />
-                                    <Skeleton className="h-24 w-full" />
+                                    <Skeleton className="h-20 w-full" />
                                 </div>
                             ))}
                         </div>
                     ) : filteredOrders.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-12 text-center">
-                            <span className="flex size-12 items-center justify-center rounded-full bg-background-secondary-default text-foreground-icon-secondary">
+                        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-10 text-center">
+                            <span className="flex size-11 items-center justify-center rounded-full bg-background-secondary-default text-foreground-icon-secondary">
                                 {statusFilter === 'COMPLETED' ? (
-                                    <RiHistoryLine className="size-6" aria-hidden />
+                                    <RiHistoryLine className="size-5" aria-hidden />
                                 ) : (
-                                    <RiFileList3Line className="size-6" aria-hidden />
+                                    <RiFileList3Line className="size-5" aria-hidden />
                                 )}
                             </span>
                             <div className="flex max-w-md flex-col gap-1">
@@ -873,8 +708,8 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                 </h3>
                                 <p className="text-body-2-regular text-text-secondary">
                                     {statusFilter === 'COMPLETED'
-                                        ? 'When ordered items arrive and are marked completed, their full delivery history appears here.'
-                                        : 'Requests sent from Quick Order or added above appear here grouped by vendor.'}
+                                        ? 'Marked arrivals and delivery notes appear here.'
+                                        : 'Requests from Quick Order or added here appear grouped by vendor.'}
                                 </p>
                             </div>
                             {statusFilter !== 'COMPLETED' && (
@@ -882,9 +717,9 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                     type="button"
                                     size="small"
                                     leadingIcon={RiAddLine}
-                                    onClick={() => setShowAddRow(true)}
+                                    onClick={() => setShowAddModal(true)}
                                 >
-                                    Add order item
+                                    Add item
                                 </Button>
                             )}
                         </div>
@@ -904,11 +739,11 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                               opacity: 1,
                                               scale: 1,
                                               filter: 'blur(0px)',
-                                              transition: { duration: 0.22, ease: BOARDUI_EASE },
+                                              transition: { duration: 0.2, ease: BOARDUI_EASE },
                                           }
                                 }
                                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                                className={cx('flex flex-col gap-5 transform-gpu')}
+                                className={cx('flex flex-col gap-4 transform-gpu')}
                             >
                                 {statusFilter === 'COMPLETED' ? (
                                     <FloorOrderHistoryTable
@@ -948,6 +783,16 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                         </AnimatePresence>
                     )}
                 </div>
+
+                {/* Focused Add Item Modal */}
+                <AddFloorOrderModal
+                    isOpen={showAddModal}
+                    isSubmitting={addingItem}
+                    inventoryItems={inventoryItems}
+                    vendorSuggestions={vendorSuggestions}
+                    onClose={() => setShowAddModal(false)}
+                    onSubmit={handleCreateOrder}
+                />
 
                 {/* Arrival Confirmation Modal */}
                 <CompleteFloorOrderModal

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Chip, type ChipColor } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
+import { cx } from '@/utils/cx';
 import type { FloorOrderStatus } from '../floorOrder.service';
 
 const STATUS_DISPLAY: Record<
@@ -21,7 +22,7 @@ interface FloorOrderStatusChipProps {
 export const FloorOrderStatusChip: React.FC<FloorOrderStatusChipProps> = ({ status, className }) => {
     const config = STATUS_DISPLAY[status] ?? STATUS_DISPLAY.PENDING;
     return (
-        <Chip variant="caption" color={config.chipColor} className={className}>
+        <Chip variant="caption" color={config.chipColor} className={cx('gap-1.5', className)}>
             <StatusDot color={config.dotColor} halo={false} />
             <span>{config.label}</span>
         </Chip>

@@ -97,7 +97,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                                 {row.original.item_name}
                             </span>
                             <span className="truncate text-caption-1-regular text-text-secondary">
-                                {spec !== '-' ? spec : row.original.sku || 'Standard item'}
+                                {spec !== '-' ? spec : 'Standard item'}
                             </span>
                         </div>
                     );
@@ -190,7 +190,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                             <Focusable>
                                 <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="secondary"
                                     size="xs"
                                     iconOnly
                                     leadingIcon={RiEyeLine}
@@ -204,7 +204,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                             <Focusable>
                                 <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="secondary"
                                     size="xs"
                                     iconOnly
                                     leadingIcon={RiDeleteBin6Line}
@@ -239,8 +239,17 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
     const somePageSelected =
         pageOrders.some((o) => selectedIds.has(o._id)) && !allPageSelected;
 
+    const colWidths: Record<string, string> = {
+        item: 'w-[28%]',
+        vendor: 'w-[18%]',
+        quantity: 'w-32',
+        completedAt: 'w-44',
+        status: 'w-[18%]',
+        actions: 'w-24 text-end',
+    };
+
     return (
-        <div className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-4">
             <div className="flex items-center justify-between gap-2 px-1">
                 <div className="flex items-center gap-2">
                     <RiHistoryLine className="size-4 text-foreground-icon-secondary" aria-hidden />
@@ -261,6 +270,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                     aria-label="Completed floor orders history"
                     size="sm"
                     selectionMode="none"
+                    className="min-w-[860px] table-fixed"
                     onRowAction={(key) => {
                         const found = orders.find((o) => o._id === String(key));
                         if (found) onInspect(found);
@@ -286,7 +296,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                                     key={header.id}
                                     id={header.id}
                                     isRowHeader={header.id === 'item'}
-                                    className={cx(isActions && 'text-end')}
+                                    className={cx(colWidths[header.id], isActions && 'text-end')}
                                 >
                                     {canSort ? (
                                         <button
@@ -300,6 +310,8 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                                             )}
                                             <SortChevron dir={sorted} />
                                         </button>
+                                    ) : isActions ? (
+                                        <span className="block text-end">Actions</span>
                                     ) : (
                                         flexRender(
                                             header.column.columnDef.header,
