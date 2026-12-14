@@ -1,14 +1,82 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Icons } from '../../components/Icons';
-import { getSheets, deleteSheet, ICustomerPartsSheet } from '../../services/customerParts.service';
+import React, { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import {
+    RiAddLine,
+    RiDeleteBin6Line,
+    RiEditLine,
+    RiFileList3Line,
+    RiMore2Fill,
+    RiPhoneLine,
+    RiPrinterLine,
+} from '@remixicon/react';
+import { Focusable } from 'react-aria-components';
+import { Icons } from '@/components/Icons';
+import { Chip } from '@/components/base/badges/chip';
+import { Button as BoardButton } from '@/components/base/buttons/button';
+import {
+    Dropdown,
+    DropdownGroup,
+    DropdownItem,
+    DropdownPopover,
+    DropdownTrigger,
+} from '@/components/base/dropdown/dropdown';
+import { Pagination } from '@/components/base/pagination/pagination';
+import { SearchField } from '@/components/base/search-field/search-field';
+import { Select, SelectItem } from '@/components/base/select/select';
+import { Skeleton } from '@/components/base/skeleton/skeleton';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableColumn,
+    TableHeader,
+    TableRow,
+} from '@/components/base/table/table';
+import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
+import { DirectionProvider } from '@/components/foundations/direction/direction';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useToast } from '@/components/ui/Toast';
+import { deleteSheet, getSheets, ICustomerPartsSheet } from '@/services/customerParts.service';
 import { CustomerPartsForm } from './CustomerPartsForm';
 import { CustomerPartsPrintView } from './CustomerPartsPrintView';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { Button } from '../../components/ui/Button';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { useToast } from '../../components/ui/Toast';
 
+type SortOrder = 'newest' | 'oldest' | 'customer_asc' | 'customer_desc';
+
+type IconComponent = ComponentType<{
+    className?: string;
+    'aria-hidden'?: boolean | 'true' | 'false';
+}>;
+
+const PAGE_SIZE = 10;
+
+function RowIconAction({
+    icon,
+    label,
+    onClick,
+}: {
+    icon: IconComponent;
+    label: string;
+    onClick: () => void;
+}) {
+    return (
+        <TooltipTrigger delay={200}>
+            <Focusable>
+                <BoardButton
+                    variant="secondary"
+                    size="small"
+                    iconOnly
+                    leadingIcon={icon}
+                    aria-label={label}
+                    onClick={onClick}
+                />
+            </Focusable>
+            <Tooltip size="sm">{label}</Tooltip>
+        </TooltipTrigger>
+    );
+}
+
+/** Workshop Job Cards hub aligned with BoardUI and the shared Master-Business-OS page shell. */
 export const CustomerPartsHub: React.FC = () => {
     const { showToast } = useToast();
     const [sheets, setSheets] = useState<ICustomerPartsSheet[]>([]);
@@ -17,30 +85,40 @@ export const CustomerPartsHub: React.FC = () => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [printSheet, setPrintSheet] = useState<ICustomerPartsSheet | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'customer_asc' | 'customer_desc'>('newest');
+    const [sortBy, setSortBy] = useState<SortOrder>('newest');
+    const [page, setPage] = useState(1);
     const [sheetToDelete, setSheetToDelete] = useState<ICustomerPartsSheet | null>(null);
 
-    const fetchSheets = async () => {
+    const fetchSheets = useCallback(async () => {
         try {
             setLoading(true);
-            const data = await getSheets();
-            setSheets(data || []);
+            const raw = (await getSheets()) as
+                | ICustomerPartsSheet[]
+                | { data?: ICustomerPartsSheet[] }
+                | null
+                | undefined;
+            const list = Array.isArray(raw)
+                ? raw
+                : Array.isArray(raw?.data)
+                  ? raw.data
+                  : [];
+            setSheets(list);
         } catch (error) {
             console.error('Error fetching job cards:', error);
             showToast('Failed to load job cards', 'error');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
     useEffect(() => {
-        fetchSheets();
-    }, []);
+        void fetchSheets();
+    }, [fetchSheets]);
 
     const handleDelete = async (id: string) => {
         try {
             await deleteSheet(id);
-            setSheets(prev => prev.filter(s => s._id !== id));
+            setSheets((prev) => prev.filter((s) => s._id !== id));
             setSheetToDelete(null);
             showToast('Job card deleted successfully', 'success');
         } catch (error) {
@@ -62,64 +140,47 @@ export const CustomerPartsHub: React.FC = () => {
     const handleFormSubmit = () => {
         setIsFormOpen(false);
         setActiveSheet(null);
-        fetchSheets();
+        void fetchSheets();
     };
 
     const handlePrint = (sheet: ICustomerPartsSheet, computedJobCardNo?: string) => {
         setPrintSheet({
             ...sheet,
-            job_card_no: sheet.job_card_no || computedJobCardNo
+            job_card_no: sheet.job_card_no || computedJobCardNo,
         });
     };
 
-    // ── Metric Calculations ──
-    const metrics = useMemo(() => {
-        const total = sheets.length;
-        const totalUnits = sheets.reduce((acc, s) => {
-            return acc + (s.parts || []).reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
-        }, 0);
-        const uniqueClients = new Set(
-            sheets.map(s => s.customer_name?.trim().toLowerCase()).filter(Boolean)
-        ).size;
-
-        const now = new Date();
-        const thisMonth = sheets.filter(s => {
-            if (!s.createdAt) return false;
-            const d = new Date(s.createdAt);
-            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-        }).length;
-
-        return { total, totalUnits, uniqueClients, thisMonth };
+    const refById = useMemo(() => {
+        const map = new Map<string, string>();
+        sheets.forEach((s, index) => {
+            if (!s._id) return;
+            const chronologicalIndex = sheets.length - index;
+            map.set(s._id, s.job_card_no || `REJOB${String(chronologicalIndex).padStart(3, '0')}`);
+        });
+        return map;
     }, [sheets]);
 
-    // ── Search & Filter Logic ──
     const filteredSheets = useMemo(() => {
-        const result = sheets.filter(s => {
-            if (!searchQuery.trim()) return true;
-            const q = searchQuery.toLowerCase().trim();
-            const customer = (s.customer_name || '').toLowerCase();
-            const location = (s.location_name || '').toLowerCase();
-            const contact = (s.contact_person || '').toLowerCase();
-            const phone = (s.phone_number || '').toLowerCase();
-            const machine = (s.machine_id?.name || '').toLowerCase();
-            const model = (s.model_id?.model_number || '').toLowerCase();
-            const refNo = (s.job_card_no || '').toLowerCase();
-
-            // Also check nested part names
-            const hasMatchingPart = (s.parts || []).some(p => 
-                (p.part_name || '').toLowerCase().includes(q) ||
-                (p.machine_name || '').toLowerCase().includes(q) ||
-                (p.model_name || '').toLowerCase().includes(q)
+        const q = searchQuery.toLowerCase().trim();
+        const result = sheets.filter((s) => {
+            if (!q) return true;
+            const refNo = ((s._id && refById.get(s._id)) || s.job_card_no || '').toLowerCase();
+            const hasMatchingPart = (s.parts || []).some(
+                (p) =>
+                    (p.part_name || '').toLowerCase().includes(q) ||
+                    (p.machine_name || '').toLowerCase().includes(q) ||
+                    (p.model_name || '').toLowerCase().includes(q),
             );
-
-            return customer.includes(q) ||
-                location.includes(q) ||
-                contact.includes(q) ||
-                phone.includes(q) ||
-                machine.includes(q) ||
-                model.includes(q) ||
+            return (
+                (s.customer_name || '').toLowerCase().includes(q) ||
+                (s.location_name || '').toLowerCase().includes(q) ||
+                (s.contact_person || '').toLowerCase().includes(q) ||
+                (s.phone_number || '').toLowerCase().includes(q) ||
+                (s.machine_id?.name || '').toLowerCase().includes(q) ||
+                (s.model_id?.model_number || '').toLowerCase().includes(q) ||
                 refNo.includes(q) ||
-                hasMatchingPart;
+                hasMatchingPart
+            );
         });
 
         return result.sort((a, b) => {
@@ -132,21 +193,25 @@ export const CustomerPartsHub: React.FC = () => {
             if (sortBy === 'customer_asc') {
                 return (a.customer_name || '').localeCompare(b.customer_name || '');
             }
-            if (sortBy === 'customer_desc') {
-                return (b.customer_name || '').localeCompare(a.customer_name || '');
-            }
-            return 0;
+            return (b.customer_name || '').localeCompare(a.customer_name || '');
         });
-    }, [sheets, searchQuery, sortBy]);
+    }, [refById, searchQuery, sheets, sortBy]);
 
-    // ── Conditional Views (Print Studio or Full-Page Form Builder) ──
+    const totalPages = Math.max(1, Math.ceil(filteredSheets.length / PAGE_SIZE));
+
+    useEffect(() => {
+        if (page > totalPages) {
+            setPage(1);
+        }
+    }, [page, totalPages]);
+
+    const pagedSheets = useMemo(() => {
+        const start = (page - 1) * PAGE_SIZE;
+        return filteredSheets.slice(start, start + PAGE_SIZE);
+    }, [filteredSheets, page]);
+
     if (printSheet) {
-        return (
-            <CustomerPartsPrintView 
-                sheet={printSheet} 
-                onClose={() => setPrintSheet(null)} 
-            />
-        );
+        return <CustomerPartsPrintView sheet={printSheet} onClose={() => setPrintSheet(null)} />;
     }
 
     if (isFormOpen) {
@@ -162,362 +227,344 @@ export const CustomerPartsHub: React.FC = () => {
         );
     }
 
+    const hasSearch = searchQuery.trim().length > 0;
+    const footerLabel = `Showing ${pagedSheets.length} of ${filteredSheets.length} ${
+        filteredSheets.length === 1 ? 'job card' : 'job cards'
+    }`;
+
     return (
-        <div className="h-full flex flex-col gap-6 relative font-['DM_Sans',sans-serif] pb-12">
-            {/* ── Page Header ── */}
-            <PageHeader
-                title="Job Cards"
-                subtitle="Create, track, and print workshop job cards and custom machinery parts requisitions."
-                actions={
-                    <Button 
-                        onClick={handleCreateNew}
-                        icon={<Icons.Plus className="w-4 h-4" />}
+        <DirectionProvider locale="en-US">
+            <div className="flex flex-col font-['DM_Sans',sans-serif]">
+                <PageHeader
+                    title="Job Cards"
+                    subtitle="Workshop job cards and parts requisitions."
+                    actions={
+                        <Button
+                            onClick={handleCreateNew}
+                            icon={<Icons.Plus className="w-4 h-4" />}
+                        >
+                            New Job Card
+                        </Button>
+                    }
+                />
+
+                <section
+                    aria-busy={loading || undefined}
+                    className="flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-sm"
+                >
+                    {/* Minimal Single-Row Toolbar */}
+                    <div className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
+                        <SearchField
+                            size="small"
+                            shape="rounded"
+                            aria-label="Search job cards"
+                            placeholder="Search customer, machine, or ref..."
+                            value={searchQuery}
+                            onChange={(next) => {
+                                setSearchQuery(next);
+                                setPage(1);
+                            }}
+                            className="w-full sm:w-80"
+                        />
+
+                        <div className="flex items-center justify-between gap-3 sm:justify-end">
+                            <span className="text-caption-1-medium text-text-secondary tabular-nums">
+                                {filteredSheets.length}{' '}
+                                {filteredSheets.length === 1 ? 'card' : 'cards'}
+                            </span>
+
+                            <Select
+                                size="sm"
+                                aria-label="Sort job cards"
+                                selectedKey={sortBy}
+                                onSelectionChange={(key) => {
+                                    const next = String(key) as SortOrder;
+                                    setSortBy(next);
+                                    setPage(1);
+                                }}
+                                triggerClassName="min-w-[144px]"
+                            >
+                                <SelectItem id="newest">Newest first</SelectItem>
+                                <SelectItem id="oldest">Oldest first</SelectItem>
+                                <SelectItem id="customer_asc">Customer (A–Z)</SelectItem>
+                                <SelectItem id="customer_desc">Customer (Z–A)</SelectItem>
+                            </Select>
+                        </div>
+                    </div>
+
+                    {/* Calm 5-Column BoardUI Table */}
+                    <Table
+                        aria-label="Workshop job cards"
+                        size="md"
+                        selectionMode="none"
+                        className="min-w-[700px]"
                     >
-                        New Job Card
-                    </Button>
-                }
-            />
+                        <TableHeader>
+                            <TableColumn id="customer" isRowHeader>
+                                Customer &amp; Ref
+                            </TableColumn>
+                            <TableColumn id="machine">Machine</TableColumn>
+                            <TableColumn id="items">Items</TableColumn>
+                            <TableColumn id="date">Date</TableColumn>
+                            <TableColumn id="actions" className="text-end">
+                                <span className="block text-end">Actions</span>
+                            </TableColumn>
+                        </TableHeader>
 
-            {/* ── Top Metrics Grid ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Total Cards */}
-                <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-sm transition-all flex items-center justify-between">
-                    <div>
-                        <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">
-                            Total Job Cards
-                        </p>
-                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-dark-text mt-1 tracking-tight">
-                            {metrics.total}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-1">
-                            All-time records
-                        </p>
-                    </div>
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/50 flex items-center justify-center shrink-0">
-                        <Icons.Grid className="w-6 h-6" />
-                    </div>
-                </div>
+                        <TableBody
+                            renderEmptyState={() => (
+                                <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                                    <div className="flex size-11 items-center justify-center rounded-xl border border-separator-border bg-background-secondary-default text-foreground-icon-tertiary">
+                                        <RiFileList3Line className="size-5" aria-hidden />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-headline-medium text-text-primary">
+                                            {hasSearch ? 'No matching job cards' : 'No job cards yet'}
+                                        </p>
+                                        <p className="max-w-sm text-body-regular text-text-secondary">
+                                            {hasSearch
+                                                ? `No records matched "${searchQuery}". Try another keyword.`
+                                                : 'Create a workshop job card to track parts requisitions and print sheets.'}
+                                        </p>
+                                    </div>
+                                    {hasSearch ? (
+                                        <BoardButton
+                                            variant="secondary"
+                                            size="small"
+                                            onClick={() => setSearchQuery('')}
+                                        >
+                                            Clear search
+                                        </BoardButton>
+                                    ) : (
+                                        <BoardButton
+                                            size="small"
+                                            leadingIcon={RiAddLine}
+                                            onClick={handleCreateNew}
+                                        >
+                                            New job card
+                                        </BoardButton>
+                                    )}
+                                </div>
+                            )}
+                        >
+                            {loading
+                                ? Array.from({ length: 6 }).map((_, index) => (
+                                      <TableRow key={`loading-${index}`} id={`loading-${index}`}>
+                                          <TableCell>
+                                              <div className="flex flex-col gap-1.5">
+                                                  <Skeleton shape="text" className="h-3.5 w-40" />
+                                                  <Skeleton shape="text" className="h-3 w-52" />
+                                              </div>
+                                          </TableCell>
+                                          <TableCell>
+                                              <Skeleton shape="text" className="h-3.5 w-36" />
+                                          </TableCell>
+                                          <TableCell>
+                                              <Skeleton shape="text" className="h-3.5 w-24" />
+                                          </TableCell>
+                                          <TableCell>
+                                              <Skeleton shape="text" className="h-3.5 w-24" />
+                                          </TableCell>
+                                          <TableCell>
+                                              <div className="flex justify-end gap-1.5">
+                                                  <Skeleton className="size-8 rounded-lg" />
+                                                  <Skeleton className="size-8 rounded-lg" />
+                                                  <Skeleton className="size-8 rounded-lg" />
+                                              </div>
+                                          </TableCell>
+                                      </TableRow>
+                                  ))
+                                : pagedSheets.map((sheet, index) => {
+                                      const rowId = sheet._id || `sheet-${index}`;
+                                      const computedJobCardNo =
+                                          (sheet._id && refById.get(sheet._id)) ||
+                                          sheet.job_card_no ||
+                                          `REJOB${String(index + 1).padStart(3, '0')}`;
 
-                {/* Parts Requisitioned */}
-                <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-sm transition-all flex items-center justify-between">
-                    <div>
-                        <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">
-                            Requisitioned Units
-                        </p>
-                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-dark-text mt-1 tracking-tight">
-                            {metrics.totalUnits}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-1">
-                            Components queued
-                        </p>
-                    </div>
-                    <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50 flex items-center justify-center shrink-0">
-                        <Icons.Inventory className="w-6 h-6" />
-                    </div>
-                </div>
+                                      const formattedDate = new Date(
+                                          sheet.createdAt || Date.now(),
+                                      ).toLocaleDateString('en-GB', {
+                                          day: '2-digit',
+                                          month: 'short',
+                                          year: 'numeric',
+                                      });
 
-                {/* Active Clients */}
-                <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-sm transition-all flex items-center justify-between">
-                    <div>
-                        <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">
-                            Active Clients
-                        </p>
-                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-dark-text mt-1 tracking-tight">
-                            {metrics.uniqueClients}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-1">
-                            Distinct customers
-                        </p>
-                    </div>
-                    <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/50 flex items-center justify-center shrink-0">
-                        <Icons.Users className="w-6 h-6" />
-                    </div>
-                </div>
+                                      const uniqueMachines = new Set<string>();
+                                      (sheet.parts || []).forEach((p) => {
+                                          if (p.machine_name) uniqueMachines.add(p.machine_name);
+                                      });
+                                      if (sheet.machine_id?.name) {
+                                          uniqueMachines.add(sheet.machine_id.name);
+                                      }
 
-                {/* This Month */}
-                <div className="bg-white dark:bg-dark-card border border-slate-200/80 dark:border-dark-border rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-sm transition-all flex items-center justify-between">
-                    <div>
-                        <p className="text-[11px] font-bold text-slate-400 dark:text-dark-muted uppercase tracking-wider">
-                            This Month
-                        </p>
-                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-dark-text mt-1 tracking-tight">
-                            {metrics.thisMonth}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-400 dark:text-dark-muted mt-1">
-                            Current cycle
-                        </p>
-                    </div>
-                    <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50 flex items-center justify-center shrink-0">
-                        <Icons.Reports className="w-6 h-6" />
-                    </div>
-                </div>
-            </div>
+                                      const primaryMachine =
+                                          sheet.machine_id?.name ||
+                                          sheet.parts?.[0]?.machine_name ||
+                                          'General equipment';
+                                      const primaryModel =
+                                          sheet.model_id?.model_number ||
+                                          sheet.parts?.[0]?.model_name ||
+                                          '';
+                                      const extraMachinesCount = Math.max(0, uniqueMachines.size - 1);
 
-            {/* ── Table & Search Toolbar Area ── */}
-            <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200/80 dark:border-dark-border shadow-2xs flex flex-col flex-1 overflow-hidden">
-                {/* Search & Sort Bar */}
-                <div className="p-4 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-dark-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50/50 dark:bg-dark-bg/50">
-                    <div className="flex items-center gap-3 flex-1 max-w-md">
-                        <div className="relative flex-1">
-                            <Icons.Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                            <input 
-                                type="text"
-                                placeholder="Search by customer, location, machine, or part..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-900 dark:text-dark-text pl-10 pr-9 py-2 rounded-xl text-sm font-medium focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-2xs"
-                            />
-                            {searchQuery && (
-                                <button 
-                                    onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                                >
-                                    <Icons.X className="w-4 h-4" />
-                                </button>
+                                      const partsCount = (sheet.parts || []).length;
+                                      const unitsCount = (sheet.parts || []).reduce(
+                                          (sum, p) => sum + (Number(p.quantity) || 0),
+                                          0,
+                                      );
+
+                                      return (
+                                          <TableRow key={rowId} id={rowId}>
+                                              <TableCell>
+                                                  <div className="flex min-w-0 flex-col">
+                                                      <button
+                                                          type="button"
+                                                          onClick={() => handleEdit(sheet)}
+                                                          className="cursor-pointer truncate text-start text-body-medium text-text-primary transition-colors duration-150 hover:text-accent-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                                                      >
+                                                          {sheet.customer_name}
+                                                      </button>
+                                                      <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-secondary tabular-nums">
+                                                          <span className="font-mono font-medium">
+                                                              {computedJobCardNo}
+                                                          </span>
+                                                          {sheet.contact_person && (
+                                                              <span>· {sheet.contact_person}</span>
+                                                          )}
+                                                          {sheet.location_name && (
+                                                              <span>· {sheet.location_name}</span>
+                                                          )}
+                                                          {sheet.phone_number && (
+                                                              <span className="inline-flex items-center gap-1">
+                                                                  ·{' '}
+                                                                  <RiPhoneLine
+                                                                      className="size-3 shrink-0"
+                                                                      aria-hidden
+                                                                  />
+                                                                  {sheet.phone_number}
+                                                              </span>
+                                                          )}
+                                                      </div>
+                                                  </div>
+                                              </TableCell>
+
+                                              <TableCell>
+                                                  <div className="flex flex-wrap items-center gap-1.5">
+                                                      <span className="text-body-medium text-text-primary">
+                                                          {primaryMachine}
+                                                      </span>
+                                                      {primaryModel && (
+                                                          <span className="text-caption-1-regular text-text-secondary">
+                                                              · {primaryModel}
+                                                          </span>
+                                                      )}
+                                                      {extraMachinesCount > 0 && (
+                                                          <Chip variant="caption" color="blue">
+                                                              +{extraMachinesCount}
+                                                          </Chip>
+                                                      )}
+                                                  </div>
+                                              </TableCell>
+
+                                              <TableCell>
+                                                  <span className="whitespace-nowrap text-body-medium text-text-primary tabular-nums">
+                                                      {partsCount}{' '}
+                                                      {partsCount === 1 ? 'part' : 'parts'}
+                                                      <span className="font-normal text-text-secondary">
+                                                          {' '}
+                                                          · {unitsCount} pcs
+                                                      </span>
+                                                  </span>
+                                              </TableCell>
+
+                                              <TableCell>
+                                                  <span className="whitespace-nowrap text-body-regular text-text-secondary tabular-nums">
+                                                      {formattedDate}
+                                                  </span>
+                                              </TableCell>
+
+                                              <TableCell>
+                                                  <div className="flex items-center justify-end gap-1.5">
+                                                      <RowIconAction
+                                                          icon={RiPrinterLine}
+                                                          label="Print job card"
+                                                          onClick={() =>
+                                                              handlePrint(sheet, computedJobCardNo)
+                                                          }
+                                                      />
+                                                      <RowIconAction
+                                                          icon={RiEditLine}
+                                                          label="Edit job card"
+                                                          onClick={() => handleEdit(sheet)}
+                                                      />
+                                                      <Dropdown>
+                                                          <TooltipTrigger delay={200}>
+                                                              <DropdownTrigger
+                                                                  aria-label={`More actions for ${sheet.customer_name}`}
+                                                                  className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-button-default bg-background-primary-default text-foreground-icon-primary shadow-xs transition-[background-color,border-color,color] duration-150 ease hover:border-border-button-hover hover:bg-background-primary-hover active:bg-background-primary-active"
+                                                              >
+                                                                  <RiMore2Fill
+                                                                      className="size-[18px] shrink-0"
+                                                                      aria-hidden
+                                                                  />
+                                                              </DropdownTrigger>
+                                                              <Tooltip size="sm">More</Tooltip>
+                                                          </TooltipTrigger>
+                                                          <DropdownPopover
+                                                              aria-label={`Actions for ${sheet.customer_name}`}
+                                                              placement="bottom end"
+                                                              variant="compact"
+                                                          >
+                                                              <DropdownGroup>
+                                                                  <DropdownItem
+                                                                      onSelect={() =>
+                                                                          setSheetToDelete(sheet)
+                                                                      }
+                                                                      className="text-text-error-primary hover:bg-background-tertiary-error"
+                                                                  >
+                                                                      <RiDeleteBin6Line
+                                                                          className="size-4"
+                                                                          aria-hidden
+                                                                      />
+                                                                      <span>Delete job card</span>
+                                                                  </DropdownItem>
+                                                              </DropdownGroup>
+                                                          </DropdownPopover>
+                                                      </Dropdown>
+                                                  </div>
+                                              </TableCell>
+                                          </TableRow>
+                                      );
+                                  })}
+                        </TableBody>
+                    </Table>
+
+                    {!loading && filteredSheets.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border px-5 py-3 text-caption-1-regular text-text-secondary">
+                            <span className="tabular-nums">{footerLabel}</span>
+                            {totalPages > 1 && (
+                                <Pagination
+                                    page={page}
+                                    totalPages={totalPages}
+                                    onChange={setPage}
+                                />
                             )}
                         </div>
-                    </div>
+                    )}
+                </section>
 
-                    <div className="flex items-center gap-3 self-end sm:self-auto">
-                        {/* Sort Dropdown */}
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-400 dark:text-dark-muted hidden md:inline">
-                                Sort:
-                            </span>
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value as any)}
-                                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 px-3 py-2 rounded-xl text-xs font-bold focus:outline-none focus:border-blue-500 transition-all shadow-2xs"
-                            >
-                                <option value="newest">Newest First</option>
-                                <option value="oldest">Oldest First</option>
-                                <option value="customer_asc">Customer (A–Z)</option>
-                                <option value="customer_desc">Customer (Z–A)</option>
-                            </select>
-                        </div>
-
-                        {searchQuery && (
-                            <span className="text-xs font-bold text-slate-500 dark:text-dark-muted px-2.5 py-1 bg-slate-100 dark:bg-dark-hover rounded-lg border border-slate-200 dark:border-dark-border">
-                                {filteredSheets.length} found
-                            </span>
-                        )}
-                    </div>
-                </div>
-
-                {/* Main Table Content */}
-                {loading ? (
-                    <div className="w-full overflow-x-auto p-4">
-                        <table className="w-full text-left">
-                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
-                                {[1, 2, 3, 4, 5].map((idx) => (
-                                    <tr key={idx} className="animate-pulse">
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-20"></div></td>
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-44"></div></td>
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-24"></div></td>
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-36"></div></td>
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-16"></div></td>
-                                        <td className="px-6 py-4"><div className="h-4 bg-slate-100 dark:bg-dark-hover rounded w-20"></div></td>
-                                        <td className="px-6 py-4"><div className="h-8 bg-slate-100 dark:bg-dark-hover rounded w-28 ml-auto"></div></td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                ) : sheets.length === 0 ? (
-                    <EmptyState
-                        icon={<Icons.Grid className="w-8 h-8 text-slate-400" />}
-                        title="No Job Cards Found"
-                        message="You haven't created any workshop job cards yet. Click below to initiate your first requisition."
-                        action={
-                            <Button 
-                                variant="primary"
-                                onClick={handleCreateNew}
-                                icon={<Icons.Plus className="w-4 h-4" />}
-                            >
-                                Create First Job Card
-                            </Button>
-                        }
-                    />
-                ) : filteredSheets.length === 0 ? (
-                    <div className="py-16 text-center">
-                        <div className="w-14 h-14 bg-slate-50 dark:bg-dark-bg rounded-2xl border border-slate-200 dark:border-dark-border flex items-center justify-center mx-auto mb-3 shadow-2xs">
-                            <Icons.Search className="w-6 h-6 text-slate-400" />
-                        </div>
-                        <h4 className="text-base font-bold text-slate-900 dark:text-dark-text mb-1">
-                            No matching job cards
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-dark-muted mb-4 max-w-sm mx-auto">
-                            No records match your search query "{searchQuery}". Try a different keyword or reset filters.
-                        </p>
-                        <button
-                            onClick={() => setSearchQuery('')}
-                            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
-                        >
-                            Clear search query
-                        </button>
-                    </div>
-                ) : (
-                    <div className="w-full overflow-x-auto flex-1">
-                        <table className="w-full text-left border-collapse min-w-[900px]">
-                            <thead>
-                                <tr className="bg-slate-50/80 dark:bg-dark-bg/80 text-slate-500 dark:text-dark-muted text-[11px] font-bold uppercase tracking-wider border-b border-slate-200/80 dark:border-dark-border sticky top-0 z-10">
-                                    <th className="px-6 py-3.5 w-[11%]">Job Ref</th>
-                                    <th className="px-6 py-3.5 w-[25%]">Customer & Contact</th>
-                                    <th className="px-6 py-3.5 w-[14%]">Site / Location</th>
-                                    <th className="px-6 py-3.5 w-[20%]">Machine & Model</th>
-                                    <th className="px-6 py-3.5 text-center w-[12%]">Items / Qty</th>
-                                    <th className="px-6 py-3.5 text-center w-[10%]">Date</th>
-                                    <th className="px-6 py-3.5 text-right w-[160px]">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-dark-border/40">
-                                {filteredSheets.map((s, index) => {
-                                    const fullIndex = sheets.findIndex(item => item._id === s._id);
-                                    const chronologicalIndex = sheets.length - (fullIndex !== -1 ? fullIndex : index);
-                                    const computedJobCardNo = s.job_card_no || `REJOB${chronologicalIndex.toString().padStart(3, '0')}`;
-
-                                    const d = new Date(s.createdAt || Date.now());
-                                    const formattedDate = d.toLocaleDateString('en-GB', {
-                                        day: '2-digit',
-                                        month: 'short',
-                                        year: 'numeric'
-                                    });
-
-                                    // Machine & Model calculation (primary + count)
-                                    const uniqueMachines = new Set<string>();
-                                    (s.parts || []).forEach(p => {
-                                        if (p.machine_name) uniqueMachines.add(p.machine_name);
-                                    });
-                                    if (s.machine_id?.name) uniqueMachines.add(s.machine_id.name);
-
-                                    const primaryMachine = s.machine_id?.name || (s.parts && s.parts[0]?.machine_name) || 'General Equipment';
-                                    const primaryModel = s.model_id?.model_number || (s.parts && s.parts[0]?.model_name) || '';
-                                    const extraMachinesCount = Math.max(0, uniqueMachines.size - 1);
-
-                                    // Total parts and quantity count
-                                    const partsCount = (s.parts || []).length;
-                                    const unitsCount = (s.parts || []).reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
-
-                                    return (
-                                        <tr 
-                                            key={s._id} 
-                                            className="group hover:bg-slate-50/70 dark:hover:bg-dark-hover/50 transition-colors duration-150"
-                                        >
-                                            {/* Job Ref */}
-                                            <td className="px-6 py-4 align-middle">
-                                                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 dark:bg-dark-hover text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-dark-border inline-block">
-                                                    {computedJobCardNo}
-                                                </span>
-                                            </td>
-
-                                            {/* Customer & Contact */}
-                                            <td className="px-6 py-4 align-middle">
-                                                <div className="font-bold text-slate-900 dark:text-dark-text text-sm group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                                    {s.customer_name}
-                                                </div>
-                                                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                                    {s.contact_person && (
-                                                        <span className="text-xs font-medium text-slate-500 dark:text-dark-muted">
-                                                            {s.contact_person}
-                                                        </span>
-                                                    )}
-                                                    {s.phone_number && (
-                                                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-100 dark:border-emerald-900/50">
-                                                            <Icons.Phone className="w-2.5 h-2.5" />
-                                                            {s.phone_number}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </td>
-
-                                            {/* Site / Location */}
-                                            <td className="px-6 py-4 align-middle text-sm font-medium text-slate-600 dark:text-slate-300">
-                                                {s.location_name || <span className="text-slate-400 font-normal">—</span>}
-                                            </td>
-
-                                            {/* Machine & Model */}
-                                            <td className="px-6 py-4 align-middle">
-                                                <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 flex-wrap">
-                                                    <span>{primaryMachine}</span>
-                                                    {primaryModel && (
-                                                        <span className="font-mono text-xs text-slate-500 dark:text-dark-muted bg-slate-100 dark:bg-dark-hover px-1.5 py-0.5 rounded border border-slate-200/60 dark:border-dark-border">
-                                                            {primaryModel}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {extraMachinesCount > 0 && (
-                                                    <span className="inline-block mt-1 text-[10.5px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded border border-blue-100 dark:border-blue-900/50">
-                                                        +{extraMachinesCount} more {extraMachinesCount === 1 ? 'machine' : 'machines'}
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Items / Qty */}
-                                            <td className="px-6 py-4 align-middle text-center">
-                                                <span className="inline-flex flex-col items-center">
-                                                    <span className="text-xs font-bold text-slate-900 dark:text-dark-text">
-                                                        {partsCount} {partsCount === 1 ? 'part' : 'parts'}
-                                                    </span>
-                                                    <span className="text-[11px] font-medium text-slate-400 dark:text-dark-muted">
-                                                        {unitsCount} total units
-                                                    </span>
-                                                </span>
-                                            </td>
-
-                                            {/* Date */}
-                                            <td className="px-6 py-4 align-middle text-center text-xs font-semibold text-slate-600 dark:text-dark-muted">
-                                                {formattedDate}
-                                            </td>
-
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 align-middle text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-1.5">
-                                                    <Button 
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => handlePrint(s, computedJobCardNo)}
-                                                        icon={<Icons.Printer className="w-3.5 h-3.5 text-slate-400" />}
-                                                        title="Print or export Job Card"
-                                                    >
-                                                        Print
-                                                    </Button>
-                                                    <Button 
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => handleEdit(s)}
-                                                        icon={<Icons.Edit className="w-3.5 h-3.5 text-slate-400" />}
-                                                        title="Edit Job Card"
-                                                    >
-                                                        Edit
-                                                    </Button>
-                                                    <button 
-                                                        onClick={() => setSheetToDelete(s)}
-                                                        className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-200 text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-all shadow-2xs"
-                                                        title="Delete Job Card"
-                                                    >
-                                                        <Icons.Trash className="w-3.5 h-3.5" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                <ConfirmDialog
+                    isOpen={!!sheetToDelete}
+                    title="Delete Job Card?"
+                    message={`Are you sure you want to delete the job card for "${sheetToDelete?.customer_name}"? This action cannot be undone.`}
+                    confirmLabel="Delete Job Card"
+                    variant="danger"
+                    onConfirm={() => {
+                        if (sheetToDelete?._id) void handleDelete(sheetToDelete._id);
+                    }}
+                    onCancel={() => setSheetToDelete(null)}
+                />
             </div>
-
-            {/* ── Delete Confirmation Dialog ── */}
-            <ConfirmDialog
-                isOpen={!!sheetToDelete}
-                title="Delete Job Card?"
-                message={`Are you sure you want to delete the job card for "${sheetToDelete?.customer_name}"? This action cannot be undone.`}
-                confirmLabel="Delete Job Card"
-                variant="danger"
-                onConfirm={() => { if (sheetToDelete?._id) handleDelete(sheetToDelete._id); }}
-                onCancel={() => setSheetToDelete(null)}
-            />
-        </div>
+        </DirectionProvider>
     );
 };

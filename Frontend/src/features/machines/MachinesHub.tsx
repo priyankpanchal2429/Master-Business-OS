@@ -102,7 +102,7 @@ export const MachinesHub: React.FC = () => {
     };
 
     return (
-        <div className="font-['DM_Sans',sans-serif] max-w-7xl mx-auto">
+        <div className="w-full font-['DM_Sans',sans-serif]">
             <PageHeader
                 title="Machine Fleet"
                 subtitle="Configure machinery families, model lines, and manufacturing Bills of Materials."
