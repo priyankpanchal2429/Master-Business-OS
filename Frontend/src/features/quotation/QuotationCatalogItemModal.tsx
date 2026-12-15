@@ -1,23 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import {
-    RiAlertLine,
-    RiBox3Line,
-    RiCheckLine,
-    RiDeleteBin6Line,
-    RiLinksLine,
-    RiSparklingLine,
-    RiUploadCloud2Line,
-} from '@remixicon/react';
-import { Button } from '@/components/base/buttons/button';
-import { InputBase } from '@/components/base/input/input';
-import { Label } from '@/components/base/input/label';
-import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/base/modal/modal';
-import {
-    SegmentedControl,
-    SegmentedControlItem,
-} from '@/components/base/segmented-control/segmented-control';
-import { TextareaBase } from '@/components/base/textarea/textarea';
-import { cx } from '@/utils/cx';
+import { RiLinksLine, RiSparklingLine } from '@remixicon/react';
+import { Icons } from '@/components/Icons';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import {
     cleanDataUrlDarkBackground,
     compressImageFileToDataUrl,
@@ -52,9 +37,26 @@ interface QuotationCatalogItemModalProps {
     showToast: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
+const INPUT_CLASS =
+    'w-full h-9 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg px-3 text-sm font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 dark:placeholder:text-dark-muted outline-none transition-colors focus:border-primary focus:bg-white dark:focus:bg-dark-card focus:ring-2 focus:ring-primary/15';
+
+const COMPACT_INPUT_CLASS =
+    'w-full h-8 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2.5 text-xs font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 dark:placeholder:text-dark-muted outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15';
+
+const SECTION_CARD_CLASS =
+    'rounded-xl border border-slate-200/80 dark:border-dark-border bg-slate-50/70 dark:bg-dark-bg/70 p-3';
+
+const LABEL_CLASS =
+    'block text-xs font-semibold text-slate-700 dark:text-slate-200';
+
+const ITEM_TYPES: Array<{ id: QuotationCatalogItemType; label: string }> = [
+    { id: 'machine', label: 'Machine' },
+    { id: 'accessory', label: 'Accessory' },
+];
+
 /**
- * Compact BoardUI 2-column dialog for creating or editing Quotation machines & accessories
- * with zero wasted vertical whitespace and automatic light/dark token contrast.
+ * Compact 2-column MasterOS-native modal for creating and editing Quotation
+ * catalog items, aligned with Quotation card surfaces and global light/dark tokens.
  */
 export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps> = ({
     isOpen,
@@ -132,19 +134,16 @@ export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps>
 
     const descriptionSection = (
         <div className="flex flex-1 flex-col gap-1">
-            <Label htmlFor="qc-item-description" className="text-caption-1-medium text-text-secondary">
-                Description &amp; specifications
-            </Label>
-            <TextareaBase
+            <label htmlFor="qc-item-description" className={LABEL_CLASS}>
+                Description &amp; Specifications
+            </label>
+            <textarea
                 id="qc-item-description"
-                size="small"
-                rows={isMachine ? 5 : 4}
-                resize="none"
+                rows={isMachine ? 3 : 4}
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                 placeholder="Additional notes, dimensions, material grade..."
-                fieldClassName="flex-1 min-h-[104px]"
-                className="h-full"
+                className="min-h-[86px] w-full flex-1 resize-none rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg p-3 text-xs leading-relaxed text-slate-900 dark:text-dark-text placeholder:text-slate-400 dark:placeholder:text-dark-muted outline-none transition-colors focus:border-primary focus:bg-white dark:focus:bg-dark-card focus:ring-2 focus:ring-primary/15"
             />
         </div>
     );
@@ -152,491 +151,547 @@ export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps>
     return (
         <Modal
             isOpen={isOpen}
-            onOpenChange={(open) => {
-                if (!open && !saving) onClose();
+            onClose={() => {
+                if (!saving) onClose();
             }}
             size="xl"
-            modalClassName="max-w-4xl"
-            isDismissable={!saving}
+            hideHeader
+            persistent={saving}
+            className="border border-slate-200/80 dark:border-dark-border"
         >
-            {({ close }) => (
-                <>
-                    <ModalHeader
-                        icon={RiBox3Line}
-                        title={editingItem ? 'Edit Quotation Item' : 'Add Machine or Accessory'}
-                        description="Catalog pricing, group, specs & picker photo."
-                        showCloseButton={!saving}
-                        className="border-b border-separator-border pb-3"
+            {/* Compact 1-row Header matching MasterOS native dialogs */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 dark:border-dark-border px-5 py-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <div className="min-w-0">
+                        <h3 className="text-base font-bold leading-tight text-slate-900 dark:text-dark-text">
+                            {editingItem ? 'Edit Quotation Item' : 'Add Machine or Accessory'}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-dark-muted">
+                            Catalog pricing, group, specs &amp; picker photo
+                        </p>
+                    </div>
+
+                    <div
+                        role="radiogroup"
+                        aria-label="Catalog item type"
+                        className="inline-flex rounded-lg border border-slate-200 dark:border-dark-border bg-slate-100 dark:bg-dark-bg p-0.5"
                     >
-                        <div className="mt-2 flex items-center justify-between gap-2">
-                            <SegmentedControl
-                                aria-label="Catalog item type"
-                                selectedKeys={[form.item_type]}
-                                onSelectionChange={(keys) => {
-                                    const next = Array.from(keys)[0] as QuotationCatalogItemType | undefined;
-                                    if (next === 'machine' || next === 'accessory') {
-                                        setForm((prev) => ({ ...prev, item_type: next }));
+                        {ITEM_TYPES.map((option) => {
+                            const active = form.item_type === option.id;
+                            return (
+                                <button
+                                    key={option.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={active}
+                                    onClick={() =>
+                                        setForm((prev) => ({ ...prev, item_type: option.id }))
                                     }
-                                }}
-                            >
-                                <SegmentedControlItem id="machine">Machine</SegmentedControlItem>
-                                <SegmentedControlItem id="accessory">Accessory</SegmentedControlItem>
-                            </SegmentedControl>
+                                    className={`rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+                                        active
+                                            ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
+                                            : 'text-slate-600 hover:text-slate-900 dark:text-dark-muted dark:hover:text-white'
+                                    }`}
+                                >
+                                    {option.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {!saving && (
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-dark-hover dark:hover:text-white transition-colors"
+                        aria-label="Close modal"
+                    >
+                        <Icons.X className="h-4 w-4" />
+                    </button>
+                )}
+            </div>
+
+            <Modal.Body className="px-5 py-4">
+                <form
+                    id="quotation-catalog-item-form"
+                    onSubmit={onSubmit}
+                    className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+                >
+                    {/* Left Column: Identity, Category, Rate & Technical Specs */}
+                    <div className="flex flex-col gap-3 lg:col-span-6">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor="qc-item-name" className={LABEL_CLASS}>
+                                    Item Name <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    id="qc-item-name"
+                                    type="text"
+                                    required
+                                    value={form.name}
+                                    onChange={(e) =>
+                                        setForm((prev) => ({ ...prev, name: e.target.value }))
+                                    }
+                                    placeholder={
+                                        isMachine
+                                            ? 'e.g., Hammer Mill Grinder'
+                                            : 'e.g., Cyclone Dust Collector'
+                                    }
+                                    className={INPUT_CLASS}
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor="qc-item-model" className={LABEL_CLASS}>
+                                    Model Number
+                                </label>
+                                <input
+                                    id="qc-item-model"
+                                    type="text"
+                                    value={form.model_number}
+                                    onChange={(e) =>
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            model_number: e.target.value,
+                                        }))
+                                    }
+                                    placeholder="e.g., REG-1816"
+                                    className={`${INPUT_CLASS} font-mono text-[13px]`}
+                                />
+                            </div>
                         </div>
-                    </ModalHeader>
 
-                    <ModalBody className="py-3">
-                        <form
-                            id="quotation-catalog-item-form"
-                            onSubmit={onSubmit}
-                            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-                        >
-                            {/* Left Column: Identity, Category, Rate & Specs */}
-                            <div className="flex flex-col gap-3 lg:col-span-7">
-                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                    <div className="flex flex-col gap-1">
-                                        <Label isRequired htmlFor="qc-item-name">
-                                            Item name
-                                        </Label>
-                                        <InputBase
-                                            id="qc-item-name"
-                                            size="small"
-                                            required
-                                            value={form.name}
-                                            onChange={(e) =>
-                                                setForm((prev) => ({ ...prev, name: e.target.value }))
+                        {/* Category Group */}
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="qc-item-category" className={LABEL_CLASS}>
+                                Category Group
+                            </label>
+                            <input
+                                id="qc-item-category"
+                                type="text"
+                                value={form.machine_category}
+                                onChange={(e) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        machine_category: e.target.value,
+                                    }))
+                                }
+                                placeholder="e.g., Grinder, Grinder Conveyor, Mixer, Store Tank"
+                                className={INPUT_CLASS}
+                            />
+                            <div className="flex flex-wrap gap-1.5">
+                                {categoryPresets.map((cat) => {
+                                    const active =
+                                        form.machine_category.trim().toLowerCase() ===
+                                        cat.toLowerCase();
+                                    return (
+                                        <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    machine_category: cat,
+                                                }))
                                             }
-                                            placeholder={
-                                                isMachine
-                                                    ? 'e.g., Hammer Mill Grinder'
-                                                    : 'e.g., Cyclone Dust Collector'
-                                            }
-                                        />
-                                    </div>
+                                            className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                                                active
+                                                    ? 'border-slate-900 bg-slate-900 text-white dark:border-primary dark:bg-primary'
+                                                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-muted dark:hover:text-white'
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
+                        {/* Compact Pricing + GST */}
+                        <div className={`${SECTION_CARD_CLASS} grid grid-cols-1 items-end gap-2.5 sm:grid-cols-12`}>
+                            <div className="flex flex-col gap-1 sm:col-span-6">
+                                <label htmlFor="qc-item-rate" className={LABEL_CLASS}>
+                                    Unit Rate (₹) <span className="text-red-500">*</span>
+                                </label>
+                                <div className="flex h-9 items-center overflow-hidden rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+                                    <span className="mr-1.5 text-xs font-bold text-slate-400 dark:text-dark-muted">
+                                        ₹
+                                    </span>
+                                    <input
+                                        id="qc-item-rate"
+                                        type="number"
+                                        min={0}
+                                        step="any"
+                                        required
+                                        value={priceInput}
+                                        onChange={(e) => setPriceInput(e.target.value)}
+                                        placeholder="0"
+                                        className="w-full bg-transparent text-sm font-bold tabular-nums text-slate-900 dark:text-dark-text outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-1 sm:col-span-6">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className={LABEL_CLASS}>GST Rate</span>
+                                    {taxInclusiveTotal > 0 && (
+                                        <span className="text-[11px] text-slate-500 dark:text-dark-muted tabular-nums">
+                                            Incl:{' '}
+                                            <strong className="font-bold text-slate-900 dark:text-dark-text">
+                                                {formatInr(taxInclusiveTotal)}
+                                            </strong>
+                                        </span>
+                                    )}
+                                </div>
+                                <div
+                                    role="radiogroup"
+                                    aria-label="GST rate"
+                                    className="grid h-9 grid-cols-2 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-0.5"
+                                >
+                                    {QUOTATION_GST_RATES.map((rate) => {
+                                        const active = form.gst_rate === rate;
+                                        return (
+                                            <button
+                                                key={rate}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={active}
+                                                onClick={() =>
+                                                    setForm((prev) => ({
+                                                        ...prev,
+                                                        gst_rate: rate as QuotationGstRate,
+                                                    }))
+                                                }
+                                                className={`rounded-lg text-xs font-semibold transition-all ${
+                                                    active
+                                                        ? 'bg-primary text-white shadow-2xs'
+                                                        : 'text-slate-500 hover:text-slate-800 dark:text-dark-muted dark:hover:text-white'
+                                                }`}
+                                            >
+                                                {rate}% GST
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        {isMachine ? (
+                            <div className={`${SECTION_CARD_CLASS} space-y-2.5`}>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-bold text-slate-900 dark:text-dark-text">
+                                        Technical Specs
+                                    </span>
+                                    <span className="text-[11px] text-slate-400 dark:text-dark-muted">
+                                        Shown on Quotation PDF
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                                     <div className="flex flex-col gap-1">
-                                        <Label htmlFor="qc-item-model">Model number</Label>
-                                        <InputBase
-                                            id="qc-item-model"
-                                            size="small"
-                                            value={form.model_number}
+                                        <label
+                                            htmlFor="qc-motor"
+                                            className="text-[11px] font-medium text-slate-500 dark:text-dark-muted"
+                                        >
+                                            Motor Need
+                                        </label>
+                                        <input
+                                            id="qc-motor"
+                                            type="text"
+                                            value={form.motor_need}
                                             onChange={(e) =>
                                                 setForm((prev) => ({
                                                     ...prev,
-                                                    model_number: e.target.value,
+                                                    motor_need: e.target.value,
                                                 }))
                                             }
-                                            placeholder="e.g., REG-1816"
-                                            className="font-mono"
+                                            placeholder="e.g., 20 HP"
+                                            className={COMPACT_INPUT_CLASS}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <label
+                                            htmlFor="qc-cattle"
+                                            className="text-[11px] font-medium text-slate-500 dark:text-dark-muted"
+                                        >
+                                            Cattle Feed
+                                        </label>
+                                        <input
+                                            id="qc-cattle"
+                                            type="text"
+                                            value={form.capacity_cattle}
+                                            onChange={(e) =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    capacity_cattle: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="e.g., 500 kg/hr"
+                                            className={COMPACT_INPUT_CLASS}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <label
+                                            htmlFor="qc-poultry"
+                                            className="text-[11px] font-medium text-slate-500 dark:text-dark-muted"
+                                        >
+                                            Poultry Feed
+                                        </label>
+                                        <input
+                                            id="qc-poultry"
+                                            type="text"
+                                            value={form.capacity_poultry}
+                                            onChange={(e) =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    capacity_poultry: e.target.value,
+                                                }))
+                                            }
+                                            placeholder="e.g., 800 kg/hr"
+                                            className={COMPACT_INPUT_CLASS}
                                         />
                                     </div>
                                 </div>
 
-                                {/* Category Group */}
-                                <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="qc-item-category">Category group</Label>
-                                    <InputBase
-                                        id="qc-item-category"
-                                        size="small"
-                                        value={form.machine_category}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    <span className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted">
+                                        Nets:
+                                    </span>
+                                    {GRINDER_NET_OPTIONS.map((option) => {
+                                        const active = form.grinder_nets_included === option;
+                                        return (
+                                            <button
+                                                key={option}
+                                                type="button"
+                                                onClick={() =>
+                                                    setForm((prev) => ({
+                                                        ...prev,
+                                                        grinder_nets_included: active ? '' : option,
+                                                    }))
+                                                }
+                                                className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                                    active
+                                                        ? 'border-primary bg-primary text-white'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-dark-border dark:bg-dark-card dark:text-dark-muted dark:hover:text-white'
+                                                }`}
+                                            >
+                                                {option}
+                                            </button>
+                                        );
+                                    })}
+                                    <input
+                                        type="text"
+                                        aria-label="Custom grinder nets included"
+                                        value={form.grinder_nets_included}
                                         onChange={(e) =>
                                             setForm((prev) => ({
                                                 ...prev,
-                                                machine_category: e.target.value,
+                                                grinder_nets_included: e.target.value,
                                             }))
                                         }
-                                        placeholder="e.g., Grinder, Grinder Conveyor, Mixer, Store Tank"
+                                        placeholder="Custom (e.g., 4 Set)"
+                                        className="h-7 min-w-[96px] flex-1 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2.5 text-xs font-medium text-slate-900 dark:text-dark-text placeholder:text-slate-400 dark:placeholder:text-dark-muted outline-none focus:border-primary"
                                     />
-                                    <div className="flex flex-wrap gap-1">
-                                        {categoryPresets.map((cat) => {
-                                            const active =
-                                                form.machine_category.trim().toLowerCase() ===
-                                                cat.toLowerCase();
-                                            return (
-                                                <button
-                                                    key={cat}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            machine_category: cat,
-                                                        }))
-                                                    }
-                                                    className={cx(
-                                                        'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                                                        active
-                                                            ? 'border-accent-600 bg-accent-600 text-white'
-                                                            : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-border-button-hover hover:text-text-primary',
-                                                    )}
-                                                >
-                                                    {cat}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
                                 </div>
-
-                                {/* Compact Pricing + GST Row */}
-                                <div className="grid grid-cols-1 items-end gap-2.5 rounded-xl border border-separator-border bg-background-secondary-default p-2.5 sm:grid-cols-12">
-                                    <div className="flex flex-col gap-1 sm:col-span-6">
-                                        <Label isRequired htmlFor="qc-item-rate">
-                                            Unit rate (₹)
-                                        </Label>
-                                        <InputBase
-                                            id="qc-item-rate"
-                                            size="small"
-                                            type="number"
-                                            min={0}
-                                            step="any"
-                                            required
-                                            leadingAddon={
-                                                <span className="ps-1.5 text-caption-1-semibold text-text-tertiary">
-                                                    ₹
-                                                </span>
-                                            }
-                                            value={priceInput}
-                                            onChange={(e) => setPriceInput(e.target.value)}
-                                            placeholder="0"
-                                            className="font-semibold tabular-nums"
-                                        />
-                                    </div>
-
-                                    <div className="flex flex-col gap-1 sm:col-span-6">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <Label className="text-caption-1-medium">GST rate</Label>
-                                            {taxInclusiveTotal > 0 && (
-                                                <span className="text-caption-1-regular text-text-secondary tabular-nums">
-                                                    Incl:{' '}
-                                                    <strong className="font-semibold text-text-primary">
-                                                        {formatInr(taxInclusiveTotal)}
-                                                    </strong>
-                                                </span>
-                                            )}
-                                        </div>
-                                        <SegmentedControl
-                                            aria-label="GST rate"
-                                            selectedKeys={[String(form.gst_rate)]}
-                                            onSelectionChange={(keys) => {
-                                                const next = Number(Array.from(keys)[0]);
-                                                if (next === 5 || next === 18) {
-                                                    setForm((prev) => ({
-                                                        ...prev,
-                                                        gst_rate: next as QuotationGstRate,
-                                                    }));
-                                                }
-                                            }}
-                                            className="grid grid-cols-2"
-                                        >
-                                            {QUOTATION_GST_RATES.map((rate) => (
-                                                <SegmentedControlItem key={rate} id={String(rate)}>
-                                                    {rate}% GST
-                                                </SegmentedControlItem>
-                                            ))}
-                                        </SegmentedControl>
-                                    </div>
-                                </div>
-
-                                {isMachine ? (
-                                    <div className="space-y-2 rounded-xl border border-separator-border bg-background-secondary-default p-2.5">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-caption-1-semibold text-text-primary">
-                                                Technical specs
-                                            </span>
-                                            <span className="text-[11px] text-text-tertiary">
-                                                Shown on Quotation PDF
-                                            </span>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                            <div className="flex flex-col gap-0.5">
-                                                <Label
-                                                    htmlFor="qc-motor"
-                                                    className="text-[11px] text-text-secondary"
-                                                >
-                                                    Motor need
-                                                </Label>
-                                                <InputBase
-                                                    id="qc-motor"
-                                                    size="small"
-                                                    value={form.motor_need}
-                                                    onChange={(e) =>
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            motor_need: e.target.value,
-                                                        }))
-                                                    }
-                                                    placeholder="e.g., 20 HP"
-                                                />
-                                            </div>
-                                            <div className="flex flex-col gap-0.5">
-                                                <Label
-                                                    htmlFor="qc-cattle"
-                                                    className="text-[11px] text-text-secondary"
-                                                >
-                                                    Cattle feed
-                                                </Label>
-                                                <InputBase
-                                                    id="qc-cattle"
-                                                    size="small"
-                                                    value={form.capacity_cattle}
-                                                    onChange={(e) =>
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            capacity_cattle: e.target.value,
-                                                        }))
-                                                    }
-                                                    placeholder="e.g., 500 kg/hr"
-                                                />
-                                            </div>
-                                            <div className="flex flex-col gap-0.5">
-                                                <Label
-                                                    htmlFor="qc-poultry"
-                                                    className="text-[11px] text-text-secondary"
-                                                >
-                                                    Poultry feed
-                                                </Label>
-                                                <InputBase
-                                                    id="qc-poultry"
-                                                    size="small"
-                                                    value={form.capacity_poultry}
-                                                    onChange={(e) =>
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            capacity_poultry: e.target.value,
-                                                        }))
-                                                    }
-                                                    placeholder="e.g., 800 kg/hr"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                            <span className="text-[11px] font-medium text-text-secondary">
-                                                Nets:
-                                            </span>
-                                            {GRINDER_NET_OPTIONS.map((option) => (
-                                                <button
-                                                    key={option}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            grinder_nets_included:
-                                                                prev.grinder_nets_included === option
-                                                                    ? ''
-                                                                    : option,
-                                                        }))
-                                                    }
-                                                    className={cx(
-                                                        'rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors',
-                                                        form.grinder_nets_included === option
-                                                            ? 'border-accent-600 bg-accent-600 text-white'
-                                                            : 'border-border-button-default bg-background-primary-default text-text-secondary hover:border-border-button-hover hover:text-text-primary',
-                                                    )}
-                                                >
-                                                    {option}
-                                                </button>
-                                            ))}
-                                            <InputBase
-                                                size="small"
-                                                aria-label="Custom grinder nets included"
-                                                value={form.grinder_nets_included}
-                                                onChange={(e) =>
-                                                    setForm((prev) => ({
-                                                        ...prev,
-                                                        grinder_nets_included: e.target.value,
-                                                    }))
-                                                }
-                                                placeholder="Custom (e.g., 4 Set)"
-                                                fieldClassName="min-w-[100px] flex-1"
-                                            />
-                                        </div>
-                                    </div>
-                                ) : (
-                                    descriptionSection
-                                )}
                             </div>
+                        ) : (
+                            descriptionSection
+                        )}
+                    </div>
 
-                            {/* Right Column: Product Photo + Description (Machine) */}
-                            <div className="flex flex-col gap-3 lg:col-span-5">
-                                <div className="space-y-2 rounded-xl border border-separator-border bg-background-secondary-default p-2.5">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-caption-1-semibold text-text-primary">
-                                            Product photo
-                                        </span>
-                                        <div className="flex items-center gap-1.5">
-                                            <div className="inline-flex rounded-lg border border-border-button-default bg-background-primary-default p-0.5">
-                                                {(['upload', 'url'] as const).map((mode) => (
-                                                    <button
-                                                        key={mode}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setImageSourceMode(mode);
-                                                            setImagePreviewError(false);
-                                                        }}
-                                                        className={cx(
-                                                            'rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors',
-                                                            imageSourceMode === mode
-                                                                ? 'bg-accent-50 text-accent-700'
-                                                                : 'text-text-secondary hover:text-text-primary',
-                                                        )}
-                                                    >
-                                                        {mode === 'upload' ? 'Upload' : 'URL'}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            {form.image_url && (
-                                                <Button
-                                                    type="button"
-                                                    size="xs"
-                                                    variant="ghost"
-                                                    iconOnly
-                                                    leadingIcon={RiDeleteBin6Line}
-                                                    aria-label="Remove product photo"
-                                                    onClick={() => {
-                                                        setImagePreviewError(false);
-                                                        setForm((prev) => ({
-                                                            ...prev,
-                                                            image_url: '',
-                                                        }));
-                                                    }}
-                                                    className="text-text-error-primary"
-                                                />
-                                            )}
-                                        </div>
+                    {/* Right Column: Prominent Showcase Product Photo + Description */}
+                    <div className="flex flex-col gap-3 lg:col-span-6">
+                        <div className={`${SECTION_CARD_CLASS} flex flex-col gap-2.5 ${!isMachine ? 'flex-1' : ''}`}>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-900 dark:text-dark-text">
+                                    Product Photo
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="inline-flex rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card p-0.5">
+                                        {(['upload', 'url'] as const).map((mode) => (
+                                            <button
+                                                key={mode}
+                                                type="button"
+                                                onClick={() => {
+                                                    setImageSourceMode(mode);
+                                                    setImagePreviewError(false);
+                                                }}
+                                                className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                                                    imageSourceMode === mode
+                                                        ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
+                                                        : 'text-slate-500 hover:text-slate-900 dark:text-dark-muted dark:hover:text-white'
+                                                }`}
+                                            >
+                                                {mode === 'upload' ? 'Upload' : 'URL'}
+                                            </button>
+                                        ))}
                                     </div>
-
-                                    {form.image_url && !imagePreviewError ? (
-                                        <div className="flex h-32 items-center justify-center overflow-hidden rounded-lg border border-separator-border bg-white p-2">
-                                            <img
-                                                src={form.image_url}
-                                                alt={form.name || 'Product preview'}
-                                                onError={() => setImagePreviewError(true)}
-                                                className="max-h-full max-w-full object-contain"
-                                            />
-                                        </div>
-                                    ) : (
+                                    {form.image_url && (
                                         <button
                                             type="button"
-                                            disabled={uploadingImage || imageSourceMode === 'url'}
+                                            aria-label="Remove product photo"
                                             onClick={() => {
-                                                if (imageSourceMode === 'upload') {
-                                                    fileInputRef.current?.click();
-                                                }
-                                            }}
-                                            className={cx(
-                                                'flex h-32 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-3 text-center transition-colors',
-                                                imagePreviewError
-                                                    ? 'border-red-300 bg-background-tertiary-error text-text-error-primary'
-                                                    : 'border-border-button-default bg-background-primary-default text-text-secondary hover:border-border-button-hover',
-                                            )}
-                                        >
-                                            {imagePreviewError ? (
-                                                <RiAlertLine className="size-5" aria-hidden />
-                                            ) : imageSourceMode === 'url' ? (
-                                                <RiLinksLine className="size-5" aria-hidden />
-                                            ) : (
-                                                <RiUploadCloud2Line className="size-5" aria-hidden />
-                                            )}
-                                            <span className="text-[11px] font-semibold">
-                                                {imagePreviewError
-                                                    ? 'Could not load image from URL'
-                                                    : imageSourceMode === 'url'
-                                                      ? 'Paste image link below'
-                                                      : uploadingImage
-                                                        ? 'Processing image...'
-                                                        : 'Click to upload photo'}
-                                            </span>
-                                        </button>
-                                    )}
-
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleImageFileSelect}
-                                        className="hidden"
-                                    />
-
-                                    {imageSourceMode === 'upload' ? (
-                                        <div className="flex gap-1.5">
-                                            <Button
-                                                type="button"
-                                                size="small"
-                                                variant="secondary"
-                                                leadingIcon={RiUploadCloud2Line}
-                                                disabled={uploadingImage}
-                                                onClick={() => fileInputRef.current?.click()}
-                                                className="flex-1"
-                                            >
-                                                {form.image_url ? 'Change photo' : 'Choose photo'}
-                                            </Button>
-                                            {form.image_url.trim().startsWith('data:image/') && (
-                                                <Button
-                                                    type="button"
-                                                    size="small"
-                                                    variant="secondary"
-                                                    leadingIcon={RiSparklingLine}
-                                                    disabled={uploadingImage}
-                                                    onClick={handleCleanExistingBackground}
-                                                >
-                                                    Clean BG
-                                                </Button>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <InputBase
-                                            size="small"
-                                            type="url"
-                                            aria-label="Image URL"
-                                            value={
-                                                form.image_url.trim().startsWith('data:')
-                                                    ? ''
-                                                    : form.image_url
-                                            }
-                                            onChange={(e) => {
                                                 setImagePreviewError(false);
                                                 setForm((prev) => ({
                                                     ...prev,
-                                                    image_url: e.target.value,
+                                                    image_url: '',
                                                 }));
                                             }}
-                                            placeholder="https://example.com/machine.jpg"
-                                        />
+                                            className="flex h-6 w-6 items-center justify-center rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                        >
+                                            <Icons.Trash2 className="h-3.5 w-3.5" />
+                                        </button>
                                     )}
                                 </div>
-
-                                {isMachine && descriptionSection}
                             </div>
-                        </form>
-                    </ModalBody>
 
-                    <ModalFooter className="border-t border-separator-border pt-3">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="small"
-                            disabled={saving}
-                            onClick={close}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="submit"
-                            form="quotation-catalog-item-form"
-                            size="small"
-                            leadingIcon={RiCheckLine}
-                            disabled={saving}
-                        >
-                            {saving
-                                ? 'Saving...'
-                                : editingItem
-                                  ? 'Save Changes'
-                                  : 'Add to Catalog'}
-                        </Button>
-                    </ModalFooter>
-                </>
-            )}
+                            {form.image_url && !imagePreviewError ? (
+                                <div
+                                    onClick={() => {
+                                        if (imageSourceMode === 'upload') fileInputRef.current?.click();
+                                    }}
+                                    className={`group relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 dark:border-dark-border bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to p-3 ${
+                                        isMachine ? 'h-52' : 'min-h-[250px] flex-1'
+                                    } ${imageSourceMode === 'upload' ? 'cursor-pointer' : ''}`}
+                                >
+                                    <img
+                                        src={form.image_url}
+                                        alt={form.name || 'Product preview'}
+                                        onError={() => setImagePreviewError(true)}
+                                        className="max-h-full max-w-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
+                                    />
+                                    {imageSourceMode === 'upload' && (
+                                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/45 opacity-0 transition-opacity group-hover:opacity-100">
+                                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm">
+                                                <Icons.Upload className="h-3.5 w-3.5" />
+                                                Change photo
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    disabled={uploadingImage || imageSourceMode === 'url'}
+                                    onClick={() => {
+                                        if (imageSourceMode === 'upload') {
+                                            fileInputRef.current?.click();
+                                        }
+                                    }}
+                                    className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors ${
+                                        isMachine ? 'h-52' : 'min-h-[250px] flex-1'
+                                    } ${
+                                        imagePreviewError
+                                            ? 'border-red-300 bg-red-50 text-red-600 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-400'
+                                            : 'border-slate-300 dark:border-dark-border bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to text-slate-500 dark:text-dark-muted hover:border-primary'
+                                    }`}
+                                >
+                                    {imagePreviewError ? (
+                                        <Icons.AlertTriangle className="h-6 w-6" />
+                                    ) : imageSourceMode === 'url' ? (
+                                        <RiLinksLine className="h-6 w-6" aria-hidden />
+                                    ) : (
+                                        <Icons.Upload className="h-6 w-6" />
+                                    )}
+                                    <span className="text-xs font-semibold">
+                                        {imagePreviewError
+                                            ? 'Could not load image from URL'
+                                            : imageSourceMode === 'url'
+                                              ? 'Paste image link below'
+                                              : uploadingImage
+                                                ? 'Processing image...'
+                                                : 'Click to upload photo'}
+                                    </span>
+                                </button>
+                            )}
+
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleImageFileSelect}
+                                className="hidden"
+                            />
+
+                            {imageSourceMode === 'upload' ? (
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={uploadingImage}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        icon={<Icons.Upload className="h-3.5 w-3.5" />}
+                                        className="flex-1"
+                                    >
+                                        {form.image_url ? 'Change photo' : 'Choose photo'}
+                                    </Button>
+                                    {form.image_url.trim().startsWith('data:image/') && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={uploadingImage}
+                                            onClick={handleCleanExistingBackground}
+                                            icon={<RiSparklingLine className="h-3.5 w-3.5" aria-hidden />}
+                                        >
+                                            Clean BG
+                                        </Button>
+                                    )}
+                                </div>
+                            ) : (
+                                <input
+                                    type="url"
+                                    aria-label="Image URL"
+                                    value={
+                                        form.image_url.trim().startsWith('data:')
+                                            ? ''
+                                            : form.image_url
+                                    }
+                                    onChange={(e) => {
+                                        setImagePreviewError(false);
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            image_url: e.target.value,
+                                        }));
+                                    }}
+                                    placeholder="https://example.com/machine.jpg"
+                                    className={COMPACT_INPUT_CLASS}
+                                />
+                            )}
+                        </div>
+
+                        {isMachine && descriptionSection}
+                    </div>
+                </form>
+            </Modal.Body>
+
+            <Modal.Footer className="bg-slate-50/60 dark:bg-dark-bg/50 px-5 py-3">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={saving}
+                    onClick={onClose}
+                >
+                    Cancel
+                </Button>
+                <Button
+                    type="submit"
+                    form="quotation-catalog-item-form"
+                    size="sm"
+                    loading={saving}
+                    disabled={saving}
+                    icon={<Icons.Check className="h-3.5 w-3.5" />}
+                >
+                    {saving
+                        ? 'Saving...'
+                        : editingItem
+                          ? 'Save Changes'
+                          : 'Add to Catalog'}
+                </Button>
+            </Modal.Footer>
         </Modal>
     );
 };
