@@ -2,11 +2,112 @@ import { Loan, LoanLedger, ILoan, ILoanLedger } from '../../models/Loan';
 import mongoose from 'mongoose';
 import Employee from '../../models/Employee';
 
-export class LoanService {
+export type LoanStatus = 'ACTIVE' | 'CLOSED';
 
-    // ---------------------------------------------------------
-    // 1. ADD NEW LOAN
-    // ---------------------------------------------------------
+export interface UpdateLoanInput {
+    amount?: number;
+    date?: string;
+    reason?: string;
+    status?: LoanStatus;
+}
+
+export class LoanService {
+    /**
+     * Marks employee loans covered up to `periodEndDate` (or all active loans when unspecified)
+     * as CLOSED and clears the employee's active loan flags once closing balance reaches zero.
+     */
+    private static async closeRecoveredLoans(
+        employeeId: string | mongoose.Types.ObjectId,
+        periodEndDate?: Date
+    ) {
+        await Employee.findByIdAndUpdate(employeeId, {
+            loan_active: false,
+            loan_balance_amount: 0
+        });
+
+        const loanFilter: Record<string, unknown> = {
+            employeeId,
+            status: 'ACTIVE'
+        };
+        if (periodEndDate) {
+            loanFilter.date = { $lte: periodEndDate };
+        }
+        await Loan.updateMany(loanFilter, { $set: { status: 'CLOSED' } });
+    }
+
+    /**
+     * Reconciles historical ACTIVE loans against employee balance and ledger repayments (FIFO),
+     * automatically closing loans that have already been fully recovered.
+     */
+    private static async reconcileEmployeeLoanStatuses(
+        employeeId: string | mongoose.Types.ObjectId,
+        loans: ILoan[]
+    ): Promise<ILoan[]> {
+        const activeLoans = loans.filter(loan => loan.status !== 'CLOSED');
+        if (activeLoans.length === 0) return loans;
+
+        const [ledgers, emp] = await Promise.all([
+            LoanLedger.find({ employeeId }).sort({ periodEndDate: -1 }).lean(),
+            Employee.findById(employeeId).select('loan_active loan_balance_amount').lean()
+        ]);
+
+        const idsToClose = new Set<string>();
+        const latestLedger = ledgers[0];
+
+        if (emp && !emp.loan_active && (emp.loan_balance_amount || 0) <= 0) {
+            for (const loan of activeLoans) {
+                idsToClose.add(String(loan._id));
+            }
+        } else {
+            if (latestLedger && latestLedger.closingBalance <= 0) {
+                const cutoffMs = new Date(latestLedger.periodEndDate).getTime();
+                for (const loan of activeLoans) {
+                    if (new Date(loan.date).getTime() <= cutoffMs) {
+                        idsToClose.add(String(loan._id));
+                    }
+                }
+            }
+
+            const totalRecovered = ledgers.reduce(
+                (sum, ledger) => sum + Math.max(0, Number(ledger.deductionAmount) || 0),
+                0
+            );
+            if (totalRecovered > 0) {
+                let remainingRecovered = totalRecovered;
+                const chronologicalLoans = loans
+                    .slice()
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+                for (const loan of chronologicalLoans) {
+                    const loanAmount = Math.max(0, Number(loan.amount) || 0);
+                    if (remainingRecovered >= loanAmount) {
+                        remainingRecovered -= loanAmount;
+                        if (loan.status !== 'CLOSED') {
+                            idsToClose.add(String(loan._id));
+                        }
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (idsToClose.size > 0) {
+            const closeIds = Array.from(idsToClose);
+            await Loan.updateMany(
+                { _id: { $in: closeIds }, status: 'ACTIVE' },
+                { $set: { status: 'CLOSED' } }
+            );
+            for (const loan of loans) {
+                if (idsToClose.has(String(loan._id))) {
+                    loan.status = 'CLOSED';
+                }
+            }
+        }
+
+        return loans;
+    }
+
     // ---------------------------------------------------------
     // 1. ADD NEW LOAN
     // ---------------------------------------------------------
@@ -54,34 +155,65 @@ export class LoanService {
     // 1.5 GET ALL LOANS (History)
     // ---------------------------------------------------------
     static async getEmployeeLoans(employeeId: string) {
-        return await Loan.find({ employeeId }).sort({ date: -1 });
+        const loans = await Loan.find({ employeeId }).sort({ date: -1 });
+        return await this.reconcileEmployeeLoanStatuses(employeeId, loans);
     }
 
     // Update a loan
-    static async updateLoan(loanId: string, updates: Partial<{ amount: number; date: string; reason: string }>) {
+    static async updateLoan(loanId: string, updates: UpdateLoanInput) {
         // 1. Get Old Loan to calc diff
         const oldLoan = await Loan.findById(loanId);
         if (!oldLoan) throw new Error('Loan not found');
 
-        const loan = await Loan.findByIdAndUpdate(loanId, updates, { new: true });
+        const sanitizedUpdates: Record<string, unknown> = {};
+        if (updates.amount !== undefined) sanitizedUpdates.amount = updates.amount;
+        if (updates.date !== undefined) sanitizedUpdates.date = updates.date;
+        if (updates.reason !== undefined) sanitizedUpdates.reason = updates.reason;
+        if (updates.status === 'ACTIVE' || updates.status === 'CLOSED') {
+            sanitizedUpdates.status = updates.status;
+        }
 
-        // 2. Sync with Employee if Amount Changed
-        if (updates.amount !== undefined && updates.amount !== oldLoan.amount) {
-            const diff = updates.amount - oldLoan.amount;
+        const loan = await Loan.findByIdAndUpdate(loanId, sanitizedUpdates, { new: true });
+        if (!loan) throw new Error('Loan not found');
+
+        const oldStatus: LoanStatus = oldLoan.status === 'CLOSED' ? 'CLOSED' : 'ACTIVE';
+        const newStatus: LoanStatus = loan.status === 'CLOSED' ? 'CLOSED' : 'ACTIVE';
+
+        const totalDiff = updates.amount !== undefined ? updates.amount - oldLoan.amount : 0;
+        const oldBalanceContrib = oldStatus === 'CLOSED' ? 0 : oldLoan.amount;
+        const newBalanceContrib = newStatus === 'CLOSED' ? 0 : loan.amount;
+        const balanceDiff = newBalanceContrib - oldBalanceContrib;
+
+        // 2. Sync with Employee if Amount or Status changed
+        if (totalDiff !== 0 || balanceDiff !== 0) {
             const emp = await Employee.findByIdAndUpdate(oldLoan.employeeId, {
                 $inc: {
-                    loan_total_amount: diff,
-                    loan_balance_amount: diff
+                    loan_total_amount: totalDiff,
+                    loan_balance_amount: balanceDiff
                 }
             }, { new: true });
 
-            // Auto-fix active status
-            if (emp && (emp.loan_balance_amount || 0) <= 0) {
-                emp.loan_active = false;
-                await emp.save();
-            } else if (emp && !emp.loan_active && (emp.loan_balance_amount || 0) > 0) {
-                emp.loan_active = true;
-                await emp.save();
+            // Auto-fix active status and clamp negative cache balances
+            if (emp) {
+                let needsSave = false;
+                if ((emp.loan_balance_amount || 0) < 0) {
+                    emp.loan_balance_amount = 0;
+                    needsSave = true;
+                }
+                if ((emp.loan_total_amount || 0) < 0) {
+                    emp.loan_total_amount = 0;
+                    needsSave = true;
+                }
+                if ((emp.loan_balance_amount || 0) <= 0 && emp.loan_active) {
+                    emp.loan_active = false;
+                    needsSave = true;
+                } else if ((emp.loan_balance_amount || 0) > 0 && !emp.loan_active) {
+                    emp.loan_active = true;
+                    needsSave = true;
+                }
+                if (needsSave) {
+                    await emp.save();
+                }
             }
         }
 
@@ -93,11 +225,13 @@ export class LoanService {
         const loan = await Loan.findByIdAndDelete(loanId);
         if (!loan) throw new Error('Loan not found');
 
+        const balanceRevert = loan.status === 'CLOSED' ? 0 : -loan.amount;
+
         // Sync with Employee (Revert amount)
         const emp = await Employee.findByIdAndUpdate(loan.employeeId, {
             $inc: {
                 loan_total_amount: -loan.amount,
-                loan_balance_amount: -loan.amount
+                loan_balance_amount: balanceRevert
             }
         }, { new: true });
 
@@ -187,11 +321,13 @@ export class LoanService {
                 ledger.deductionAmount = defaultDeduction;
                 ledger.closingBalance = ledger.openingBalance - defaultDeduction;
 
-                // Auto-deactivate loan when fully repaid via auto-deduction
+                // Auto-deactivate loan & close recovered loan records when fully repaid via auto-deduction
                 if (ledger.closingBalance <= 0) {
+                    await this.closeRecoveredLoans(employeeId, ledger.periodEndDate);
+                } else {
                     await Employee.findByIdAndUpdate(employeeId, {
-                        loan_active: false,
-                        loan_balance_amount: 0
+                        loan_active: true,
+                        loan_balance_amount: ledger.closingBalance
                     });
                 }
 
@@ -248,11 +384,13 @@ export class LoanService {
 
         ledger.closingBalance = ledger.openingBalance - ledger.deductionAmount;
 
-        // Auto-deactivate loan when fully repaid via recalculation
+        // Auto-deactivate loan & close recovered loan records when fully repaid via recalculation
         if (ledger.closingBalance <= 0) {
+            await this.closeRecoveredLoans(ledger.employeeId, ledger.periodEndDate);
+        } else {
             await Employee.findByIdAndUpdate(ledger.employeeId, {
-                loan_active: false,
-                loan_balance_amount: 0
+                loan_active: true,
+                loan_balance_amount: ledger.closingBalance
             });
         }
 
@@ -275,11 +413,13 @@ export class LoanService {
         ledger.deductionAmount = amount;
         ledger.closingBalance = ledger.openingBalance - amount;
 
-        // Auto-deactivate loan when fully repaid (closing balance reaches 0)
+        // Sync employee loan balance & close recovered loan records when fully repaid
         if (ledger.closingBalance <= 0) {
+            await this.closeRecoveredLoans(ledger.employeeId, ledger.periodEndDate);
+        } else {
             await Employee.findByIdAndUpdate(ledger.employeeId, {
-                loan_active: false,
-                loan_balance_amount: 0
+                loan_active: true,
+                loan_balance_amount: ledger.closingBalance
             });
         }
 

@@ -178,9 +178,32 @@ export function buildMachineSpecsLines(item: MachineSpecsFields): string[] {
     return lines;
 }
 
+/** Canonical category display order for Quotation "All" views and pickers. */
+export const QUOTATION_CATEGORY_PRIORITY: readonly string[] = [
+    'Grinder',
+    'Grinder Conveyor',
+    'Mixer',
+    'Mixer Conveyor',
+    'Store Tank',
+] as const;
+
+export interface QuotationCatalogGroup {
+    category: string;
+    items: QuotationCatalogItem[];
+}
+
+/** Returns priority index (0..4) for canonical equipment categories, otherwise Infinity. */
+export function getQuotationCategoryRank(category?: string): number {
+    const normalized = (category || '').trim().toLowerCase();
+    const index = QUOTATION_CATEGORY_PRIORITY.findIndex(
+        entry => entry.toLowerCase() === normalized
+    );
+    return index >= 0 ? index : Number.MAX_SAFE_INTEGER;
+}
+
 /**
- * Extracts unique machine categories placing "Grinder" first so the phone view
- * leads directly with Grinder machines.
+ * Extracts unique machine categories ordered by canonical machinery workflow priority
+ * (Grinder -> Grinder Conveyor -> Mixer -> Mixer Conveyor -> Store Tank -> others alphabetically).
  */
 export function sortMachineCategoriesForPicker(items: Pick<QuotationCatalogItem, 'machine_category'>[]): string[] {
     const seen = new Map<string, string>();
@@ -193,11 +216,38 @@ export function sortMachineCategoriesForPicker(items: Pick<QuotationCatalogItem,
     }
 
     return Array.from(seen.values()).sort((a, b) => {
-        const aIsGrinder = a.toLowerCase() === 'grinder';
-        const bIsGrinder = b.toLowerCase() === 'grinder';
-        if (aIsGrinder && !bIsGrinder) return -1;
-        if (!aIsGrinder && bIsGrinder) return 1;
+        const aRank = getQuotationCategoryRank(a);
+        const bRank = getQuotationCategoryRank(b);
+        if (aRank !== bRank) return aRank - bRank;
         return a.localeCompare(b);
+    });
+}
+
+/**
+ * Groups catalog items by category ordered by `QUOTATION_CATEGORY_PRIORITY` first,
+ * followed by remaining categories sorted alphabetically.
+ */
+export function groupQuotationCatalogByCategory(
+    items: QuotationCatalogItem[]
+): QuotationCatalogGroup[] {
+    const map = new Map<string, { category: string; items: QuotationCatalogItem[] }>();
+    for (const item of items) {
+        const raw = (item.machine_category || '').trim() || 'General';
+        const key = raw.toLowerCase();
+        const existing = map.get(key);
+        if (existing) {
+            existing.items.push(item);
+        } else {
+            const canonical = QUOTATION_CATEGORY_PRIORITY.find(c => c.toLowerCase() === key);
+            map.set(key, { category: canonical || raw, items: [item] });
+        }
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+        const aRank = getQuotationCategoryRank(a.category);
+        const bRank = getQuotationCategoryRank(b.category);
+        if (aRank !== bRank) return aRank - bRank;
+        return a.category.localeCompare(b.category);
     });
 }
 

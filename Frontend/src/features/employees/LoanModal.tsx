@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
     RiAddLine,
     RiBankCardLine,
+    RiCheckDoubleLine,
     RiCheckLine,
     RiDeleteBin6Line,
     RiEditLine,
@@ -38,15 +39,17 @@ interface LoanModalProps {
     employeeId: string;
     employeeName: string;
     onClose: () => void;
+    onLoanUpdated?: () => void;
 }
 
 const getTodayISO = () => getTodayIstDateIso();
 
-/** BoardUI Modal + AlertDialog for viewing, disbursing, editing, and deleting employee loans. */
+/** BoardUI Modal + AlertDialog for viewing, disbursing, editing, closing, and deleting employee loans. */
 export const LoanModal: React.FC<LoanModalProps> = ({
     employeeId,
     employeeName,
     onClose,
+    onLoanUpdated,
 }) => {
     const { showToast } = useToast();
     const [loans, setLoans] = useState<Loan[]>([]);
@@ -88,6 +91,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({
                 date,
             });
             await fetchLoans();
+            onLoanUpdated?.();
             setAmount(0);
             setDate(getTodayISO());
             setShowAddForm(false);
@@ -114,6 +118,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({
                 date: editingLoan.date,
             });
             await fetchLoans();
+            onLoanUpdated?.();
             setEditingLoan(null);
             showToast('Loan updated.', 'success');
         } catch (error) {
@@ -127,11 +132,32 @@ export const LoanModal: React.FC<LoanModalProps> = ({
         }
     };
 
+    const handleCloseLoan = async (loan: Loan) => {
+        try {
+            setSubmitting(true);
+            await api.put(`/employees/${employeeId}/loans/${loan._id}`, {
+                status: 'CLOSED',
+            });
+            await fetchLoans();
+            onLoanUpdated?.();
+            showToast('Loan marked as closed.', 'success');
+        } catch (error) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            showToast(
+                `Failed to close loan: ${err.response?.data?.message || err.message || 'Unknown error'}`,
+                'error',
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const handleDeleteLoan = async () => {
         if (!deletingLoanId) return;
         try {
             await api.delete(`/employees/${employeeId}/loans/${deletingLoanId}`);
             await fetchLoans();
+            onLoanUpdated?.();
             setDeletingLoanId(null);
             showToast('Loan deleted.', 'success');
         } catch (error) {
@@ -342,6 +368,19 @@ export const LoanModal: React.FC<LoanModalProps> = ({
                                                             {loan.status}
                                                         </Chip>
 
+                                                        {loan.status === 'ACTIVE' && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="xs"
+                                                                iconOnly
+                                                                leadingIcon={RiCheckDoubleLine}
+                                                                aria-label="Mark loan closed"
+                                                                title="Mark loan recovered / closed"
+                                                                disabled={submitting}
+                                                                onClick={() => handleCloseLoan(loan)}
+                                                            />
+                                                        )}
                                                         <Button
                                                             type="button"
                                                             variant="ghost"

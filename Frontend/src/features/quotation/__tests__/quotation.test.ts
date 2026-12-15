@@ -4,8 +4,10 @@ import {
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
     filterNonDuplicateDescription,
+    groupQuotationCatalogByCategory,
     isExternalImageUrl,
     isValidCatalogImageUrl,
+    QuotationCatalogItem,
     QuotationRecord,
     resolveInitialPhoneCategory,
     sortMachineCategoriesForPicker,
@@ -210,5 +212,38 @@ describe('Quotation calculation and PDF helpers', () => {
         expect(isExternalImageUrl('https://cdn.example.com/machine.jpg')).toBe(true);
         expect(isExternalImageUrl('data:image/png;base64,abc=')).toBe(false);
         expect(isExternalImageUrl('')).toBe(false);
+    });
+
+    it('groups catalog items in canonical Grinder -> Grinder Conveyor -> Mixer -> Mixer Conveyor -> Store Tank order', () => {
+        const makeItem = (id: string, cat: string): QuotationCatalogItem => ({
+            _id: id,
+            item_type: 'machine',
+            machine_category: cat,
+            name: id,
+            model_number: id,
+            description: '',
+            unit_price: 1000,
+            gst_rate: 18,
+        });
+
+        const groups = groupQuotationCatalogByCategory([
+            makeItem('t1', 'Store Tank'),
+            makeItem('z1', 'Pellet Mill'),
+            makeItem('m1', 'mixer'),
+            makeItem('gc1', 'Grinder Conveyor'),
+            makeItem('g1', 'Grinder'),
+            makeItem('mc1', 'Mixer Conveyor'),
+            makeItem('g2', 'Grinder'),
+        ]);
+
+        expect(groups.map(g => g.category)).toEqual([
+            'Grinder',
+            'Grinder Conveyor',
+            'Mixer',
+            'Mixer Conveyor',
+            'Store Tank',
+            'Pellet Mill',
+        ]);
+        expect(groups[0].items).toHaveLength(2);
     });
 });

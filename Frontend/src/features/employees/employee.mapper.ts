@@ -1,7 +1,18 @@
+import type { ChipColor } from '@/components/base/badges/chip';
 import type { Employee } from './employee.service';
 import { formatTime12Hour } from '../../utils/dateUtils';
 
 export type EmployeeStatus = 'Active' | 'Inactive' | 'Resigned';
+
+/** Shared semantic badge and status-dot tokens across Employee table and card views. */
+export const EMPLOYEE_STATUS_STYLE: Record<
+    EmployeeStatus,
+    { chipColor: ChipColor; dotColor: 'green' | 'yellow' | 'indigo' }
+> = {
+    Active: { chipColor: 'lime', dotColor: 'green' },
+    Inactive: { chipColor: 'yellow', dotColor: 'yellow' },
+    Resigned: { chipColor: 'rose', dotColor: 'indigo' },
+};
 
 export interface UIEmployee {
     id: string;

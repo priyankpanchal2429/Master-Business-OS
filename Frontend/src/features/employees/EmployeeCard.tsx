@@ -9,7 +9,7 @@ import {
     RiMore2Fill,
     RiPhoneLine,
 } from '@remixicon/react';
-import { Chip, type ChipColor } from '@/components/base/badges/chip';
+import { Chip } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
 import { Button } from '@/components/base/buttons/button';
 import {
@@ -23,9 +23,9 @@ import {
 import { LazyAvatar } from '@/components/ui/LazyAvatar';
 import { cx } from '@/utils/cx';
 import {
+    EMPLOYEE_STATUS_STYLE,
     formatPerDayPay,
     formatShiftRange,
-    type EmployeeStatus,
     type UIEmployee,
 } from './employee.mapper';
 
@@ -37,16 +37,9 @@ interface EmployeeCardProps {
     onDelete: () => void;
     isResignedView?: boolean;
     canDrag?: boolean;
+    isDragOverlay?: boolean;
+    isDragPlaceholder?: boolean;
 }
-
-const STATUS_STYLE: Record<
-    EmployeeStatus,
-    { chipColor: ChipColor; dotColor: 'green' | 'yellow' | 'indigo' }
-> = {
-    Active: { chipColor: 'lime', dotColor: 'green' },
-    Inactive: { chipColor: 'yellow', dotColor: 'yellow' },
-    Resigned: { chipColor: 'rose', dotColor: 'indigo' },
-};
 
 /** Crisp elevated BoardUI employee card with compact header, 2-col metric strip, and content-sized actions. */
 export const EmployeeCard: React.FC<EmployeeCardProps> = ({
@@ -57,16 +50,20 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
     onDelete,
     isResignedView = false,
     canDrag = true,
+    isDragOverlay = false,
+    isDragPlaceholder = false,
 }) => {
-    const statusDisplay = STATUS_STYLE[employee.status];
+    const statusDisplay = EMPLOYEE_STATUS_STYLE[employee.status];
     const subMeta = employee.role || employee.department;
 
     return (
         <article
             className={cx(
                 'group flex h-full flex-col justify-between gap-3.5 rounded-2xl border border-slate-200 dark:border-dark-border bg-background-secondary-default p-4 shadow-2xs',
-                'transition-[border-color,background-color] duration-150 ease hover:border-border-button-hover',
+                'transition-[border-color,background-color,box-shadow,transform] duration-150 ease hover:border-border-button-hover',
                 isResignedView && 'opacity-75',
+                isDragOverlay && 'scale-[1.02] border-accent-500/50 shadow-xl ring-2 ring-accent-500/20',
+                isDragPlaceholder && 'border-dashed opacity-45',
             )}
         >
             {/* Compact Header Row */}
@@ -180,7 +177,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 <div className="flex min-w-0 items-center gap-1.5">
                     {canDrag && (
                         <RiDraggable
-                            className="size-4 shrink-0 text-foreground-icon-quaternary opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                            className="size-4 shrink-0 text-foreground-icon-quaternary opacity-35 transition-opacity duration-150 group-hover:opacity-90"
                             aria-hidden
                         />
                     )}

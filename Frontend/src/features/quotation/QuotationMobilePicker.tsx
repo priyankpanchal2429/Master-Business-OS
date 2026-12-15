@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icons } from '../../components/Icons';
 import { Button } from '../../components/ui/Button';
 import {
+    groupQuotationCatalogByCategory,
     QuotationCatalogItem,
     QuotationCatalogItemType,
     QuotationLineItem,
@@ -107,6 +108,108 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
         return filtered;
     }, [accessories, machines, mode, searchQuery, selectedCategory, selectedMachineCategories]);
 
+    const groupedMachineItems = useMemo(
+        () =>
+            mode === 'machines' && selectedCategory === 'ALL'
+                ? groupQuotationCatalogByCategory(visibleItems)
+                : [],
+        [mode, selectedCategory, visibleItems]
+    );
+
+    const renderPickerCard = (item: QuotationCatalogItem) => {
+        const qtyInQuote = selectedQtyMap.get(item._id) || 0;
+        const isCompatible =
+            mode === 'accessories' &&
+            selectedMachineCategories.size > 0 &&
+            (selectedMachineCategories.has(
+                (item.machine_category || '').trim().toLowerCase()
+            ) ||
+                ['universal', 'general'].includes(
+                    (item.machine_category || '').trim().toLowerCase()
+                ));
+        const zoomTitle = item.model_number?.trim()
+            ? `${item.name} - ${item.model_number.trim()}`
+            : item.name;
+
+        return (
+            <QuotationCatalogCard
+                key={item._id}
+                item={item}
+                compactCard
+                isSelected={qtyInQuote > 0}
+                onZoomImage={onZoomImage}
+                extraTopLeftBadges={
+                    isCompatible ? (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">
+                            Match
+                        </span>
+                    ) : undefined
+                }
+                topRightActions={
+                    <>
+                        {qtyInQuote > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold inline-flex items-center gap-0.5 shadow-xs">
+                                <Icons.Check className="w-2.5 h-2.5" />
+                                {qtyInQuote}
+                            </span>
+                        )}
+                        {item.image_url && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    onZoomImage({
+                                        url: item.image_url!,
+                                        title: zoomTitle,
+                                    })
+                                }
+                                title="Tap to zoom photo"
+                                aria-label={`Zoom ${item.name} photo`}
+                                className="w-6 h-6 rounded-full bg-white/95 hover:bg-white dark:bg-dark-card/95 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                            >
+                                <Icons.Maximize className="w-3 h-3" />
+                            </button>
+                        )}
+                    </>
+                }
+                bottomRightAction={
+                    qtyInQuote > 0 ? (
+                        <div className="h-8 w-full rounded-xl bg-primary text-white flex items-center justify-between px-1 shadow-xs">
+                            <button
+                                type="button"
+                                onClick={() => onAdjustItemQty(item._id, -1)}
+                                aria-label={`Decrease quantity for ${item.name}`}
+                                className="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center font-black text-sm active:scale-90"
+                            >
+                                −
+                            </button>
+                            <span className="text-xs font-black tabular-nums">
+                                Qty {qtyInQuote}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => onAdjustItemQty(item._id, 1)}
+                                aria-label={`Increase quantity for ${item.name}`}
+                                className="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center font-black text-sm active:scale-90"
+                            >
+                                +
+                            </button>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => onAddFromCatalog(item)}
+                            aria-label={`Add ${item.name} to Quote`}
+                            className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text inline-flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
+                        >
+                            <Icons.Plus className="w-3.5 h-3.5" />
+                            <span>Add</span>
+                        </button>
+                    )
+                }
+            />
+        );
+    };
+
     if (machines.length === 0 && accessories.length === 0) {
         return (
             <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-8 text-center space-y-3">
@@ -186,101 +289,28 @@ export const QuotationMobilePicker: React.FC<QuotationMobilePickerProps> = ({
                 <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-8 text-center text-xs font-semibold text-slate-500 dark:text-dark-muted">
                     No {mode} found matching this filter.
                 </div>
+            ) : mode === 'machines' && selectedCategory === 'ALL' ? (
+                <div className="space-y-4">
+                    {groupedMachineItems.map((group, groupIndex) => (
+                        <section key={group.category} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-extrabold tracking-tight text-slate-800 dark:text-dark-text">
+                                    {groupIndex + 1}. {group.category}
+                                </h4>
+                                <span className="rounded-full border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                                    {group.items.length}
+                                </span>
+                                <div className="h-px flex-1 bg-slate-200/80 dark:bg-dark-border" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-4">
+                                {group.items.map(renderPickerCard)}
+                            </div>
+                        </section>
+                    ))}
+                </div>
             ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-4">
-                    {visibleItems.map(item => {
-                        const qtyInQuote = selectedQtyMap.get(item._id) || 0;
-                        const isCompatible =
-                            mode === 'accessories' &&
-                            selectedMachineCategories.size > 0 &&
-                            (selectedMachineCategories.has(
-                                (item.machine_category || '').trim().toLowerCase()
-                            ) ||
-                                ['universal', 'general'].includes(
-                                    (item.machine_category || '').trim().toLowerCase()
-                                ));
-                        const zoomTitle = item.model_number?.trim()
-                            ? `${item.name} - ${item.model_number.trim()}`
-                            : item.name;
-
-                        return (
-                            <QuotationCatalogCard
-                                key={item._id}
-                                item={item}
-                                compactCard
-                                isSelected={qtyInQuote > 0}
-                                onZoomImage={onZoomImage}
-                                extraTopLeftBadges={
-                                    isCompatible ? (
-                                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">
-                                            Match
-                                        </span>
-                                    ) : undefined
-                                }
-                                topRightActions={
-                                    <>
-                                        {qtyInQuote > 0 && (
-                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold inline-flex items-center gap-0.5 shadow-xs">
-                                                <Icons.Check className="w-2.5 h-2.5" />
-                                                {qtyInQuote}
-                                            </span>
-                                        )}
-                                        {item.image_url && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    onZoomImage({
-                                                        url: item.image_url!,
-                                                        title: zoomTitle,
-                                                    })
-                                                }
-                                                title="Tap to zoom photo"
-                                                aria-label={`Zoom ${item.name} photo`}
-                                                className="w-6 h-6 rounded-full bg-white/95 hover:bg-white dark:bg-dark-card/95 dark:hover:bg-dark-hover text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
-                                            >
-                                                <Icons.Maximize className="w-3 h-3" />
-                                            </button>
-                                        )}
-                                    </>
-                                }
-                                bottomRightAction={
-                                    qtyInQuote > 0 ? (
-                                        <div className="h-8 w-full rounded-xl bg-primary text-white flex items-center justify-between px-1 shadow-xs">
-                                            <button
-                                                type="button"
-                                                onClick={() => onAdjustItemQty(item._id, -1)}
-                                                aria-label={`Decrease quantity for ${item.name}`}
-                                                className="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center font-black text-sm active:scale-90"
-                                            >
-                                                −
-                                            </button>
-                                            <span className="text-xs font-black tabular-nums">
-                                                Qty {qtyInQuote}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => onAdjustItemQty(item._id, 1)}
-                                                aria-label={`Increase quantity for ${item.name}`}
-                                                className="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center font-black text-sm active:scale-90"
-                                            >
-                                                +
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => onAddFromCatalog(item)}
-                                            aria-label={`Add ${item.name} to Quote`}
-                                            className="w-full h-8 rounded-xl bg-slate-100 dark:bg-dark-bg hover:bg-primary hover:text-white border border-slate-200 dark:border-dark-border text-xs font-extrabold text-slate-900 dark:text-dark-text inline-flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
-                                        >
-                                            <Icons.Plus className="w-3.5 h-3.5" />
-                                            <span>Add</span>
-                                        </button>
-                                    )
-                                }
-                            />
-                        );
-                    })}
+                    {visibleItems.map(renderPickerCard)}
                 </div>
             )}
         </div>

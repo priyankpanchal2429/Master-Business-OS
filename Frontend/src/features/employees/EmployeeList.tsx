@@ -2,10 +2,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
     closestCenter,
     DndContext,
+    DragOverlay,
     PointerSensor,
     useSensor,
     useSensors,
     type DragEndEvent,
+    type DragStartEvent,
 } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -45,6 +47,16 @@ import { ResignedEmployeeProfile } from './ResignedEmployeeProfile';
 import { ResignEmployeeModal } from './ResignEmployeeModal';
 
 const BOARDUI_EASE = [0.22, 1, 0.36, 1] as const;
+const CARD_SKELETON_SLOTS = [
+    { name: 'w-28', sub: 'w-20', pay: 'w-14', shift: 'w-24' },
+    { name: 'w-24', sub: 'w-16', pay: 'w-12', shift: 'w-20' },
+    { name: 'w-32', sub: 'w-24', pay: 'w-14', shift: 'w-24' },
+    { name: 'w-26', sub: 'w-20', pay: 'w-12', shift: 'w-22' },
+    { name: 'w-30', sub: 'w-20', pay: 'w-14', shift: 'w-24' },
+    { name: 'w-24', sub: 'w-18', pay: 'w-12', shift: 'w-20' },
+    { name: 'w-28', sub: 'w-22', pay: 'w-14', shift: 'w-24' },
+    { name: 'w-26', sub: 'w-18', pay: 'w-12', shift: 'w-20' },
+] as const;
 
 /** Minimal Team Directory built from BoardUI components and BoardUI motion specs. */
 export const EmployeeList: React.FC = () => {
@@ -73,6 +85,7 @@ export const EmployeeList: React.FC = () => {
     const [loanEmployee, setLoanEmployee] = useState<UIEmployee | null>(null);
     const [resigningEmployee, setResigningEmployee] = useState<UIEmployee | null>(null);
     const [deletingEmployee, setDeletingEmployee] = useState<UIEmployee | null>(null);
+    const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
     const employeeList = useMemo(() => employees ?? [], [employees]);
 
@@ -157,7 +170,17 @@ export const EmployeeList: React.FC = () => {
         }),
     );
 
+    const handleDragStart = (event: DragStartEvent) => {
+        if (!canReorder) return;
+        setActiveDragId(String(event.active.id));
+    };
+
+    const handleDragCancel = () => {
+        setActiveDragId(null);
+    };
+
     const handleDragEnd = async (event: DragEndEvent) => {
+        setActiveDragId(null);
         const { active, over } = event;
         if (!over || active.id === over.id || !employees) return;
 
@@ -205,6 +228,10 @@ export const EmployeeList: React.FC = () => {
 
     const currentTabCount = activeTab === 'active' ? activeCount : resignedCount;
     const footerLabel = `Showing ${filteredEmployees.length} of ${currentTabCount} ${activeTab} ${currentTabCount === 1 ? 'employee' : 'employees'}`;
+    const activeDragEmployee = useMemo(
+        () => (activeDragId ? filteredEmployees.find((e) => e.id === activeDragId) ?? null : null),
+        [activeDragId, filteredEmployees],
+    );
 
     return (
         <DirectionProvider locale="en-US">
@@ -266,7 +293,7 @@ export const EmployeeList: React.FC = () => {
                                             className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                                             aria-busy="true"
                                         >
-                                            {Array.from({ length: 8 }).map((_, idx) => (
+                                            {CARD_SKELETON_SLOTS.map((widths, idx) => (
                                                 <div
                                                     key={idx}
                                                     className="flex flex-col gap-3.5 rounded-2xl border border-slate-200 dark:border-dark-border bg-background-secondary-default p-4 shadow-2xs"
@@ -275,13 +302,22 @@ export const EmployeeList: React.FC = () => {
                                                         <div className="flex items-center gap-3">
                                                             <Skeleton shape="circle" className="size-11 shrink-0" />
                                                             <div className="flex flex-col gap-1.5">
-                                                                <Skeleton shape="text" className="h-4 w-28" />
-                                                                <Skeleton shape="text" className="h-3 w-20" />
+                                                                <Skeleton shape="text" className={`h-4 ${widths.name}`} />
+                                                                <Skeleton shape="text" className={`h-3 ${widths.sub}`} />
                                                             </div>
                                                         </div>
                                                         <Skeleton className="h-5 w-14 rounded-md" />
                                                     </div>
-                                                    <Skeleton className="h-14 w-full rounded-xl" />
+                                                    <div className="grid grid-cols-[minmax(82px,auto)_1fr] divide-x divide-separator-border rounded-xl border border-slate-200 dark:border-dark-border bg-background-primary-default px-3.5 py-2.5">
+                                                        <div className="flex flex-col gap-1.5 pe-3">
+                                                            <Skeleton shape="text" className="h-2.5 w-12" />
+                                                            <Skeleton shape="text" className={`h-4 ${widths.pay}`} />
+                                                        </div>
+                                                        <div className="flex flex-col gap-1.5 ps-3.5">
+                                                            <Skeleton shape="text" className="h-2.5 w-8" />
+                                                            <Skeleton shape="text" className={`h-4 ${widths.shift}`} />
+                                                        </div>
+                                                    </div>
                                                     <div className="flex items-center justify-between gap-2">
                                                         <Skeleton shape="text" className="h-3 w-16" />
                                                         <div className="flex gap-1.5">
@@ -304,6 +340,8 @@ export const EmployeeList: React.FC = () => {
                                             <DndContext
                                                 sensors={sensors}
                                                 collisionDetection={closestCenter}
+                                                onDragStart={handleDragStart}
+                                                onDragCancel={handleDragCancel}
                                                 onDragEnd={handleDragEnd}
                                             >
                                                 <SortableContext
@@ -311,26 +349,63 @@ export const EmployeeList: React.FC = () => {
                                                     strategy={rectSortingStrategy}
                                                 >
                                                     <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                                        {filteredEmployees.map((emp) => (
-                                                            <SortableItem
+                                                        {filteredEmployees.map((emp, index) => (
+                                                            <motion.div
                                                                 key={emp.id}
-                                                                id={emp.id}
-                                                                disabled={!canReorder}
+                                                                initial={
+                                                                    reduceMotion || hasSearch
+                                                                        ? false
+                                                                        : { opacity: 0, y: 6 }
+                                                                }
+                                                                animate={{
+                                                                    opacity: 1,
+                                                                    y: 0,
+                                                                    transition: reduceMotion
+                                                                        ? { duration: 0.1 }
+                                                                        : {
+                                                                              duration: 0.2,
+                                                                              delay: hasSearch
+                                                                                  ? 0
+                                                                                  : Math.min(index, 7) * 0.025,
+                                                                              ease: BOARDUI_EASE,
+                                                                          },
+                                                                }}
                                                                 className="h-full"
                                                             >
-                                                                <EmployeeCard
-                                                                    employee={emp}
-                                                                    onEdit={() => handleEditClick(emp)}
-                                                                    onManageLoans={() => setLoanEmployee(emp)}
-                                                                    onResign={() => setResigningEmployee(emp)}
-                                                                    onDelete={() => setDeletingEmployee(emp)}
-                                                                    isResignedView={activeTab === 'resigned'}
-                                                                    canDrag={canReorder}
-                                                                />
-                                                            </SortableItem>
+                                                                <SortableItem
+                                                                    id={emp.id}
+                                                                    disabled={!canReorder}
+                                                                    className="h-full"
+                                                                >
+                                                                    <EmployeeCard
+                                                                        employee={emp}
+                                                                        onEdit={() => handleEditClick(emp)}
+                                                                        onManageLoans={() => setLoanEmployee(emp)}
+                                                                        onResign={() => setResigningEmployee(emp)}
+                                                                        onDelete={() => setDeletingEmployee(emp)}
+                                                                        isResignedView={activeTab === 'resigned'}
+                                                                        canDrag={canReorder}
+                                                                        isDragPlaceholder={activeDragId === emp.id}
+                                                                    />
+                                                                </SortableItem>
+                                                            </motion.div>
                                                         ))}
                                                     </div>
                                                 </SortableContext>
+                                                <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+                                                    {activeDragEmployee ? (
+                                                        <EmployeeCard
+                                                            employee={activeDragEmployee}
+                                                            onEdit={() => {}}
+                                                            onManageLoans={() => {}}
+                                                            onResign={() => {}}
+                                                            onDelete={() => {}}
+                                                            isResignedView={activeTab === 'resigned'}
+                                                            canDrag={canReorder}
+                                                            isDragOverlay
+                                                        />
+                                                    ) : null}
+                                                </DragOverlay>
                                             </DndContext>
                                             <div className="flex items-center justify-between border-t border-separator-border px-5 py-3 text-caption-1-regular text-text-secondary">
                                                 <span className="tabular-nums">{footerLabel}</span>
@@ -369,6 +444,9 @@ export const EmployeeList: React.FC = () => {
                         employeeId={loanEmployee.id}
                         employeeName={loanEmployee.name}
                         onClose={() => setLoanEmployee(null)}
+                        onLoanUpdated={() => {
+                            void loadData();
+                        }}
                     />
                 )}
 

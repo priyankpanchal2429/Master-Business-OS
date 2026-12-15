@@ -168,10 +168,12 @@ describe('LoanService - Financial Ledger & Domain Balance Tests', () => {
             );
         });
 
-        it('updates deduction and closing balance, auto-deactivating employee loan if fully repaid', async () => {
+        it('updates deduction and closing balance, auto-deactivating employee loan and closing Loan records if fully repaid', async () => {
+            const periodEndDate = new Date('2026-11-14');
             const mockLedger = {
                 _id: 'ledger-active',
                 employeeId: 'emp-101',
+                periodEndDate,
                 isFinalized: false,
                 openingBalance: 1500,
                 deductionAmount: 0,
@@ -180,6 +182,7 @@ describe('LoanService - Financial Ledger & Domain Balance Tests', () => {
             };
             vi.spyOn(LoanLedger, 'findById').mockResolvedValue(mockLedger as any);
             const empUpdateSpy = vi.spyOn(Employee, 'findByIdAndUpdate').mockResolvedValue({} as any);
+            const loanCloseSpy = vi.spyOn(Loan, 'updateMany').mockResolvedValue({ modifiedCount: 1 } as any);
 
             const updated = await LoanService.updateDeduction('ledger-active', 1500);
 
@@ -190,12 +193,114 @@ describe('LoanService - Financial Ledger & Domain Balance Tests', () => {
                 loan_active: false,
                 loan_balance_amount: 0,
             });
+            expect(loanCloseSpy).toHaveBeenCalledWith(
+                { employeeId: 'emp-101', status: 'ACTIVE', date: { $lte: periodEndDate } },
+                { $set: { status: 'CLOSED' } },
+            );
+        });
+
+        it('updates employee balance cleanly when partial deduction leaves remaining balance > 0', async () => {
+            const mockLedger = {
+                _id: 'ledger-partial',
+                employeeId: 'emp-101',
+                isFinalized: false,
+                openingBalance: 5000,
+                deductionAmount: 0,
+                closingBalance: 5000,
+                save: vi.fn(),
+            };
+            vi.spyOn(LoanLedger, 'findById').mockResolvedValue(mockLedger as any);
+            const empUpdateSpy = vi.spyOn(Employee, 'findByIdAndUpdate').mockResolvedValue({} as any);
+
+            const updated = await LoanService.updateDeduction('ledger-partial', 1500);
+
+            expect(updated.closingBalance).toBe(3500);
+            expect(empUpdateSpy).toHaveBeenCalledWith('emp-101', {
+                loan_active: true,
+                loan_balance_amount: 3500,
+            });
+        });
+    });
+
+    describe('manual loan closure & getEmployeeLoans reconciliation', () => {
+        it('allows manually closing an active loan and sets Employee.loan_active false when balance hits zero', async () => {
+            const oldLoan = {
+                _id: 'loan-1',
+                employeeId: 'emp-101',
+                amount: 4000,
+                status: 'ACTIVE',
+            };
+            vi.spyOn(Loan, 'findById').mockResolvedValue(oldLoan as any);
+            vi.spyOn(Loan, 'findByIdAndUpdate').mockResolvedValue({
+                ...oldLoan,
+                status: 'CLOSED',
+            } as any);
+
+            const mockEmp = {
+                _id: 'emp-101',
+                loan_balance_amount: 0,
+                loan_total_amount: 4000,
+                loan_active: true,
+                save: vi.fn(),
+            };
+            const empUpdateSpy = vi.spyOn(Employee, 'findByIdAndUpdate').mockResolvedValue(mockEmp as any);
+
+            const closed = await LoanService.updateLoan('loan-1', { status: 'CLOSED' });
+
+            expect(closed.status).toBe('CLOSED');
+            expect(empUpdateSpy).toHaveBeenCalledWith(
+                'emp-101',
+                {
+                    $inc: {
+                        loan_total_amount: 0,
+                        loan_balance_amount: -4000,
+                    },
+                },
+                { new: true },
+            );
+            expect(mockEmp.loan_active).toBe(false);
+            expect(mockEmp.save).toHaveBeenCalled();
+        });
+
+        it('closes stale ACTIVE loan records automatically when getEmployeeLoans detects full recovery', async () => {
+            const activeLoanDoc: any = {
+                _id: 'loan-stale',
+                employeeId: 'emp-101',
+                amount: 3000,
+                date: new Date('2026-10-01'),
+                status: 'ACTIVE',
+            };
+            vi.spyOn(Loan, 'find').mockReturnValue({
+                sort: vi.fn().mockResolvedValue([activeLoanDoc]),
+            } as any);
+            vi.spyOn(LoanLedger, 'find').mockReturnValue({
+                sort: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockResolvedValue([
+                        { periodEndDate: new Date('2026-10-15'), deductionAmount: 3000, closingBalance: 0 },
+                    ]),
+                }),
+            } as any);
+            vi.spyOn(Employee, 'findById').mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockResolvedValue({ loan_active: false, loan_balance_amount: 0 }),
+                }),
+            } as any);
+            const loanCloseSpy = vi.spyOn(Loan, 'updateMany').mockResolvedValue({ modifiedCount: 1 } as any);
+
+            const loans = await LoanService.getEmployeeLoans('emp-101');
+
+            expect(loanCloseSpy).toHaveBeenCalledWith(
+                { _id: { $in: ['loan-stale'] }, status: 'ACTIVE' },
+                { $set: { status: 'CLOSED' } },
+            );
+            expect(loans[0].status).toBe('CLOSED');
         });
     });
 
     describe('recalculateLedger', () => {
         it('recalculates opening balance from previous closing + new loans and caps deduction if exceeded', async () => {
             vi.spyOn(Employee, 'findByIdAndUpdate').mockResolvedValue({} as any);
+            const loanCloseSpy = vi.spyOn(Loan, 'updateMany').mockResolvedValue({ modifiedCount: 2 } as any);
 
             // Previous ledger with closing balance of 1200
             const prevLedger = {
@@ -233,6 +338,10 @@ describe('LoanService - Financial Ledger & Domain Balance Tests', () => {
             // Closing balance is 2000 - 2000 = 0
             expect(mockLedger.closingBalance).toBe(0);
             expect(mockLedger.save).toHaveBeenCalled();
+            expect(loanCloseSpy).toHaveBeenCalledWith(
+                { employeeId: 'emp-101', status: 'ACTIVE', date: { $lte: mockLedger.periodEndDate } },
+                { $set: { status: 'CLOSED' } },
+            );
         });
     });
 });

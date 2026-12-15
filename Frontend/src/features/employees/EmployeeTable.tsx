@@ -19,7 +19,7 @@ import {
     type SortingState,
 } from '@tanstack/react-table';
 import { Focusable } from 'react-aria-components';
-import { Chip, type ChipColor } from '@/components/base/badges/chip';
+import { Chip } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
 import { Button } from '@/components/base/buttons/button';
 import {
@@ -46,9 +46,9 @@ import { LazyAvatar } from '@/components/ui/LazyAvatar';
 import { cx } from '@/utils/cx';
 import { EmployeeEmptyState } from './EmployeeEmptyState';
 import {
+    EMPLOYEE_STATUS_STYLE,
     formatPerDayPay,
     formatShiftRange,
-    type EmployeeStatus,
     type UIEmployee,
 } from './employee.mapper';
 
@@ -71,16 +71,15 @@ type IconComponent = ComponentType<{
     'aria-hidden'?: boolean | 'true' | 'false';
 }>;
 
-const STATUS_DISPLAY: Record<
-    EmployeeStatus,
-    { chipColor: ChipColor; dotColor: 'green' | 'yellow' | 'indigo' }
-> = {
-    Active: { chipColor: 'lime', dotColor: 'green' },
-    Inactive: { chipColor: 'yellow', dotColor: 'yellow' },
-    Resigned: { chipColor: 'rose', dotColor: 'indigo' },
-};
-
 const PAGE_SIZE = 10;
+const SKELETON_ROWS = [
+    { name: 'w-32', sub: 'w-24', shift: 'w-28', pay: 'w-16' },
+    { name: 'w-24', sub: 'w-20', shift: 'w-24', pay: 'w-14' },
+    { name: 'w-36', sub: 'w-28', shift: 'w-28', pay: 'w-16' },
+    { name: 'w-28', sub: 'w-20', shift: 'w-24', pay: 'w-14' },
+    { name: 'w-32', sub: 'w-24', shift: 'w-28', pay: 'w-16' },
+    { name: 'w-26', sub: 'w-20', shift: 'w-24', pay: 'w-14' },
+] as const;
 
 function SortChevron({ dir }: { dir: false | 'asc' | 'desc' }) {
     if (!dir) {
@@ -200,7 +199,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 header: 'Status',
                 cell: ({ row }) => {
                     const status = row.original.status;
-                    const display = STATUS_DISPLAY[status];
+                    const display = EMPLOYEE_STATUS_STYLE[status];
                     return (
                         <Chip variant="bold" color={display.chipColor} className="gap-1.5">
                             {status !== 'Resigned' && (
@@ -359,14 +358,14 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                     )}
                 >
                     {showLoadingSkeleton
-                        ? Array.from({ length: 6 }).map((_, index) => (
+                        ? SKELETON_ROWS.map((widths, index) => (
                               <TableRow key={`loading-${index}`} id={`loading-${index}`}>
                                   <TableCell>
                                       <div className="flex items-center gap-3">
                                           <Skeleton shape="circle" className="size-9 shrink-0" />
                                           <div className="flex flex-col gap-1.5">
-                                              <Skeleton shape="text" className="h-3.5 w-32" />
-                                              <Skeleton shape="text" className="h-3 w-24" />
+                                              <Skeleton shape="text" className={cx('h-3.5', widths.name)} />
+                                              <Skeleton shape="text" className={cx('h-3', widths.sub)} />
                                           </div>
                                       </div>
                                   </TableCell>
@@ -374,10 +373,10 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                                       <Skeleton className="h-6 w-20 rounded-md" />
                                   </TableCell>
                                   <TableCell>
-                                      <Skeleton shape="text" className="h-3.5 w-28" />
+                                      <Skeleton shape="text" className={cx('h-3.5', widths.shift)} />
                                   </TableCell>
                                   <TableCell>
-                                      <Skeleton shape="text" className="h-3.5 w-16" />
+                                      <Skeleton shape="text" className={cx('h-3.5', widths.pay)} />
                                   </TableCell>
                                   <TableCell>
                                       <div className="flex justify-end gap-1.5">
