@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+    appendCatalogItemToLines,
     buildMachineSpecsLines,
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
@@ -245,5 +246,31 @@ describe('Quotation calculation and PDF helpers', () => {
             'Pellet Mill',
         ]);
         expect(groups[0].items).toHaveLength(2);
+    });
+
+    it('appends new catalog items and increments qty on repeat selection', () => {
+        const machine: QuotationCatalogItem = {
+            _id: 'cat-10',
+            item_type: 'machine',
+            machine_category: 'Grinder',
+            name: 'Hammer Mill Grinder',
+            model_number: 'REG-1816',
+            description: 'Heavy duty',
+            motor_need: '20 HP',
+            capacity_cattle: '500 kg/hr',
+            capacity_poultry: '800 kg/hr',
+            grinder_nets_included: '2 Set',
+            unit_price: 145000,
+            gst_rate: 18,
+        };
+
+        const once = appendCatalogItemToLines([], machine);
+        expect(once).toHaveLength(1);
+        expect(once[0].qty).toBe(1);
+        expect(once[0].catalog_item_id).toBe('cat-10');
+
+        const twice = appendCatalogItemToLines(once, machine);
+        expect(twice).toHaveLength(1);
+        expect(twice[0].qty).toBe(2);
     });
 });

@@ -13,6 +13,7 @@ import {
     updateQuotation,
 } from './quotation.service';
 import {
+    appendCatalogItemToLines,
     DEFAULT_QUOTATION_NOTE,
     DEFAULT_QUOTATION_TERMS,
     QuotationCatalogItem,
@@ -202,11 +203,41 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
         showToast('Duplicated quotation into Builder', 'info');
     };
 
+    const handleAddToQuoteFromCatalog = (item: QuotationCatalogItem) => {
+        setDraft(prev => ({
+            ...prev,
+            items: appendCatalogItemToLines(prev.items, item),
+        }));
+        showToast(`Added "${item.name}" to quote`, 'success');
+    };
+
+    const quoteStatusDotClass =
+        draft.status === 'approved'
+            ? 'bg-emerald-500'
+            : draft.status === 'sent'
+            ? 'bg-blue-500'
+            : 'bg-amber-500';
+
+    const renderQuoteStatusBadge = () => (
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
+            <span className={`w-2 h-2 rounded-full ${quoteStatusDotClass}`} />
+            <span className="font-mono">#{draft.quote_no}</span>
+            <span className="text-slate-400 dark:text-dark-muted">·</span>
+            <span className="capitalize">{draft.status}</span>
+        </span>
+    );
+
     const renderTabSwitcher = () => (
-        <div className="inline-flex flex-wrap rounded-2xl bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border p-1 gap-1 shadow-xs">
+        <div className="inline-flex flex-wrap rounded-2xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border p-1 gap-1 shadow-2xs">
             {(
                 [
-                    { id: 'builder', label: draft._id ? 'Edit Quote' : 'New Quote', icon: Icons.FileText },
+                    {
+                        id: 'builder',
+                        label: `${draft._id ? 'Edit Quote' : 'New Quote'}${
+                            draft.items.length > 0 ? ` (${draft.items.length})` : ''
+                        }`,
+                        icon: Icons.FileText,
+                    },
                     { id: 'history', label: `Saved (${quotations.length})`, icon: Icons.History },
                     { id: 'catalog', label: `Catalog (${catalog.length})`, icon: Icons.Grid },
                 ] as const
@@ -218,7 +249,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
-                        className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${
                             active
                                 ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
                                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -263,6 +294,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                     items={catalog}
                     loading={loadingCatalog}
                     onRefresh={loadCatalog}
+                    onAddToQuote={handleAddToQuoteFromCatalog}
                     showToast={showToast}
                     compactMobile={standaloneMobile}
                 />
@@ -345,12 +377,17 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
     }
 
     return (
-        <div className="font-['DM_Sans',sans-serif] space-y-6">
+        <div className="font-['DM_Sans',sans-serif] space-y-5">
             <PageHeader
                 title="Quotation"
-                subtitle="Standalone Machine & Accessories Quotes (5% / 18% GST)"
-                actions={renderTabSwitcher()}
-                className="mb-2 px-1"
+                subtitle="Standalone machine & accessory quotes with 5% / 18% GST"
+                actions={
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {renderQuoteStatusBadge()}
+                        {renderTabSwitcher()}
+                    </div>
+                }
+                className="mb-1 px-1"
             />
             {content}
         </div>

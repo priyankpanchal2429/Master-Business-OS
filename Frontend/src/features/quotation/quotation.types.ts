@@ -338,3 +338,45 @@ export function isExternalImageUrl(value?: string): boolean {
         return false;
     }
 }
+
+/**
+ * Adds a catalog item to quote lines, or increments qty if an entry with the same catalog ID exists.
+ */
+export function appendCatalogItemToLines(
+    items: QuotationLineItem[],
+    catalogItem: QuotationCatalogItem
+): QuotationLineItem[] {
+    const existingIndex = items.findIndex(
+        line => line.catalog_item_id && line.catalog_item_id === catalogItem._id
+    );
+
+    if (existingIndex >= 0) {
+        const updated = [...items];
+        updated[existingIndex] = {
+            ...updated[existingIndex],
+            qty: (Number(updated[existingIndex].qty) || 1) + 1,
+        };
+        return updated;
+    }
+
+    const rowId = `qrow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const newLine: QuotationLineItem = {
+        row_id: rowId,
+        catalog_item_id: catalogItem._id,
+        item_type: catalogItem.item_type,
+        machine_category: catalogItem.machine_category || 'General',
+        name: catalogItem.name,
+        model_number: catalogItem.model_number || '',
+        description: catalogItem.description || '',
+        image_url: catalogItem.image_url || '',
+        motor_need: catalogItem.motor_need || '',
+        capacity_cattle: catalogItem.capacity_cattle || '',
+        capacity_poultry: catalogItem.capacity_poultry || '',
+        grinder_nets_included: catalogItem.grinder_nets_included || '',
+        qty: 1,
+        unit_price: Number(catalogItem.unit_price) || 0,
+        gst_rate: catalogItem.gst_rate === 5 ? 5 : 18,
+    };
+
+    return [...items, newLine];
+}

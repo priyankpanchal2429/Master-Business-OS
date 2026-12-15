@@ -1,7 +1,6 @@
 import React from 'react';
 import { Icons } from '../../components/Icons';
 import {
-    DEFAULT_QUOTATION_NOTE,
     filterNonDuplicateDescription,
     formatInr,
     QuotationCatalogItem,
@@ -20,13 +19,14 @@ interface QuotationCatalogCardProps {
     onZoomImage?: (img: { url: string; title: string }) => void;
 }
 
-/**
- * Shared visual catalog card for Quotation items (used in both RE Quote Picker and Catalog Tab).
- * Supports 2-column compact mobile layout and flush-left desktop layout with cutout machinery rendering.
- */
 const formatCompactCap = (cap: { numberPart: string; unitPart: string }): string =>
     cap.unitPart ? `${cap.numberPart} ${cap.unitPart}` : cap.numberPart;
 
+/**
+ * Shared visual catalog card for Quotation items:
+ * - Compact 2-column mobile picker layout when `compactCard` is true.
+ * - Full-width MasterOS responsive card with Option 1 (3-column Motor | Cattle | Poultry strip) on desktop.
+ */
 export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     item,
     isSelected = false,
@@ -41,18 +41,14 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
     const poultryCap = splitCapacityMetric(item.capacity_poultry);
     const extraDescription = filterNonDuplicateDescription(item.description);
     const modelBadge = (item.model_number || '').trim();
-    const displayTitle =
-        modelBadge && modelBadge.toLowerCase() !== item.name.trim().toLowerCase()
-            ? `${item.name} - ${modelBadge}`
-            : item.name;
+    const showDistinctModel =
+        Boolean(modelBadge) && modelBadge.toLowerCase() !== item.name.trim().toLowerCase();
+    const displayTitle = showDistinctModel ? `${item.name} - ${modelBadge}` : item.name;
     const showcaseImageUrl = useTransparentShowcaseImage(item.image_url);
 
     if (compactCard) {
         const cardTitle = modelBadge || item.name;
-        const cardSubtitle =
-            modelBadge && modelBadge.toLowerCase() !== item.name.trim().toLowerCase()
-                ? item.name
-                : extraDescription;
+        const cardSubtitle = showDistinctModel ? item.name : extraDescription;
         const cattleText = formatCompactCap(cattleCap);
         const poultryText = formatCompactCap(poultryCap);
         const isSharedDescriptiveCapacity =
@@ -69,7 +65,6 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                 }`}
             >
                 <div>
-                    {/* Spacious 4:3 Showcase Box adjusted to full machine photo */}
                     <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to border-b border-slate-200/60 dark:border-dark-border p-2 flex items-center justify-center overflow-hidden">
                         {extraTopLeftBadges && (
                             <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
@@ -113,7 +108,6 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                         )}
                     </div>
 
-                    {/* Clean Minimal Body */}
                     <div className="p-2.5 space-y-2">
                         <div>
                             <div className="flex items-baseline justify-between gap-1">
@@ -186,25 +180,40 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
         );
     }
 
+    const isMachine = item.item_type === 'machine';
+    const footSubMeta = isMachine
+        ? item.grinder_nets_included?.trim()
+            ? `+${item.gst_rate}% GST · ${item.grinder_nets_included.trim()}`
+            : `+${item.gst_rate}% GST`
+        : `+${item.gst_rate}% GST · ${item.machine_category || 'General'}`;
+
     return (
         <div
-            className={`w-full sm:w-[268px] bg-white dark:bg-dark-card rounded-[20px] sm:rounded-[24px] p-2.5 sm:p-3 border flex flex-col justify-between gap-2.5 sm:gap-3 transition-all ${
+            className={`w-full bg-white dark:bg-dark-card rounded-2xl border overflow-hidden flex flex-col justify-between transition-all shadow-2xs ${
                 isSelected
-                    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-[0_8px_24px_rgba(37,99,235,0.12)] dark:shadow-none'
-                    : 'border-slate-200/80 dark:border-dark-border shadow-[0_4px_20px_rgba(15,23,42,0.04)] dark:shadow-none'
+                    ? 'border-primary ring-2 ring-primary/15'
+                    : 'border-slate-200/80 dark:border-dark-border hover:border-slate-300 dark:hover:border-slate-600'
             }`}
         >
-            <div className="space-y-2.5 sm:space-y-3">
-                {/* Top Studio Showcase Box — machine cutout fills frame edge-to-edge */}
-                <div className="relative rounded-[14px] sm:rounded-[18px] h-[144px] sm:h-[188px] bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to border border-slate-200/60 dark:border-dark-border p-1.5 sm:p-2 flex items-center justify-center overflow-hidden">
-                    {extraTopLeftBadges && (
-                        <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
-                            {extraTopLeftBadges}
-                        </div>
-                    )}
+            <div>
+                {/* Showcase Stage */}
+                <div className="relative h-40 sm:h-44 w-full bg-gradient-to-b from-showcase-from via-showcase-via to-showcase-to border-b border-slate-200/70 dark:border-dark-border p-3 flex items-center justify-center overflow-hidden">
+                    <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1">
+                        {extraTopLeftBadges || (
+                            <span
+                                className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${
+                                    isMachine
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
+                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                                }`}
+                            >
+                                {isMachine ? 'Machine' : 'Accessory'}
+                            </span>
+                        )}
+                    </div>
 
                     {topRightActions && (
-                        <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+                        <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
                             {topRightActions}
                         </div>
                     )}
@@ -215,120 +224,118 @@ export const QuotationCatalogCard: React.FC<QuotationCatalogCardProps> = ({
                                 type="button"
                                 onClick={() => onZoomImage({ url: showcaseImageUrl, title: displayTitle })}
                                 className="w-full h-full flex items-center justify-center overflow-hidden"
-                                title="Tap to zoom photo"
+                                title="Click to zoom photo"
                             >
                                 <img
                                     src={showcaseImageUrl}
                                     alt={displayTitle}
-                                    className="w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(15,23,42,0.16)]"
+                                    className="max-h-full max-w-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.14)]"
                                 />
                             </button>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center overflow-hidden">
-                                <img
-                                    src={showcaseImageUrl}
-                                    alt={displayTitle}
-                                    className="w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(15,23,42,0.16)]"
-                                />
-                            </div>
+                            <img
+                                src={showcaseImageUrl}
+                                alt={displayTitle}
+                                className="max-h-full max-w-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.14)]"
+                            />
                         )
                     ) : (
                         <div className="flex flex-col items-center justify-center text-slate-300 dark:text-slate-600">
-                            {item.item_type === 'machine' ? (
-                                <Icons.Grinder className="w-10 h-10 sm:w-12 sm:h-12" />
+                            {isMachine ? (
+                                <Icons.Grinder className="w-10 h-10" />
                             ) : (
-                                <Icons.Tools className="w-9 h-9 sm:w-11 sm:h-11" />
+                                <Icons.Tools className="w-9 h-9" />
                             )}
-                            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1">
-                                No Photo
-                            </span>
+                            <span className="text-[10px] font-semibold mt-1">No photo</span>
                         </div>
                     )}
                 </div>
 
-                {/* Title & Separate Spec Boxes */}
-                <div className="px-0.5 space-y-2 sm:space-y-2.5">
-                    <h3 className="text-[14px] sm:text-[18px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug break-words">
-                        {displayTitle}
-                    </h3>
+                {/* Card Body */}
+                <div className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                            {item.name}
+                        </h3>
+                        {showDistinctModel && (
+                            <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-dark-muted bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-md px-1.5 py-0.5 shrink-0">
+                                {modelBadge}
+                            </span>
+                        )}
+                    </div>
 
-                    {item.item_type === 'machine' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-[0.88fr_1.12fr] gap-1.5 sm:gap-2">
-                            {/* Separate Motor Box */}
-                            <div className="rounded-xl bg-showcase-tile border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
-                                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                                    <Icons.ElectricMotor className="w-3 h-3 shrink-0" />
-                                    <span className="truncate">Motor</span>
+                    {/* Option 1: 3-Column Equal Metric Bar (Motor | Cattle | Poultry) */}
+                    {isMachine && (
+                        <div className="grid grid-cols-3 border border-slate-200 dark:border-dark-border rounded-xl bg-slate-50 dark:bg-dark-bg divide-x divide-slate-200 dark:divide-dark-border overflow-hidden">
+                            <div className="px-2.5 py-2 min-w-0">
+                                <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-dark-muted">
+                                    Motor
                                 </span>
-                                <div className="leading-none min-w-0">
-                                    <p className="text-[13px] sm:text-[14px] font-black text-slate-900 dark:text-white tracking-tight break-words">
-                                        {motorSpec.primary}
-                                    </p>
-                                    {motorSpec.secondary && (
-                                        <p className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-dark-muted mt-0.5">
-                                            {motorSpec.secondary}
-                                        </p>
+                                <span
+                                    className="block text-xs font-extrabold text-slate-900 dark:text-white tabular-nums truncate mt-0.5"
+                                    title={item.motor_need || undefined}
+                                >
+                                    {motorSpec.primary}
+                                </span>
+                                {motorSpec.secondary && (
+                                    <span className="block text-[10px] font-medium text-slate-500 dark:text-dark-muted truncate">
+                                        {motorSpec.secondary}
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="px-2.5 py-2 min-w-0">
+                                <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-dark-muted">
+                                    Cattle
+                                </span>
+                                <span
+                                    className="block text-xs font-extrabold text-slate-900 dark:text-white tabular-nums truncate mt-0.5"
+                                    title={item.capacity_cattle || undefined}
+                                >
+                                    {cattleCap.numberPart}
+                                    {cattleCap.unitPart && (
+                                        <span className="font-medium text-[10px] text-slate-500 dark:text-dark-muted ml-0.5">
+                                            {cattleCap.unitPart}
+                                        </span>
                                     )}
-                                </div>
-                            </div>
-
-                            {/* Separate Capacity Box */}
-                            <div className="rounded-xl bg-showcase-tile border border-slate-200/75 dark:border-dark-border px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col justify-start gap-1 min-w-0">
-                                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                                    <Icons.Grinder className="w-3 h-3 shrink-0" />
-                                    <span className="truncate">Capacity</span>
                                 </span>
-                                <div className="flex sm:flex-col flex-wrap items-center sm:items-start gap-x-2.5 gap-y-1 min-w-0">
-                                    <div className="flex items-baseline gap-1 text-slate-900 dark:text-white leading-none min-w-0">
-                                        <Icons.Cow className="w-3.5 h-3.5 shrink-0 self-center text-slate-700 dark:text-slate-300" />
-                                        <span className="text-[12px] sm:text-[13px] font-black tracking-tight">
-                                            {cattleCap.numberPart}
-                                        </span>
-                                        {cattleCap.unitPart && (
-                                            <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-dark-muted">
-                                                {cattleCap.unitPart}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="flex items-baseline gap-1 text-slate-900 dark:text-white leading-none min-w-0">
-                                        <Icons.Chicken className="w-3.5 h-3.5 shrink-0 self-center text-slate-700 dark:text-slate-300" />
-                                        <span className="text-[12px] sm:text-[13px] font-black tracking-tight">
-                                            {poultryCap.numberPart}
-                                        </span>
-                                        {poultryCap.unitPart && (
-                                            <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-dark-muted">
-                                                {poultryCap.unitPart}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
                             </div>
-                        </div>
-                    )}
 
-                    {item.item_type === 'machine' && (
-                        <div className="flex items-start gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-dark-muted">
-                            <Icons.AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                            <span className="leading-snug">{DEFAULT_QUOTATION_NOTE}</span>
+                            <div className="px-2.5 py-2 min-w-0">
+                                <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-dark-muted">
+                                    Poultry
+                                </span>
+                                <span
+                                    className="block text-xs font-extrabold text-slate-900 dark:text-white tabular-nums truncate mt-0.5"
+                                    title={item.capacity_poultry || undefined}
+                                >
+                                    {poultryCap.numberPart}
+                                    {poultryCap.unitPart && (
+                                        <span className="font-medium text-[10px] text-slate-500 dark:text-dark-muted ml-0.5">
+                                            {poultryCap.unitPart}
+                                        </span>
+                                    )}
+                                </span>
+                            </div>
                         </div>
                     )}
 
                     {extraDescription && (
-                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-dark-muted whitespace-pre-line leading-snug">
+                        <p className="text-xs text-slate-500 dark:text-dark-muted line-clamp-2 leading-relaxed">
                             {extraDescription}
                         </p>
                     )}
                 </div>
             </div>
 
-            {/* Bottom Row: Larger Price Left + Right Action/Meta */}
-            <div className="px-0.5 pt-2 border-t border-slate-100 dark:border-dark-border flex items-center justify-between gap-2 sm:gap-4">
+            {/* Price & Action Footer */}
+            <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-dark-border bg-slate-50/70 dark:bg-dark-bg/60 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="text-[19px] sm:text-[26px] font-black text-slate-900 dark:text-white tracking-tight leading-none truncate">
+                    <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums leading-none truncate">
                         ₹{formatInr(item.unit_price)}
                     </p>
-                    <p className="text-[10px] sm:text-[11px] font-extrabold text-blue-600 dark:text-blue-400 mt-0.5 sm:mt-1">
-                        +{item.gst_rate}% GST
+                    <p className="text-[11px] font-bold text-primary dark:text-blue-400 mt-1 truncate">
+                        {footSubMeta}
                     </p>
                 </div>
 

@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Icons } from '../../components/Icons';
-import { Modal } from '../../components/ui/Modal';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Modal } from '../../components/ui/Modal';
 import {
     createQuotationCatalogItem,
     deleteQuotationCatalogItem,
@@ -17,6 +17,7 @@ import {
     QuotationCatalogInput,
     QuotationCatalogItem,
     QuotationCatalogItemType,
+    sortMachineCategoriesForPicker,
 } from './quotation.types';
 import { QuotationCatalogCard } from './QuotationCatalogCard';
 import { QuotationCatalogItemModal } from './QuotationCatalogItemModal';
@@ -25,6 +26,7 @@ interface QuotationCatalogTabProps {
     items: QuotationCatalogItem[];
     loading: boolean;
     onRefresh: () => Promise<void>;
+    onAddToQuote?: (item: QuotationCatalogItem) => void;
     showToast: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
     compactMobile?: boolean;
 }
@@ -48,10 +50,12 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
     items,
     loading,
     onRefresh,
+    onAddToQuote,
     showToast,
     compactMobile = false,
 }) => {
     const [typeFilter, setTypeFilter] = useState<'all' | QuotationCatalogItemType>('all');
+    const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<QuotationCatalogItem | null>(null);
@@ -73,11 +77,30 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
         return Array.from(set).sort((a, b) => a.localeCompare(b));
     }, [items]);
 
+    const categoryPills = useMemo(() => {
+        const scoped =
+            typeFilter === 'all' ? items : items.filter(item => item.item_type === typeFilter);
+        return sortMachineCategoriesForPicker(scoped);
+    }, [items, typeFilter]);
+
+    const activeCategory =
+        selectedCategory === 'ALL' ||
+        categoryPills.some(c => c.toLowerCase() === selectedCategory.toLowerCase())
+            ? selectedCategory
+            : 'ALL';
+
     const filteredItems = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return items
             .filter(item => {
                 if (typeFilter !== 'all' && item.item_type !== typeFilter) return false;
+                if (
+                    activeCategory !== 'ALL' &&
+                    (item.machine_category || 'General').trim().toLowerCase() !==
+                        activeCategory.toLowerCase()
+                ) {
+                    return false;
+                }
                 if (!q) return true;
                 return (
                     item.name.toLowerCase().includes(q) ||
@@ -92,11 +115,14 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 if (aRank !== bRank) return aRank - bRank;
                 return (a.machine_category || '').localeCompare(b.machine_category || '');
             });
-    }, [items, typeFilter, searchQuery]);
+    }, [items, typeFilter, activeCategory, searchQuery]);
 
     const groupedAllItems = useMemo(
-        () => (typeFilter === 'all' ? groupQuotationCatalogByCategory(filteredItems) : []),
-        [filteredItems, typeFilter]
+        () =>
+            typeFilter === 'all' && activeCategory === 'ALL'
+                ? groupQuotationCatalogByCategory(filteredItems)
+                : [],
+        [filteredItems, typeFilter, activeCategory]
     );
 
     const openCreateModal = (defaultType: QuotationCatalogItemType = 'machine') => {
@@ -198,12 +224,13 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
 
     const gridClassName = compactMobile
         ? 'grid grid-cols-2 gap-2.5'
-        : 'grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-start sm:gap-4';
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5';
 
     const renderCatalogCard = (item: QuotationCatalogItem) => (
         <QuotationCatalogCard
             key={item._id}
             item={item}
+            compactCard={compactMobile}
             onZoomImage={setZoomedImage}
             topRightActions={
                 <>
@@ -212,49 +239,63 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                         onClick={() => openEditModal(item)}
                         title="Edit item"
                         aria-label={`Edit ${item.name}`}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white dark:bg-dark-card/90 dark:hover:bg-dark-hover text-slate-600 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                        className="w-7 h-7 rounded-lg bg-white/95 hover:bg-white dark:bg-dark-card/95 dark:hover:bg-dark-hover text-slate-600 hover:text-primary dark:text-slate-200 dark:hover:text-blue-400 border border-slate-200/90 dark:border-dark-border flex items-center justify-center transition-colors shadow-2xs"
                     >
-                        <Icons.Edit className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <Icons.Edit className="w-3.5 h-3.5" />
                     </button>
                     <button
                         type="button"
                         onClick={() => setItemToDelete(item)}
                         title="Delete item"
                         aria-label={`Delete ${item.name}`}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-red-50 dark:bg-dark-card/90 dark:hover:bg-red-950/60 text-slate-600 hover:text-red-600 dark:text-slate-200 dark:hover:text-red-400 border border-slate-200/80 dark:border-dark-border flex items-center justify-center transition-all shadow-2xs"
+                        className="w-7 h-7 rounded-lg bg-white/95 hover:bg-red-50 dark:bg-dark-card/95 dark:hover:bg-red-950/60 text-slate-600 hover:text-red-600 dark:text-slate-200 dark:hover:text-red-400 border border-slate-200/90 dark:border-dark-border flex items-center justify-center transition-colors shadow-2xs"
                     >
-                        <Icons.Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <Icons.Trash2 className="w-3.5 h-3.5" />
                     </button>
                 </>
             }
             bottomRightAction={
-                <span
-                    className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide ${
-                        item.item_type === 'machine'
-                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800'
-                            : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800'
-                    }`}
-                >
-                    {item.item_type}
-                </span>
+                onAddToQuote ? (
+                    <button
+                        type="button"
+                        onClick={() => onAddToQuote(item)}
+                        className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:border-primary hover:text-primary dark:hover:border-blue-500 dark:hover:text-blue-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors"
+                    >
+                        <Icons.Plus className="w-3 h-3" />
+                        <span>Quote</span>
+                    </button>
+                ) : (
+                    <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                            item.item_type === 'machine'
+                                ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800'
+                                : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800'
+                        }`}
+                    >
+                        {item.item_type}
+                    </span>
+                )
             }
         />
     );
 
     return (
         <div className="space-y-4">
-            {/* Filter + Add Controls */}
-            <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-3.5 sm:p-4 space-y-3 shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="inline-flex rounded-xl bg-slate-100 dark:bg-dark-bg p-1 gap-1 self-start">
+            {/* Compact Toolbar: Type Filter + Search + Actions + Quick Category Jump */}
+            <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-3 sm:p-3.5 space-y-2.5 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="inline-flex rounded-xl bg-slate-100 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-0.5 gap-0.5 shrink-0">
                         {(['all', 'machine', 'accessory'] as const).map(tab => (
                             <button
                                 key={tab}
                                 type="button"
-                                onClick={() => setTypeFilter(tab)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
+                                onClick={() => {
+                                    setTypeFilter(tab);
+                                    setSelectedCategory('ALL');
+                                }}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                                     typeFilter === tab
-                                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs'
                                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                             >
@@ -267,54 +308,87 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="relative flex-1 min-w-[200px]">
+                        <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            placeholder="Search machines, accessories, model no., category..."
+                            className="w-full h-9 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-9 pr-3 text-xs sm:text-sm text-slate-900 dark:text-dark-text placeholder:text-slate-400 dark:placeholder:text-dark-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
                         <Button
                             size="sm"
                             onClick={() => openCreateModal('machine')}
                             className="flex items-center gap-1.5"
                         >
-                            <Icons.Plus className="w-4 h-4" />
+                            <Icons.Plus className="w-3.5 h-3.5" />
                             <span>Add Machine</span>
                         </Button>
                         <Button
                             size="sm"
-                            variant="secondary"
+                            variant="outline"
                             onClick={() => openCreateModal('accessory')}
                             className="flex items-center gap-1.5"
                         >
-                            <Icons.Plus className="w-4 h-4" />
+                            <Icons.Plus className="w-3.5 h-3.5" />
                             <span>Add Accessory</span>
                         </Button>
                     </div>
                 </div>
 
-                <div className="relative">
-                    <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        placeholder="Search machines, accessories, model number, category..."
-                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 dark:text-dark-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
-                    />
-                </div>
+                {categoryPills.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedCategory('ALL')}
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                activeCategory === 'ALL'
+                                    ? 'border-primary bg-primary text-white'
+                                    : 'border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            All Groups
+                        </button>
+                        {categoryPills.map((cat, idx) => {
+                            const active = activeCategory.toLowerCase() === cat.toLowerCase();
+                            return (
+                                <button
+                                    key={cat}
+                                    type="button"
+                                    onClick={() => setSelectedCategory(cat)}
+                                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                        active
+                                            ? 'border-primary bg-primary text-white'
+                                            : 'border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    {typeFilter === 'all' ? `${idx + 1}. ${cat}` : cat}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
 
             {/* Catalog List */}
             {loading ? (
                 <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-10 text-center text-sm font-semibold text-slate-500 dark:text-dark-muted">
-                    Loading machines & accessories catalog...
+                    Loading machines &amp; accessories catalog...
                 </div>
             ) : filteredItems.length === 0 ? (
                 <div className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-10 text-center space-y-2">
                     <p className="text-base font-bold text-slate-800 dark:text-dark-text">
-                        No machines or accessories yet
+                        No machines or accessories found
                     </p>
                     <p className="text-xs text-slate-500 dark:text-dark-muted">
                         This catalog is completely separate from Inventory. Add your quotation machines and accessories here.
                     </p>
                 </div>
-            ) : typeFilter === 'all' ? (
+            ) : typeFilter === 'all' && activeCategory === 'ALL' ? (
                 <div className="space-y-6">
                     {groupedAllItems.map((group, groupIndex) => (
                         <section key={group.category} className="space-y-3">
@@ -322,7 +396,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-dark-text">
                                     {groupIndex + 1}. {group.category}
                                 </h3>
-                                <span className="rounded-full border border-slate-200 dark:border-dark-border bg-slate-100 dark:bg-dark-card px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                                <span className="rounded-full border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                                     {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
                                 </span>
                                 <div className="h-px flex-1 bg-slate-200/80 dark:bg-dark-border" />
@@ -335,7 +409,6 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 <div className={gridClassName}>{filteredItems.map(renderCatalogCard)}</div>
             )}
 
-            {/* Redesigned Compact Add / Edit Item Modal */}
             <QuotationCatalogItemModal
                 isOpen={isModalOpen}
                 editingItem={editingItem}
