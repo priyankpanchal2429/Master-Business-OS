@@ -224,7 +224,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
 
     const gridClassName = compactMobile
         ? 'grid grid-cols-2 gap-2.5'
-        : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3';
+        : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3';
 
     const renderCatalogCard = (item: QuotationCatalogItem) => (
         <QuotationCatalogCard
@@ -259,7 +259,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                     <button
                         type="button"
                         onClick={() => onAddToQuote(item)}
-                        className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:border-primary hover:text-primary dark:hover:border-blue-500 dark:hover:text-blue-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors"
+                        className="h-7 px-2 rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card hover:border-primary hover:text-primary dark:hover:border-blue-500 dark:hover:text-blue-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors"
                     >
                         <Icons.Plus className="w-3 h-3" />
                         <span>Quote</span>
