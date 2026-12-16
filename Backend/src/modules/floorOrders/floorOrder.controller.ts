@@ -43,7 +43,11 @@ export const createFloorOrderBatch = async (req: Request, res: Response): Promis
     try {
         const items = Array.isArray(req.body?.items) ? req.body.items : req.body ? [req.body] : [];
         const requestedBy = req.body?.requested_by || req.user?.email || 'Workshop Manager';
-        const created = await FloorOrderService.createBatch(items, requestedBy);
+        const excludeEndpoint =
+            typeof req.headers['x-push-endpoint'] === 'string'
+                ? req.headers['x-push-endpoint'].trim()
+                : undefined;
+        const created = await FloorOrderService.createBatch(items, requestedBy, excludeEndpoint);
         res.status(201).json({ success: true, data: created });
     } catch (error: any) {
         res.status(400).json({ success: false, message: error.message || 'Failed to create floor orders' });

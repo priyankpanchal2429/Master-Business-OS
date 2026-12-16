@@ -7,10 +7,14 @@ import {
     BrowserNotificationSupportState,
     formatFloorOrderAlertMessage,
     getBrowserNotificationPermission,
-    requestFloorOrderNotificationPermission,
     triggerBrowserFloorOrderNotification,
     useFloorOrderNotifications
 } from './useFloorOrderNotifications';
+import {
+    enableWebPushNotifications,
+    sendTestPushNotification,
+    syncPushSubscriptionIfGranted
+} from './pushNotifications.service';
 
 function formatRelativeOrderTime(dateInput?: string): string {
     if (!dateInput) return '';
@@ -42,6 +46,23 @@ export const FloorOrderNotificationBell: React.FC = () => {
     const [permissionState, setPermissionState] = useState<BrowserNotificationSupportState>(() =>
         getBrowserNotificationPermission()
     );
+    const [pushSubscribed, setPushSubscribed] = useState(false);
+    const [pushTesting, setPushTesting] = useState(false);
+
+    useEffect(() => {
+        let mounted = true;
+        syncPushSubscriptionIfGranted()
+            .then(status => {
+                if (mounted) {
+                    setPermissionState(status.permission);
+                    setPushSubscribed(status.subscribed);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     const isViewingFloorOrdersTab =
         location.pathname === '/inventory' && searchParams.get('tab') === 'floor_orders';
@@ -50,11 +71,13 @@ export const FloorOrderNotificationBell: React.FC = () => {
         (newOrders: FloorOrder[]) => {
             const { title, body } = formatFloorOrderAlertMessage(newOrders);
             showToast(`${title}: ${body}`, 'info');
-            triggerBrowserFloorOrderNotification(title, body, () => {
-                navigate('/inventory?tab=floor_orders');
-            });
+            if (!pushSubscribed) {
+                triggerBrowserFloorOrderNotification(title, body, () => {
+                    navigate('/inventory?tab=floor_orders');
+                });
+            }
         },
-        [navigate, showToast]
+        [navigate, pushSubscribed, showToast]
     );
 
     const { pendingOrders, unreadOrders, unreadCount, loading, refreshNow, markAllSeen } =
@@ -117,12 +140,31 @@ export const FloorOrderNotificationBell: React.FC = () => {
     };
 
     const handleEnableDesktopAlerts = async () => {
-        const result = await requestFloorOrderNotificationPermission();
-        setPermissionState(result);
-        if (result === 'granted') {
-            showToast('Desktop notifications enabled for new Floor Orders.', 'success');
-        } else if (result === 'denied') {
-            showToast('Desktop notifications were blocked in browser settings.', 'warning');
+        const status = await enableWebPushNotifications();
+        setPermissionState(status.permission);
+        setPushSubscribed(status.subscribed);
+        if (status.permission === 'granted' && status.subscribed) {
+            showToast('Background & lock-screen notifications enabled on this device.', 'success');
+        } else if (status.permission === 'granted') {
+            showToast('Browser notifications enabled (open-tab mode).', 'success');
+        } else if (status.permission === 'denied') {
+            showToast('Notifications were blocked in browser settings.', 'warning');
+        }
+    };
+
+    const handleSendTestPush = async () => {
+        setPushTesting(true);
+        try {
+            const res = await sendTestPushNotification();
+            if (res.sent > 0) {
+                showToast('Test push notification sent.', 'success');
+            } else {
+                showToast('No active background devices subscribed yet.', 'warning');
+            }
+        } catch {
+            showToast('Could not send test push notification.', 'error');
+        } finally {
+            setPushTesting(false);
         }
     };
 
@@ -197,11 +239,11 @@ export const FloorOrderNotificationBell: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Browser Desktop Notification Opt-in Banner */}
+                    {/* Browser / Background Push Notification Opt-in Banner */}
                     {permissionState === 'default' && (
                         <div className="px-4 py-2.5 bg-blue-50/80 dark:bg-blue-500/10 border-b border-blue-100 dark:border-blue-500/20 flex items-center justify-between gap-3">
                             <p className="text-xs text-blue-800 dark:text-blue-200 leading-snug">
-                                Get desktop alerts whenever a floor order is placed.
+                                Get alerts even when the tab or bookmark is closed.
                             </p>
                             <button
                                 type="button"
@@ -274,13 +316,27 @@ export const FloorOrderNotificationBell: React.FC = () => {
 
                     {/* Footer CTA */}
                     <div className="px-4 py-2.5 border-t border-slate-100 dark:border-dark-border bg-slate-50/70 dark:bg-dark-bg/50 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-400 dark:text-dark-muted truncate">
-                            {permissionState === 'granted'
-                                ? 'Desktop alerts on'
-                                : permissionState === 'denied'
-                                  ? 'Desktop alerts blocked'
-                                  : 'In-app alerts active'}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[11px] text-slate-400 dark:text-dark-muted truncate">
+                                {permissionState === 'granted'
+                                    ? pushSubscribed
+                                        ? 'Background alerts on'
+                                        : 'Desktop alerts on'
+                                    : permissionState === 'denied'
+                                      ? 'Alerts blocked'
+                                      : 'In-app alerts active'}
+                            </span>
+                            {permissionState === 'granted' && pushSubscribed && (
+                                <button
+                                    type="button"
+                                    onClick={handleSendTestPush}
+                                    disabled={pushTesting}
+                                    className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-dark-hover text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50"
+                                >
+                                    {pushTesting ? 'Sending...' : 'Test'}
+                                </button>
+                            )}
+                        </div>
                         <button
                             type="button"
                             onClick={openFloorOrdersTab}

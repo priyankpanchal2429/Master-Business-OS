@@ -38,5 +38,10 @@ export const config = {
         secret: process.env.JWT_SECRET!,
         expiresIn: process.env.JWT_EXPIRES_IN || '1h',
         refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    },
+    push: {
+        publicKey: (process.env.VAPID_PUBLIC_KEY || '').trim(),
+        privateKey: (process.env.VAPID_PRIVATE_KEY || '').trim(),
+        subject: (process.env.VAPID_SUBJECT || 'mailto:admin@masterbusinessos.local').trim(),
     }
 };

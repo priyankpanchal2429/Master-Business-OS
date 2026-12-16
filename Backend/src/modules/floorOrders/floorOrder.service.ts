@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import FloorOrder, { FloorOrderStatus, IFloorOrder } from '../../models/FloorOrder';
 import { InventoryItem } from '../../models/Inventory';
 import { InventoryService } from '../inventory/inventory.service';
+import { PushService } from '../push/push.service';
 
 export interface FloorOrderInput {
     inventory_item_id?: string | null;
@@ -238,7 +239,11 @@ export class FloorOrderService {
         return FloorOrder.find(query).sort({ status: -1, vendor_name: 1, createdAt: -1 });
     }
 
-    static async createBatch(items: FloorOrderInput[], requestedBy = 'Workshop Manager'): Promise<IFloorOrder[]> {
+    static async createBatch(
+        items: FloorOrderInput[],
+        requestedBy = 'Workshop Manager',
+        excludeEndpoint?: string
+    ): Promise<IFloorOrder[]> {
         if (!Array.isArray(items) || items.length === 0) {
             throw new Error('At least one item is required to submit an order.');
         }
@@ -356,7 +361,9 @@ export class FloorOrderService {
                 : Promise.resolve([] as IFloorOrder[])
         ]);
 
-        return [...updatedDocs, ...insertedDocs];
+        const affectedOrders = [...updatedDocs, ...insertedDocs];
+        void PushService.notifyFloorOrderCreated(affectedOrders, excludeEndpoint);
+        return affectedOrders;
     }
 
     static async updateOrder(

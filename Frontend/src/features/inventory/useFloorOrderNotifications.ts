@@ -3,9 +3,11 @@ import {
     FLOOR_ORDER_BROADCAST_CHANNEL,
     FLOOR_ORDER_UPDATED_EVENT,
     FloorOrder,
+    broadcastFloorOrdersChanged,
     getFloorOrders,
     normalizeVendorName
 } from './floorOrder.service';
+import { syncAppBadgeCount } from './pushNotifications.service';
 
 export interface FloorOrderAlertMessage {
     title: string;
@@ -399,6 +401,17 @@ export function useFloorOrderNotifications({
             broadcastChannel = null;
         }
 
+        const handleServiceWorkerMessage = (event: MessageEvent) => {
+            if (event.data?.type === 'FLOOR_ORDERS_PUSH') {
+                broadcastFloorOrdersChanged();
+                void fetchPendingOrders();
+            }
+        };
+
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
+        }
+
         window.addEventListener('focus', handleFocus);
         window.addEventListener('storage', handleStorageSync);
         window.addEventListener(FLOOR_ORDER_UPDATED_EVENT, handleLocalOrderEvent);
@@ -406,6 +419,9 @@ export function useFloorOrderNotifications({
 
         return () => {
             window.clearInterval(intervalId);
+            if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+                navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
+            }
             window.removeEventListener('focus', handleFocus);
             window.removeEventListener('storage', handleStorageSync);
             window.removeEventListener(FLOOR_ORDER_UPDATED_EVENT, handleLocalOrderEvent);
@@ -431,6 +447,7 @@ export function useFloorOrderNotifications({
         }
         const cleanTitle = baseTitleRef.current;
         document.title = unreadCount > 0 ? `(${unreadCount}) ${cleanTitle}` : cleanTitle;
+        syncAppBadgeCount(unreadCount);
 
         return () => {
             if (baseTitleRef.current !== null) {
