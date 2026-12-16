@@ -59,13 +59,22 @@ export const PolicyNumberCopyButton: React.FC<{
     );
 };
 
-export const YoYComparisonDelta: React.FC<{ yoy: YoYComparisonResult }> = ({ yoy }) => {
+export const YoYComparisonDelta: React.FC<{
+    yoy: YoYComparisonResult;
+    compact?: boolean;
+}> = ({ yoy, compact = false }) => {
     if (!yoy.hasPriorHistory || yoy.lastYearPaid === null) {
         return null;
     }
 
     return (
-        <div className="mt-1 flex items-center justify-end gap-1.5 text-xs font-semibold">
+        <span
+            className={
+                compact
+                    ? 'inline-flex items-center justify-end gap-1 text-[10.5px] font-semibold tabular-nums'
+                    : 'mt-1 flex items-center justify-end gap-1.5 text-xs font-semibold'
+            }
+        >
             <span className="text-slate-400 dark:text-dark-muted">
                 Prev: ₹{yoy.lastYearPaid.toLocaleString('en-IN')}
             </span>
@@ -85,6 +94,6 @@ export const YoYComparisonDelta: React.FC<{ yoy: YoYComparisonResult }> = ({ yoy
                     ₹0
                 </span>
             )}
-        </div>
+        </span>
     );
 };
