@@ -9,6 +9,7 @@ import {
     formatModelAndSize,
     getEffectiveReceivedQty,
     groupFloorOrdersByVendor,
+    groupHistoryOrdersByVendor,
     matchesNormalizedQuery,
     normalizeSearchText,
     normalizeVendorName
@@ -240,5 +241,44 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         expect(groups[0].vendorName).toBe('Patel Bearing Corporation');
         expect(groups[0].totalQty).toBe(5);
         expect(groups[0].orders.map(o => o._id)).toHaveLength(2);
+    });
+
+    it('groups completed floor order history by vendor ordered by latest arrival first', () => {
+        const groups = groupHistoryOrdersByVendor(
+            [
+                makeOrder({
+                    _id: 'h1',
+                    vendor_name: 'Swastik Steel',
+                    quantity: 10,
+                    received_quantity: 10,
+                    status: 'COMPLETED',
+                    completed_at: '2026-12-10T10:00:00.000Z',
+                }),
+                makeOrder({
+                    _id: 'h2',
+                    vendor_name: 'patel bearing corporation',
+                    quantity: 5,
+                    received_quantity: 4,
+                    status: 'COMPLETED',
+                    completed_at: '2026-12-14T15:00:00.000Z',
+                }),
+                makeOrder({
+                    _id: 'h3',
+                    vendor_name: 'Patel Bearing Corporation',
+                    quantity: 3,
+                    received_quantity: 3,
+                    status: 'COMPLETED',
+                    completed_at: '2026-12-12T08:00:00.000Z',
+                }),
+            ],
+            ['Patel Bearing Corporation', 'Swastik Steel'],
+        );
+
+        expect(groups.map(g => g.vendorName)).toEqual([
+            'Patel Bearing Corporation',
+            'Swastik Steel',
+        ]);
+        expect(groups[0].receivedQtyTotal).toBe(7);
+        expect(groups[0].orders.map(o => o._id)).toEqual(['h2', 'h3']);
     });
 });

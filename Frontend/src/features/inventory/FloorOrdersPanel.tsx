@@ -754,6 +754,7 @@ export const FloorOrdersPanel: React.FC<FloorOrdersPanelProps> = ({
                                 {statusFilter === 'COMPLETED' ? (
                                     <FloorOrderHistoryTable
                                         orders={sortedHistoryOrders}
+                                        canonicalVendorNames={vendors.map((v) => v.name)}
                                         selectedIds={selectedIds}
                                         onToggleSelect={toggleSelectOrder}
                                         onToggleSelectAllVisible={toggleSelectGroup}

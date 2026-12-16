@@ -340,6 +340,49 @@ export function groupFloorOrdersByVendor(
     });
 }
 
+export interface HistoryVendorGroup extends VendorOrderGroup {
+    receivedQtyTotal: number;
+    latestArrivalMs: number;
+    latestArrivalAt: string;
+}
+
+const getOrderArrivalMs = (order: FloorOrder): number =>
+    new Date(order.completed_at || order.updatedAt || order.createdAt).getTime() || 0;
+
+/**
+ * Groups completed floor orders by normalized vendor name and orders vendor sections
+ * by most recent arrival timestamp descending for fast History lookup.
+ */
+export function groupHistoryOrdersByVendor(
+    orders: FloorOrder[],
+    canonicalVendorNames: string[] = []
+): HistoryVendorGroup[] {
+    return groupFloorOrdersByVendor(orders, canonicalVendorNames)
+        .map(group => {
+            const sortedOrders = group.orders
+                .slice()
+                .sort((a, b) => getOrderArrivalMs(b) - getOrderArrivalMs(a));
+            const newest = sortedOrders[0];
+            const receivedQtyTotal = sortedOrders.reduce(
+                (sum, o) => sum + getEffectiveReceivedQty(o),
+                0
+            );
+            return {
+                ...group,
+                orders: sortedOrders,
+                receivedQtyTotal,
+                latestArrivalMs: newest ? getOrderArrivalMs(newest) : 0,
+                latestArrivalAt: newest ? newest.completed_at || newest.updatedAt : '',
+            };
+        })
+        .sort((a, b) => {
+            if (b.latestArrivalMs !== a.latestArrivalMs) {
+                return b.latestArrivalMs - a.latestArrivalMs;
+            }
+            return a.vendorName.localeCompare(b.vendorName);
+        });
+}
+
 export const searchFloorCatalog = async (
     query: string,
     limit = 40,
