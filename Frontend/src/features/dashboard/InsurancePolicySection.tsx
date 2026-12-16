@@ -178,7 +178,7 @@ export const InsurancePolicySection: React.FC<InsurancePolicySectionProps> = ({
                                 <div
                                     className={`rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-colors ${bannerTheme.bannerClass}`}
                                 >
-                                    <div className="flex items-baseline gap-2.5 min-w-0">
+                                    <div className="flex items-center gap-2 min-w-0">
                                         <span className="font-['Outfit',sans-serif] text-[26px] sm:text-[30px] font-black tabular-nums leading-none tracking-tight">
                                             {bannerTheme.numberText}
                                         </span>

@@ -607,7 +607,7 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                                         <div
                                                             className={`rounded-xl border px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors ${bannerTheme.bannerClass}`}
                                                         >
-                                                            <div className="flex items-baseline gap-2.5 min-w-0">
+                                                            <div className="flex items-center gap-2 min-w-0">
                                                                 <span className="font-['Outfit',sans-serif] text-[28px] sm:text-[32px] font-black tabular-nums leading-none tracking-tight">
                                                                     {bannerTheme.numberText}
                                                                 </span>
@@ -732,9 +732,9 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                     {showElectricityPane && (
                         <div
                             id="electricity-bills-section"
-                            className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3"
+                            className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-2.5"
                         >
-                            <div className="flex items-center gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border justify-between">
+                            <div className="flex items-center gap-2 pb-1.5 mb-2 border-b border-gray-200/70 dark:border-dark-border justify-between">
                                 <div className="flex items-center gap-2">
                                     <Zap className="w-4 h-4 text-amber-500" />
                                     <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
