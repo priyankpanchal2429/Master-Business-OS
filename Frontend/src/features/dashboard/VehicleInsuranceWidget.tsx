@@ -57,11 +57,9 @@ import {
     getElectricityMeters,
     markElectricityBillPaid,
     deleteElectricityMeter,
-    calculateBillStatus,
-    getElectricityAlerts
+    calculateBillStatus
 } from './electricity.service';
 import { ElectricityMeterRows } from './ElectricityMeterRows';
-import { ElectricityHeroAlertBanner } from './ElectricityHeroAlertBanner';
 import { ElectricityMeterModal } from './ElectricityMeterModal';
 import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ElectricityBillHistoryModal } from './ElectricityBillHistoryModal';
@@ -292,7 +290,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
 
     const complianceAlerts = getVehicleComplianceAlerts(vehicles);
     const policyAlerts = getBusinessPolicyAlerts(policies);
-    const electricityAlerts = getElectricityAlerts(meters);
     const unpaidBillsCount = meters.filter(
         m => calculateBillStatus(m.current_bill).status !== 'PAID' && calculateBillStatus(m.current_bill).status !== 'NO_BILL'
     ).length;
@@ -523,7 +520,7 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                         <div className="space-y-3.5">
                             {showVehiclesPane && (
                                 <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
-                                    <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
+                                    <div className="flex items-center gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border justify-between">
                                         <div className="flex items-center gap-2">
                                             <Car className="w-4 h-4 text-primary dark:text-blue-400" />
                                             <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
@@ -737,7 +734,7 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                             id="electricity-bills-section"
                             className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3"
                         >
-                            <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border">
+                            <div className="flex items-center gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border justify-between">
                                 <div className="flex items-center gap-2">
                                     <Zap className="w-4 h-4 text-amber-500" />
                                     <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
@@ -753,15 +750,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                     Add Meter
                                 </button>
                             </div>
-
-                            {electricityAlerts.length > 0 && (
-                                <ElectricityHeroAlertBanner
-                                    variant="section"
-                                    alerts={electricityAlerts}
-                                    onMarkPaid={handleMarkMeterPaid}
-                                    onLogNewBill={setLoggingBillMeter}
-                                />
-                            )}
 
                             {meters.length === 0 ? (
                                 <div className="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 dark:border-dark-border bg-white/60 dark:bg-dark-card/40">

@@ -334,7 +334,6 @@ export const Dashboard: React.FC = () => {
             {/* Big Actionable Electricity Alert Banner directly under Good Morning */}
             {!electricityAlertDismissed && electricityAlerts.length > 0 && (
                 <ElectricityHeroAlertBanner
-                    variant="hero"
                     alerts={electricityAlerts}
                     onMarkPaid={handleHeroMarkMeterPaid}
                     onLogNewBill={setHeroLogBillMeter}
