@@ -377,7 +377,7 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
     }
 
     return (
-        <div className="font-['DM_Sans',sans-serif] space-y-5">
+        <div className="font-['DM_Sans',sans-serif]">
             <PageHeader
                 title="Quotation"
                 subtitle="Standalone machine & accessory quotes with 5% / 18% GST"
@@ -387,7 +387,6 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                         {renderTabSwitcher()}
                     </div>
                 }
-                className="mb-1 px-1"
             />
             {content}
         </div>

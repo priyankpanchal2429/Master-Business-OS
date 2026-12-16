@@ -423,7 +423,7 @@ export const UtilityHub: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col">
             <PageHeader
                 title="Utility Hub"
                 subtitle="Precision tools for daily operations."

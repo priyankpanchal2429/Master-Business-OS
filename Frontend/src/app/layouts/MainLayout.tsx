@@ -196,7 +196,7 @@ export const MainLayout: React.FC = () => {
             <YearStatusBanner />
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-auto w-full max-w-[1800px] mx-auto px-4 lg:px-8 py-6 pb-24">
+            <main className="flex-1 overflow-auto w-full max-w-[1800px] mx-auto px-3 sm:px-4 lg:px-8 py-6 pb-24">
                 <RouteAwareErrorBoundary contained>
                     <Suspense fallback={<ContentFallback />}>
                         <Outlet />

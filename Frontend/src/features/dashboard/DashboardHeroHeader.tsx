@@ -77,7 +77,7 @@ export const DashboardHeroHeader: React.FC<DashboardHeroHeaderProps> = ({
     });
 
     return (
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1 sm:px-2 pt-2 pb-6">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
             <h1 className="font-['Plus_Jakarta_Sans','Outfit',sans-serif] text-3xl lg:text-[44px] xl:text-[50px] font-extrabold tracking-tight leading-none text-slate-900 dark:text-white min-w-0">
                 {headline}
                 {displayName ? `, ${displayName}` : ''}

@@ -108,7 +108,7 @@ export const InsurancePolicySection: React.FC<InsurancePolicySectionProps> = ({
                     </button>
                 </div>
             ) : (
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                     {policies.map((p) => {
                         const term = p.current_policy;
                         const statusInfo = calculateInsuranceStatus(term?.expiry_date);

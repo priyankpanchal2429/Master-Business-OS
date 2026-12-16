@@ -10,7 +10,7 @@ interface PageHeaderProps {
     backButton?: boolean;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions, backButton, className = 'mb-8 px-2' }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, date, actions, backButton, className = 'mb-6' }) => {
     const navigate = useNavigate();
 
     return (

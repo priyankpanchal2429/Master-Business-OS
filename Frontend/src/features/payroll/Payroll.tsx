@@ -772,16 +772,14 @@ export const Payroll: React.FC = () => {
                     onNextPeriod={() => setPeriodOffset(p => p + 1)}
                 />
 
-                <div className="mt-6">
-                    <PayrollStatsCards
-                        loading={loading}
-                        periodOffset={periodOffset}
-                        totalEstCost={totalEstCost}
-                        employees={employees}
-                        paidEmployeeIds={paidEmployeeIds}
-                        dashboardStats={dashboardStats}
-                    />
-                </div>
+                <PayrollStatsCards
+                    loading={loading}
+                    periodOffset={periodOffset}
+                    totalEstCost={totalEstCost}
+                    employees={employees}
+                    paidEmployeeIds={paidEmployeeIds}
+                    dashboardStats={dashboardStats}
+                />
             </div>
 
             {/* Employee List Table */}

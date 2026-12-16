@@ -106,7 +106,6 @@ export const MachinesHub: React.FC = () => {
             <PageHeader
                 title="Machine Fleet"
                 subtitle="Configure machinery families, model lines, and manufacturing Bills of Materials."
-                className="mb-5 px-1"
                 actions={
                     isAddingFleet ? (
                         <div className="flex items-center gap-1.5 bg-white dark:bg-dark-card border border-primary rounded-xl px-2.5 py-1.5 shadow-sm">

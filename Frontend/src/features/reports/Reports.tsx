@@ -498,6 +498,7 @@ export const Reports: React.FC = () => {
                 <PageHeader
                     title="Employee Reports Ledger"
                     subtitle="Visualize and analyze employee earnings, attendance, and advance records."
+                    className="mb-0"
                     actions={
                         <div className="flex gap-4 items-center">
                             {/* Toggle Switch: Attach to Payslips */}

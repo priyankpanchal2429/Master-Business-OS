@@ -77,7 +77,7 @@ export const Settings: React.FC = () => {
     };
 
     return (
-        <div className="h-full flex flex-col gap-8">
+        <div className="h-full flex flex-col">
             <PageHeader
                 title="Settings"
                 subtitle="Manage workspace preferences and account details."

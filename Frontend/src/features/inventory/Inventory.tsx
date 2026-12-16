@@ -377,7 +377,7 @@ export const Inventory: React.FC = () => {
     }
 
     return (
-        <div className="h-full flex flex-col gap-8 relative font-['DM_Sans',sans-serif]">
+        <div className="h-full flex flex-col relative font-['DM_Sans',sans-serif]">
             {/* Zoom Modal */}
             {zoomedImage && createPortal(
                 <div

@@ -593,7 +593,7 @@ export const PriceListStudio: React.FC = () => {
     return (
         <div className="font-['DM_Sans',sans-serif] h-full flex flex-col">
             {/* Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4 px-2">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigate('/utility-hub')}

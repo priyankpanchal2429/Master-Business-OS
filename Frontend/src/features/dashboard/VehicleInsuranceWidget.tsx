@@ -322,9 +322,8 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
     const showVehiclesPane = activeFilter === 'ALL' || activeFilter === 'VEHICLES';
     const showPoliciesPane = activeFilter === 'ALL' || activeFilter === 'POLICIES';
     const showElectricityPane = activeFilter === 'ALL' || activeFilter === 'ELECTRICITY';
-    const showInsuranceColumn = showVehiclesPane || showPoliciesPane;
-    const gridColumnsClass =
-        showInsuranceColumn && showElectricityPane ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1';
+    const splitColumnsClass =
+        showVehiclesPane && showElectricityPane ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1';
 
     return (
         <section
@@ -513,11 +512,10 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                     </button>
                 </div>
             ) : (
-                /* Two-Part Side-by-Side Workspace: Left = Insurance (Fleet + Business Policies) | Right = Electricity Bills */
-                <div className={`grid ${gridColumnsClass} gap-3.5 items-start`}>
-                    {/* LEFT COLUMN: Fleet Insurance + Business Insurance Policies */}
-                    {showInsuranceColumn && (
-                        <div className="space-y-3.5">
+                /* Top Split Row: Fleet Insurance (Left) | Electricity Bills (Right); Insurance Policies spans Full Width below */
+                <div className="space-y-3.5">
+                    {(showVehiclesPane || showElectricityPane) && (
+                        <div className={`grid ${splitColumnsClass} gap-3.5 items-start`}>
                             {showVehiclesPane && (
                                 <div className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-3">
                                     <div className="flex items-center gap-2 pb-2 mb-2.5 border-b border-gray-200/70 dark:border-dark-border justify-between">
@@ -713,70 +711,71 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                 </div>
                             )}
 
-                            {showPoliciesPane && (
-                                <InsurancePolicySection
-                                    policies={policies}
-                                    copiedPolicyId={copiedPolicyId}
-                                    onCopyPolicyNumber={handleCopyPolicy}
-                                    onAddPolicy={() => setIsAddPolicyOpen(true)}
-                                    onEditPolicy={setEditingPolicy}
-                                    onRenewPolicy={setRenewingPolicy}
-                                    onViewHistory={setHistoryPolicy}
-                                    onDeletePolicy={setDeletingPolicyId}
-                                />
+                            {/* RIGHT PART: Electricity & Utility Bills */}
+                            {showElectricityPane && (
+                                <div
+                                    id="electricity-bills-section"
+                                    className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-2.5"
+                                >
+                                    <div className="flex items-center gap-2 pb-1.5 mb-2 border-b border-gray-200/70 dark:border-dark-border justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <Zap className="w-4 h-4 text-amber-500" />
+                                            <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
+                                                Electricity Bills ({meters.length})
+                                            </h4>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsAddMeterOpen(true)}
+                                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            Add Meter
+                                        </button>
+                                    </div>
+
+                                    {meters.length === 0 ? (
+                                        <div className="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 dark:border-dark-border bg-white/60 dark:bg-dark-card/40">
+                                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                                                No electricity meters added yet.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsAddMeterOpen(true)}
+                                                className="px-3 py-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold"
+                                            >
+                                                + Add Meter
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <ElectricityMeterRows
+                                            meters={meters}
+                                            copiedId={copiedPolicyId}
+                                            onCopyConsumerNo={c => handleCopyPolicy(c, 'Consumer number')}
+                                            onMarkPaid={handleMarkMeterPaid}
+                                            onLogNewBill={setLoggingBillMeter}
+                                            onViewHistory={setHistoryMeter}
+                                            onEdit={setEditingMeter}
+                                            onDelete={setDeletingMeterId}
+                                        />
+                                    )}
+                                </div>
                             )}
                         </div>
                     )}
 
-                    {/* RIGHT PART: Electricity & Utility Bills */}
-                    {showElectricityPane && (
-                        <div
-                            id="electricity-bills-section"
-                            className="rounded-xl border border-gray-200/80 dark:border-dark-border bg-gray-50/60 dark:bg-dark-bg/85 p-2.5"
-                        >
-                            <div className="flex items-center gap-2 pb-1.5 mb-2 border-b border-gray-200/70 dark:border-dark-border justify-between">
-                                <div className="flex items-center gap-2">
-                                    <Zap className="w-4 h-4 text-amber-500" />
-                                    <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text">
-                                        Electricity Bills ({meters.length})
-                                    </h4>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAddMeterOpen(true)}
-                                    className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-black shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
-                                >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    Add Meter
-                                </button>
-                            </div>
-
-                            {meters.length === 0 ? (
-                                <div className="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 dark:border-dark-border bg-white/60 dark:bg-dark-card/40">
-                                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                                        No electricity meters added yet.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsAddMeterOpen(true)}
-                                        className="px-3 py-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold"
-                                    >
-                                        + Add Meter
-                                    </button>
-                                </div>
-                            ) : (
-                                <ElectricityMeterRows
-                                    meters={meters}
-                                    copiedId={copiedPolicyId}
-                                    onCopyConsumerNo={c => handleCopyPolicy(c, 'Consumer number')}
-                                    onMarkPaid={handleMarkMeterPaid}
-                                    onLogNewBill={setLoggingBillMeter}
-                                    onViewHistory={setHistoryMeter}
-                                    onEdit={setEditingMeter}
-                                    onDelete={setDeletingMeterId}
-                                />
-                            )}
-                        </div>
+                    {/* FULL-WIDTH ROW: Business Insurance Policies */}
+                    {showPoliciesPane && (
+                        <InsurancePolicySection
+                            policies={policies}
+                            copiedPolicyId={copiedPolicyId}
+                            onCopyPolicyNumber={handleCopyPolicy}
+                            onAddPolicy={() => setIsAddPolicyOpen(true)}
+                            onEditPolicy={setEditingPolicy}
+                            onRenewPolicy={setRenewingPolicy}
+                            onViewHistory={setHistoryPolicy}
+                            onDeletePolicy={setDeletingPolicyId}
+                        />
                     )}
                 </div>
             )}
